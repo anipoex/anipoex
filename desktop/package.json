@@ -1,6 +1,6 @@
 {
   "name": "anipoex-desktop",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "main": "main/main.js",
@@ -14,58 +14,5 @@
   "devDependencies": {
     "electron": "45.2.1",
     "electron-builder": "26.18.0"
-  },
-  "build": {
-    "appId": "app.anipoex.desktop",
-    "productName": "Anipoex",
-    "extraMetadata": {
-      "productName": "Anipoex"
-    },
-    "files": [
-      "!**/*.test.js"
-    ],
-    "mac": {
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "arm64"
-          ]
-        }
-      ],
-      "identity": null,
-      "artifactName": "anipoex-${version}-${arch}.${ext}"
-    },
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "nsis": {
-      "artifactName": "anipoex-${version}-${arch}-setup.${ext}"
-    },
-    "extraResources": [
-      {
-        "from": "../dist",
-        "to": "web"
-      },
-      {
-        "from": "../modules/extension-runtime/jvm/build/install/extension-runtime",
-        "to": "server"
-      },
-      {
-        "from": "../modules/extension-runtime/jvm/build/jre",
-        "to": "jre"
-      },
-      {
-        "from": "../modules/extension-runtime/ios/challenge-banner.html",
-        "to": "challenge-banner.html"
-      }
-    ]
   }
 }

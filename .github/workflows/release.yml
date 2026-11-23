@@ -146,7 +146,7 @@ jobs:
           ENV_LOCAL: ${{ secrets.ENV_LOCAL }}
       # The server builds with android/gradlew.
       - run: bunx expo prebuild --platform android --no-install
-      - run: bun run desktop:dmg --publish never -c.extraMetadata.version="${RELEASE_TAG#v}"
+      - run: bun run desktop:dmg --publish never
 
       - name: Upload
         run: |
@@ -187,7 +187,7 @@ jobs:
           ENV_LOCAL: ${{ secrets.ENV_LOCAL }}
       # The server builds with android/gradlew.bat.
       - run: bunx expo prebuild --platform android --no-install
-      - run: bun run desktop:exe --publish never -c.extraMetadata.version="${RELEASE_TAG#v}"
+      - run: bun run desktop:exe --publish never
 
       - name: Upload
         run: |

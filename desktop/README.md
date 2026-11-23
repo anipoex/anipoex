@@ -36,11 +36,11 @@ Tests: `bun test desktop/`.
 JAVA_HOME=<jdk ≥ 17> bun run --cwd desktop dist
 ```
 
-This exports the web app (`build:web`, with the `EXPO_PUBLIC_*` values from `.env.local`), builds the server and the JVM (`build:runtime`, needs a generated `android/`), and produces `desktop/dist/anipoex-<version>-arm64.dmg` (and `desktop/dist/mac-arm64/Anipoex.app`). Inside the `.app`, `Contents/Resources/` holds `web/` (served as `app://anipoex/` by [serve.js](main/requests/serve.js)), `server/` and `jre/`; it needs neither Metro nor an installed Java.
+This exports the web app (`build:web`, with the `EXPO_PUBLIC_*` values from `.env.local`), builds the server and the JVM (`build:runtime`, needs a generated `android/`), and produces `desktop/dist/anipoex-<version>-arm64.dmg` (and `desktop/dist/mac-arm64/Anipoex.app`). Inside the `.app`, `Contents/Resources/` holds `web/` (served as `app://anipoex/` by [serve.js](main/requests/serve.js)), `server/` and `jre/`; it needs neither Metro nor an installed Java. Its version is `app.json`'s, or `RELEASE_TAG`'s (`vX.Y.Z`) when set, as in a release ([electron-builder.js](electron-builder.js)).
 
 Unsigned: a local build opens normally. A downloaded copy is quarantined and macOS may call it damaged; clear the flag with `xattr -cr /Applications/Anipoex.app`.
 
-Updates: Settings → About finds the latest release's DMG, and [update.js](main/update.js) copies the app out of it, swaps it in after the app quits and opens it again. Electron's `autoUpdater` would need a Developer ID signature. The app must run from a folder it can write to (Applications), not from a translocated copy opened straight from Downloads. To try it, run an older build (`RELEASE_TAG=v0.0.9 bun run desktop:dmg -c.extraMetadata.version=0.0.9`) from Applications.
+Updates: Settings → About finds the latest release's DMG, and [update.js](main/update.js) copies the app out of it, swaps it in after the app quits and opens it again. Electron's `autoUpdater` would need a Developer ID signature. The app must run from a folder it can write to (Applications), not from a translocated copy opened straight from Downloads. To try it, run an older build (`RELEASE_TAG=v0.0.9 bun run desktop:dmg`) from Applications.
 
 ### Windows
 
