@@ -11,7 +11,7 @@ import {
 
 // Under the runtime's call timeout: an idle poll answers empty after this.
 const POLL_MS = 20_000;
-const PRELOAD = path.join(import.meta.dirname, "preload.cjs");
+const PRELOAD = path.join(import.meta.dirname, "../../../preload/webview.cjs");
 // A common Android phone's, in CSS pixels.
 const PHONE_SCREEN = {
   width: 412,

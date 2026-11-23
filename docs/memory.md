@@ -132,7 +132,7 @@ The sections below are for agents and anyone repeating the measurements.
 
 - Build the packaged app with `bun run desktop:dmg` and run `desktop/dist/mac-arm64/Anipoex.app`.
 - Physical footprint (`footprint -p`) of each of its processes: main, GPU helper, the app's renderer, the JVM sidecar, and every other renderer.
-- **The other renderers are hidden pages** the runtime opens: anti-bot check pages (`desktop/host/challenge.js`) and sources' WebViews (`desktop/host/webview/`). Count them; they can outweigh the app.
+- **The other renderers are hidden pages** the runtime opens: anti-bot check pages (`desktop/runtime/host/challenge.js`) and sources' WebViews (`desktop/runtime/host/webview/`). Count them; they can outweigh the app.
 
 </details>
 
@@ -210,7 +210,7 @@ Packaged app at `468b7395`, synced library, physical footprint MB:
 
 - Earlier packaged 0.1.0 (smaller library, no fixes): main 52, GPU 172, renderer 112, JVM 71 = ~407 MB at start; 52 / 278 / 167 / 109 = ~606 MB after the scan.
 - The JVM sidecar runs HotSpot's default G1; the same idle `System.gc()` applies.
-- Check pages: `IDLE_MS` in `desktop/host/challenge.js`, 10 → 3 minutes.
+- Check pages: `IDLE_MS` in `desktop/runtime/host/challenge.js`, 10 → 3 minutes.
 
 </details>
 

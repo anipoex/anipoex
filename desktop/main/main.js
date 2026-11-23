@@ -10,22 +10,9 @@ import {
   session,
   shell,
 } from "electron";
-import { coverHeaders } from "./assets/covers.js";
-import {
-  PAGE_SCHEME,
-  pageStore,
-  servePage,
-  stageArgs,
-  unpackArgs,
-  unpackedArgs,
-} from "./assets/pages.js";
-import { resolveAsset } from "./assets/serve.js";
-import { authRedirect } from "./auth.js";
-import { registerDownloads } from "./downloads.js";
-import { registerFolder } from "./folder.js";
-import { fetchThrough, solveChallenge } from "./host/challenge.js";
-import { renderImage } from "./host/graphics.js";
-import { jsClose, jsCreate, jsEvaluate } from "./host/javascript.js";
+import { fetchThrough, solveChallenge } from "../runtime/host/challenge.js";
+import { renderImage } from "../runtime/host/graphics.js";
+import { jsClose, jsCreate, jsEvaluate } from "../runtime/host/javascript.js";
 import {
   wvCreate,
   wvDestroy,
@@ -36,15 +23,28 @@ import {
   wvLoadData,
   wvRespond,
   wvStop,
-} from "./host/webview/webview.js";
-import { startSidecar } from "./sidecar.js";
+} from "../runtime/host/webview/webview.js";
+import { startSidecar } from "../runtime/sidecar.js";
+import { authRedirect } from "./auth.js";
+import { registerDownloads } from "./downloads.js";
+import { registerFolder } from "./folder.js";
+import { coverHeaders } from "./requests/covers.js";
+import {
+  PAGE_SCHEME,
+  pageStore,
+  servePage,
+  stageArgs,
+  unpackArgs,
+  unpackedArgs,
+} from "./requests/pages.js";
+import { resolveAsset } from "./requests/serve.js";
 import { installUpdate } from "./update.js";
 
 // Packaged, electron-builder puts them in Resources; in development they
 // come from Metro and the Gradle build.
 const BUILD = path.join(
   import.meta.dirname,
-  "../modules/extension-runtime/jvm/build",
+  "../../modules/extension-runtime/jvm/build",
 );
 const PATHS = app.isPackaged
   ? {
@@ -53,7 +53,7 @@ const PATHS = app.isPackaged
       jre: path.join(process.resourcesPath, "jre"),
     }
   : {
-      web: path.join(import.meta.dirname, "../dist"),
+      web: path.join(import.meta.dirname, "../../dist"),
       server: path.join(BUILD, "install/extension-runtime"),
       jre: path.join(BUILD, "jre"),
     };
@@ -127,7 +127,7 @@ app.whenReady().then(() => {
   // A packaged app takes build/icon.png from electron-builder; `electron .`
   // shows Electron's own.
   if (!app.isPackaged) {
-    app.dock?.setIcon(path.join(import.meta.dirname, "build/icon.png"));
+    app.dock?.setIcon(path.join(import.meta.dirname, "../build/icon.png"));
   }
   // `net.fetch` of the file sets the Content-Type from its extension.
   protocol.handle("app", (request) => {
@@ -296,7 +296,7 @@ app.whenReady().then(() => {
     width: 1280,
     height: 860,
     webPreferences: {
-      preload: path.join(import.meta.dirname, "preload.cjs"),
+      preload: path.join(import.meta.dirname, "../preload/app.cjs"),
       contextIsolation: true,
       sandbox: true,
     },

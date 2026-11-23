@@ -3,13 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "main": "main.js",
+  "main": "main/main.js",
   "scripts": {
-    "start": "bun ensure-runtime.js && electron .",
+    "start": "bun scripts/ensure-runtime.js && electron .",
     "build:web": "cd .. && bunx expo export -p web",
     "build:runtime": "../android/gradlew -p ../modules/extension-runtime/jvm installDist jlinkRuntime",
     "dist": "bun run build:web && bun run build:runtime && electron-builder --mac",
-    "dist:win": "bun run build:web && bun ensure-runtime.js && electron-builder --win"
+    "dist:win": "bun run build:web && bun scripts/ensure-runtime.js && electron-builder --win"
   },
   "devDependencies": {
     "electron": "45.2.1",

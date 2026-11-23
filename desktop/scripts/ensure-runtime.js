@@ -4,7 +4,7 @@ import path from "node:path";
 
 // Builds the extension server and its JVM the first time `bun desktop` runs.
 // A change in modules/extension-runtime/jvm still needs `build:runtime`.
-const ROOT = path.join(import.meta.dirname, "..");
+const ROOT = path.join(import.meta.dirname, "../..");
 const SERVER = path.join(
   ROOT,
   "modules/extension-runtime/jvm/build/install/extension-runtime",

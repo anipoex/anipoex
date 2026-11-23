@@ -38,9 +38,13 @@ anipoex/
 │   └── utils/                       # global helpers
 ├── modules/extension-runtime/{android,jvm}  # Mihon extension host: Android module, shared JVM core (desktop + iOS)
 ├── desktop/                         # Electron app (macOS, Windows) that runs the JVM core as a sidecar
-│   ├── host/                        # what the JVM asks the app for (`Host`), one file per ios/*Host.swift
-│   ├── build/                       # electron-builder resources: the macOS app icon
-│   └── assets/                      # what the window loads: its schemes, cover headers
+│   ├── main/                        # main process: window, IPC, the app's own features (entry main.js)
+│   │   └── requests/                # what the window loads: its schemes, cover headers
+│   ├── runtime/                     # the JVM side: sidecar.js starts it
+│   │   └── host/                    # what the JVM asks the app for (`Host`), one file per ios/*Host.swift
+│   ├── preload/                     # what runs inside a renderer: the app's window, sources' WebViews
+│   ├── scripts/                     # dev and build helpers, not packaged
+│   └── build/                       # electron-builder resources: the macOS app icon
 ├── scripts/app-icon/                # generates the app icon, splash and favicon (docs/app-icon.md)
 └── assets/                          # images, fonts, icons (@/assets/*)
 ```
