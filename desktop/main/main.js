@@ -99,6 +99,16 @@ const openInBrowser = (url) => {
     shell.openExternal(url);
 };
 
+// On macOS the page draws under a hidden title bar, so the bar takes the app's
+// background: this keeps the content below it and lets that strip move the
+// window. The overlay's env() height drops to 0 in full screen.
+const TITLE_BAR_CSS = `
+  body { box-sizing: border-box; padding-top: env(titlebar-area-height, 0px); }
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto;
+    height: env(titlebar-area-height, 0px); -webkit-app-region: drag;
+  }
+`;
 // A second launch would start a second sidecar on the same extension files.
 const PRIMARY = app.requestSingleInstanceLock();
 if (!PRIMARY) app.quit();
@@ -295,6 +305,10 @@ app.whenReady().then(() => {
   const window = new BrowserWindow({
     width: 1280,
     height: 860,
+    ...(process.platform === "darwin" && {
+      titleBarStyle: "hidden",
+      titleBarOverlay: true,
+    }),
     webPreferences: {
       preload: path.join(import.meta.dirname, "../preload/app.cjs"),
       contextIsolation: true,
@@ -339,6 +353,10 @@ app.whenReady().then(() => {
       packedDir: path.join(extensions, "cache/packed"),
     },
   );
+  window.webContents.on("dom-ready", () => {
+    if (process.platform === "darwin")
+      window.webContents.insertCSS(TITLE_BAR_CSS);
+  });
   window.loadURL(APP_URL);
   // The app is this window: hidden ones (kept pages, JS engine) don't count.
   window.on("closed", () => app.quit());
