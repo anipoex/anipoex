@@ -1,156 +1,53 @@
-import type Lucide from "@react-native-vector-icons/lucide";
-import { router, usePathname } from "expo-router";
+import { usePathname } from "expo-router";
 import {
   TabList,
-  type TabListProps,
   TabSlot as TabSlotBase,
   Tabs as TabsBase,
   TabTrigger,
-  type TabTriggerSlotProps,
-  useTabTrigger,
 } from "expo-router/ui";
-import { Typography } from "panelui-native/components/typography";
+import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { cn } from "panelui-native/utils/cn";
-import { Tabs as PanelTabs } from "panelui-web/tabs";
-import type { ComponentProps } from "react";
-import { View } from "react-native";
+import { NavRail } from "panelui-web/nav-rail";
 import { withUniwind } from "uniwind";
-import { Icon } from "@/components/ui/icon";
-import { PendingBadge } from "@/features/activity/components/pending-badge";
+import { ROUTES } from "./constants";
+import { Dock } from "./dock";
+import { useRailFold } from "./hooks/use-rail-fold";
+import { Rail } from "./rail";
 
+const TabsRoot = withUniwind(TabsBase);
 const TabSlot = withUniwind(TabSlotBase);
+const HIDDEN = { display: "none" } as const;
 
-type LucideIconProps = ComponentProps<typeof Lucide>["name"];
-type Route = {
-  name: string;
-  href: string;
-  label: string;
-  icon: {
-    default: LucideIconProps;
-    selected: LucideIconProps;
-  };
-};
-
-const ROUTES = [
-  {
-    name: "home",
-    href: "/",
-    label: "Home",
-    icon: { default: "house", selected: "house-heart" },
-  },
-  {
-    name: "manga",
-    href: "/manga",
-    label: "Manga",
-    icon: { default: "book-open", selected: "book-open-text" },
-  },
-  {
-    name: "extensions",
-    href: "/extensions",
-    label: "Extensions",
-    icon: { default: "puzzle", selected: "puzzle" },
-  },
-  {
-    name: "settings",
-    href: "/settings",
-    label: "Settings",
-    icon: { default: "settings", selected: "settings-2" },
-  },
-] as const satisfies Route[];
-
+/** The NavRail from md, the dock below it; neither in the reader. */
 export function Tabs() {
-  const pathname = usePathname();
+  const wide = useBreakpoint().isAtLeast("md");
+  const reading = usePathname().endsWith("/reader");
+  const framed = wide && !reading;
+  const fold = useRailFold();
 
+  // One tree at every width: the slot keeps its place, so crossing md
+  // remounts no screen. No drawer: below md the dock replaces the rail.
   return (
-    <TabsBase className="relative">
-      <TabSlot className="flex-1" />
-      <TabList asChild>
-        <PanelTabList
-          className={cn(
-            !(
-              ["/", "/search"].includes(pathname) ||
-              pathname.startsWith("/manga")
-            ) && "glass-muted",
-            pathname.endsWith("/reader") && "hidden",
-          )}
+    <NavRail.Provider
+      {...fold}
+      mobileBreakpoint="0px"
+      className="min-h-0 flex-1"
+    >
+      <TabsRoot className={cn("flex-1 flex-row", framed && "gap-2 p-2")}>
+        {wide && <Rail className={cn(reading && "hidden")} />}
+        <NavRail.Inset
+          className={cn("bg-muted/30", !framed && "rounded-none ring-0")}
         >
-          {ROUTES.map((item) => (
-            <TabTrigger
-              key={item.name}
-              name={item.name}
-              href={item.href}
-              asChild
-            >
-              <PanelTabTrigger item={item} />
-            </TabTrigger>
+          <TabSlot className="flex-1" />
+        </NavRail.Inset>
+        {!wide && <Dock className={cn(reading && "hidden")} />}
+        {/* expo-router reads the tabs only from triggers in a TabList. */}
+        <TabList style={HIDDEN}>
+          {ROUTES.map(({ name, href }) => (
+            <TabTrigger key={name} name={name} href={href} />
           ))}
-        </PanelTabList>
-      </TabList>
-    </TabsBase>
-  );
-}
-
-// TabTrigger's RN press props don't fit a DOM button; the list switches tabs.
-function PanelTabTrigger({
-  item,
-  isFocused,
-  disabled,
-}: Omit<TabTriggerSlotProps, "children"> & { item: Route }) {
-  const { trigger } = useTabTrigger({ name: item.name });
-
-  // Base UI ignores clicks on the active tab: pop its stack like TabTrigger.
-  const popToRoot = () => {
-    if (isFocused && trigger?.route?.state?.index)
-      router.dismissTo(trigger.resolvedHref as (typeof ROUTES)[number]["href"]);
-  };
-
-  return (
-    <PanelTabs.Trigger
-      value={item.name}
-      onClick={popToRoot}
-      className="ease-sheet xs:max-sm:data-active:bg-primary xs:max-sm:data-active:hover:bg-primary relative gap-0 transition-[color,background-color] duration-300"
-      disabled={disabled ?? false}
-    >
-      <Icon name={isFocused ? item.icon.selected : item.icon.default} />
-      {/* 0fr→1fr animates the label's width. */}
-      <View className="ease-sheet max-xs:sr-only grid grid-cols-[0fr] opacity-0 transition-[grid-template-columns,opacity] duration-300 in-data-active:grid-cols-[1fr] in-data-active:opacity-100 motion-reduce:transition-none sm:grid-cols-[1fr] sm:opacity-100">
-        <View className="overflow-hidden">
-          <Typography
-            type="body-sm"
-            weight="medium"
-            className="ps-2 text-inherit"
-            numberOfLines={1}
-          >
-            {item.label}
-          </Typography>
-        </View>
-      </View>
-      {item.name === "settings" && <PendingBadge className="ms-2" />}
-    </PanelTabs.Trigger>
-  );
-}
-
-function PanelTabList({ children, className, ...props }: TabListProps) {
-  const { switchTab, getTrigger } = useTabTrigger({ name: ROUTES[0].name });
-  const value = ROUTES.find(({ name }) => getTrigger(name)?.isFocused)?.name;
-
-  return (
-    <View
-      className={cn(
-        className,
-        "glass-chrome absolute bottom-4 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-row items-center gap-2 rounded-full border p-1.5 shadow-lg",
-      )}
-      {...props}
-    >
-      <PanelTabs
-        value={value ?? ROUTES[0].name}
-        onValueChange={(name) => switchTab(String(name), {})}
-        variant="pills"
-      >
-        <PanelTabs.List className="xs:max-sm:*:data-[slot=tabs-indicator]:hidden">
-          {children}
-        </PanelTabs.List>
-      </PanelTabs>
-    </View>
+        </TabList>
+      </TabsRoot>
+    </NavRail.Provider>
   );
 }

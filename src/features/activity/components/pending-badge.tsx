@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Badge } from "@/components/ui/badge";
 import { badgeCount } from "../utils/badge-count";
 
-/** What waits for the user, on web navigation (tab bar, settings sidebar). */
+/** What waits for the user, on the web dock's Settings icon. */
 export function PendingBadge({ className }: { className?: string }) {
   const count = useValue(badgeCount);
   if (!count) return null;

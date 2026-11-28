@@ -48,6 +48,7 @@
               "Frame.Title",
               "Label",
               "Muted",
+              "NavRail.Brand",
               "NativeButton",
               "NativeTabs.Trigger.Label",
               "Sheet.Close",

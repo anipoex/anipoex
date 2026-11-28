@@ -28,7 +28,6 @@ import {
 } from "@/features/activity/utils/filters";
 import { downloadsPending } from "@/features/activity/utils/state";
 import { downloadsPaused$ } from "@/features/downloads";
-import { useSettingsSplit } from "@/features/settings/components/settings-shell";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import { ActivityToolbar } from "./components/activity-toolbar";
 import { DownloadItem } from "./components/download-item";
@@ -57,8 +56,6 @@ export function Activity() {
   const headerScroll = useHeaderScroll();
   const headerHeight = useHeaderHeight();
   const wide = useBreakpoint().isAtLeast("md");
-  // Beside the Settings sidebar, which lists the filters under Activity.
-  const split = useSettingsSplit();
 
   const filter = parseFilter(params.filter);
   const counts = useMemo(() => countsOf(ids), [ids]);
@@ -82,7 +79,7 @@ export function Activity() {
         onFilterChange={setFilter}
       />
       <View className="flex-1 flex-row">
-        {wide && !split && (
+        {wide && (
           <HeaderInsetView className="gutters pb-gb pl-gx box-content w-48 pr-4">
             <FilterSidebar
               titles={FILTER_TITLES}

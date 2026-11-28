@@ -22,12 +22,15 @@
 
 /* Native screens take `GUTTER` from @/components/native/constants. */
 @utility gutters {
-  --spacing-gb: calc(var(--spacing) * 20.5);
+  /* Clears the dock (64px, 16px off the floor) by 16px. From md the rail
+     replaces it and nothing floats at the bottom. */
+  --spacing-gb: calc(var(--spacing) * 24);
   @variant sm {
     --spacing-gx: calc(var(--spacing) * 5);
   }
   @variant md {
     --spacing-gx: calc(var(--spacing) * 6);
+    --spacing-gb: calc(var(--spacing) * 4);
   }
   @variant lg {
     --spacing-gx: calc(var(--spacing) * 10);

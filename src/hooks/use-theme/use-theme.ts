@@ -49,7 +49,9 @@ export function useNavigationTheme(): Theme {
     dark: mode === "dark",
     colors: {
       primary,
-      background,
+      // Web screens let the layout's surface show (the NavRail.Inset card);
+      // the body paints the background.
+      background: Platform.OS === "web" ? "transparent" : background,
       card,
       text: foreground,
       border,

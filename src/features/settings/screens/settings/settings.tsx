@@ -3,7 +3,7 @@ import { Frame } from "panelui-web/frame";
 import { isRuntimeAvailable, useLoadInstalled } from "@/features/extensions";
 import { AccountSection } from "@/features/settings/components/account-section";
 import { SettingsPage } from "@/features/settings/components/settings-page";
-import { useSettingsSplit } from "@/features/settings/components/settings-shell";
+import { useSettingsSplit } from "@/features/settings/hooks/use-settings-split";
 import { Account } from "@/features/settings/screens/account";
 import {
   groupPages,
@@ -19,7 +19,7 @@ export function Settings() {
   useLoadInstalled();
   const router = useRouter();
 
-  // Beside the sidebar, which lists the pages, the index is Account.
+  // Beside the rail, which lists the pages, the index is Account.
   if (useSettingsSplit()) return <Account />;
 
   return (
