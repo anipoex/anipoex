@@ -47,6 +47,8 @@ export interface MangaCardProps {
   progress?: number;
   /** Chapters left, a top-right badge: green above 0, neutral at 0. */
   unread?: number;
+  /** Another source has new chapters: a dot in the 0 badge. */
+  ahead?: boolean;
   /** Chapters on the device, joined before `unread` in its badge. */
   downloads?: number;
   /** Its sources are being scanned: a loader in the unread badge's place. */
@@ -159,6 +161,7 @@ export function MangaCard({
   titlePosition = "split",
   progress,
   unread,
+  ahead,
   downloads = 0,
   scanning = false,
   style,
@@ -177,7 +180,7 @@ export function MangaCard({
   const split = titlePosition === "split" && !!label;
   const css = cardStyles({ position: below ? "below" : "over", tilt });
   const corner = cornerBadge(status, mark);
-  const counts = countSegments(downloads, unread);
+  const counts = countSegments(downloads, unread, ahead);
   const pressable = !!(onPress || onLongPress);
   const flatStyle = {
     "--glare": `color-mix(in oklab, ${coverColor ?? "var(--color-primary)"} 36%, transparent)`,

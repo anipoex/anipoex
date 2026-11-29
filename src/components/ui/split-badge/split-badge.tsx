@@ -6,6 +6,8 @@ export interface BadgeSegment {
   color: SemanticColor;
   icon?: IconName;
   label: string;
+  /** A small dot before the label, in this color. */
+  dot?: SemanticColor;
 }
 
 export interface SplitBadgeProps {
@@ -36,7 +38,7 @@ export function SplitBadge({
         className,
       )}
     >
-      {segments.map(({ color, icon, label }) => (
+      {segments.map(({ color, icon, label, dot }) => (
         <span
           key={`${color}-${label}`}
           aria-hidden={accessibilityLabel ? true : undefined}
@@ -48,6 +50,14 @@ export function SplitBadge({
             ],
           )}
         >
+          {dot && (
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                SEMANTIC_COLOR[dot].className.fill,
+              )}
+            />
+          )}
           {icon && <Icon name={icon} size={12} inline />}
           {label}
         </span>

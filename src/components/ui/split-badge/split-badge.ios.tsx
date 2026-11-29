@@ -1,10 +1,11 @@
-import { HStack } from "@expo/ui/swift-ui";
+import { Circle, HStack } from "@expo/ui/swift-ui";
 import {
   accessibilityElement,
   accessibilityLabel as accessibilityLabelModifier,
   background,
   clipShape,
   foregroundStyle,
+  frame,
   lineLimit,
   minimumScaleFactor,
   padding,
@@ -19,9 +20,10 @@ import type { SplitBadgeProps } from "./split-badge";
 /** Square segments in one capsule: only its ends round. */
 export function SplitBadge({ segments, accessibilityLabel }: SplitBadgeProps) {
   const colors = useThemeColor(
-    segments.flatMap(({ color }) => [
+    segments.flatMap(({ color, dot }) => [
       SEMANTIC_COLOR[color].token.fill,
       SEMANTIC_COLOR[color].token.label,
+      SEMANTIC_COLOR[dot ?? color].token.fill,
     ]),
   );
   return (
@@ -38,17 +40,25 @@ export function SplitBadge({ segments, accessibilityLabel }: SplitBadgeProps) {
             : []),
         ]}
       >
-        {segments.map(({ color, icon, label }, i) => (
+        {segments.map(({ color, icon, label, dot }, i) => (
           <HStack
             key={`${color}-${label}`}
             spacing={2}
             modifiers={[
               padding({ horizontal: 6, vertical: 2 }),
-              background(colors[i * 2]),
-              foregroundStyle(colors[i * 2 + 1]),
+              background(colors[i * 3]),
+              foregroundStyle(colors[i * 3 + 1]),
             ]}
           >
-            {icon && <Icon name={icon} size={10} color={colors[i * 2 + 1]} />}
+            {dot && (
+              <Circle
+                modifiers={[
+                  frame({ width: 6, height: 6 }),
+                  foregroundStyle(colors[i * 3 + 2]),
+                ]}
+              />
+            )}
+            {icon && <Icon name={icon} size={10} color={colors[i * 3 + 1]} />}
             <Text
               textStyle="caption"
               weight="medium"

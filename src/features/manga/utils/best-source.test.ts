@@ -1,5 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { bestLatest, bestSource, nextAutoPick } from "./best-source";
+import {
+  bestLatest,
+  bestSource,
+  chaptersAhead,
+  nextAutoPick,
+  otherSources,
+} from "./best-source";
 import type { PickPrefs } from "./compare-sources";
 
 const NONE: PickPrefs = { challenged: {}, languages: [] };
@@ -107,5 +113,63 @@ describe("bestLatest", () => {
 
   it("is undefined with nothing readable", () => {
     expect(bestLatest({}, { a: probe(0, false) })).toBeUndefined();
+  });
+});
+
+describe("chaptersAhead", () => {
+  const sources = ["a", "b", "c", "d"].map(src);
+
+  it("counts whole chapters past the selected source", () => {
+    const probes = { a: probe(140), b: probe(145), c: probe(141) };
+    expect(chaptersAhead(sources, "a", 140, 0, {}, probes)).toBe(5);
+  });
+
+  it("is 0 under one whole chapter, or with the selected one ahead", () => {
+    expect(
+      chaptersAhead(
+        sources,
+        "a",
+        140,
+        0,
+        {},
+        { a: probe(140), b: probe(140.5) },
+      ),
+    ).toBe(0);
+    expect(
+      chaptersAhead(sources, "a", 145, 0, {}, { a: probe(145), b: probe(140) }),
+    ).toBe(0);
+  });
+
+  it("counts only chapters past the reading progress too", () => {
+    const probes = { a: probe(141), b: probe(143), c: probe(145) };
+    expect(chaptersAhead(sources, "a", 141, 143, {}, probes)).toBe(2);
+    expect(chaptersAhead(sources, "a", 141, 145, {}, probes)).toBe(0);
+  });
+
+  it("skips excluded, unmatched and failing sources", () => {
+    const probes = {
+      a: probe(140),
+      b: probe(150),
+      c: probe(0, false, true),
+      d: probe(160, false),
+    };
+    const excluded = { b: { reason: "outdated" as const, updatedAt: 1 } };
+    expect(chaptersAhead(sources, "a", 140, 0, excluded, probes)).toBe(0);
+  });
+});
+
+describe("otherSources", () => {
+  it("lists the other readable sources, newest first", () => {
+    const sources = ["a", "b", "c", "d"].map(src);
+    const probes = {
+      a: probe(140),
+      b: probe(139),
+      c: probe(145),
+      d: probe(0, false),
+    };
+    expect(otherSources(sources, "a", {}, probes).map(({ id }) => id)).toEqual([
+      "c",
+      "b",
+    ]);
   });
 });

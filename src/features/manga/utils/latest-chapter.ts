@@ -1,8 +1,9 @@
+import { hasSource, installed$ } from "@/features/extensions";
 import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
 import { exclusions$ } from "@/features/manga/state/exclusions";
 import { probes$ } from "@/features/manga/state/probes";
 import { source$ } from "@/features/manga/state/source";
-import { bestLatest } from "@/features/manga/utils/best-source";
+import { bestLatest, chaptersAhead } from "@/features/manga/utils/best-source";
 import { mediaKey } from "@/features/manga/utils/msu";
 import { readMatch } from "@/features/manga/utils/source-match";
 import { lastChapterNumber } from "@/features/manga/utils/to-chapters";
@@ -26,4 +27,32 @@ export function latestChapterOf(mangaId: number): number | undefined {
   return entry?.manga.url === match.manga.url
     ? lastChapterNumber(entry.chapters)
     : undefined;
+}
+
+/** How a spoken label says `chaptersAheadOf`, when above 0. */
+export const aheadLabel = (ahead: number) =>
+  `another source has ${ahead} more chapter${ahead > 1 ? "s" : ""}`;
+
+/**
+ * `chaptersAhead` for the chosen source, installed sources only; 0 with nothing
+ * chosen. Tracks like `latestChapterOf`.
+ */
+export function chaptersAheadOf(mangaId: number, read: number): number {
+  const match = readMatch(source$[mangaId].get());
+  const latest = latestChapterOf(mangaId);
+  if (!match || latest === undefined) return 0;
+  const key = mediaKey(mangaId);
+  const probes = probes$[key].get() ?? {};
+  const installed = installed$.get();
+  const sources = Object.keys(probes)
+    .filter((id) => hasSource(installed, id))
+    .map((id) => ({ id, name: id }));
+  return chaptersAhead(
+    sources,
+    match.sourceId,
+    latest,
+    read,
+    exclusions$[key].get() ?? {},
+    probes,
+  );
 }

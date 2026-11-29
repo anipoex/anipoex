@@ -32,6 +32,10 @@ import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
 import { scanManga } from "@/features/manga/state/library-scan";
 import { isScanBusy } from "@/features/manga/state/probes";
 import { source$ } from "@/features/manga/state/source";
+import {
+  aheadLabel,
+  chaptersAheadOf,
+} from "@/features/manga/utils/latest-chapter";
 import { mediaKey } from "@/features/manga/utils/msu";
 import { toProgress } from "@/features/manga/utils/progress";
 import { readMatch } from "@/features/manga/utils/source-match";
@@ -138,6 +142,7 @@ export const GridItem = memo(function GridItem({
   const scanning = useValue(() => isScanBusy(mediaKey(item.id)));
   const downloads = useValue(() => mangaDownloads(item.id));
   const flags = useValue(() => downloadFlags(item.id, progress.read));
+  const ahead = useValue(() => chaptersAheadOf(item.id, progress.read));
   // A row's dialog is known only once pressed, so the menu can't arm it.
   const [confirming, setConfirming] = useState<MenuAction | null>(null);
   const title = item.title?.userPreferred;
@@ -153,6 +158,7 @@ export const GridItem = memo(function GridItem({
       label={progress.label}
       progress={progress.fraction}
       unread={progress.unread}
+      ahead={ahead > 0}
       downloads={downloads}
       scanning={scanning}
       titlePosition={titlePosition}
@@ -165,6 +171,8 @@ export const GridItem = memo(function GridItem({
         progress.unread === 0
           ? "up to date"
           : progress.unread && `${progress.unread} unread`,
+        // Said where the badge shows its dot: at 0 unread.
+        progress.unread === 0 && ahead > 0 && aheadLabel(ahead),
         downloads > 0 && `${downloads} downloaded`,
         scanning && "scanning sources",
       ]

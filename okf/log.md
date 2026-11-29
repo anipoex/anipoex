@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-11-28
+
+* **Another source ahead**: with a source chosen, another readable source at least one whole chapter past it and past the progress puts a green dot in the manga list's `0` badge and on the detail's source picker, whose menu lists the other sources with their latest chapter, `c.{latest}`, and their `+N`. Updated [Unread chapters](metrics/unread-chapters.md).
+
 ## 2026-11-21
 
 * **A Windows app, which updates itself too**: each release carries a Windows installer, and the Windows app finds it once a day like the others and runs it silently over itself. Updated [App updates](concepts/app-updates.md) and [Settings](stores/settings.md).

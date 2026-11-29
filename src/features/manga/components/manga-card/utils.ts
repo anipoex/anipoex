@@ -21,10 +21,14 @@ export const cornerBadge = (
     ? { color: STATUS_COLOR[status], icon: STATUS_ICON[status] }
     : undefined);
 
-/** The top-right pill: downloaded chapters, then unread (green, neutral at 0). */
+/**
+ * The top-right pill: downloaded chapters, then unread (green, neutral at 0,
+ * with a green dot there when another source is `ahead`).
+ */
 export const countSegments = (
   downloads: number,
   unread: number | undefined,
+  ahead = false,
 ): BadgeSegment[] => [
   ...(downloads > 0 ? [downloadSegment(downloads)] : []),
   ...(unread == null
@@ -33,6 +37,7 @@ export const countSegments = (
         {
           color: unread > 0 ? ("success" as const) : ("secondary" as const),
           label: String(unread),
+          ...(unread === 0 && ahead ? { dot: "success" as const } : {}),
         },
       ]),
 ];

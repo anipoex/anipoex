@@ -3,9 +3,13 @@ import {
   Section,
   ContextMenu as SwiftUIContextMenu,
   Menu as SwiftUIMenu,
+  Text,
   Toggle,
 } from "@expo/ui/swift-ui";
-import { disabled as disabledModifier } from "@expo/ui/swift-ui/modifiers";
+import {
+  accessibilityLabel,
+  disabled as disabledModifier,
+} from "@expo/ui/swift-ui/modifiers";
 import type { JSX } from "react";
 import { Dialog } from "../dialog";
 import { EnsureHost } from "../host";
@@ -16,6 +20,26 @@ import { isGroup, isSubmenu } from "./utils";
 
 function actionRow(item: MenuAction) {
   const modifiers = item.disabled ? [disabledModifier(true)] : undefined;
+
+  const counts = item.trailing?.map(({ label }) => label).join(" · ");
+  if (item.checked === undefined && counts) {
+    // A menu draws a label's second text as its subtitle.
+    return (
+      <Button
+        key={item.label}
+        role={item.destructive ? "destructive" : undefined}
+        // VoiceOver reads only a menu label's first text.
+        modifiers={[
+          ...(modifiers ?? []),
+          accessibilityLabel(`${item.label}, ${counts}`),
+        ]}
+        onPress={item.onPress}
+      >
+        <Text>{item.label}</Text>
+        <Text>{counts}</Text>
+      </Button>
+    );
+  }
 
   return item.checked === undefined ? (
     <Button

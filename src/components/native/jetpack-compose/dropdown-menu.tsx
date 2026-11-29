@@ -77,6 +77,12 @@ interface DropdownMenuItemProps {
   enabled?: boolean;
   destructive?: boolean;
   onPress: () => void;
+  /** Counts at the row's end, in M3's large badge; plain actions only. */
+  trailing?: {
+    label: string;
+    containerColor?: string;
+    contentColor?: string;
+  }[];
   /** The leading icon. */
   children?: ReactNode;
 }

@@ -1,16 +1,23 @@
-import { cloneElement, type ReactNode, useState } from "react";
+import { clip, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
+import {
+  type ComponentProps,
+  cloneElement,
+  type ReactNode,
+  useState,
+} from "react";
 import { DropdownMenu } from "@/components/native/jetpack-compose/dropdown-menu";
+import { Image } from "@/components/native/jetpack-compose/image";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
+import { useColors } from "../badge/badge.android";
 import { Dialog } from "../dialog";
 import { Icon } from "../icon";
 import { useMenuDialogState } from "./hooks/use-menu-dialog";
-import type { ContextMenuProps, MenuProps } from "./menu";
+import type { ContextMenuProps, MenuAction, MenuProps } from "./menu";
 import { toSegments } from "./utils";
 
 /**
- * M3 Expressive dropdown menu (`modules/dropdown-menu`): each group, submenu or run of plain rows
- * is a rounded segment. The trigger keeps its own look and only hands over its
- * `onPress`.
+ * M3 Expressive dropdown menu (`modules/dropdown-menu`), a rounded segment per
+ * group. The trigger keeps its look and gets `onPress` and `expanded`.
  */
 export function Menu({ items, children, selection = "radio" }: MenuProps) {
   const [open, setOpen] = useState(false);
@@ -21,7 +28,7 @@ export function Menu({ items, children, selection = "radio" }: MenuProps) {
       open={open}
       setOpen={setOpen}
     >
-      {cloneElement(children, { onPress: () => setOpen(true) })}
+      {cloneElement(children, { onPress: () => setOpen(true), expanded: open })}
     </DropdownFor>
   );
 }
@@ -78,8 +85,9 @@ function DropdownFor({
               heading={segment.heading}
             >
               {segment.items.map((item, row) => (
-                <DropdownMenu.Item
+                <Item
                   key={item.label}
+                  trailing={item.trailing}
                   label={item.label}
                   index={row}
                   count={segment.items.length}
@@ -96,17 +104,24 @@ function DropdownFor({
                     item.onPress();
                   }}
                 >
-                  {item.icon && (
-                    <Icon
-                      name={item.icon}
-                      color={
-                        item.destructive && !item.disabled
-                          ? m3.error
-                          : "inherit"
-                      }
+                  {item.image ? (
+                    <Image
+                      source={{ uri: item.image }}
+                      modifiers={[size(24, 24), clip(Shapes.RoundedCorner(4))]}
                     />
+                  ) : (
+                    item.icon && (
+                      <Icon
+                        name={item.icon}
+                        color={
+                          item.destructive && !item.disabled
+                            ? m3.error
+                            : "inherit"
+                        }
+                      />
+                    )
                   )}
-                </DropdownMenu.Item>
+                </Item>
               ))}
             </DropdownMenu.Group>
           );
@@ -125,5 +140,24 @@ function DropdownFor({
         />
       )}
     </>
+  );
+}
+
+/** Its own component: the counts' colors come from hooks, two at most. */
+function Item({
+  trailing = [],
+  ...props
+}: Omit<ComponentProps<typeof DropdownMenu.Item>, "trailing"> &
+  Pick<MenuAction, "trailing">) {
+  const first = useColors(trailing[0]?.color ?? "secondary");
+  const second = useColors(trailing[1]?.color ?? "secondary");
+  return (
+    <DropdownMenu.Item
+      {...props}
+      trailing={trailing.slice(0, 2).map(({ label }, i) => {
+        const { container, content } = i ? second : first;
+        return { label, containerColor: container, contentColor: content };
+      })}
+    />
   );
 }

@@ -1,7 +1,7 @@
 ---
 type: Derived Metric
 title: Unread chapters
-description: The +N a source shows, how many whole chapters it has beyond the user's progress.
+description: The +N a source shows, how many whole chapters it has beyond the user's progress, and when another source is ahead.
 resource: ../../src/features/manga/utils/source-classify.ts
 tags: [metrics, sources]
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-10-20T00:00:00Z }
@@ -26,6 +26,21 @@ last chapter of its stored list. With no source chosen, it is the newest readabl
 (matched, not excluded, not failing, numbering not suspicious), so a device that got another's probes by
 sync shows it before the manga is opened. Home's [continue reading](../concepts/continue-reading.md)
 counts the same way from the stored list.
+
+## Another source ahead
+
+With a source chosen, another source is ahead when it has new chapters only it holds: its
+latest is at least one whole chapter past both the chosen one's latest and the progress,
+`floor(other − max(chosen, read)) ≥ 1`, so 140.5 against 140 isn't, and nor is a source whose
+extra chapters were already read. Only installed
+sources that are readable count (matched, not excluded, not failing, numbering not
+suspicious), by the last scan's probes; it clears on switching to that source, or when the
+chosen one catches up.
+
+| Where | What it shows |
+|---|---|
+| Manga list card | A green dot inside the neutral `0` badge, only at 0 unread; spoken as "another source has N more chapters". A `+N` card shows nothing more. |
+| Manga detail | A green dot on the source picker's chevron, whose menu holds Open website, then the first five other readable sources newest first, each with a `c.{latest}` badge and its `+N` when anything is unread there, green where ahead, and More sources… (the source sheet) when there are more. |
 
 ## What a source row shows
 

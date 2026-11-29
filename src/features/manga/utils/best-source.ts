@@ -56,6 +56,35 @@ export function bestLatest(
   return latest.length ? Math.max(...latest) : undefined;
 }
 
+/** The readable sources but the selected one, newest first. */
+export function otherSources<S extends PickSource>(
+  sources: S[],
+  selectedId: string,
+  excluded: Excluded,
+  probes: ProbeMap,
+): S[] {
+  return readableSources(sources, excluded, probes)
+    .filter((s) => s.id !== selectedId)
+    .sort((a, b) => probes[b.id].latest - probes[a.id].latest);
+}
+
+/**
+ * Whole chapters the furthest other readable source runs past `latest` and
+ * `read`; 0 under one, as sources number differently (140.5 against 140).
+ */
+export function chaptersAhead(
+  sources: PickSource[],
+  selectedId: string,
+  latest: number,
+  read: number,
+  excluded: Excluded,
+  probes: ProbeMap,
+): number {
+  const best = otherSources(sources, selectedId, excluded, probes)[0];
+  const from = Math.max(latest, read);
+  return best ? Math.max(0, Math.floor(probes[best.id].latest - from)) : 0;
+}
+
 /**
  * What a scan should pick: `best` when nothing is chosen or a scan chose
  * another; never over a pick made by hand.

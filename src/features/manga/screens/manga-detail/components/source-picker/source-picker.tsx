@@ -1,9 +1,15 @@
 import { Button } from "panelui-web/button";
+import { ButtonGroup } from "panelui-web/button-group";
+import { View } from "react-native";
 import { Icon, Icons } from "@/components/ui/icon";
+import { Menu } from "@/components/ui/menu";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { useSourcePicker } from "../../hooks/use-source-picker";
 
-export type SourcePickerManga = Pick<MangaDetail, "id" | "title" | "synonyms">;
+export type SourcePickerManga = Pick<
+  MangaDetail,
+  "id" | "title" | "synonyms" | "mediaListEntry"
+>;
 
 export interface SourcePickerProps {
   manga: SourcePickerManga;
@@ -18,22 +24,25 @@ export function SourcePicker({ manga }: SourcePickerProps) {
   const picker = useSourcePicker(manga);
 
   return (
-    <>
-      <Button variant="ghost" size="sm" shape="pill" onClick={picker.open}>
+    <ButtonGroup aria-label="Source">
+      <Button variant="secondary" size="sm" shape="pill" onClick={picker.open}>
         {picker.label}
-        <Icon name={Icons.chevronDown} size={16} />
       </Button>
-      {picker.hasWeb && (
+      <ButtonGroup.Separator />
+      <Menu items={picker.menu}>
         <Button
-          size="icon"
-          variant="ghost"
+          variant="secondary"
+          size="icon-sm"
           shape="pill"
-          onClick={picker.openWeb}
-          aria-label={`Open on ${picker.label}`}
+          aria-label={picker.menuLabel}
+          className="relative"
         >
-          <Icon name={Icons.website} />
+          <Icon name={Icons.chevronDown} size={16} />
+          {picker.ahead > 0 && (
+            <View className="bg-success absolute top-1 right-1 size-1.5 rounded-full" />
+          )}
         </Button>
-      )}
-    </>
+      </Menu>
+    </ButtonGroup>
   );
 }

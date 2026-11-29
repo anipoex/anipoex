@@ -3,12 +3,14 @@ package expo.modules.dropdownmenu
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Badge
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -38,6 +40,7 @@ import expo.modules.kotlin.views.FunctionalComposableScope
 import expo.modules.ui.ModifierList
 import expo.modules.ui.ModifierRegistry
 import expo.modules.ui.UIComposableScope
+import expo.modules.ui.composeOrNull
 import expo.modules.ui.isSlotView
 import expo.modules.ui.isSlotWithName
 import expo.modules.ui.resolveFontFamily
@@ -59,6 +62,12 @@ data class DropdownMenuGroupProps(
   val fontFamily: String? = null
 ) : ComposeProps
 
+data class DropdownMenuBadge(
+  @Field val label: String = "",
+  @Field val containerColor: android.graphics.Color? = null,
+  @Field val contentColor: android.graphics.Color? = null
+) : Record
+
 data class DropdownMenuItemProps(
   val label: String = "",
   val index: Int = 0,
@@ -69,7 +78,9 @@ data class DropdownMenuItemProps(
   val selection: String = "radio",
   val enabled: Boolean = true,
   val destructive: Boolean = false,
-  val fontFamily: String? = null
+  val fontFamily: String? = null,
+  /** Counts at the row's end, in M3's large badge; plain actions only. */
+  val trailing: List<DropdownMenuBadge> = emptyList()
 ) : ComposeProps
 
 /**
@@ -125,6 +136,18 @@ fun FunctionalComposableScope.DropdownMenuItemContent(props: DropdownMenuItemPro
   } else {
     null
   }
+  val badge: (@Composable () -> Unit)? = props.trailing.takeIf { it.isNotEmpty() }?.let { badges ->
+    {
+      Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        badges.forEach {
+          Badge(
+            containerColor = it.containerColor.composeOrNull ?: MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = it.contentColor.composeOrNull ?: MaterialTheme.colorScheme.onSurface
+          ) { Text(it.label, fontFamily = font) }
+        }
+      }
+    }
+  }
   val check: @Composable () -> Unit = { Icon(Icons.Default.Check, contentDescription = null) }
   val press = { onItemPress(DropdownMenuEvent(props.index)) }
   val checked = props.checked
@@ -137,6 +160,7 @@ fun FunctionalComposableScope.DropdownMenuItemContent(props: DropdownMenuItemPro
       onClick = press,
       modifier = Modifier.padding(horizontal = 4.dp).clip(shapes.shape),
       leadingIcon = icon,
+      trailingIcon = badge,
       enabled = props.enabled
     )
     props.selection == "checkbox" -> CheckableDropdownMenuItem(

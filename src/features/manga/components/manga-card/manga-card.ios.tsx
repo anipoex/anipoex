@@ -63,6 +63,7 @@ export function MangaCard({
   titlePosition = "split",
   progress,
   unread,
+  ahead,
   downloads = 0,
   scanning = false,
   style,
@@ -73,7 +74,7 @@ export function MangaCard({
   onLongPress,
 }: MangaCardProps) {
   const corner = cornerBadge(status, mark);
-  const counts = countSegments(downloads, unread);
+  const counts = countSegments(downloads, unread, ahead);
   const [card, overlay, solid, popover] = useThemeColor([
     "card",
     "overlay",

@@ -1,4 +1,5 @@
 import { ContextMenu as BaseContextMenu } from "@base-ui/react/context-menu";
+import { Image } from "expo-image";
 import { cn } from "panelui-native/utils/cn";
 import { Menu as PanelMenu } from "panelui-web/menu";
 import {
@@ -7,6 +8,8 @@ import {
   type ReactElement,
   useState,
 } from "react";
+import { StyleSheet, View } from "react-native";
+import { BADGE_TINT, type SemanticColor } from "../colors";
 import { Dialog, type DialogProps } from "../dialog";
 import { Icon, type IconName } from "../icon";
 import { useMenuDialogState } from "./hooks/use-menu-dialog";
@@ -32,6 +35,15 @@ interface MenuItemBase {
   disabled?: boolean;
   /** Draws a checkmark. The row still reports through `onPress`. */
   checked?: boolean;
+  /**
+   * Counts at a plain row's end, two at most; `secondary` is neutral. iOS
+   * can't color menu text: they're the subtitle there, with no row icon.
+   */
+  trailing?: { label: string; color: SemanticColor }[];
+  /**
+   * A remote image for the icon; none on iOS, whose menus draw only symbols.
+   */
+  image?: string;
 }
 
 /**
@@ -85,6 +97,11 @@ export interface MenuProps {
   children: ReactElement<{
     onPress?: (event?: PressEvent) => void;
     onLongPress?: (event?: PressEvent) => void;
+    /**
+     * Whether the menu is open, so a split button stays checked.
+     * @platform android
+     */
+    expanded?: boolean;
   }>;
   /** @platform web */
   align?: "start" | "center" | "end";
@@ -111,6 +128,8 @@ function ActionItem({
   onPress,
   label,
   icon,
+  trailing,
+  image,
 }: MenuAction) {
   if (checked !== undefined) {
     return (
@@ -133,8 +152,23 @@ function ActionItem({
       variant={destructive ? "destructive" : "default"}
       onClick={onPress}
     >
-      <RowIcon name={icon} />
+      {image ? (
+        <View className="size-4 overflow-hidden rounded-sm">
+          <Image source={image} style={StyleSheet.absoluteFill} />
+        </View>
+      ) : (
+        <RowIcon name={icon} />
+      )}
       {label}
+      {trailing?.map(({ label, color }, i) => (
+        // Each badge takes `ms-auto`: only the first pushes to the end.
+        <PanelMenu.Badge
+          key={label}
+          className={cn(BADGE_TINT[color], i > 0 && "ms-0")}
+        >
+          {label}
+        </PanelMenu.Badge>
+      ))}
     </PanelMenu.Item>
   );
 }

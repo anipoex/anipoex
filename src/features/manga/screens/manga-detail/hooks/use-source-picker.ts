@@ -1,28 +1,111 @@
+import { useValue } from "@legendapp/state/react";
 import { useRouter } from "expo-router";
+import { Icons } from "@/components/ui/icon";
+import type { MenuItem } from "@/components/ui/menu";
+import { toast } from "@/components/ui/toast";
 import { useAllInstalledSources } from "@/features/extensions";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
+import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
+import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
+import { exclusions$ } from "@/features/manga/state/exclusions";
+import { probes$ } from "@/features/manga/state/probes";
+import { restoreMatch, source$ } from "@/features/manga/state/source";
+import {
+  aheadLabel,
+  chaptersAheadOf,
+  latestChapterOf,
+} from "@/features/manga/utils/latest-chapter";
+import { mediaKey } from "@/features/manga/utils/msu";
 import { openSourcePage } from "@/features/manga/utils/open-source-page";
 import { sourceListHref } from "@/features/manga/utils/source-list-href";
 import type { SourcePickerManga } from "../components/source-picker";
+import { switchItems } from "../utils/switch-items";
 
-/** The picked source, and the source list that changes it. */
+/** The picked source, the source list that changes it, and its menu. */
 export function useSourcePicker(manga: SourcePickerManga) {
   const router = useRouter();
   const sources = useAllInstalledSources();
   const { match } = useSourceMatch(manga.id);
+  const search = useSourceSearch(manga);
+  const read = useTrackingEntry(manga.mediaListEntry?.id)?.progress ?? 0;
   const source = sources.find((entry) => entry.id === match?.sourceId);
+  const ahead = useValue(() => chaptersAheadOf(manga.id, read));
+  const others = useValue(() => {
+    const key = mediaKey(manga.id);
+    return match
+      ? switchItems(
+          sources,
+          match.sourceId,
+          latestChapterOf(manga.id),
+          read,
+          exclusions$[key].get() ?? {},
+          probes$[key].get() ?? {},
+        )
+      : { items: [], more: false };
+  });
 
-  // Only a matched manga on an installed source has a page to open.
   const webManga = source ? match?.manga : undefined;
+
+  const switchTo = (id: string, name: string) => {
+    const previous = source$[manga.id].peek();
+    void search.select(id);
+    toast(`Switched to ${name}`, {
+      action: {
+        label: "Undo",
+        onAction: () => restoreMatch(manga.id, previous),
+      },
+    });
+  };
+
+  const open = () => router.push(sourceListHref(manga.id));
+
+  const menu: MenuItem[] = [
+    // Only a matched manga on an installed source has a page to open.
+    ...(webManga && match
+      ? [
+          {
+            items: [
+              {
+                label: "Open website",
+                icon: Icons.website,
+                onPress: () =>
+                  void openSourcePage(match.sourceId, webManga.url),
+              },
+            ],
+          },
+        ]
+      : []),
+    {
+      heading: "Switch to",
+      items: others.items.length
+        ? others.items.map((item) => ({
+            label: item.name,
+            image: item.iconUrl,
+            trailing: [
+              { label: `c.${item.latest}`, color: "secondary" },
+              ...(item.unread > 0
+                ? [
+                    {
+                      label: `+${item.unread}`,
+                      color: item.ahead ? "success" : "secondary",
+                    } as const,
+                  ]
+                : []),
+            ],
+            onPress: () => switchTo(item.id, item.name),
+          }))
+        : [{ label: "No other source matched", disabled: true, onPress() {} }],
+    },
+    ...(others.more ? [{ label: "More sources…", onPress: open }] : []),
+  ];
 
   return {
     label: source?.name ?? "Source",
-    hasWeb: !!webManga,
-    open: () => router.push(sourceListHref(manga.id)),
-    /** The manga's page on the source's site. */
-    openWeb: async () => {
-      if (!webManga || !match) return;
-      await openSourcePage(match.sourceId, webManga.url);
-    },
+    /** Chapters only another source has, past `read` too; 0 when none. */
+    ahead,
+    menu,
+    menuLabel:
+      ahead > 0 ? `Switch source, ${aheadLabel(ahead)}` : "Switch source",
+    open,
   };
 }

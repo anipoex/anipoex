@@ -48,6 +48,7 @@ export function MangaCard({
   titlePosition = "split",
   progress,
   unread,
+  ahead,
   downloads = 0,
   scanning = false,
   style,
@@ -59,7 +60,7 @@ export function MangaCard({
 }: MangaCardProps) {
   const isInsideHost = useIsInsideHost();
   const corner = cornerBadge(status, mark);
-  const counts = countSegments(downloads, unread);
+  const counts = countSegments(downloads, unread, ahead);
 
   // On top of the cover: takes the press and carries the name TalkBack reads.
   const overlay = (
