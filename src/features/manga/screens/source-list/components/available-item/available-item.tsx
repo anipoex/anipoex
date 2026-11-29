@@ -119,7 +119,10 @@ export const AvailableItem = memo(function AvailableItem({
                 {source.lang && <Badge>{source.lang.toUpperCase()}</Badge>}{" "}
                 {challenged && (
                   <>
-                    <CloudflareLogo />{" "}
+                    {/* Preflight makes an svg a block, which split the line. */}
+                    <span className="inline-block align-middle">
+                      <CloudflareLogo />
+                    </span>{" "}
                   </>
                 )}
                 {badges.map((badge) => (
