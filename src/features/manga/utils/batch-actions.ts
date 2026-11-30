@@ -1,3 +1,4 @@
+import type { ToastVariant } from "@/components/ui/toast";
 import { chapterToQueued } from "@/features/downloads/utils/download-actions";
 import type { DownloadMenuArgs } from "@/features/downloads/utils/download-menu";
 import {
@@ -62,6 +63,54 @@ export function downloadSummary(queued: number, plan: DownloadPlan) {
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+export type BatchTally = { sent: number; failed: number; left: number };
+
+/** Where a batch's entries stand: out of the queue is sent, an error failed. */
+export function batchTally(
+  ids: number[],
+  pending: Record<number, { error?: string } | undefined>,
+): BatchTally {
+  let failed = 0;
+  let left = 0;
+  for (const id of ids) {
+    if (pending[id]?.error) failed++;
+    else if (pending[id]) left++;
+  }
+  return { sent: ids.length - failed - left, failed, left };
+}
+
+/** "Saved" and its noun, for a batch's outcome. */
+export type BatchWords = { done: string; one: string; many?: string };
+
+/** The toast a batch ends on; `online` says why the rest still wait. */
+export function batchOutcome(
+  { sent, failed, left }: BatchTally,
+  words: BatchWords,
+  online: boolean,
+): { label: string; variant: Exclude<ToastVariant, "progress"> } {
+  const total = sent + failed + left;
+  const verb = words.done.toLowerCase();
+  if (sent === total)
+    return {
+      label: `${words.done} ${plural(total, words.one, words.many)}`,
+      variant: "success",
+    };
+  if (left === total && !online)
+    return {
+      label: `${plural(total, "change")} kept on this device · ${total === 1 ? "it goes" : "they go"} out when you're online`,
+      variant: "info",
+    };
+  const label = [
+    sent && `${words.done} ${sent} of ${total}`,
+    failed && `${failed} couldn't be ${verb}`,
+    left &&
+      `${left} ${left === 1 ? "goes" : "go"} out ${online ? "in a minute or so" : "when you're back online"}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return { label, variant: failed ? "error" : "warning" };
 }
 
 /** Every downloaded chapter of the picked manga, by manga and source. */

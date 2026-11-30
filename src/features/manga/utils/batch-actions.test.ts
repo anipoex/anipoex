@@ -19,9 +19,14 @@ mock.module("@/state/observable-persist", () => ({
   },
 }));
 
-const { downloadSummary, planDeletes, planDownloads, withList } = await import(
-  "./batch-actions"
-);
+const {
+  batchOutcome,
+  batchTally,
+  downloadSummary,
+  planDeletes,
+  planDownloads,
+  withList,
+} = await import("./batch-actions");
 
 const ch = (number: number) =>
   ({
@@ -100,5 +105,55 @@ describe("withList", () => {
     expect(withList(["A", "B"], "A", false)).toEqual(["B"]);
     expect(withList(["A"], "A", true)).toBeUndefined();
     expect(withList([], "A", false)).toBeUndefined();
+  });
+});
+
+describe("batch outcome", () => {
+  const saved = { done: "Saved", one: "change" };
+
+  test("tallies sent, failed and waiting entries", () => {
+    expect(batchTally([1, 2, 3, 4], { 2: { error: "Bad" }, 3: {} })).toEqual({
+      sent: 2,
+      failed: 1,
+      left: 1,
+    });
+  });
+
+  test("all sent is a success", () => {
+    expect(batchOutcome({ sent: 12, failed: 0, left: 0 }, saved, true)).toEqual(
+      { label: "Saved 12 changes", variant: "success" },
+    );
+  });
+
+  test("offline from the start keeps them on the device", () => {
+    expect(batchOutcome({ sent: 0, failed: 0, left: 1 }, saved, false)).toEqual(
+      {
+        label: "1 change kept on this device · it goes out when you're online",
+        variant: "info",
+      },
+    );
+  });
+
+  test("some waiting say when they go out", () => {
+    expect(
+      batchOutcome({ sent: 4, failed: 0, left: 8 }, saved, false).label,
+    ).toBe("Saved 4 of 12 · 8 go out when you're back online");
+    expect(batchOutcome({ sent: 4, failed: 0, left: 1 }, saved, true)).toEqual({
+      label: "Saved 4 of 5 · 1 goes out in a minute or so",
+      variant: "warning",
+    });
+  });
+
+  test("a refused one makes it an error", () => {
+    expect(
+      batchOutcome(
+        { sent: 10, failed: 2, left: 0 },
+        { done: "Removed", one: "manga", many: "manga" },
+        true,
+      ),
+    ).toEqual({
+      label: "Removed 10 of 12 · 2 couldn't be removed",
+      variant: "error",
+    });
   });
 });

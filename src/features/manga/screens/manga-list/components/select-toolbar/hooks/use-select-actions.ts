@@ -1,3 +1,4 @@
+import { observe } from "@legendapp/state";
 import { router } from "expo-router";
 import type { MenuItemDialogConfig } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toast";
@@ -15,6 +16,9 @@ import {
 import { selectedEntries } from "@/features/manga/state/select-mode";
 import { sendPending } from "@/features/manga/state/send-pending";
 import {
+  type BatchWords,
+  batchOutcome,
+  batchTally,
   downloadSummary,
   planDeletes,
   planDownloads,
@@ -22,6 +26,8 @@ import {
   withList,
 } from "@/features/manga/utils/batch-actions";
 import { downloadArgs } from "@/features/manga/utils/download-args";
+import { network$ } from "@/state/network";
+import { session$ } from "@/state/session";
 import type { SelectActions } from "../utils/select-menus";
 
 /** Asks before a step that writes much or can't be undone. */
@@ -30,17 +36,51 @@ export type Confirm = (
   onConfirm: () => void,
 ) => void;
 
+const SAVED: BatchWords = { done: "Saved", one: "change" };
+const REMOVED: BatchWords = { done: "Removed", one: "manga", many: "manga" };
+const ACTIVITY = {
+  label: "Activity",
+  onAction: () => router.push("/settings/activity?filter=send"),
+};
+
 /**
- * Sends what a batch queued, then says what's still waiting: offline or past
- * the rate limit it stays queued and goes out later on its own.
+ * Sends what a batch queued under one live toast. What isn't sent stays
+ * queued and goes out later on its own; the toast's outcome says why.
  */
-async function send(ids: number[]) {
+async function send(ids: number[], doing: string, words: BatchWords) {
   if (!ids.length) return;
-  toast(`Saving ${plural(ids.length, "change")}`);
-  await sendPending().catch(() => {});
-  const left = ids.filter((id) => pendingEntries$[id].peek()).length;
-  if (left)
-    toast(`${plural(left, "change")} not sent yet: they'll go out later`);
+  const total = ids.length;
+  // One manga has no steps to count: just the text.
+  const live = toast.progress(
+    `${doing} ${plural(total, words.one, words.many)}…`,
+    { bar: total > 1 },
+  );
+  const stop = observe(() => {
+    const { sent, failed } = batchTally(ids, pendingEntries$.get());
+    const settled = sent + failed;
+    if (total > 1 && settled)
+      live.update(`${doing} ${settled} of ${total}…`, settled / total);
+  });
+  const tally = () => batchTally(ids, pendingEntries$.peek());
+  try {
+    await sendPending().catch(() => {});
+    // A send already running took its ids before these were queued.
+    if (tally().left && network$.online.peek())
+      await sendPending().catch(() => {});
+  } finally {
+    stop();
+  }
+  // A sign-out clears the queue, which would read as all sent.
+  if (!session$.token.peek()) return live.dismiss();
+  const { label, variant } = batchOutcome(
+    tally(),
+    words,
+    network$.online.peek(),
+  );
+  live.done(label, {
+    variant,
+    action: variant === "error" ? ACTIVITY : undefined,
+  });
 }
 
 /** What each toolbar row does to the picked manga, read when pressed. */
@@ -81,7 +121,11 @@ export function useSelectActions(confirm: Confirm): SelectActions {
       );
       for (const { m, entryId } of changed)
         queueBatchEdit(m.id, entryId, { status }, true);
-      void send(changed.map(({ m }) => m.id));
+      void send(
+        changed.map(({ m }) => m.id),
+        "Saving",
+        SAVED,
+      );
     },
 
     setList: (name, on) => {
@@ -92,7 +136,7 @@ export function useSelectActions(confirm: Confirm): SelectActions {
         queueBatchEdit(m.id, entryId, { customLists: lists });
         ids.push(m.id);
       }
-      void send(ids);
+      void send(ids, "Saving", SAVED);
     },
 
     manageLists: () => router.push("/manga/custom-lists"),
@@ -119,13 +163,44 @@ export function useSelectActions(confirm: Confirm): SelectActions {
           destructive: true,
         },
         async () => {
+          const total = plan.groups.length;
+          const live =
+            plan.manga > 1
+              ? toast.progress(
+                  `Deleting downloads from ${plural(plan.manga, "manga", "manga")}…`,
+                )
+              : undefined;
+          let settled = 0;
           const results = await Promise.allSettled(
             plan.groups.map(({ mangaId, sourceId, hashes }) =>
-              deleteDownloads(mangaId, sourceId, hashes),
+              deleteDownloads(mangaId, sourceId, hashes).finally(() => {
+                settled++;
+                live?.update(
+                  `Deleting downloads · ${settled} of ${total}…`,
+                  settled / total,
+                );
+              }),
             ),
           );
-          if (results.some(({ status }) => status === "rejected"))
-            toast("Couldn't delete some downloads");
+          const failed = plan.groups.reduce(
+            (n, { hashes }, i) =>
+              results[i].status === "rejected" ? n + hashes.length : n,
+            0,
+          );
+          const deleted = plan.chapters - failed;
+          if (!live) {
+            if (failed) toast("Couldn't delete some downloads");
+          } else if (!failed)
+            live.done(`Deleted ${plural(deleted, "chapter")}`, {
+              variant: "success",
+            });
+          else
+            live.done(
+              deleted
+                ? `Deleted ${plural(deleted, "chapter")} · couldn't delete ${failed}`
+                : `Couldn't delete ${plural(failed, "chapter")}`,
+              { variant: "error" },
+            );
         },
       );
     },
@@ -142,7 +217,11 @@ export function useSelectActions(confirm: Confirm): SelectActions {
         },
         () => {
           for (const { m, entryId } of entries) queueRemoval(m.id, entryId);
-          void send(entries.map(({ m }) => m.id));
+          void send(
+            entries.map(({ m }) => m.id),
+            "Removing",
+            REMOVED,
+          );
         },
       );
     },

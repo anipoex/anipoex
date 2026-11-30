@@ -6,12 +6,22 @@ import { createPortal } from "react-dom";
 import { Toaster as Sonner, toast as sonner, type ToasterProps } from "sonner";
 import { settings$ } from "@/state/settings";
 import { Icon, Icons } from "../icon";
+import { Loader } from "../loader";
+import { Progress } from "../progress";
 import { ACTION_TOAST_MS } from "./constants";
 
-export type ToastVariant = "default" | "info" | "success" | "warning" | "error";
+/** `progress` is work under way: a loader in the icon's place. */
+export type ToastVariant =
+  | "default"
+  | "info"
+  | "success"
+  | "warning"
+  | "error"
+  | "progress";
 
 export interface ShowToastOptions {
-  variant?: ToastVariant;
+  /** `progress` comes only from `toast.progress`: it has no timeout. */
+  variant?: Exclude<ToastVariant, "progress">;
   action?: {
     label: string;
     onAction: () => void;
@@ -19,6 +29,22 @@ export interface ShowToastOptions {
 }
 
 export type ShowToast = (label: string, options?: ShowToastOptions) => void;
+/** A toast that follows a long task, then ends on its outcome. */
+export interface ProgressToast {
+  /** Its new text and the share done, 0 to 1. */
+  update: (label: string, value: number) => void;
+  /** Ends it in place on the outcome, which then leaves like any toast. */
+  done: (label: string, options?: ShowToastOptions) => void;
+  /** Closes it with nothing to say. */
+  dismiss: () => void;
+}
+
+export type ShowProgressToast = (
+  label: string,
+  /** `bar: false` shows only the text, for a single step. */
+  options?: { bar?: boolean },
+) => ProgressToast;
+
 export type ShowToastVariant = (
   label: string,
   options?: Omit<ShowToastOptions, "variant">,
@@ -84,12 +110,13 @@ export function ToastHost({
           <Icon name={Icons.error} size={16} className="text-destructive" />
         ),
         close: <Icon name={Icons.close} size={12} color="inherit" />,
+        loading: <Loader size="sm" />,
         ...icons,
       }}
       className={cn("gutters", className)}
       offset={offset}
       mobileOffset={offset}
-      position="bottom-center"
+      position="bottom-right"
       richColors
       closeButton
       style={
@@ -167,7 +194,27 @@ const show: ShowToast = (label, { variant = "default", action } = {}) => {
   );
 };
 
-function variant(variant: ToastVariant): ShowToastVariant {
+const progress: ShowProgressToast = (label, { bar = true } = {}) => {
+  // The bar from the start, at 0: added at the first update, the toast grew.
+  const track = (value: number) =>
+    bar ? <Progress value={value * 100} size="sm" /> : undefined;
+  const id = sonner.loading(label, {
+    duration: Number.POSITIVE_INFINITY,
+    description: track(0),
+  });
+  return {
+    update: (label, value) =>
+      sonner.loading(label, { id, description: track(value) }),
+    // A new toast, not this one changed: each plays its own exit and entry.
+    done: (label, options) => {
+      sonner.dismiss(id);
+      show(label, options);
+    },
+    dismiss: () => sonner.dismiss(id),
+  };
+};
+
+function variant(variant: Exclude<ToastVariant, "progress">): ShowToastVariant {
   return (label, options) => show(label, { ...options, variant });
 }
 
@@ -176,6 +223,7 @@ export const toast = Object.assign(show, {
   success: variant("success"),
   warning: variant("warning"),
   error: variant("error"),
+  progress,
 });
 
 export type Toast = typeof toast;
