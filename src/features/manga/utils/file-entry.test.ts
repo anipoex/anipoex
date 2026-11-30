@@ -303,6 +303,36 @@ describe("refileEntry", () => {
     expect(ids(MediaListStatus.Current)).toEqual([]);
     expect(ids(MediaListStatus.Planning)).toEqual([3]);
   });
+
+  it("leaves the lists to a write that follows", () => {
+    const { cache, ids, custom } = setup();
+    // Taken out of List A on the device; AniList still has it there
+    fileEntry(cache, userId, { ...entry(1), customLists: {} }, undefined);
+    refileEntry(
+      cache,
+      userId,
+      1,
+      {
+        ...refreshed(1, MediaListStatus.Current),
+        mediaListEntry: {
+          ...refreshed(1, MediaListStatus.Current).mediaListEntry,
+          customLists: { "List A": true },
+        },
+      },
+      true,
+    );
+
+    expect(custom()).toEqual([{ "List A": [] }, { "List A": [] }]);
+    expect(ids(MediaListStatus.Current)).toEqual([1, 2]);
+  });
+
+  it("still drops a replaced entry before a write", () => {
+    const { cache, ids } = setup();
+    refileEntry(cache, userId, 1, refreshed(3, MediaListStatus.Planning), true);
+
+    expect(ids(MediaListStatus.Current)).toEqual([2]);
+    expect(ids(MediaListStatus.Planning)).toEqual([]);
+  });
 });
 
 describe("queued changes", () => {

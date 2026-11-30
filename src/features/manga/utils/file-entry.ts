@@ -425,6 +425,8 @@ export function fileEdited(
  * Files a refetched media's entry where its status says, as a save does: a
  * change made outside the app only rewrites the entry, not the lists that hold
  * it. `priorId` is the entry the app had, dropped if it's gone or replaced.
+ * With `writing`, a write of ours follows and its answer files the entry:
+ * filed now, AniList's older lists showed again until then.
  */
 export function refileEntry(
   cache: ApolloCache,
@@ -439,6 +441,7 @@ export function refileEntry(
         } & Fields)
       | null;
   },
+  writing = false,
 ) {
   const entry = media.mediaListEntry;
   const type = "MediaList" as const;
@@ -450,7 +453,7 @@ export function refileEntry(
       null,
     );
   }
-  if (entry) {
+  if (entry && !writing) {
     fileEntry(
       cache,
       userId,

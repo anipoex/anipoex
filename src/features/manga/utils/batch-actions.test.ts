@@ -1,5 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 import type { DownloadMenuArgs } from "@/features/downloads/utils/download-menu";
+import { MediaListStatus } from "@/graphql/types.generated";
 import type { Chapter } from "./to-chapters";
 import type { MangaEntry } from "./to-entries";
 
@@ -25,6 +26,7 @@ const {
   downloadSummary,
   planDeletes,
   planDownloads,
+  queuedMembership,
   withList,
 } = await import("./batch-actions");
 
@@ -154,6 +156,42 @@ describe("batch outcome", () => {
     ).toEqual({
       label: "Removed 10 of 12 · 2 couldn't be removed",
       variant: "error",
+    });
+  });
+});
+
+describe("queuedMembership", () => {
+  const known = { status: MediaListStatus.Planning, lists: ["A"] };
+
+  test("a queued change wins over what AniList has", () => {
+    expect(
+      queuedMembership(known, {
+        at: 1,
+        edits: { status: MediaListStatus.Current, customLists: ["A", "B"] },
+      }),
+    ).toEqual({ status: MediaListStatus.Current, lists: ["A", "B"] });
+  });
+
+  test("a second batch builds on the first one's lists", () => {
+    const first = withList(queuedMembership(known, undefined).lists, "B", true);
+    const pending = { at: 1, edits: { customLists: first } };
+    expect(withList(queuedMembership(known, pending).lists, "C", true)).toEqual(
+      ["A", "B", "C"],
+    );
+  });
+
+  test("a queued removal leaves it in no list", () => {
+    expect(queuedMembership(known, { at: 1, remove: true })).toEqual({
+      status: undefined,
+      lists: [],
+    });
+  });
+
+  test("AniList's when nothing is queued", () => {
+    expect(queuedMembership(known, undefined)).toEqual(known);
+    expect(queuedMembership(undefined, undefined)).toEqual({
+      status: undefined,
+      lists: [],
     });
   });
 });

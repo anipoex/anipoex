@@ -23,6 +23,7 @@ import {
   planDeletes,
   planDownloads,
   plural,
+  queuedMembership,
   withList,
 } from "@/features/manga/utils/batch-actions";
 import { downloadArgs } from "@/features/manga/utils/download-args";
@@ -86,6 +87,9 @@ async function send(ids: number[], doing: string, words: BatchWords) {
 /** What each toolbar row does to the picked manga, read when pressed. */
 export function useSelectActions(confirm: Confirm): SelectActions {
   const membership = useListMembership();
+  // AniList's, under what's still queued: a batch shows only once sent.
+  const known = (mediaId: number, entryId: number) =>
+    queuedMembership(membership.get(entryId), pendingEntries$[mediaId].peek());
   const listed = () =>
     selectedEntries().flatMap((m) => {
       const entryId = m.mediaListEntry?.id;
@@ -117,7 +121,7 @@ export function useSelectActions(confirm: Confirm): SelectActions {
 
     setStatus: (status) => {
       const changed = listed().filter(
-        ({ entryId }) => membership.get(entryId)?.status !== status,
+        ({ m, entryId }) => known(m.id, entryId).status !== status,
       );
       for (const { m, entryId } of changed)
         queueBatchEdit(m.id, entryId, { status }, true);
@@ -131,7 +135,7 @@ export function useSelectActions(confirm: Confirm): SelectActions {
     setList: (name, on) => {
       const ids: number[] = [];
       for (const { m, entryId } of listed()) {
-        const lists = withList(membership.get(entryId)?.lists ?? [], name, on);
+        const lists = withList(known(m.id, entryId).lists, name, on);
         if (!lists) continue;
         queueBatchEdit(m.id, entryId, { customLists: lists });
         ids.push(m.id);
@@ -216,7 +220,8 @@ export function useSelectActions(confirm: Confirm): SelectActions {
           destructive: true,
         },
         () => {
-          for (const { m, entryId } of entries) queueRemoval(m.id, entryId);
+          for (const { m, entryId } of entries)
+            queueRemoval(m.id, entryId, false);
           void send(
             entries.map(({ m }) => m.id),
             "Removing",

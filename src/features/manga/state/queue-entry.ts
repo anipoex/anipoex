@@ -42,8 +42,9 @@ export function queueEdit(
 }
 
 /**
- * Keeps a batch's change to one manga and shows it at once. `rules` runs the
- * status's tracking rules when sent, against AniList's entry then.
+ * Keeps a batch's change to one manga, shown only once its save answers: shown
+ * at once, the whole batch left the list while the toast still counted.
+ * `rules` runs the status's tracking rules when sent, against AniList's entry.
  */
 export function queueBatchEdit(
   mediaId: number,
@@ -51,15 +52,13 @@ export function queueBatchEdit(
   edits: PendingEdits,
   rules = false,
 ): Kept {
-  const kept = keepEdits(
+  return keepEdits(
     mediaId,
     entryId,
     edits,
     cachedFields(cache, entryId),
     rules,
   );
-  fileEdited(cache, session$.user.peek()?.id, mediaId, entryId, edits);
-  return kept;
 }
 
 /** Writes the progress the entry now shows over `before`, AniList's. */
@@ -90,10 +89,13 @@ export function undoKept(mediaId: number, kept: Kept) {
   if (restorePending(mediaId, kept)) showProgress(mediaId, kept.kept.before);
 }
 
-/** Keeps a removal made offline; the entry stays cached to put back. */
-export function queueRemoval(mediaId: number, entryId: number) {
+/**
+ * Keeps a removal made offline; the entry stays cached to put back. A batch's
+ * (`show` false) leaves the lists until its delete answers.
+ */
+export function queueRemoval(mediaId: number, entryId: number, show = true) {
   keepRemoval(mediaId, entryId, cachedFields(cache, entryId));
-  fileRemoved(cache, session$.user.peek()?.id, mediaId, entryId);
+  if (show) fileRemoved(cache, session$.user.peek()?.id, mediaId, entryId);
 }
 
 /** Drops what was queued for a manga and shows its entry as it was. */

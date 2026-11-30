@@ -5,7 +5,9 @@ import {
   useCustomLists,
   useListMembership,
 } from "@/features/manga/hooks/use-manga-list-counts";
+import { pendingEntries$ } from "@/features/manga/state/pending-entries";
 import { select$, selectedEntries } from "@/features/manga/state/select-mode";
+import { queuedMembership } from "@/features/manga/utils/batch-actions";
 import { installedMatch } from "@/features/manga/utils/download-args";
 import type { SelectFacts } from "../utils/select-menus";
 
@@ -17,8 +19,12 @@ export function useSelectFacts(): SelectFacts {
   const json = useValue(() => {
     select$.ids.get();
     const picked = selectedEntries();
+    // What's still queued, as the actions read it: a batch shows only once sent
     const entries = picked.map((m) =>
-      membership.get(m.mediaListEntry?.id ?? -1),
+      queuedMembership(
+        membership.get(m.mediaListEntry?.id ?? -1),
+        pendingEntries$[m.id].get(),
+      ),
     );
     const statuses = new Set(entries.map((e) => e?.status));
     const facts: SelectFacts = {

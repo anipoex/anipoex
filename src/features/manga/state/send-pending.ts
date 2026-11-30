@@ -48,7 +48,6 @@ async function send(mediaId: number, pending: PendingEntry) {
   });
   const media = data?.Media;
   const userId = session$.user.peek()?.id;
-  if (media && userId != null) refileEntry(cache, userId, priorId, media);
 
   // The account's lists now: one deleted since the edit is left out
   const lists =
@@ -68,6 +67,8 @@ async function send(mediaId: number, pending: PendingEntry) {
     new Date(),
     accountNames(lists?.data),
   );
+  if (media && userId != null)
+    refileEntry(cache, userId, priorId, media, write != null);
   if (!write) return;
   if (write.kind === "delete") {
     await client.mutate({

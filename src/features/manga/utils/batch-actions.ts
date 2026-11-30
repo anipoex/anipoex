@@ -6,6 +6,8 @@ import {
   pickChapters,
   preferredScanlator,
 } from "@/features/downloads/utils/pick-chapters";
+import type { MediaListStatus } from "@/graphql/types.generated";
+import type { PendingEntry } from "../state/pending-entries";
 import type { MangaEntry } from "./to-entries";
 
 type Queued = ReturnType<typeof chapterToQueued>;
@@ -111,6 +113,21 @@ export function batchOutcome(
     .filter(Boolean)
     .join(" · ");
   return { label, variant: failed ? "error" : "warning" };
+}
+
+/**
+ * An entry's status and lists with its queued change over AniList's: a batch
+ * shows only once sent, so the next one must build on what's still queued.
+ */
+export function queuedMembership(
+  known: { status?: MediaListStatus; lists: string[] } | undefined,
+  pending: PendingEntry | undefined,
+) {
+  if (pending?.remove) return { status: undefined, lists: [] };
+  return {
+    status: pending?.edits?.status ?? known?.status,
+    lists: pending?.edits?.customLists ?? known?.lists ?? [],
+  };
 }
 
 /** Every downloaded chapter of the picked manga, by manga and source. */
