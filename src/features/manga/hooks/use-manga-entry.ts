@@ -8,6 +8,7 @@ import { useCallback, useState } from "react";
 import { session$ } from "@/state/session";
 import { MangaDetailDocument } from "../graphql/manga-detail.generated";
 import { MangaDetailFragmentDoc } from "../graphql/manga-fragments.generated";
+import { pendingEntries$ } from "../state/pending-entries";
 import { refileEntry } from "../utils/file-entry";
 import { toDetail } from "../utils/to-detail";
 
@@ -39,17 +40,19 @@ export function useMangaEntry(id: string) {
     if (!valid) return;
 
     setRefreshing(true);
+    // AniList's older entry would hide the queued change; its send files it
+    const queued = pendingEntries$[mediaId].peek() != null;
     return (
       client
         .query({
           query: MangaDetailDocument,
           variables: { id: mediaId },
-          fetchPolicy: "network-only",
+          fetchPolicy: queued ? "no-cache" : "network-only",
           context: CONTEXT,
         })
         .then(({ data }) => {
           const userId = session$.user.peek()?.id;
-          if (data?.Media && userId != null) {
+          if (!queued && data?.Media && userId != null) {
             refileEntry(client.cache, userId, priorId, data.Media);
           }
         })

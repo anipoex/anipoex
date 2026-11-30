@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it, mock } from "bun:test";
+import { mockClient } from "@/graphql/client.mock";
+import { mockReactNative } from "@/utils/react-native.mock";
 
 const signIn = mock<(url: string) => Promise<string | null>>();
 let anilist: typeof import("./anilist").anilist;
@@ -6,8 +8,8 @@ let anilist: typeof import("./anilist").anilist;
 mock.module("@/utils/desktop", () => ({ desktop: { signIn } }));
 mock.module("expo-web-browser", () => ({ openAuthSessionAsync: mock() }));
 mock.module("expo-constants", () => ({ default: { expoConfig: {} } }));
-mock.module("react-native", () => ({ Platform: { select: () => "" } }));
-mock.module("@/graphql/client", () => ({ client: {} }));
+mock.module("react-native", () => mockReactNative({}));
+mock.module("@/graphql/client", () => mockClient({}));
 
 // `anilist` reads these at import, so they are set before loading it.
 beforeAll(async () => {

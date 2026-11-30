@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { observable } from "@legendapp/state";
 import { mockExtensions } from "@/features/extensions/utils/extensions.mock";
+import { mockClient } from "@/graphql/client.mock";
 import { memoryStorage } from "../utils/chapter-storage/chapter-storage.mock";
 
 // Titles whose search never answers, so the scan stays on them.
@@ -58,7 +59,7 @@ mock.module("../utils/scan-activity", () => ({
 const empty = async (): Promise<unknown> => ({ data: undefined });
 let reply = empty;
 const query = mock(() => reply());
-mock.module("@/graphql/client", () => ({ client: { query } }));
+mock.module("@/graphql/client", () => mockClient({ client: { query } }));
 const session$ = observable({ user: { id: 1 } as { id: number } | undefined });
 mock.module("@/state/session", () => ({ session$ }));
 mock.module("../utils/chapter-storage", () => memoryStorage);

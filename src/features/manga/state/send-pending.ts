@@ -43,7 +43,9 @@ async function send(mediaId: number, pending: PendingEntry) {
   const { data } = await client.query({
     query: MangaDetailDocument,
     variables: { id: mediaId },
-    fetchPolicy: "network-only",
+    // Cached only when nothing is sent: AniList's older entry would replace
+    // the queued one on screen until the write answers
+    fetchPolicy: "no-cache",
     context: CONTEXT,
   });
   const media = data?.Media;
@@ -67,6 +69,12 @@ async function send(mediaId: number, pending: PendingEntry) {
     new Date(),
     accountNames(lists?.data),
   );
+  if (!write && data)
+    cache.writeQuery({
+      query: MangaDetailDocument,
+      variables: { id: mediaId },
+      data,
+    });
   if (media && userId != null)
     refileEntry(cache, userId, priorId, media, write != null);
   if (!write) return;
@@ -118,4 +126,11 @@ AppState.addEventListener("change", (state) => {
     void finishOffScreen("Send changes", sendPending);
 });
 onAnswered(() => later.run());
-onReconnect(() => void sendPending());
+// After the queue: answered sooner, AniList's older entries would cover the
+// queued changes until each is sent
+onReconnect(
+  () =>
+    void sendPending().finally(() =>
+      client.refetchQueries({ include: "active" }),
+    ),
+);

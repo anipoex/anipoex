@@ -1,4 +1,5 @@
 import { expect, mock, test } from "bun:test";
+import { mockReactNative } from "@/utils/react-native.mock";
 import { familyTheme } from "./constants";
 
 const setTheme = mock((_: string) => {});
@@ -8,18 +9,19 @@ let notifyOS = () => {};
 
 // Stubs for everything the store touches that needs a device: the OS scheme,
 // the persistence plugin and Uniwind's setter. `THEME_FAMILIES` is real.
-mock.module("react-native", () => ({
-  Platform: { OS: "ios" },
-  Appearance: {
-    getColorScheme: () => osScheme,
-    setColorScheme,
-    addChangeListener: (listener: () => void) => {
-      notifyOS = listener;
+mock.module("react-native", () =>
+  mockReactNative({
+    Appearance: {
+      getColorScheme: () => osScheme,
+      setColorScheme,
+      addChangeListener: (listener: () => void) => {
+        notifyOS = listener;
 
-      return { remove: () => {} };
+        return { remove: () => {} };
+      },
     },
-  },
-}));
+  }),
+);
 mock.module("../observable-persist", () => ({
   ObservablePersist: class {
     getTable = () => undefined;

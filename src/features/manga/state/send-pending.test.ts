@@ -1,0 +1,227 @@
+import { beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  ApolloClient,
+  ApolloLink,
+  InMemoryCache,
+  Observable,
+} from "@apollo/client";
+import { observable } from "@legendapp/state";
+import { mockClient } from "@/graphql/client.mock";
+import { MediaListStatus } from "@/graphql/types.generated";
+import { mockReactNative } from "@/utils/react-native.mock";
+
+const MEDIA_ID = 10;
+const ENTRY_ID = 7;
+const userId = 1;
+
+const date = {
+  __typename: "FuzzyDate" as const,
+  year: null,
+  month: null,
+  day: null,
+};
+const tracking = (status: MediaListStatus) => ({
+  __typename: "MediaList" as const,
+  id: ENTRY_ID,
+  status,
+  progress: 0,
+  updatedAt: null,
+  createdAt: null,
+  repeat: 0,
+  score: 0,
+  startedAt: date,
+  completedAt: date,
+  notes: null,
+  customLists: null,
+});
+const base = (chapters: number | null) => ({
+  __typename: "Media" as const,
+  id: MEDIA_ID,
+  title: {
+    __typename: "MediaTitle" as const,
+    userPreferred: "Example",
+    english: null,
+    romaji: null,
+    native: null,
+  },
+  synonyms: [],
+  coverImage: {
+    __typename: "MediaCoverImage" as const,
+    extraLarge: null,
+    large: null,
+    medium: null,
+    color: null,
+  },
+  genres: [],
+  status: null,
+  chapters,
+});
+const detail = (status: MediaListStatus, chapters: number | null = null) => ({
+  Media: {
+    ...base(chapters),
+    description: null,
+    bannerImage: null,
+    averageScore: null,
+    startDate: { __typename: "FuzzyDate" as const, year: null },
+    endDate: { __typename: "FuzzyDate" as const, year: null },
+    mediaListEntry: tracking(status),
+    staff: { __typename: "StaffConnection" as const, edges: [] },
+  },
+});
+
+// What AniList answers, and what the cache showed when the save went out
+let remote = detail(MediaListStatus.Planning);
+let shownAtSave: unknown;
+let failSave = false;
+const calls: string[] = [];
+const cache = new InMemoryCache();
+const client = new ApolloClient({
+  cache,
+  link: new ApolloLink(
+    (operation) =>
+      new Observable((observer) => {
+        calls.push(operation.operationName ?? "");
+        if (operation.operationName === "SaveMangaTracking" && failSave)
+          observer.next({ errors: [{ message: "Invalid status" }] });
+        else if (operation.operationName === "SaveMangaTracking") {
+          shownAtSave = statusShown();
+          const { status } = operation.variables as { status: MediaListStatus };
+          observer.next({
+            data: {
+              SaveMediaListEntry: {
+                ...tracking(status),
+                media: {
+                  ...base(null),
+                  mediaListEntry: {
+                    __typename: "MediaList",
+                    id: ENTRY_ID,
+                    status,
+                    progress: 0,
+                  },
+                },
+              },
+            },
+          });
+        } else observer.next({ data: remote });
+        observer.complete();
+      }),
+  ),
+});
+const statusShown = () =>
+  (cache.extract()[`MediaList:${ENTRY_ID}`] as { status?: string })?.status;
+
+mock.module("react-native", () => mockReactNative({}));
+mock.module("@/graphql/client", () => mockClient({ cache, client }));
+const session$ = observable({ token: "token", user: { id: userId } });
+mock.module("@/state/session", () => ({ session$ }));
+mock.module("@/utils/background-time", () => ({
+  finishOffScreen: async () => {},
+}));
+mock.module("@/state/observable-persist", () => ({
+  ObservablePersist: class {
+    getTable() {
+      return {};
+    }
+    set() {}
+    deleteTable() {}
+    getMetadata() {
+      return {};
+    }
+    setMetadata() {}
+    deleteMetadata() {}
+  },
+}));
+
+const { MangaDetailDocument } = await import(
+  "../graphql/manga-detail.generated"
+);
+const { cachedFields, fileEdited } = await import("../utils/file-entry");
+const { keepEdits, pendingEntries$ } = await import("./pending-entries");
+const { sendPending } = await import("./send-pending");
+const { networkAnswered, setSystem } = await import("@/state/network");
+
+/** Queues a status the way an offline edit does: kept and shown at once. */
+function queue(status: MediaListStatus) {
+  keepEdits(MEDIA_ID, ENTRY_ID, { status }, cachedFields(cache, ENTRY_ID));
+  fileEdited(cache, userId, MEDIA_ID, ENTRY_ID, { status });
+}
+
+beforeEach(() => {
+  shownAtSave = undefined;
+  failSave = false;
+  calls.length = 0;
+  pendingEntries$.set({});
+  cache.writeQuery({
+    query: MangaDetailDocument,
+    variables: { id: MEDIA_ID },
+    data: detail(MediaListStatus.Planning),
+  });
+});
+
+describe("sendPending", () => {
+  it("keeps the queued change on screen while its save is out", async () => {
+    remote = detail(MediaListStatus.Planning);
+    queue(MediaListStatus.Paused);
+
+    await sendPending();
+
+    expect(shownAtSave).toBe(MediaListStatus.Paused);
+    expect(statusShown()).toBe(MediaListStatus.Paused);
+    expect(pendingEntries$.peek()).toEqual({});
+  });
+
+  it("caches AniList's answer when nothing is sent", async () => {
+    // Already saved elsewhere, and the manga has new chapters since
+    remote = detail(MediaListStatus.Paused, 12);
+    queue(MediaListStatus.Paused);
+
+    await sendPending();
+
+    expect(shownAtSave).toBeUndefined();
+    expect(
+      (cache.extract()[`Media:${MEDIA_ID}`] as { chapters?: number }).chapters,
+    ).toBe(12);
+    expect(pendingEntries$.peek()).toEqual({});
+  });
+});
+
+describe("on reconnect", () => {
+  spyOn(client, "refetchQueries").mockImplementation((() => {
+    calls.push("refetch");
+    return Promise.resolve([]);
+  }) as never);
+
+  async function reconnect() {
+    setSystem(false);
+    setSystem(true);
+    networkAnswered();
+    for (let i = 0; i < 200 && !calls.includes("refetch"); i++)
+      await Bun.sleep(1);
+  }
+
+  it("refetches only once the queue is sent", async () => {
+    remote = detail(MediaListStatus.Planning);
+    queue(MediaListStatus.Paused);
+
+    await reconnect();
+
+    expect(calls).toEqual(["MangaDetail", "SaveMangaTracking", "refetch"]);
+  });
+
+  it("refetches at once with nothing queued", async () => {
+    await reconnect();
+
+    expect(calls).toEqual(["refetch"]);
+  });
+
+  it("still refetches when the send fails", async () => {
+    remote = detail(MediaListStatus.Planning);
+    failSave = true;
+    queue(MediaListStatus.Paused);
+
+    await reconnect();
+
+    expect(calls).toEqual(["MangaDetail", "SaveMangaTracking", "refetch"]);
+    expect(pendingEntries$[MEDIA_ID].error.peek()).toBeString();
+  });
+});
