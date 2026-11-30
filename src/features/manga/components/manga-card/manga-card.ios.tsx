@@ -66,6 +66,8 @@ export function MangaCard({
   ahead,
   downloads = 0,
   scanning = false,
+  selecting = false,
+  overlay: selectOverlay,
   style,
   radius = COVER_RADIUS.ios,
   accessibilityLabel: a11yLabel,
@@ -135,7 +137,7 @@ export function MangaCard({
           ]}
         />
       )}
-      {corner && (
+      {corner && !selecting && (
         <HStack
           modifiers={[
             padding({ all: 8 }),
@@ -266,8 +268,9 @@ export function MangaCard({
     ...(testID ? [accessibilityIdentifier(testID)] : []),
   ];
 
-  // Outside a Host the RN wrapper below speaks for the card.
-  const modifiers = isInsideHost ? a11y : undefined;
+  // Outside a Host the RN wrapper below speaks for the card; in select mode,
+  // the overlay does.
+  const modifiers = isInsideHost && !selectOverlay ? a11y : undefined;
 
   const titleText = (
     <Text
@@ -290,7 +293,7 @@ export function MangaCard({
         spacing={6}
         modifiers={[...(width ? [frame({ width })] : []), ...(modifiers ?? [])]}
       >
-        <VStack
+        <ZStack
           modifiers={[
             frame({ width, height }),
             // A faded glow: SwiftUI has no negative spread to tame it.
@@ -302,7 +305,8 @@ export function MangaCard({
           ]}
         >
           {content}
-        </VStack>
+          {selectOverlay}
+        </ZStack>
         {onPress ? (
           <Button
             modifiers={[
@@ -320,9 +324,10 @@ export function MangaCard({
         {progress != null && <Progress value={progress * 100} size="sm" />}
       </VStack>
     ) : (
-      <VStack modifiers={[frame({ width, height }), ...(modifiers ?? [])]}>
+      <ZStack modifiers={[frame({ width, height }), ...(modifiers ?? [])]}>
         {content}
-      </VStack>
+        {selectOverlay}
+      </ZStack>
     );
 
   if (isInsideHost) return body;

@@ -30,7 +30,7 @@ function ToolbarItemView({
   const trigger = (
     <Button
       variant="ghost"
-      size="icon"
+      size={iconName == null ? "sm" : "icon"}
       shape="pill"
       loading={isLoading}
       disabled={item.props.disabled}

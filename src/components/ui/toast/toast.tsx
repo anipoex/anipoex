@@ -63,7 +63,8 @@ export function ToastHost({
   if (typeof document === "undefined") return null;
 
   const offset: ToasterProps["offset"] = {
-    bottom: "var(--spacing-gb)",
+    // A bar floating at the foot (select mode) sets it to clear itself.
+    bottom: "var(--select-bar-room, var(--spacing-gb))",
     left: "var(--spacing-gx)",
     right: "var(--spacing-gx)",
   };

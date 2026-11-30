@@ -51,6 +51,8 @@ export function MangaCard({
   ahead,
   downloads = 0,
   scanning = false,
+  selecting = false,
+  overlay: selectOverlay,
   style,
   radius = COVER_RADIUS.android,
   accessibilityLabel,
@@ -102,7 +104,7 @@ export function MangaCard({
           <Icon name={Icons.cover} size={22} muted />
         )}
       </Box>
-      {corner && (
+      {corner && !selecting && (
         <Box modifiers={[align("topStart"), padding(8, 8, 8, 8)]}>
           <Badge color={corner.color} icon={corner.icon} />
         </Box>
@@ -147,6 +149,7 @@ export function MangaCard({
         </Box>
       )}
       {overlay}
+      {selectOverlay}
     </Box>
   );
 

@@ -28,6 +28,8 @@ export function MangaGrid({
   scrollKey,
   onRefresh,
   onEndReached,
+  selectable,
+  bottomInset = 0,
 }: MangaGridProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -66,7 +68,7 @@ export function MangaGrid({
         <LazyVStack
           alignment="leading"
           spacing={titlePosition !== "over" ? 20 : 8}
-          modifiers={[padding({ bottom: GUTTER })]}
+          modifiers={[padding({ bottom: GUTTER + bottomInset })]}
         >
           {header}
           <LazyVStack.ForEach
@@ -88,6 +90,7 @@ export function MangaGrid({
                     item={item}
                     titlePosition={titlePosition}
                     width={cell}
+                    selectable={selectable}
                   />
                 ))}
               </HStack>

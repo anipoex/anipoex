@@ -5,7 +5,7 @@ import { AppState } from "react-native";
 import { client } from "@/graphql/client";
 import { session$ } from "@/state/session";
 import { MangaListCountsDocument } from "../graphql/manga-list.generated";
-import { toCounts, toCustomLists } from "../utils/to-counts";
+import { toCounts, toCustomLists, toMembership } from "../utils/to-counts";
 
 // Counts and custom lists change on other devices too: refresh them on return.
 // Filtered from the active queries: by name, Apollo warns while none is watched.
@@ -49,4 +49,10 @@ export function useMangaListCounts() {
 export function useCustomLists() {
   const data = useCountsQuery();
   return useMemo(() => toCustomLists(data), [data]);
+}
+
+/** Each entry's status and custom lists, by list entry id. */
+export function useListMembership() {
+  const data = useCountsQuery();
+  return useMemo(() => toMembership(data), [data]);
 }

@@ -38,6 +38,13 @@ it from there:
 - A finish date from activity with no start leaves the start empty: today would put it after
   the finish. With no activity at all, both fall back to today as before.
 
+# Changing many at once
+
+A status picked for several manga in the manga list's select mode applies the same table
+when it is sent, over each AniList entry as it is then: Completed fills the progress and,
+if empty, the dates. Those dates are today: the batch doesn't read the activity, which
+would cost one more request per manga.
+
 Days are the device's local calendar days. OK waits for the activity when the change
 completes the entry, so it can't save today's date while it loads. The reader's own Completed (reaching the last chapter) still
 uses today: that is when it was read.

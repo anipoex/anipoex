@@ -119,6 +119,31 @@ export const Icons = {
     android: require("@expo/material-symbols/translate.xml"),
     web: "languages",
   }),
+  select: Icon.select({
+    ios: "checkmark.circle",
+    android: require("@expo/material-symbols/checklist.xml"),
+    web: "list-checks",
+  }),
+  selectAll: Icon.select({
+    ios: "checkmark.circle.badge.plus.fill",
+    android: require("@expo/material-symbols/select_all.xml"),
+    web: "check-check",
+  }),
+  deselectAll: Icon.select({
+    ios: "circle.badge.minus",
+    android: require("@expo/material-symbols/deselect.xml"),
+    web: "square-dashed",
+  }),
+  invertSelection: Icon.select({
+    ios: "circle.dotted.and.circle",
+    android: require("@expo/material-symbols/flip.xml"),
+    web: "squares-subtract",
+  }),
+  minus: Icon.select({
+    ios: "minus",
+    android: require("@expo/material-symbols/remove.xml"),
+    web: "minus",
+  }),
   deselect: Icon.select({
     ios: "xmark.square",
     android: require("@expo/material-symbols/deselect.xml"),

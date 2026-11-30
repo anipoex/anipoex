@@ -1,4 +1,4 @@
-import { useObservable } from "@legendapp/state/react";
+import { useObservable, useValue } from "@legendapp/state/react";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useWindowDimensions } from "react-native";
 import { Host } from "@/components/ui/host";
@@ -7,6 +7,7 @@ import {
   emptyMangaList,
   useMangaList,
 } from "@/features/manga/hooks/use-manga-list";
+import { exitSelect, select$ } from "@/features/manga/state/select-mode";
 import {
   type ListKey,
   listTitle,
@@ -18,6 +19,7 @@ import { ListGrid } from "./components/list-grid";
 import { ListRedirect } from "./components/list-redirect";
 import { ListToolbar } from "./components/list-toolbar";
 import { OptionsSheet } from "./components/options-sheet";
+import { SelectToolbar } from "./components/select-toolbar";
 
 /**
  * iOS: one list at a time, named in the large title; the toolbar switches it
@@ -34,10 +36,12 @@ export function MangaList() {
   const mangaList = useMangaList(status, query$, list$);
   const router = useRouter();
   const large = height > 640;
+  const selecting = useValue(select$.active);
 
   const select = (key: ListKey) => {
     // A genre picked in one list may not exist in the next.
     genre$.set(ALL);
+    exitSelect();
     router.setParams({ list: key });
   };
 
@@ -55,6 +59,7 @@ export function MangaList() {
       />
       <ListRedirect list={status} />
       <ListToolbar status={status} list$={list$} onSelect={select} />
+      {selecting && <SelectToolbar />}
       <Host className="flex-1">
         <ListGrid list={mangaList} query$={query$} genre$={genre$} />
         <OptionsSheet />

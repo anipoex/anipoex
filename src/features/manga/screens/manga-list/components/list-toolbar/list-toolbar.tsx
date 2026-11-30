@@ -24,6 +24,7 @@ import {
   stopReadingScan,
 } from "@/features/manga/state/library-scan";
 import { listOptions$ } from "@/features/manga/state/list-options";
+import { enterSelect, select$ } from "@/features/manga/state/select-mode";
 import { hasActiveFilters } from "@/features/manga/utils/list-options";
 import type { ListKey } from "@/features/manga/utils/parse-list";
 import { askToNotify } from "@/features/manga/utils/scan-activity";
@@ -67,6 +68,7 @@ export function ListToolbar({ status, list$, onSelect }: ListToolbarProps) {
   const scanning = useValue(libraryScan$);
   const filtered = useValue(() => hasActiveFilters(listOptions$.filters.get()));
   const reading = status === MediaListStatus.Current;
+  const selecting = useValue(select$.active);
   const [refetching, setRefetching] = useState(false);
 
   const refresh = () => {
@@ -129,6 +131,9 @@ export function ListToolbar({ status, list$, onSelect }: ListToolbarProps) {
             </Stack.Toolbar.MenuAction>
           ))}
         </Stack.Toolbar.Menu>
+        <Stack.Toolbar.Button hidden={selecting} onPress={() => enterSelect()}>
+          Select
+        </Stack.Toolbar.Button>
         <Stack.Toolbar.Button
           icon={Icons.history}
           onPress={openHistory}

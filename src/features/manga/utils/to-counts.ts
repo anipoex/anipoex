@@ -63,3 +63,23 @@ export function toCustomLists(
       )?.entries?.length ?? 0,
   }));
 }
+
+/** Each list entry's status and custom lists, by entry id, from the groups. */
+export function toMembership(data: MangaListCountsQuery | undefined) {
+  const byEntry = new Map<
+    number,
+    { status?: MediaListStatus; lists: string[] }
+  >();
+  for (const list of data?.MediaListCollection?.lists ?? []) {
+    for (const entry of list?.entries ?? []) {
+      if (!entry) continue;
+      const known = byEntry.get(entry.id) ?? { lists: [] };
+      if (list?.isCustomList && list.name) known.lists.push(list.name);
+      else if (list?.status) known.status = list.status;
+      byEntry.set(entry.id, known);
+    }
+  }
+  return byEntry;
+}
+
+export type Membership = ReturnType<typeof toMembership>;

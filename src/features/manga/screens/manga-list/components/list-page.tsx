@@ -12,10 +12,13 @@ export function ListPage({
   status,
   query$,
   list$,
+  selectable,
 }: {
   status: ListKey;
   query$: ObservablePrimitive<string>;
   list$: Observable<MangaListStore>;
+  /** The page on screen, which select mode acts on. */
+  selectable: boolean;
 }) {
   const list = useMangaList(status, query$, list$);
 
@@ -24,6 +27,7 @@ export function ListPage({
       list={list}
       query$={query$}
       genre$={list$.genre}
+      selectable={selectable}
       header={<ListHeader genre$={list$.genre} list={list} />}
     />
   );

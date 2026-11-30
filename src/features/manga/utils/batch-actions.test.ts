@@ -1,0 +1,104 @@
+import { describe, expect, mock, test } from "bun:test";
+import type { DownloadMenuArgs } from "@/features/downloads/utils/download-menu";
+import type { Chapter } from "./to-chapters";
+import type { MangaEntry } from "./to-entries";
+
+// The download queue persists: the same stub as the other tests.
+mock.module("@/state/observable-persist", () => ({
+  ObservablePersist: class {
+    getTable() {
+      return {};
+    }
+    set() {}
+    deleteTable() {}
+    getMetadata() {
+      return {};
+    }
+    setMetadata() {}
+    deleteMetadata() {}
+  },
+}));
+
+const { downloadSummary, planDeletes, planDownloads, withList } = await import(
+  "./batch-actions"
+);
+
+const ch = (number: number) =>
+  ({
+    id: `https://example.com/c/${number}`,
+    number,
+    title: `Chapter ${number}`,
+    date: "",
+    scanlator: null,
+    memo: "",
+  }) as Chapter;
+
+const entry = (id: number) => ({ id }) as MangaEntry;
+const args = (id: number, chapters: Chapter[], progress: number) =>
+  ({
+    manga: { id, title: `Manga ${id}` },
+    source: { id: "source-1", name: "Source A" },
+    chapters,
+    progress,
+    downloadedHashes: new Set<string>(),
+  }) as DownloadMenuArgs;
+
+describe("planDownloads", () => {
+  // 1 has read 1 of 3, 2 has no source, 3 has a source but no list stored.
+  const argsOf = ({ id }: MangaEntry) =>
+    id === 1
+      ? args(1, [ch(3), ch(2), ch(1)], 1)
+      : id === 3
+        ? args(3, [], 0)
+        : undefined;
+  const entries = [entry(1), entry(2), entry(3)];
+
+  test("queues each manga's pick and counts the ones it skips", () => {
+    const plan = planDownloads(entries, "unread", argsOf);
+    expect(plan.items.map((i) => i.chapter.number)).toEqual([2, 3]);
+    expect(plan.items[0].manga.id).toBe(1);
+    expect(plan.noSource).toBe(1);
+    expect(plan.noList).toBe(1);
+  });
+
+  test("next takes one chapter per manga", () => {
+    const plan = planDownloads(entries, "next", argsOf);
+    expect(plan.items.map((i) => i.chapter.number)).toEqual([2]);
+  });
+
+  test("the toast says what was queued, then what was skipped", () => {
+    const plan = planDownloads(entries, "unread", argsOf);
+    expect(downloadSummary(2, plan)).toBe(
+      "Downloading 2 chapters · 1 manga without a source · 1 manga to open first",
+    );
+    expect(downloadSummary(0, { items: [], noSource: 0, noList: 0 })).toBe(
+      "Nothing to download",
+    );
+  });
+});
+
+describe("planDeletes", () => {
+  test("takes every source's downloads of the picked manga only", () => {
+    const plan = planDeletes([1, 2], {
+      "1/source-1": { a: 1, b: 1 },
+      "1/source-2": { c: 1 },
+      "2/source-1": {},
+      "12/source-1": { d: 1 },
+    });
+    expect(plan.groups).toEqual([
+      { mangaId: 1, sourceId: "source-1", hashes: ["a", "b"] },
+      { mangaId: 1, sourceId: "source-2", hashes: ["c"] },
+    ]);
+    expect(plan.chapters).toBe(3);
+    expect(plan.manga).toBe(1);
+  });
+});
+
+describe("withList", () => {
+  test("adds or removes, and says when nothing changes", () => {
+    expect(withList(["A"], "B", true)).toEqual(["A", "B"]);
+    expect(withList(["A", "B"], "A", false)).toEqual(["B"]);
+    expect(withList(["A"], "A", true)).toBeUndefined();
+    expect(withList([], "A", false)).toBeUndefined();
+  });
+});

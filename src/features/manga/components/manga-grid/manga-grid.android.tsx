@@ -37,6 +37,8 @@ export function MangaGrid({
   onRefresh,
   refreshing = false,
   onEndReached,
+  selectable,
+  bottomInset = 0,
 }: MangaGridProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -68,7 +70,7 @@ export function MangaGrid({
         verticalArrangement={{ spacedBy: below ? 20 : 8 }}
         contentPadding={{
           top: 8,
-          bottom: GUTTER,
+          bottom: GUTTER + bottomInset,
         }}
       >
         {header}
@@ -91,6 +93,7 @@ export function MangaGrid({
                   item={item}
                   titlePosition={titlePosition}
                   width={cell}
+                  selectable={selectable}
                 />
               ))}
             </Row>

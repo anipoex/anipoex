@@ -9,18 +9,9 @@ import {
   type MenuAction,
   type MenuItem,
 } from "@/components/ui/menu";
-import { toast } from "@/components/ui/toast";
-import { downloaded$, mangaDownloads } from "@/features/downloads";
-import {
-  type DownloadMenuArgs,
-  deferredDownloadMenu,
-} from "@/features/downloads/utils/download-menu";
-import { pickFlags } from "@/features/downloads/utils/pick-chapters";
-import {
-  installed$,
-  isRuntimeAvailable,
-  toSources,
-} from "@/features/extensions";
+import { mangaDownloads } from "@/features/downloads";
+import { deferredDownloadMenu } from "@/features/downloads/utils/download-menu";
+import { isRuntimeAvailable } from "@/features/extensions";
 import {
   MangaCard,
   type TitlePosition,
@@ -28,22 +19,28 @@ import {
 import { PUBLICATION_STATUSES } from "@/features/manga/constants";
 import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
 import { useUnreadCount } from "@/features/manga/hooks/use-unread-count";
-import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
 import { scanManga } from "@/features/manga/state/library-scan";
 import { isScanBusy } from "@/features/manga/state/probes";
-import { source$ } from "@/features/manga/state/source";
+import {
+  enterSelect,
+  select$,
+  toggleSelect,
+} from "@/features/manga/state/select-mode";
+import {
+  downloadArgs,
+  downloadFlags,
+} from "@/features/manga/utils/download-args";
 import {
   aheadLabel,
   chaptersAheadOf,
 } from "@/features/manga/utils/latest-chapter";
 import { mediaKey } from "@/features/manga/utils/msu";
 import { toProgress } from "@/features/manga/utils/progress";
-import { readMatch } from "@/features/manga/utils/source-match";
-import { toChapters } from "@/features/manga/utils/to-chapters";
 import type { MangaEntry } from "@/features/manga/utils/to-entries";
 import { MediaStatus } from "@/graphql/types.generated";
 import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
+import { SelectMark } from "./select-mark";
 
 /**
  * Progress from the cache, so it updates without a refetch: shown, spoken,
@@ -73,56 +70,6 @@ function useProgress({
 }
 
 /**
- * Which Download rows have something to take: "unread", "missing" (All), or
- * both; "" with no matched source. A list not stored yet leaves them on, and
- * pressing one says to open the manga.
- */
-function downloadFlags(mangaId: number, progress: number) {
-  const match = readMatch(source$[mangaId].get());
-  if (!match?.manga) return "";
-  const key = chaptersKey(mangaId, match.sourceId);
-  const stored = chapters$[key].get();
-  if (stored?.manga.url !== match.manga.url) return "unread missing";
-  const { unread, missing } = pickFlags(
-    stored.chapters,
-    stored.manga.title,
-    progress,
-    new Set(Object.keys(downloaded$[key].get() ?? {})),
-  );
-  return `${unread ? "unread" : ""} ${missing ? "missing" : ""}`;
-}
-
-/** What the Download rows need, read when one is pressed. */
-function downloadArgs(
-  item: MangaEntry,
-  progress: number,
-): DownloadMenuArgs | undefined {
-  const match = readMatch(source$[item.id].peek());
-  if (!match?.manga) return undefined;
-  const key = chaptersKey(item.id, match.sourceId);
-  const stored = chapters$[key].peek();
-  const source = toSources(installed$.peek(), { all: true }).find(
-    ({ id }) => id === match.sourceId,
-  );
-  return {
-    manga: {
-      id: item.id,
-      title: item.title?.userPreferred ?? "",
-      cover: item.coverImage?.extraLarge ?? item.coverImage?.large ?? undefined,
-    },
-    source: { id: match.sourceId, name: source?.name ?? match.sourceId },
-    // None stored leaves the picks empty; Delete needs only the downloads.
-    chapters:
-      stored?.manga.url === match.manga.url
-        ? toChapters(stored.chapters, match.manga.title)
-        : [],
-    progress,
-    downloadedHashes: new Set(Object.keys(downloaded$[key].peek() ?? {})),
-    notify: toast,
-  };
-}
-
-/**
  * On native it navigates on press, since `Link.Trigger` can't live in the
  * grid's Host. The label is a string: native `Text` drops component children.
  */
@@ -130,11 +77,14 @@ export const GridItem = memo(function GridItem({
   item,
   titlePosition,
   width,
+  selectable = false,
 }: {
   item: MangaEntry;
   titlePosition?: TitlePosition;
   /** Required in the native grids: the card's height comes from it. */
   width?: number;
+  /** Offers Select, and takes part in the list's select mode. */
+  selectable?: boolean;
 }) {
   const router = useRouter();
   const progress = useProgress(item);
@@ -143,9 +93,26 @@ export const GridItem = memo(function GridItem({
   const downloads = useValue(() => mangaDownloads(item.id));
   const flags = useValue(() => downloadFlags(item.id, progress.read));
   const ahead = useValue(() => chaptersAheadOf(item.id, progress.read));
+  const selecting = useValue(() => selectable && select$.active.get());
   // A row's dialog is known only once pressed, so the menu can't arm it.
   const [confirming, setConfirming] = useState<MenuAction | null>(null);
   const title = item.title?.userPreferred;
+  // The badge is a letter and the label a fraction: say both in words.
+  const spoken = [
+    title,
+    item.status && PUBLICATION_STATUSES[item.status],
+    progress.spoken,
+    progress.unread === 0
+      ? "up to date"
+      : progress.unread && `${progress.unread} unread`,
+    // Said where the badge shows its dot: at 0 unread.
+    progress.unread === 0 && ahead > 0 && aheadLabel(ahead),
+    downloads > 0 && `${downloads} downloaded`,
+    scanning && "scanning sources",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const toggle = () => toggleSelect(item.id);
 
   const card = (
     <MangaCard
@@ -154,6 +121,10 @@ export const GridItem = memo(function GridItem({
       coverColor={item.coverImage?.color}
       // Most of a list is still releasing: only the exceptions get a tag.
       status={item.status === MediaStatus.Releasing ? undefined : item.status}
+      selecting={selecting}
+      overlay={
+        selecting ? <SelectMark id={item.id} label={spoken} /> : undefined
+      }
       title={title}
       label={progress.label}
       progress={progress.fraction}
@@ -163,23 +134,9 @@ export const GridItem = memo(function GridItem({
       scanning={scanning}
       titlePosition={titlePosition}
       tilt
-      // The badge is a letter and the label a fraction: say both in words.
-      accessibilityLabel={[
-        title,
-        item.status && PUBLICATION_STATUSES[item.status],
-        progress.spoken,
-        progress.unread === 0
-          ? "up to date"
-          : progress.unread && `${progress.unread} unread`,
-        // Said where the badge shows its dot: at 0 unread.
-        progress.unread === 0 && ahead > 0 && aheadLabel(ahead),
-        downloads > 0 && `${downloads} downloaded`,
-        scanning && "scanning sources",
-      ]
-        .filter(Boolean)
-        .join(", ")}
+      accessibilityLabel={spoken}
       testID={`manga-card-${item.id}`}
-      onPress={() => router.push(`/manga/${item.id}`)}
+      onPress={selecting ? toggle : () => router.push(`/manga/${item.id}`)}
     />
   );
 
@@ -189,6 +146,19 @@ export const GridItem = memo(function GridItem({
   // manga-detail's More menu, after the Reading toolbar's scan for this manga
   // alone; a plain browser has no sources, so neither scans nor downloads.
   const items: MenuItem[] = [
+    ...(selectable
+      ? [
+          {
+            items: [
+              {
+                label: "Select",
+                icon: Icons.select,
+                onPress: () => enterSelect(item.id),
+              },
+            ],
+          },
+        ]
+      : []),
     ...(isRuntimeAvailable
       ? [
           {
@@ -255,7 +225,9 @@ export const GridItem = memo(function GridItem({
       alert
     >
       <Dialog.Trigger>
-        <ContextMenu items={items}>{card}</ContextMenu>
+        <ContextMenu items={items} disabled={selecting}>
+          {card}
+        </ContextMenu>
       </Dialog.Trigger>
     </Dialog>
   );

@@ -38,6 +38,7 @@ export function ContextMenu({
   items,
   children,
   selection = "radio",
+  disabled,
 }: ContextMenuProps) {
   const [open, setOpen] = useState(false);
   return (
@@ -48,7 +49,7 @@ export function ContextMenu({
       setOpen={setOpen}
     >
       {cloneElement(children, {
-        onLongPress: () => setOpen(true),
+        onLongPress: disabled ? undefined : () => setOpen(true),
         onPress: children.props.onPress ?? (() => setOpen(true)),
       })}
     </DropdownFor>

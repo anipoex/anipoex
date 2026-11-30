@@ -1,7 +1,7 @@
 ---
 type: Persisted Store
 title: Pending entries
-description: Changes to list entries made while AniList could not be reached, kept per manga until they are sent.
+description: Changes to list entries made offline or by a select-mode batch, kept per manga until they are sent.
 resource: ../../src/features/manga/state/pending-entries.ts
 tags: [tracking, offline, persistence]
 generated: { by: claude-code, at: 2026-11-16T00:00:00Z }
@@ -16,11 +16,16 @@ and not sent yet. One record holds, any of:
 - **hand edits**: the fields of the tracking sheet the user changed (status, progress,
   score, dates, custom lists), only those; the lists as the whole set picked;
 - a **removal** from the list;
+- whether its status came from a **batch** (the manga list's select mode), whose
+  [tracking rules](../concepts/tracking-rules.md) run when it is sent;
 - the AniList entry it changes (none for a manga **added offline**), what the cache showed
   before the first change (to put back), when it was written and the last send error.
 
 Default empty. Stays on the device; it is not synced.
 
+- **Batches**: select mode's Status, Lists and Remove go through here online too, one
+  entry per manga, so they wait out AniList's rate limit and survive going offline. A
+  status set by hand later replaces the batch's and its rules.
 - **Kept offline**: a save that fails for want of a connection lands here, from the
   reader or from the tracking sheet, with a notice that it will be sent. Other failures
   don't. With no connection the sheet doesn't try: it keeps the change at once.
@@ -48,6 +53,8 @@ Default empty. Stays on the device; it is not synced.
   device, so a change made elsewhere stays:
   - edited fields win and the rest keep AniList's values;
   - kept custom lists go out without any the account no longer has;
+  - a batch's status runs its tracking rules over AniList's entry first, and the fields
+    edited by hand go over those;
   - the reader's progress is sent only past AniList's, with the
     [tracking rules](../concepts/tracking-rules.md), which set the status: a pause made
     elsewhere stays;

@@ -7,6 +7,7 @@ import { ContinueAccessory } from "@/features/manga/components/continue-accessor
 import { HAS_ACCESSORY } from "@/features/manga/components/continue-accessory/constants";
 import { openOptionsSheet } from "@/features/manga/screens/manga-list/components/options-sheet";
 import { continueReading$ } from "@/features/manga/state/continue-reading";
+import { select$ } from "@/features/manga/state/select-mode";
 import { useNativeTabsTheme } from "@/hooks/use-theme";
 
 export function Tabs() {
@@ -15,16 +16,19 @@ export function Tabs() {
   const continuing = useValue(() => !!continueReading$.get());
   // A string, so Tabs re-renders only when the count changes.
   const pending = useValue(() => String(badgeCount()));
+  // Hidden while the manga list selects: its toolbar takes the bar's place.
+  const selecting = useValue(select$.active);
 
   return (
     <NativeTabs
       minimizeBehavior="onScrollDown"
       sidebarAdaptable
       hidden={
-        Platform.OS === "android"
+        selecting ||
+        (Platform.OS === "android"
           ? // Android hides the bar on any page pushed into Manga or Settings.
             /^\/(manga|settings)\/./.test(pathname)
-          : pathname.endsWith("/reader")
+          : pathname.endsWith("/reader"))
       }
       {...tabTheme}
     >

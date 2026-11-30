@@ -391,12 +391,23 @@ export function fileEdited(
   });
   // A list row shows its media: without it cached, the lists stay as they are
   if (!media) return;
+  // A row written without the list query's fields fails as "Missing field".
+  const row = cache.readFragment({
+    fragment: MangaTrackingFragmentDoc,
+    fragmentName: "MangaTracking",
+    id: ref,
+    returnPartialData: true,
+  });
   fileEntry(
     cache,
     userId,
     {
       __typename: "MediaList",
       id: entryId,
+      progress: row?.progress ?? 0,
+      updatedAt: row?.updatedAt ?? null,
+      createdAt: row?.createdAt ?? null,
+      score: row?.score ?? 0,
       media: { ...media, id: mediaId },
       customLists: lists,
     },

@@ -141,11 +141,16 @@ function missed(sourceId: string, mangaId: number) {
 }
 
 /**
- * Scans every manga in Reading, never-probed and stalest first. Unless
- * `everything`, it skips sources probed within the hour and those that found
- * no match within the week.
+ * Scans Reading, or the `entries` given, stalest first. Unless `everything`, it
+ * skips sources probed within the hour or with no match within the week.
  */
-export async function scanReading({ everything = false } = {}) {
+export async function scanReading({
+  everything = false,
+  entries: given,
+}: {
+  everything?: boolean;
+  entries?: MangaEntry[];
+} = {}) {
   // Set before the list loads, so a second tap during the query is dropped too.
   if (libraryScan$.peek()) return;
   if (!network$.online.peek()) {
@@ -158,7 +163,7 @@ export async function scanReading({ everything = false } = {}) {
   try {
     const userId = session$.user.peek()?.id;
     const result =
-      userId == null
+      given || userId == null
         ? { data: undefined }
         : await client
             .query({
@@ -169,7 +174,9 @@ export async function scanReading({ everything = false } = {}) {
             // The error link has toasted it.
             .catch(() => null);
     if (!result) return;
-    const media = new Map(toEntries(result.data).map((m) => [m.id, m]));
+    const media = new Map(
+      (given ?? toEntries(result.data)).map((m) => [m.id, m]),
+    );
     if (!media.size) {
       toast("No manga in Reading");
       return;

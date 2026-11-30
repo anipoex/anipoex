@@ -55,6 +55,7 @@
               "Sheet.Description",
               "Sheet.Title",
               "Stack.Title",
+              "Stack.Toolbar.Button",
               "Stack.Toolbar.MenuAction",
               "Stat.Unit",
               "Typography",

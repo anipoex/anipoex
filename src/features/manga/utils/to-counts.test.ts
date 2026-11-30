@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { MediaListStatus } from "@/graphql/types.generated";
 import type { MangaListCountsQuery } from "../graphql/manga-list.generated";
-import { toCounts, toCustomLists } from "./to-counts";
+import { toCounts, toCustomLists, toMembership } from "./to-counts";
 
 const list = (
   status: MediaListStatus | null,
@@ -85,5 +85,37 @@ describe("toCustomLists", () => {
   it("is null until loaded", () => {
     expect(toCustomLists(undefined)).toBeNull();
     expect(toCustomLists(withNames(null))).toBeNull();
+  });
+});
+
+describe("toMembership", () => {
+  it("files each entry under its status and custom lists", () => {
+    const data = {
+      MediaListCollection: {
+        lists: [
+          {
+            name: "Planning",
+            status: MediaListStatus.Planning,
+            isCustomList: false,
+            entries: [{ id: 1 }, { id: 2 }],
+          },
+          {
+            name: "Favorites",
+            status: null,
+            isCustomList: true,
+            entries: [{ id: 2 }],
+          },
+        ],
+      },
+    } as MangaListCountsQuery;
+    const byEntry = toMembership(data);
+    expect(byEntry.get(1)).toEqual({
+      status: MediaListStatus.Planning,
+      lists: [],
+    });
+    expect(byEntry.get(2)).toEqual({
+      status: MediaListStatus.Planning,
+      lists: ["Favorites"],
+    });
   });
 });

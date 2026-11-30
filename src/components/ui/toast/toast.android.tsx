@@ -4,11 +4,13 @@ import {
   type SnackbarHostRef,
 } from "@expo/ui/jetpack-compose";
 import { align, fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { useValue } from "@legendapp/state/react";
 import type { ReactNode } from "react";
 import { SafeAreaView as SafeAreaViewBase } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
 import { Host } from "../host";
 import type { ShowToast, Toast } from "./toast";
+import { toastInset$ } from "./utils";
 
 const SafeAreaView = withUniwind(SafeAreaViewBase);
 
@@ -21,10 +23,13 @@ export const SheetToastHost = () => null;
 let host: SnackbarHostRef | null = null;
 
 export function ToastHost() {
+  const inset = useValue(toastInset$);
   return (
     <SafeAreaView
       pointerEvents="box-none"
-      className="absolute inset-x-0 bottom-0"
+      className="absolute inset-x-0"
+      // Moved, not padded: a taller Host would take the bar's taps.
+      style={{ bottom: inset }}
     >
       <Host matchContents={{ vertical: true }} className="w-full">
         <Box modifiers={[align("bottomCenter"), fillMaxWidth()]}>

@@ -45,6 +45,14 @@ export interface MangaGridProps {
    * @platform web
    */
   scrollSync?: ReturnType<typeof useScrollSync>;
+  /** Its cards offer Select and take part in select mode. */
+  selectable?: boolean;
+  /**
+   * Room under the last row for a toolbar floating over it, in dp.
+   * @platform ios
+   * @platform android
+   */
+  bottomInset?: number;
 }
 
 /** A grid of manga cards, in the list's density and title position. */
@@ -58,6 +66,7 @@ export function MangaGrid({
   className,
   visibleWhenBlurred,
   scrollSync,
+  selectable,
 }: MangaGridProps) {
   const headerScroll = useHeaderScroll();
   const {
@@ -85,15 +94,20 @@ export function MangaGrid({
       extraData={titlePosition}
       keyExtractor={(item) => String(item.id)}
       columnWrapperStyle={{ gap: titlePosition !== "over" ? 16 : 8 }}
-      // A hovered cell drops its paint containment and rises, so the card's
-      // glow and lean aren't clipped.
+      // A hovered or picked cell drops its paint containment and rises, so the
+      // card's glow, lean and selection ring aren't clipped.
       contentContainerClassName={cn(
         "[&_[style*=contain]:hover]:z-1 [&_[style*=contain]:hover]:contain-[layout_style]!",
+        "[&_[style*=contain]:has([data-checked])]:z-1 [&_[style*=contain]:has([data-checked])]:contain-[layout_style]!",
         className,
       )}
       ListHeaderComponent={header}
       renderItem={({ item }) => (
-        <GridItem item={item} titlePosition={titlePosition} />
+        <GridItem
+          item={item}
+          titlePosition={titlePosition}
+          selectable={selectable}
+        />
       )}
       ListEmptyComponent={settling ? undefined : empty}
       onEndReached={onEndReached}

@@ -30,6 +30,11 @@ export interface PendingEntry {
   /** Came with the reader's progress; not sent, the rules set it. */
   status?: MediaListStatus;
   edits?: PendingEdits;
+  /**
+   * The status in `edits` came from a batch: its tracking rules (Completed's
+   * progress and dates) run when sent, over AniList's entry then.
+   */
+  rules?: true;
   remove?: true;
   /** The AniList entry changed; none for one added offline. */
   entryId?: number;
@@ -117,6 +122,7 @@ export function keepEdits(
   entryId: number | undefined,
   edits: PendingEdits,
   before?: CachedFields,
+  rules = false,
 ): Kept {
   return keep(mediaId, (previous) => {
     const kept: Omit<PendingEntry, "at"> = {
@@ -129,6 +135,9 @@ export function keepEdits(
     };
     delete kept.remove;
     if (edits.progress !== undefined) delete kept.progress;
+    // A status set by hand brings its own rules; a later edit keeps the batch's
+    if (rules) kept.rules = true;
+    else if (edits.status !== undefined) delete kept.rules;
     // Added offline: the send creates it only with a status, and AniList's
     // default for one saved without is Reading
     if (kept.entryId === undefined && !kept.edits?.status)

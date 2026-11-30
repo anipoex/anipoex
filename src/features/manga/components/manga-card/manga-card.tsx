@@ -53,6 +53,10 @@ export interface MangaCardProps {
   downloads?: number;
   /** Its sources are being scanned: a loader in the unread badge's place. */
   scanning?: boolean;
+  /** In select mode: the corner badge gives way to `overlay`, the press toggles. */
+  selecting?: boolean;
+  /** Drawn over the cover, above the badges: select mode's mark. */
+  overlay?: ReactNode;
   style?: StyleProp<ViewStyle>;
   /** The cover's corner radius; the platform's cover radius when omitted. */
   radius?: number;
@@ -164,6 +168,8 @@ export function MangaCard({
   ahead,
   downloads = 0,
   scanning = false,
+  selecting = false,
+  overlay,
   style,
   radius,
   className,
@@ -212,7 +218,7 @@ export function MangaCard({
         )}
       </Layer>
       <Layer tilt={tilt} depth={10} className={css.badges()}>
-        {corner && (
+        {corner && !selecting && (
           <Badge
             color={corner.color}
             icon={corner.icon}
@@ -245,6 +251,16 @@ export function MangaCard({
         )}
       </Layer>
     </>
+  );
+  // Last, so a title drawn over the cover doesn't take its clicks.
+  const overlayLayer = overlay && (
+    <Layer
+      tilt={tilt}
+      depth={10}
+      className="absolute inset-0 rounded-[inherit]"
+    >
+      {overlay}
+    </Layer>
   );
 
   const text = (below || title || label) && (
@@ -287,6 +303,7 @@ export function MangaCard({
     >
       {coverLayers}
       {!below && text}
+      {overlayLayer}
     </TiltCard>
   ) : (
     <View
@@ -296,6 +313,7 @@ export function MangaCard({
     >
       {coverLayers}
       {!below && text}
+      {overlayLayer}
     </View>
   );
   const card = below ? (
@@ -334,8 +352,10 @@ export function MangaCard({
       {...trigger}
       onPress={onPress}
       onLongPress={onLongPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      // Selecting, the overlay's checkbox is the control: a button can't hold it.
+      accessibilityRole={selecting ? "none" : "button"}
+      accessibilityLabel={selecting ? undefined : accessibilityLabel}
+      tabIndex={selecting ? -1 : undefined}
       style={corners}
       data-title={titlePosition}
       className={cn(PRESS, "group focus-visible:ring-ring", rounded)}

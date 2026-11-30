@@ -64,9 +64,9 @@ function actionRow(item: MenuAction) {
 
 /** The rows, groups as sections and submenus as nested menus. */
 function menuRows(rows: MenuItem[]) {
-  return rows.map((item) =>
+  return rows.map((item, index) =>
     isGroup(item) ? (
-      <Section key={`group-${item.heading}`} title={item.heading}>
+      <Section key={`group-${item.heading ?? index}`} title={item.heading}>
         {item.items.map(actionRow)}
       </Section>
     ) : isSubmenu(item) ? (
@@ -139,11 +139,14 @@ function withDialog(
  * SwiftUI's context menu: a long press opens it, a tap stays the content's.
  * @see https://docs.expo.dev/versions/latest/sdk/ui/swift-ui/contextmenu/
  */
-export function ContextMenu({ items, children }: ContextMenuProps) {
+export function ContextMenu({ items, children, disabled }: ContextMenuProps) {
   const { rows, pending, close } = useMenuDialogState(items);
   const menu = (
     <SwiftUIContextMenu>
-      <SwiftUIContextMenu.Items>{menuRows(rows)}</SwiftUIContextMenu.Items>
+      {/* SwiftUI presents no menu with no rows. */}
+      <SwiftUIContextMenu.Items>
+        {disabled ? null : menuRows(rows)}
+      </SwiftUIContextMenu.Items>
       <SwiftUIContextMenu.Trigger>{children}</SwiftUIContextMenu.Trigger>
     </SwiftUIContextMenu>
   );

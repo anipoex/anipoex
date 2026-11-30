@@ -16,6 +16,44 @@ const entry = (progress: number, status = MediaListStatus.Current) => ({
 const reader = (progress: number) => ({ progress, at: AT });
 
 describe("pendingWrite", () => {
+  it("runs a batch status's rules over AniList's entry", () => {
+    const write = pendingWrite(
+      1,
+      {
+        edits: { status: MediaListStatus.Completed },
+        rules: true,
+        entryId: 7,
+        at: AT,
+      },
+      entry(3),
+      20,
+      today,
+    );
+    // Progress to the total, finished today, AniList's start date kept.
+    expect(write).toMatchObject({
+      kind: "save",
+      variables: {
+        status: MediaListStatus.Completed,
+        progress: 20,
+        completedAt: TODAY,
+      },
+    });
+    expect(
+      write?.kind === "save" && "startedAt" in write.variables,
+    ).toBeFalse();
+  });
+
+  it("sends a hand-set status without the rules", () => {
+    const write = pendingWrite(
+      1,
+      { edits: { status: MediaListStatus.Completed }, entryId: 7, at: AT },
+      entry(3),
+      20,
+      today,
+    );
+    expect(write).toMatchObject({ variables: { progress: 3 } });
+  });
+
   it("sends a lists-only edit without the lists deleted since", () => {
     const write = pendingWrite(
       1,

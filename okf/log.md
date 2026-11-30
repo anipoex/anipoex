@@ -2,6 +2,7 @@
 
 ## 2026-11-28
 
+* **Changing many manga at once**: select mode on the manga list sets a status, adds to or takes out of a custom list, or removes from the list for every manga picked. The changes go through the pending entries, one per manga, and a batch status runs the tracking rules when sent, with Completed's dates as today. Updated [Tracking rules](concepts/tracking-rules.md) and [Pending entries](stores/pending-progress.md).
 * **Another source ahead**: with a source chosen, another readable source at least one whole chapter past it and past the progress puts a green dot in the manga list's `0` badge and on the detail's source picker, whose menu lists the other sources with their latest chapter, `c.{latest}`, and their `+N`. Updated [Unread chapters](metrics/unread-chapters.md).
 
 ## 2026-11-21

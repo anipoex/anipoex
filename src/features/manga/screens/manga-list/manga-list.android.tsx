@@ -1,10 +1,12 @@
-import { IconButton } from "@expo/ui/jetpack-compose";
+import { Box, IconButton } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import { useObservable, useValue } from "@legendapp/state/react";
 import { router, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import { BackHandler } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LoadingState } from "@/components/blocks/loading-state";
+import { Text } from "@/components/native/jetpack-compose/text";
 import { TopAppBar } from "@/components/native/jetpack-compose/top-app-bar";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
@@ -24,6 +26,14 @@ import {
   stopReadingScan,
 } from "@/features/manga/state/library-scan";
 import { listOptions$ } from "@/features/manga/state/list-options";
+import {
+  deselectAll,
+  enterSelect,
+  exitSelect,
+  invertSelection,
+  select$,
+  selectAll,
+} from "@/features/manga/state/select-mode";
 import { hasActiveFilters } from "@/features/manga/utils/list-options";
 import { type ListKey, parseList } from "@/features/manga/utils/parse-list";
 import { MediaListStatus } from "@/graphql/types.generated";
@@ -32,6 +42,7 @@ import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { ListPage } from "./components/list-page";
 import { ListRedirect } from "./components/list-redirect";
 import { OptionsSheet, openOptionsSheet } from "./components/options-sheet";
+import { SelectToolbar } from "./components/select-toolbar";
 
 const openCustomLists = () => router.push("/manga/custom-lists");
 const openHistory = () => router.push("/manga/history");
@@ -58,8 +69,27 @@ const SCANNING_ITEMS = [
   ACTIVITY_ITEM,
   { label: "Stop scan", icon: Icons.stop, onPress: stopReadingScan },
 ];
+const SELECT_ITEM = {
+  label: "Select",
+  icon: Icons.select,
+  onPress: () => enterSelect(),
+};
+const HISTORY_ITEM = {
+  label: "History",
+  icon: Icons.history,
+  onPress: openHistory,
+};
+const SELECTION = [
+  { label: "Select all", icon: Icons.selectAll, onPress: selectAll },
+  { label: "Deselect all", icon: Icons.deselectAll, onPress: deselectAll },
+  {
+    label: "Invert selection",
+    icon: Icons.invertSelection,
+    onPress: invertSelection,
+  },
+];
 
-function ScanButton({
+function MoreButton({
   onPress,
   color,
 }: {
@@ -68,24 +98,41 @@ function ScanButton({
 }) {
   return (
     <IconButton onClick={onPress} colors={{ contentColor: color }}>
-      <Icon
-        name={Icons.scanList}
-        accessibilityLabel="Scan Reading"
-        color="inherit"
-      />
+      <Icon name={Icons.more} accessibilityLabel="More" color="inherit" />
     </IconButton>
   );
 }
 
-/** Its own component, so a scan starting or ending redraws only this. */
-function ScanAction() {
+/** Select, History and, on Reading, its scan: tinted while that scan runs. */
+function MoreAction({ reading }: { reading: boolean }) {
   const scanning = useValue(libraryScan$);
   const m3 = useThemeM3Colors();
 
   return (
-    <Menu items={scanning ? SCANNING_ITEMS : SCAN_ITEMS}>
-      <ScanButton color={scanning ? m3.primary : undefined} />
+    <Menu
+      items={[
+        SELECT_ITEM,
+        HISTORY_ITEM,
+        ...(reading
+          ? [
+              {
+                heading: "Reading",
+                items: scanning ? SCANNING_ITEMS : SCAN_ITEMS,
+              },
+            ]
+          : []),
+      ]}
+    >
+      <MoreButton color={reading && scanning ? m3.primary : undefined} />
     </Menu>
+  );
+}
+
+/** The contextual bar's title, alone in redrawing on a toggle. */
+function SelectTitle() {
+  const count = useValue(select$.count);
+  return (
+    <Text style={{ typography: "titleLarge" }}>{`${count} selected`}</Text>
   );
 }
 
@@ -148,7 +195,21 @@ export function MangaList() {
     ) as Record<ListKey, MangaListStore>,
   );
 
-  const select = (key: ListKey) => router.setParams({ list: key });
+  const selecting = useValue(select$.active);
+
+  const select = (key: ListKey) => {
+    exitSelect();
+    router.setParams({ list: key });
+  };
+
+  useEffect(() => {
+    if (!selecting) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      exitSelect();
+      return true;
+    });
+    return () => sub.remove();
+  }, [selecting]);
 
   useEffect(() => {
     if (!lists$[status].peek()) lists$[status].set(emptyMangaList());
@@ -159,50 +220,82 @@ export function MangaList() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <Host className="flex-1">
-        <TopAppBar
-          search={{ placeholder: "Search manga", onChangeText: setQuery }}
-          scrollBehavior="enterAlways"
-          tabs={tabs}
-          page={page}
-          // Not M3's 52dp: the labels line up with the search bar and covers.
-          tabsEdgePadding={Math.max(insets.left, insets.right)}
-          onPageChange={(index) => {
-            const tab = tabs[index];
-            if (index !== page && tab) select(tab.key);
-          }}
-          modifiers={[fillMaxSize()]}
-        >
-          <TopAppBar.Actions>
-            <IconButton onClick={openCustomLists}>
-              <Icon
-                name={Icons.listEdit}
-                accessibilityLabel="Manage lists"
-                color="inherit"
-              />
-            </IconButton>
-            <IconButton onClick={openHistory}>
-              <Icon
-                name={Icons.history}
-                accessibilityLabel="History"
-                color="inherit"
-              />
-            </IconButton>
-            <OptionsAction />
-            {status === MediaListStatus.Current && <ScanAction />}
-          </TopAppBar.Actions>
-          {tabs.map(({ key }) =>
-            visited.has(key) ? (
-              <ListPage
-                key={key}
-                status={key}
-                query$={query$}
-                list$={lists$[key]}
-              />
+        <Box modifiers={[fillMaxSize()]}>
+          <TopAppBar
+            // Contextual while selecting: close, the count, filters and the
+            // selection's buttons.
+            search={
+              selecting
+                ? undefined
+                : { placeholder: "Search manga", onChangeText: setQuery }
+            }
+            scrollBehavior="enterAlways"
+            tabs={tabs}
+            page={page}
+            // Not M3's 52dp: the labels line up with the search bar and covers.
+            tabsEdgePadding={Math.max(insets.left, insets.right)}
+            onPageChange={(index) => {
+              const tab = tabs[index];
+              if (index !== page && tab) select(tab.key);
+            }}
+            modifiers={[fillMaxSize()]}
+          >
+            {selecting && (
+              <TopAppBar.NavigationIcon>
+                <IconButton onClick={exitSelect}>
+                  <Icon
+                    name={Icons.close}
+                    accessibilityLabel="Close"
+                    color="inherit"
+                  />
+                </IconButton>
+              </TopAppBar.NavigationIcon>
+            )}
+            <TopAppBar.Title>
+              <SelectTitle />
+            </TopAppBar.Title>
+            {selecting ? (
+              <TopAppBar.Actions>
+                <OptionsAction />
+                {SELECTION.map(({ label, icon, onPress }) => (
+                  <IconButton key={label} onClick={onPress}>
+                    <Icon
+                      name={icon}
+                      accessibilityLabel={label}
+                      color="inherit"
+                    />
+                  </IconButton>
+                ))}
+              </TopAppBar.Actions>
             ) : (
-              <LoadingState key={key} variant="spinner" />
-            ),
-          )}
-        </TopAppBar>
+              <TopAppBar.Actions>
+                <IconButton onClick={openCustomLists}>
+                  <Icon
+                    name={Icons.listEdit}
+                    accessibilityLabel="Manage lists"
+                    color="inherit"
+                  />
+                </IconButton>
+                <OptionsAction />
+                <MoreAction reading={status === MediaListStatus.Current} />
+              </TopAppBar.Actions>
+            )}
+            {tabs.map(({ key }) =>
+              visited.has(key) ? (
+                <ListPage
+                  key={key}
+                  status={key}
+                  query$={query$}
+                  list$={lists$[key]}
+                  selectable={key === status}
+                />
+              ) : (
+                <LoadingState key={key} variant="spinner" />
+              ),
+            )}
+          </TopAppBar>
+          <SelectToolbar />
+        </Box>
         <OptionsSheet />
       </Host>
       <ListRedirect list={status} />

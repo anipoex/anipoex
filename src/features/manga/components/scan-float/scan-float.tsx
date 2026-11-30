@@ -15,6 +15,7 @@ import {
   sourceListMangaId,
 } from "@/features/manga/utils/source-list-href";
 import { type ScanView, scanStops, scanViews$ } from "../../state/scan-views";
+import { select$ } from "../../state/select-mode";
 
 const DETAIL = /^\/manga\/\d+$/;
 
@@ -26,6 +27,7 @@ const DETAIL = /^\/manga\/\d+$/;
 export function ScanFloat() {
   const pathname = usePathname();
   const covered = sourceListMangaId(pathname);
+  const selecting = useValue(select$.active);
   const open = (mangaId: number) => {
     const detail = `/manga/${mangaId}` as const;
     if (pathname !== detail) router.navigate(detail);
@@ -37,10 +39,13 @@ export function ScanFloat() {
   return (
     <View
       pointerEvents="box-none"
-      // Clears the dock, and below lg the detail's floating Continue.
+      // Clears the dock, below lg the detail's floating Continue, and the
+      // manga list's select toolbar.
       className={cn(
         "gutters px-gx pb-gb absolute inset-0 items-center justify-end gap-2",
         DETAIL.test(pathname) && "max-lg:pb-[calc(var(--spacing-gb)+3.5rem)]",
+        // `!`: cn keeps pb-gb beside it, a spacing it doesn't see as padding.
+        selecting && "pb-(--select-bar-room)!",
       )}
     >
       <For

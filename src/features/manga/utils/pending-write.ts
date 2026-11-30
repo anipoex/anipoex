@@ -5,6 +5,7 @@ import {
   type SaveVariables,
   sameSet,
   setProgress,
+  setStatus,
   type TrackingForm,
   toSaveVariables,
   toTrackingForm,
@@ -77,7 +78,12 @@ export function pendingWrite(
   }
 
   const before = toTrackingForm(entry, names);
-  let after = applyEdits(before, pending.edits, names);
+  const status = pending.rules ? pending.edits?.status : undefined;
+  let after = applyEdits(
+    status ? setStatus(before, status, total, today) : before,
+    pending.edits,
+    names,
+  );
   if (
     pending.edits?.progress === undefined &&
     pending.progress !== undefined &&

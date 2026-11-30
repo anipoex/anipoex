@@ -113,6 +113,7 @@ export function useMangaList(
   });
 
   return {
+    entries$: list$.entries,
     manga$: derived$.manga,
     genres$: derived$.genres,
     loading,

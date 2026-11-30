@@ -18,6 +18,7 @@ import {
   useCustomLists,
   useMangaListCounts,
 } from "@/features/manga/hooks/use-manga-list-counts";
+import { exitSelect } from "@/features/manga/state/select-mode";
 import {
   type ListKey,
   listTitle,
@@ -33,6 +34,7 @@ import { ListRedirect } from "./components/list-redirect";
 import { ListSidebar } from "./components/list-sidebar";
 import { ListToolbar } from "./components/list-toolbar";
 import { OptionsSheet } from "./components/options-sheet";
+import { SelectToolbar } from "./components/select-toolbar";
 
 /**
  * Web: the lists in a sidebar, the open one as the title. Below `md` the
@@ -62,6 +64,7 @@ export function MangaList() {
   const select = (key: ListKey) => {
     // A genre picked in one list may not exist in the next.
     genre$.set(ALL);
+    exitSelect();
     router.setParams({ list: key });
   };
 
@@ -117,6 +120,7 @@ export function MangaList() {
           }
         />
       </View>
+      <SelectToolbar />
       <OptionsSheet />
     </>
   );

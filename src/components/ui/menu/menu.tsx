@@ -113,6 +113,8 @@ export interface ContextMenuProps
   extends Pick<MenuProps, "items" | "selection"> {
   /** What it opens from, keeping its own press: SwiftUI content on iOS, a DOM element on web. */
   children: MenuProps["children"];
+  /** Opens nothing; the tree stays the same, so a SwiftUI card doesn't remount. */
+  disabled?: boolean;
 }
 
 type PressEvent = { currentTarget?: unknown; preventDefault?: () => void };
@@ -208,12 +210,12 @@ function Rows({
     </PanelMenu.RadioGroup>
   );
 
-  return rows.map((item) => {
+  return rows.map((item, index) => {
     if (item === picks[0]) return group;
     if (picks.includes(item as MenuAction)) return null;
     return (
       <RowItem
-        key={"label" in item ? item.label : `group-${item.heading}`}
+        key={"label" in item ? item.label : `group-${item.heading ?? index}`}
         item={item}
         selection={selection}
       />
@@ -328,12 +330,13 @@ export function ContextMenu({
   items,
   children,
   selection = "radio",
+  disabled,
 }: ContextMenuProps) {
   const { rows, pending, close } = useMenuDialogState(items);
 
   return (
     <>
-      <BaseContextMenu.Root>
+      <BaseContextMenu.Root disabled={disabled}>
         <BaseContextMenu.Trigger render={children} />
         <PanelMenu.Content className={popupClass(items)}>
           <Rows rows={rows} selection={selection} />
