@@ -19,7 +19,9 @@ last time it was asked. Either failing makes it offline.
 - **AniList**: a request to AniList that gets no answer at all (no server, not an error from
   one) marks the app offline. Any answer, even an error, marks it online again. While it
   can't be reached, it is asked again every 30 seconds and when the app returns to the
-  foreground.
+  foreground. On a phone, a request with no answer while the app is off screen doesn't
+  count: Android cuts a background app's network and iOS suspends it, so every request fails
+  there. On the web and desktop it still counts.
 - **What doesn't count**: a source, a chapter page or the GitHub sync that fails. Any of them
   can be down or blocked while AniList answers, and the app stays online.
 

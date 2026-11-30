@@ -4,13 +4,15 @@ import {
   getNetworkStateAsync,
   type NetworkState,
 } from "expo-network";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { fetchOrNetworkError, isNetworkError } from "@/graphql/utils";
 import { network$, networkAnswered, networkFailed, setSystem } from "./network";
+import { failureCounts } from "./utils";
 
 const POLL_MS = 30_000;
-// Shorter than a request's: it only asks whether AniList answers at all.
-const PING_TIMEOUT_MS = 5_000;
+// Shorter than a request's, yet past the 4.7–6.4 s the first request took
+// after Android lifted its background block.
+const PING_TIMEOUT_MS = 10_000;
 // A drop this short (the screen waking, Wi-Fi handing over) isn't offline,
 // and a request that fails meanwhile pings, which decides sooner.
 const DROP_GRACE_MS = 5_000;
@@ -31,7 +33,11 @@ async function check() {
     );
     networkAnswered();
   } catch (error) {
-    if (isNetworkError(error)) networkFailed();
+    if (
+      isNetworkError(error) &&
+      failureCounts(Platform.OS, AppState.currentState)
+    )
+      networkFailed();
   }
 }
 

@@ -2,6 +2,8 @@
 
 ## 2026-11-30
 
+* **Off screen on a phone, AniList's silence isn't offline**: Android cuts a background app's network without saying so, so a request sent as the app left failed, marked it offline and showed "You're offline" on return, on Wi-Fi. A request with no answer while the app is off screen on Android or iOS no longer counts. Updated [Offline](concepts/offline.md).
+
 * **Continue reading shows only Reading and Rereading**: it never checked the list status, so Completed, Paused and Dropped mangas with chapters past their progress, and Planning or unlisted ones with a reading position, showed too. A status changed in the app takes the manga out at once. Updated [Continue reading](concepts/continue-reading.md).
 
 * **Pending extension updates flag the Extensions tab**: the count of installed extensions with an update shows as a red badge on the Extensions tab (phones' tab bar, web dock, desktop rail) and on the rail's Updates filter, like Activity's. The list is built at launch, so the count shows before Extensions is opened; the desktop app checks once online and stays silent on failure. Updated [Extension](concepts/extension.md), [Extensions](stores/extensions.md).
