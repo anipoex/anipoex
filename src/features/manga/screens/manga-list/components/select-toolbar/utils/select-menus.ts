@@ -47,8 +47,8 @@ export function selectMenus(
 ): {
   download: MenuItem[];
   status: MenuItem[];
-  /** Undefined with no custom lists: Manage lists… goes to More. */
-  lists?: MenuItem[];
+  /** Custom lists, if any, then Manage lists…: the button always shows. */
+  lists: MenuItem[];
   more: MenuItem[];
 } {
   const none = facts.count === 0;
@@ -79,20 +79,22 @@ export function selectMenus(
   }));
 
   // A mixed list adds to all; on removes from all.
-  const lists: MenuItem[] | undefined = facts.lists.length
-    ? [
-        {
-          items: facts.lists.map(({ name, state }) => ({
-            label: name,
-            icon: state === "mixed" ? Icons.minus : undefined,
-            checked: state === "on",
-            disabled: none,
-            onPress: () => actions.setList(name, state !== "on"),
-          })),
-        },
-        { items: [manage] },
-      ]
-    : undefined;
+  const lists: MenuItem[] = [
+    ...(facts.lists.length
+      ? [
+          {
+            items: facts.lists.map(({ name, state }) => ({
+              label: name,
+              icon: state === "mixed" ? Icons.minus : undefined,
+              checked: state === "on",
+              disabled: none,
+              onPress: () => actions.setList(name, state !== "on"),
+            })),
+          },
+        ]
+      : []),
+    { items: [manage] },
+  ];
 
   const more: MenuItem[] = [
     ...(facts.sources
@@ -125,7 +127,6 @@ export function selectMenus(
         },
       ],
     },
-    ...(lists ? [] : [{ items: [manage] }]),
     {
       items: [
         {

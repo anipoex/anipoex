@@ -60,7 +60,10 @@ function ToolButton({
 }
 
 function SelectBar() {
-  const wide = useBreakpoint().isAtLeast("md");
+  const breakpoint = useBreakpoint();
+  const wide = breakpoint.isAtLeast("md");
+  // Below lg, beside the rail, the inline bar would scroll past its ends.
+  const roomy = breakpoint.isAtLeast("lg");
   const facts = useSelectFacts();
   const { confirm, dialog } = useConfirmDialog();
   const menus = selectMenus(facts, useSelectActions(confirm));
@@ -114,7 +117,6 @@ function SelectBar() {
         </Toolbar.Button>
       </Menu>
     );
-  // From md every row of More gets its own button.
   const more = menus.more.flatMap((item) =>
     "items" in item ? item.items : [],
   );
@@ -147,7 +149,7 @@ function SelectBar() {
         {menu("Download", Icons.download, menus.download)}
         {menu("Status", Icons.list, menus.status)}
         {menu("Custom lists", Icons.customList, menus.lists, "checkbox")}
-        {wide ? (
+        {roomy ? (
           <>
             <Toolbar.Separator />
             {more.map((row) => (
