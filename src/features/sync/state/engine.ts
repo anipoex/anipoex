@@ -165,8 +165,18 @@ async function syncWith(key: TargetKey, target: SyncTarget, device: string) {
   }
 }
 
+// Fast Refresh of a module this imports (toast) leaves a second engine
+// running: one lock for every copy keeps their syncs from overlapping.
+const shared = globalThis as { __syncLock?: Promise<void> };
+
 /** Syncs with every target now, or once more right after the sync running. */
 export const requestSync = serial(async () => {
+  const run = (shared.__syncLock ?? Promise.resolve()).then(syncAll);
+  shared.__syncLock = run.catch(() => {});
+  await run;
+});
+
+async function syncAll() {
   const device = settings$.device.id.peek();
   nextSync$.set(null);
   if (!device || !targets.size) return;
@@ -191,7 +201,7 @@ export const requestSync = serial(async () => {
   if (failed) seen.push(syncState$.devices.peek());
   const devices = mergeDevices(seen);
   if (devices.length) syncState$.devices.set(devices);
-});
+}
 
 /**
  * Syncs with `next` as `key` from now on, starting at once; undefined stops

@@ -135,7 +135,7 @@ Legend State gotchas:
 
 # Sync
 
-- Fast Refresh of a module under `src/features/sync` leaves the old engine running beside the new one, with the same device id: fully reload every app that runs it. With a flag of its own, the old copy stamped each pull as a local change and the two rewrote the gist every 3 s until GitHub refused writes with a 403 "API rate limit exceeded"; `applying` now lives on `globalThis` (`utils/watch-table.ts`).
+- Fast Refresh of a module under `src/features/sync`, or of one it imports that also exports non-components (`toast`), leaves the old engine running beside the new one, with the same device id: fully reload every app that runs it. With a flag of its own, the old copy stamped each pull as a local change and the two rewrote the gist every 3 s until GitHub refused writes with a 403 "API rate limit exceeded"; their syncs overlapped too, and the desktop folder's writes failed with ENOENT. State the copies share lives on `globalThis`: `applying` (`utils/watch-table.ts`), the sync lock (`state/engine.ts`).
 
 # Background work
 

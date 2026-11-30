@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { watch } from "node:fs";
 import {
   mkdir,
@@ -50,6 +51,25 @@ async function readCloudFile(file) {
 }
 
 /**
+ * Through a temp and a rename, so a cloud client never uploads half a file;
+ * each write's temp is its own, or overlapping writes rename each other's.
+ */
+export async function writeFiles(dir, files) {
+  await mkdir(dir, { recursive: true });
+  for (const [name, text] of Object.entries(files)) {
+    const file = path.join(dir, checkName(name));
+    const temp = path.join(dir, `.${name}.${randomUUID()}.tmp`);
+    try {
+      await writeFile(temp, String(text));
+      await rename(temp, file);
+    } catch (error) {
+      await rm(temp, { force: true });
+      throw error;
+    }
+  }
+}
+
+/**
  * The sync folder: picked in a dialog, read and written here since a page
  * has no file system, and watched so another device's change syncs at once.
  */
@@ -84,15 +104,7 @@ export function registerFolder(ipcMain, window, fromApp) {
           throw error;
         }
       case "write":
-        // Through a temp file and a rename, so a cloud client never uploads
-        // half a file.
-        await mkdir(checkDir(dir), { recursive: true });
-        for (const [name, text] of Object.entries(arg ?? {})) {
-          const file = path.join(checkDir(dir), checkName(name));
-          const temp = path.join(dir, `.${name}.tmp`);
-          await writeFile(temp, String(text));
-          await rename(temp, file);
-        }
+        await writeFiles(checkDir(dir), arg ?? {});
         return true;
       case "remove":
         for (const name of Array.isArray(arg) ? arg : []) {
