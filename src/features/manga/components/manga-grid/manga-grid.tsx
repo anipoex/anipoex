@@ -94,9 +94,10 @@ export function MangaGrid({
       extraData={titlePosition}
       keyExtractor={(item) => String(item.id)}
       columnWrapperStyle={{ gap: titlePosition !== "over" ? 16 : 8 }}
-      // A hovered or picked cell drops its paint containment and rises, so the
-      // card's glow, lean and selection ring aren't clipped.
+      // A hovered or picked cell rises unclipped so its lean shows; `isolate`
+      // keeps that rise under the toolbar and header floating over the grid.
       contentContainerClassName={cn(
+        "isolate",
         "[&_[style*=contain]:hover]:z-1 [&_[style*=contain]:hover]:contain-[layout_style]!",
         "[&_[style*=contain]:has([data-checked])]:z-1 [&_[style*=contain]:has([data-checked])]:contain-[layout_style]!",
         className,
