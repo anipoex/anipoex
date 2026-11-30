@@ -5,7 +5,7 @@ import { MediaListStatus } from "@/graphql/types.generated";
 export const LIST_ICONS = {
   [MediaListStatus.Current]: Icons.cover,
   [MediaListStatus.Planning]: Icons.bookmark,
-  [MediaListStatus.Completed]: Icons.checkCircle,
+  [MediaListStatus.Completed]: Icons.finished,
   [MediaListStatus.Paused]: Icons.pauseCircle,
   [MediaListStatus.Dropped]: Icons.closeCircle,
   [MediaListStatus.Repeating]: Icons.repeat,

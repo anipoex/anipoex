@@ -15,7 +15,7 @@ export const STATUS_COLOR: Record<MediaStatus, SemanticColor> = {
 
 /** A word doesn't fit a narrow cover; the spoken label keeps the name. */
 export const STATUS_ICON: Record<MediaStatus, IconName> = {
-  FINISHED: Icons.check,
+  FINISHED: Icons.finished,
   RELEASING: Icons.play,
   NOT_YET_RELEASED: Icons.hourglass,
   CANCELLED: Icons.close,

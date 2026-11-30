@@ -214,6 +214,12 @@ export const Icons = {
     android: require("@expo/material-symbols/done_all.xml"),
     web: "check-check",
   }),
+  // Finished and Completed: a check read as select mode's mark on a cover.
+  finished: Icon.select({
+    ios: "flag.checkered",
+    android: require("@expo/material-symbols/sports_score.xml"),
+    web: "flag",
+  }),
   checkCircle: Icon.select({
     ios: "checkmark.circle",
     android: require("@expo/material-symbols/check_circle.xml"),

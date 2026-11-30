@@ -27,7 +27,7 @@ import type { StatusProps } from "./status";
 const STATUS_ICON: Record<MediaListStatus, IconName> = {
   [MediaListStatus.Current]: MenuBookIcon,
   [MediaListStatus.Planning]: BookmarkIcon,
-  [MediaListStatus.Completed]: Icons.checkCircle,
+  [MediaListStatus.Completed]: Icons.finished,
   [MediaListStatus.Paused]: Icons.pause,
   [MediaListStatus.Dropped]: CancelIcon,
   [MediaListStatus.Repeating]: ReplayIcon,
