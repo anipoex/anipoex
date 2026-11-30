@@ -42,6 +42,7 @@ fragment MangaMedia on Media {
   ...MangaBase
   mediaListEntry {
     id
+    status
     progress
   }
 }

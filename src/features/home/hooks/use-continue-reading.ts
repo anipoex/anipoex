@@ -16,8 +16,8 @@ import { ContinueMediaDocument } from "../graphql/continue-media.generated";
 import { type ContinueItem, continueItems } from "../utils/continue-items";
 
 /**
- * Mangas with a selected source and chapters past their AniList progress, or
- * a chapter being read.
+ * Reading or Rereading mangas with a selected source and chapters past their
+ * AniList progress, or a chapter being read.
  */
 export function useContinueReading(): ContinueItem[] {
   // Only a matched page with its stored list can continue: progress is asked
@@ -52,8 +52,10 @@ export function useContinueReading(): ContinueItem[] {
     fragmentName: "MangaMedia",
     from: ids.map((id) => ({ __typename: "Media", id })),
   });
+  const statuses: Record<number, string | undefined> = {};
   const progress: Record<number, number | undefined> = {};
   ids.forEach((id, i) => {
+    statuses[id] = data[i]?.mediaListEntry?.status ?? undefined;
     progress[id] = data[i]?.mediaListEntry?.progress ?? undefined;
   });
 
@@ -69,7 +71,7 @@ export function useContinueReading(): ContinueItem[] {
       if (match) stored[id] = chapters$[chaptersKey(id, match.sourceId)].get();
     }
     return JSON.stringify(
-      continueItems({ matches, stored, progress, positions }),
+      continueItems({ matches, stored, statuses, progress, positions }),
     );
   });
   return JSON.parse(itemsKey) as ContinueItem[];

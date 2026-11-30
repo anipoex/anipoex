@@ -37,7 +37,12 @@ const entry = (id: number) => ({
     genres: [],
     status: null,
     chapters: null,
-    mediaListEntry: { __typename: "MediaList" as const, id, progress: 0 },
+    mediaListEntry: {
+      __typename: "MediaList" as const,
+      id,
+      status: null,
+      progress: 0,
+    },
     title: null,
     coverImage: null,
   },

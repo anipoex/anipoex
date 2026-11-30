@@ -59,6 +59,7 @@ export type HomeActivityFragment = {
     mediaListEntry: {
       __typename: "MediaList";
       id: number;
+      status: Types.MediaListStatus | null;
       progress: number | null;
     } | null;
     title: {
@@ -107,6 +108,7 @@ export type HomeSectionsQuery = {
       mediaListEntry: {
         __typename: "MediaList";
         id: number;
+        status: Types.MediaListStatus | null;
         progress: number | null;
       } | null;
       title: {
@@ -137,6 +139,7 @@ export type HomeSectionsQuery = {
       mediaListEntry: {
         __typename: "MediaList";
         id: number;
+        status: Types.MediaListStatus | null;
         progress: number | null;
       } | null;
       title: {
@@ -167,6 +170,7 @@ export type HomeSectionsQuery = {
       mediaListEntry: {
         __typename: "MediaList";
         id: number;
+        status: Types.MediaListStatus | null;
         progress: number | null;
       } | null;
       title: {
@@ -197,6 +201,7 @@ export type HomeSectionsQuery = {
       mediaListEntry: {
         __typename: "MediaList";
         id: number;
+        status: Types.MediaListStatus | null;
         progress: number | null;
       } | null;
       title: {
@@ -227,6 +232,7 @@ export type HomeSectionsQuery = {
       mediaListEntry: {
         __typename: "MediaList";
         id: number;
+        status: Types.MediaListStatus | null;
         progress: number | null;
       } | null;
       title: {
@@ -260,6 +266,7 @@ export type HomeSectionsQuery = {
         mediaListEntry: {
           __typename: "MediaList";
           id: number;
+          status: Types.MediaListStatus | null;
           progress: number | null;
         } | null;
         title: {
@@ -354,6 +361,7 @@ export type HomeSectionsQuery = {
             mediaListEntry: {
               __typename: "MediaList";
               id: number;
+              status: Types.MediaListStatus | null;
               progress: number | null;
             } | null;
             title: {
@@ -402,6 +410,7 @@ export type HomeSectionsQuery = {
             mediaListEntry: {
               __typename: "MediaList";
               id: number;
+              status: Types.MediaListStatus | null;
               progress: number | null;
             } | null;
             title: {
@@ -558,6 +567,7 @@ export const HomeActivityFragmentDoc = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "status" } },
                 { kind: "Field", name: { kind: "Name", value: "progress" } },
               ],
             },
@@ -1607,6 +1617,7 @@ export const HomeSectionsDocument = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "status" } },
                 { kind: "Field", name: { kind: "Name", value: "progress" } },
               ],
             },

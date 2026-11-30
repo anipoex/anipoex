@@ -11,6 +11,7 @@ import {
   toChapters,
   unreadCount,
 } from "@/features/manga/utils/to-chapters";
+import { MediaListStatus } from "@/graphql/types.generated";
 
 /** `latest`: the newest chapter's upload time, in ms. */
 export interface ContinueItem {
@@ -21,23 +22,31 @@ export interface ContinueItem {
 }
 
 /**
- * Started mangas whose matched source page has chapters past their progress,
- * or a chapter being read, newest upload first.
+ * Reading or Rereading mangas whose matched source page has chapters past
+ * their progress, or a chapter being read, newest upload first.
  */
 export function continueItems({
   matches,
   stored,
+  statuses,
   progress,
   positions = {},
 }: {
   matches: Record<number, SourceMatch | undefined>;
   stored: Record<number, StoredChapters | undefined>;
+  statuses: Record<number, string | undefined>;
   progress: Record<number, number | undefined>;
   positions?: Record<number, ReadingPosition | undefined>;
 }): ContinueItem[] {
   const items: ContinueItem[] = [];
   for (const [key, match] of Object.entries(matches)) {
     const mangaId = Number(key);
+    const status = statuses[mangaId];
+    if (
+      status !== MediaListStatus.Current &&
+      status !== MediaListStatus.Repeating
+    )
+      continue;
     const list = stored[mangaId];
     const read = progress[mangaId];
     // A list stored for the page the match pointed to before is stale.

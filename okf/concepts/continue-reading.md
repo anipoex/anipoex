@@ -1,7 +1,7 @@
 ---
 type: Domain Concept
 title: Continue reading
-description: Home's section of started mangas whose chosen source has chapters past the user's progress.
+description: Home's section of Reading and Rereading mangas whose chosen source has chapters past the user's progress.
 resource: ../../src/features/home/utils/continue-items.ts
 tags: [home, sources, chapters]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-05T00:00:00Z }
@@ -13,8 +13,10 @@ is built on the device, not asked of AniList. A manga shows when all of these ho
 1. It has a [chosen source](../stores/source-matches.md) with a match, and that source's
    [stored chapters](../stores/source-chapters.md) are for the matched page (a list stored
    for a page the match pointed to before doesn't count).
-2. It has a [list entry](list-entry.md) with progress above 0, or a
-   [reading position](../stores/reading-positions.md) for a chapter still unread.
+2. Its [list entry](list-entry.md) is Reading or Rereading ([status](list-status.md)),
+   with progress above 0 or a [reading position](../stores/reading-positions.md) for a
+   chapter still unread. Completed, Paused, Dropped, Planning and mangas off the list
+   never show, nor do they before their entry has loaded.
 3. At least one stored chapter is past that progress, or the position's chapter is in the
    stored list.
 

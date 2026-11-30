@@ -32,6 +32,21 @@ export type MediaFormat =
   /** Anime which are under 15 minutes in length and broadcast on television */
   | "TV_SHORT";
 
+/** Media list watching/reading status enum. */
+export type MediaListStatus =
+  /** Finished watching/reading */
+  | "COMPLETED"
+  /** Currently watching/reading */
+  | "CURRENT"
+  /** Stopped watching/reading before completing */
+  | "DROPPED"
+  /** Paused watching/reading */
+  | "PAUSED"
+  /** Planning to watch/read */
+  | "PLANNING"
+  /** Re-watching/reading */
+  | "REPEATING";
+
 /** Media sort enums */
 export type MediaSort =
   | "CHAPTERS"
@@ -118,6 +133,7 @@ export type MangaSearchQuery = {
       mediaListEntry: {
         __typename: "MediaList";
         id: number;
+        status: Types.MediaListStatus | null;
         progress: number | null;
       } | null;
       title: {
@@ -428,6 +444,7 @@ export const MangaSearchDocument = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "status" } },
                 { kind: "Field", name: { kind: "Name", value: "progress" } },
               ],
             },

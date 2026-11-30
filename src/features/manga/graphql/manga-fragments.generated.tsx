@@ -90,6 +90,7 @@ export type MangaMediaFragment = {
   mediaListEntry: {
     __typename: "MediaList";
     id: number;
+    status: Types.MediaListStatus | null;
     progress: number | null;
   } | null;
   title: {
@@ -246,6 +247,7 @@ export const MangaMediaFragmentDoc = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "status" } },
                 { kind: "Field", name: { kind: "Name", value: "progress" } },
               ],
             },
