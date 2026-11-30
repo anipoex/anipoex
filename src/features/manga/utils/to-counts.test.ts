@@ -77,6 +77,12 @@ describe("toCustomLists", () => {
     ]);
   });
 
+  it("counts AniList's capitalized group under the account's name", () => {
+    expect(toCustomLists(withNames(["list b"]))).toEqual([
+      { name: "list b", key: "custom:list b", count: 3 },
+    ]);
+  });
+
   it("keeps one of a repeated name", () => {
     const names = toCustomLists(withNames(["List A", "List A", null]));
     expect(names?.map((list) => list.name)).toEqual(["List A"]);
@@ -117,5 +123,22 @@ describe("toMembership", () => {
       status: MediaListStatus.Planning,
       lists: ["Favorites"],
     });
+  });
+
+  it("names a capitalized group as the account does", () => {
+    const data = {
+      MediaListCollection: {
+        lists: [
+          {
+            name: "Abcd",
+            status: null,
+            isCustomList: true,
+            entries: [{ id: 1 }],
+          },
+        ],
+        user: { mediaListOptions: { mangaList: { customLists: ["abcd"] } } },
+      },
+    } as MangaListCountsQuery;
+    expect(toMembership(data).get(1)?.lists).toEqual(["abcd"]);
   });
 });

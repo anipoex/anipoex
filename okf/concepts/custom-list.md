@@ -29,6 +29,9 @@ hides a manga from its status (AniList's `hiddenFromStatusLists`).
   last name.
 - A collection queried by status also returns the custom groups holding that status's
   entries; a list with no manga has no group.
+- A custom list's group comes back with the first letter of its name capitalized
+  (`abcd` is the group `Abcd`), while the names and an entry's map keep it as saved:
+  the app matches groups to names in any case.
 - AniList accepts any name, blank ones and case variants included, with no length
   limit: the app refuses a blank name and one the account already has in any case.
 

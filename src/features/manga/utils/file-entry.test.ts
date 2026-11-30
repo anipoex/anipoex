@@ -167,6 +167,18 @@ describe("fileEntry custom lists", () => {
     expect(ids(MediaListStatus.Current)).toEqual([1, 2]);
   });
 
+  it("files into AniList's capitalized group", () => {
+    const { cache, custom } = setup();
+    fileEntry(
+      cache,
+      userId,
+      { ...entry(2), customLists: { "list a": true } },
+      MediaListStatus.Current,
+    );
+
+    expect(custom()).toEqual([{ "List A": [2, 1] }, { "List A": [2, 1] }]);
+  });
+
   it("leaves them alone when the entry doesn't say", () => {
     const { cache, custom } = setup();
     fileEntry(cache, userId, entry(1), MediaListStatus.Planning);
@@ -362,6 +374,15 @@ describe("queued changes", () => {
     fileEdited(cache, userId, 10, 1, { customLists: ["List A"] });
 
     expect(cachedFields(cache, 1)?.customLists).toEqual(["List A"]);
+  });
+
+  it("a lists edit keeps an entry whose status isn't cached in its list", () => {
+    const { cache, ids, counts, custom } = setup();
+    fileEdited(cache, userId, 20, 2, { customLists: ["List A"] });
+
+    expect(ids(MediaListStatus.Current)).toEqual([1, 2]);
+    expect(counts()?.[0]).toEqual([MediaListStatus.Current, [1, 2]]);
+    expect(custom()).toEqual([{ "List A": [2, 1] }, { "List A": [2, 1] }]);
   });
 
   it("a removal unlinks the entry but keeps it to put back", () => {

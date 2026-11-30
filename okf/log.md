@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-11-29
+
+* **Custom lists match in any case**: AniList returns a custom list's group with its name's first letter capitalized, so a list named in lowercase showed 0 manga and opened empty. Groups now match the account's names in any case. Adding manga to a custom list leaves them under their status. Updated [Custom list](concepts/custom-list.md).
+
 ## 2026-11-28
 
 * **Changing many manga at once**: select mode on the manga list sets a status, adds to or takes out of a custom list, or removes from the list for every manga picked. The changes go through the pending entries, one per manga, and a batch status runs the tracking rules when sent, with Completed's dates as today. Updated [Tracking rules](concepts/tracking-rules.md) and [Pending entries](stores/pending-progress.md).

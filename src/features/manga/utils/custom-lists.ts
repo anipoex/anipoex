@@ -8,6 +8,14 @@ export function listNameError(name: string, names: string[]) {
     : null;
 }
 
+/** AniList returns a custom list's group with its first letter capitalized. */
+export const sameList = (a: string | null, b: string | null) =>
+  a != null && a.toLowerCase() === b?.toLowerCase();
+
+/** The account's name for a custom list's group. */
+export const accountName = (names: string[], group: string | null) =>
+  names.find((name) => sameList(name, group));
+
 interface Group {
   name: string | null;
   isCustomList: boolean | null;
@@ -27,20 +35,21 @@ export function removalPlan(
 ) {
   const at = names.indexOf(name);
   const next = names.filter((n) => n !== name);
-  const moved = new Set(names.slice(at));
+  const moved = names.slice(at);
   const lists = new Map<number, string[]>();
 
   if (at >= 0) {
     for (const group of groups) {
-      if (!group?.isCustomList || !moved.has(group.name ?? "")) continue;
+      if (!group?.isCustomList || !accountName(moved, group.name)) continue;
       for (const entry of group.entries ?? []) {
         if (entry) lists.set(entry.id, []);
       }
     }
     for (const group of groups) {
-      if (!group?.isCustomList || !group.name || group.name === name) continue;
+      const kept = group?.isCustomList && accountName(next, group.name);
+      if (!kept) continue;
       for (const entry of group.entries ?? []) {
-        lists.get(entry?.id ?? -1)?.push(group.name);
+        lists.get(entry?.id ?? -1)?.push(kept);
       }
     }
   }

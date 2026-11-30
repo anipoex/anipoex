@@ -56,6 +56,21 @@ describe("removalPlan", () => {
     });
   });
 
+  it("matches AniList's capitalized groups and saves the account's names", () => {
+    const lower = [
+      group("Reading", [1, 2], false),
+      group("List a", [1, 2]),
+      group("List b", [2]),
+    ];
+    expect(removalPlan(["list a", "list b"], lower, "list a")).toEqual({
+      next: ["list b"],
+      resaves: [
+        { id: 1, customLists: [] },
+        { id: 2, customLists: ["list b"] },
+      ],
+    });
+  });
+
   it("keeps entries only in earlier lists out of it", () => {
     const ids = removalPlan(names, groups, "List A").resaves.map((r) => r.id);
     expect(ids).toEqual([1, 2, 3]);

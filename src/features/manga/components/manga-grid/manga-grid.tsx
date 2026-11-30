@@ -89,8 +89,7 @@ export function MangaGrid({
       visibleWhenBlurred={visibleWhenBlurred}
       data={manga}
       numColumns={numColumns}
-      // Recycled cells only redraw when this changes; the title mode lives in
-      // `renderItem`.
+      // Recycled cells redraw only on this; `renderItem` reads the title mode.
       extraData={titlePosition}
       keyExtractor={(item) => String(item.id)}
       columnWrapperStyle={{ gap: titlePosition !== "over" ? 16 : 8 }}

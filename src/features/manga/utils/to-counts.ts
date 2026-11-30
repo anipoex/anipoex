@@ -1,6 +1,7 @@
 import type { MediaListStatus } from "@/graphql/types.generated";
 import { MANGA_STATUS_ENTRIES } from "../constants";
 import type { MangaListCountsQuery } from "../graphql/manga-list.generated";
+import { accountName, sameList } from "./custom-lists";
 import { customKey, type ListKey } from "./parse-list";
 
 export type ListCounts = Record<MediaListStatus, number | null>;
@@ -59,7 +60,7 @@ export function toCustomLists(
     key: customKey(name),
     count:
       data?.MediaListCollection?.lists?.find(
-        (list) => list?.isCustomList && list.name === name,
+        (list) => list?.isCustomList && sameList(list.name, name),
       )?.entries?.length ?? 0,
   }));
 }
@@ -70,11 +71,16 @@ export function toMembership(data: MangaListCountsQuery | undefined) {
     number,
     { status?: MediaListStatus; lists: string[] }
   >();
+  const names = accountNames(data) ?? [];
   for (const list of data?.MediaListCollection?.lists ?? []) {
+    const name =
+      list?.isCustomList && list.name
+        ? (accountName(names, list.name) ?? list.name)
+        : undefined;
     for (const entry of list?.entries ?? []) {
       if (!entry) continue;
       const known = byEntry.get(entry.id) ?? { lists: [] };
-      if (list?.isCustomList && list.name) known.lists.push(list.name);
+      if (name && !known.lists.includes(name)) known.lists.push(name);
       else if (list?.status) known.status = list.status;
       byEntry.set(entry.id, known);
     }

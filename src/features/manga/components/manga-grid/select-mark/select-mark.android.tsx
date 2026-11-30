@@ -3,6 +3,7 @@ import {
   background,
   clip,
   matchParentSize,
+  paddingAll,
   semantics,
   size,
 } from "@expo/ui/jetpack-compose/modifiers";
@@ -38,7 +39,7 @@ export function SelectMark({ id, label }: SelectMarkProps) {
       ]}
     >
       {/* The Surface stretches this Box over the cover; the inner one hugs. */}
-      <Box>
+      <Box modifiers={[paddingAll(1)]}>
         <Box contentAlignment="center">
           {/* As on iOS: M3's grey box vanished on dark covers. */}
           <Box

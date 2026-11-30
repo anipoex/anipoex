@@ -1,4 +1,5 @@
 import type { MangaListQuery } from "../graphql/manga-list.generated";
+import { sameList } from "./custom-lists";
 
 /**
  * The status groups' media, or with `customList` that custom group's. AniList
@@ -9,16 +10,19 @@ export function toEntries(
   data: MangaListQuery | undefined,
   customList?: string,
 ) {
-  return (
+  const media =
     data?.MediaListCollection?.lists?.flatMap((list) =>
       !!list?.isCustomList === (customList != null) &&
-      (customList == null || list?.name === customList)
+      (customList == null || sameList(list?.name ?? null, customList))
         ? (list?.entries?.flatMap((entry) =>
             entry?.media ? entry.media : [],
           ) ?? [])
         : [],
-    ) ?? []
-  );
+    ) ?? [];
+  if (customList == null) return media;
+  // A group added on the device can sit beside AniList's until the next fetch.
+  const seen = new Set<number>();
+  return media.filter(({ id }) => !seen.has(id) && !!seen.add(id));
 }
 
 export type MangaEntry = ReturnType<typeof toEntries>[number];

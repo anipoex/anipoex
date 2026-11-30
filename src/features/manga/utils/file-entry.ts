@@ -14,6 +14,7 @@ import {
   type MangaListQuery,
 } from "../graphql/manga-list.generated";
 import type { CachedFields } from "../state/pending-entries";
+import { sameList } from "./custom-lists";
 import { enabledLists, renameList } from "./enabled-lists";
 
 /** MangaList's variables for the whole collection, custom groups included. */
@@ -70,7 +71,7 @@ function fileCustom<G extends Group>(
   let changed = false;
   const next = lists.map((list) => {
     if (!list?.isCustomList) return list;
-    const on = names.includes(list.name ?? "");
+    const on = names.some((name) => sameList(name, list.name));
     if (on === holds(list, item.id)) return list;
     changed = true;
     return on
@@ -78,7 +79,7 @@ function fileCustom<G extends Group>(
       : drop(list, item.id);
   });
   for (const name of names) {
-    if (lists.some((list) => list?.isCustomList && list.name === name))
+    if (lists.some((list) => list?.isCustomList && sameList(list.name, name)))
       continue;
     changed = true;
     next.push({ ...blank, name, isCustomList: true, entries: [item] } as G);
@@ -89,14 +90,15 @@ function fileCustom<G extends Group>(
 /**
  * Files an entry under `status` in the cached lists and counts and takes it out
  * of the others, so a save shows everywhere without a refetch. `null` removes
- * it. A list not cached yet loads with it when opened. An entry that carries
- * `customLists` also moves between the custom lists it names.
+ * it, and `undefined` leaves its status lists alone. A list not cached yet
+ * loads with it when opened. An entry that carries `customLists` also moves
+ * between the custom lists it names.
  */
 export function fileEntry(
   cache: ApolloCache,
   userId: number,
   entry: FiledEntry & { customLists?: unknown },
-  status: MediaListStatus | null,
+  status: MediaListStatus | null | undefined,
 ) {
   const names =
     status === null
@@ -137,6 +139,7 @@ export function fileEntry(
       },
     );
   }
+  if (status === undefined) return;
 
   for (const [listStatus] of MANGA_STATUS_ENTRIES) {
     cache.updateQuery(
@@ -244,7 +247,7 @@ export function dropCustomList(
   name: string,
 ) {
   editGroups(cache, userId, (lists) =>
-    lists.filter((list) => !(list?.isCustomList && list.name === name)),
+    lists.filter((list) => !(list?.isCustomList && sameList(list.name, name))),
   );
 }
 
@@ -260,7 +263,9 @@ export function renameCustomList(
 ) {
   editGroups(cache, userId, (lists) =>
     lists.map((list) =>
-      list?.isCustomList && list.name === from ? { ...list, name: to } : list,
+      list?.isCustomList && sameList(list.name, from)
+        ? { ...list, name: to }
+        : list,
     ),
   );
   for (const id of Object.keys(cache.extract() as object)) {
@@ -411,9 +416,8 @@ export function fileEdited(
       media: { ...media, id: mediaId },
       customLists: lists,
     },
-    "status" in fields
-      ? (fields.status ?? null)
-      : (cachedFields(cache, entryId)?.status ?? null),
+    // The grid's entries don't cache their status: a lists edit keeps it as is.
+    "status" in fields ? (fields.status ?? null) : undefined,
   );
 }
 

@@ -59,6 +59,14 @@ describe("toEntries", () => {
     expect(toEntries(withCustom, "List A")).toEqual([berserk]);
     expect(toEntries(withCustom, "Gone")).toEqual([]);
   });
+
+  it("matches AniList's capitalized group, once per manga", () => {
+    const data = query([
+      { name: "Abcd", isCustomList: true, entries: [{ media: berserk }] },
+      { name: "abcd", isCustomList: true, entries: [{ media: berserk }] },
+    ]);
+    expect(toEntries(data, "abcd")).toEqual([berserk]);
+  });
 });
 
 describe("entryFields", () => {
