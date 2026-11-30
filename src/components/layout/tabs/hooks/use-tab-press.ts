@@ -18,15 +18,21 @@ export function useTabPress() {
     ROUTES.find(({ name }) => getTrigger(name)?.isFocused)?.name ??
     ROUTES[0].name;
 
-  const press = (name: TabName) => (event: MouseEvent) => {
-    if (isModifiedClick(event)) return;
-    event.preventDefault();
-    const trigger = getTrigger(name);
-    // Not `router.navigate`: it pushes a second screen.
-    if (!trigger?.isFocused) switchTab(name, {});
-    else if (trigger.route?.state?.index)
-      router.dismissTo(trigger.resolvedHref as TabRoute["href"]);
-  };
+  /** `resetFrom`: screens another row owns, which the tab never reopens on. */
+  const press =
+    (name: TabName, resetFrom: string[] = []) =>
+    (event: MouseEvent) => {
+      if (isModifiedClick(event)) return;
+      event.preventDefault();
+      const trigger = getTrigger(name);
+      const stack = trigger?.route?.state;
+      const top = stack?.routes[stack.index ?? stack.routes.length - 1]?.name;
+      // Not `router.navigate`: it pushes a second screen.
+      if (!trigger?.isFocused)
+        switchTab(name, { resetOnFocus: !!top && resetFrom.includes(top) });
+      else if (trigger.route?.state?.index)
+        router.dismissTo(trigger.resolvedHref as TabRoute["href"]);
+    };
 
   return { focused, press, switchTab };
 }

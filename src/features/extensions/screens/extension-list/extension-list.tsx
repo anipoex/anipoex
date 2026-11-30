@@ -96,7 +96,6 @@ export function ExtensionList() {
         query$={query$}
         counts={counts}
         filter={filter}
-        onFilterChange={setFilter}
         language={language}
         languages={languages}
         onLanguageChange={setLanguage}

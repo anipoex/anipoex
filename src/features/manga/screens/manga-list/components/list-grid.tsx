@@ -14,7 +14,6 @@ import {
   select$,
   showForSelect,
 } from "@/features/manga/state/select-mode";
-import type { useScrollSync } from "@/hooks/use-scroll-sync";
 import { noop } from "@/utils/utils";
 import { ListEmpty } from "./list-empty";
 
@@ -28,7 +27,6 @@ export function ListGrid({
   genre$,
   header,
   covered,
-  scrollSync,
   selectable = true,
 }: {
   list: MangaListState;
@@ -41,11 +39,6 @@ export function ListGrid({
    * @platform web
    */
   covered?: boolean;
-  /**
-   * Scrolls together with the sidebar.
-   * @platform web
-   */
-  scrollSync?: ReturnType<typeof useScrollSync>;
   /** The list select mode acts on; false for a pager's other pages. */
   selectable?: boolean;
 }) {
@@ -70,7 +63,7 @@ export function ListGrid({
   return (
     <MangaGrid
       className={cn(
-        "gutters px-gx pb-gb md:pl-4",
+        "gutters px-gx pb-gb",
         // Room for the select toolbar over the last row; `!` beats pb-gb.
         selecting && "pb-[calc(var(--spacing-gb)+4.5rem)]!",
       )}
@@ -80,7 +73,6 @@ export function ListGrid({
       empty={<ListEmpty genre$={genre$} query$={query$} />}
       header={header}
       visibleWhenBlurred={covered}
-      scrollSync={scrollSync}
       scrollKey={scrollKey}
       refreshing={list.refetching}
       selectable={selectable}

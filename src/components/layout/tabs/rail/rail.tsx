@@ -1,11 +1,20 @@
 import { useValue } from "@legendapp/state/react";
 import { Image } from "expo-image";
+import { usePathname } from "expo-router";
 import { NavRail } from "panelui-web/nav-rail";
 import { Icon } from "@/components/ui/icon";
+import { pageForPath } from "@/features/settings/utils/settings-pages";
 import { themeMode$ } from "@/state/theme";
 import { ROUTES, SETTINGS_ROUTE } from "../constants";
 import { useTabPress } from "../hooks/use-tab-press";
+import { ActivityItem } from "./activity-item";
+import { ExtensionsItem } from "./extensions-item";
+import { MangaItem } from "./manga-item";
 import { SettingsItem } from "./settings-item";
+
+const [HOME, MANGA, EXTENSIONS] = ROUTES;
+// Activity's row owns these Settings screens: Settings never reopens on them.
+const ACTIVITY_SCREENS = ["activity", "pending"];
 
 const MARK = {
   light: require("@/assets/images/splash-icon.png"),
@@ -15,6 +24,10 @@ const MARK = {
 /** The app's destinations beside the page, from md. */
 export function Rail({ className }: { className?: string }) {
   const { focused, press, switchTab } = useTabPress();
+  const page = pageForPath(usePathname());
+  const inSettings = focused === "settings";
+  // Activity lives in Settings' stack but has its own row, lit in place of it.
+  const onActivity = inSettings && page === "activity";
 
   return (
     <NavRail aria-label="Main" className={className}>
@@ -24,33 +37,45 @@ export function Rail({ className }: { className?: string }) {
       </NavRail.Header>
       <NavRail.Content>
         <NavRail.Group label="Library">
-          {ROUTES.filter((item) => item !== SETTINGS_ROUTE).map((item) => (
-            <NavRail.Item
-              key={item.name}
-              href={item.href}
-              active={focused === item.name}
-              icon={
-                <Icon
-                  name={
-                    focused === item.name
-                      ? item.icon.selected
-                      : item.icon.default
-                  }
-                />
-              }
-              onClick={press(item.name)}
-            >
-              {item.label}
-            </NavRail.Item>
-          ))}
+          <NavRail.Item
+            href={HOME.href}
+            active={focused === HOME.name}
+            icon={
+              <Icon
+                name={
+                  focused === HOME.name ? HOME.icon.selected : HOME.icon.default
+                }
+              />
+            }
+            onClick={press(HOME.name)}
+          >
+            {HOME.label}
+          </NavRail.Item>
+          <MangaItem
+            item={MANGA}
+            focused={focused === MANGA.name}
+            onPress={press(MANGA.name)}
+            switchTab={switchTab}
+          />
+          <ExtensionsItem
+            item={EXTENSIONS}
+            focused={focused === EXTENSIONS.name}
+            onPress={press(EXTENSIONS.name)}
+            switchTab={switchTab}
+          />
+          <ActivityItem
+            focused={onActivity}
+            inSettings={inSettings}
+            switchTab={switchTab}
+          />
         </NavRail.Group>
       </NavRail.Content>
       <NavRail.Footer>
         <NavRail.Separator className="mb-1" />
         <SettingsItem
           item={SETTINGS_ROUTE}
-          focused={focused === "settings"}
-          onPress={press("settings")}
+          focused={inSettings && !onActivity}
+          onPress={press("settings", ACTIVITY_SCREENS)}
           switchTab={switchTab}
         />
       </NavRail.Footer>

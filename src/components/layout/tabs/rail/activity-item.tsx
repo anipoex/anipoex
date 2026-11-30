@@ -1,0 +1,72 @@
+import { useValue } from "@legendapp/state/react";
+import { useGlobalSearchParams, usePathname } from "expo-router";
+import { useMemo } from "react";
+import { Icons } from "@/components/ui/icon";
+import { useActivityIds } from "@/features/activity/hooks/use-activity-ids";
+import { badgeCount } from "@/features/activity/utils/badge-count";
+import {
+  ACTIVITY_FILTERS,
+  countsOf,
+  FILTER_TITLES,
+  parseFilter,
+} from "@/features/activity/utils/filters";
+import { openPage } from "@/features/settings/utils/open-page";
+import type { SettingsPage } from "@/features/settings/utils/settings-pages";
+import type { useTabPress } from "../hooks/use-tab-press";
+import { FilterItem } from "./filter-item";
+import { filterHref, useFilterPress } from "./hooks/use-filter-press";
+
+const PATH = "/settings/activity";
+// Keeps the settings split at the index plus one page.
+const reach = (href: string) => openPage(href as SettingsPage["href"]);
+
+/** Activity as its own row, though a Settings page: its filters under it. */
+export function ActivityItem({
+  focused,
+  inSettings,
+  switchTab,
+}: {
+  /** On Activity or a page pushed from it (Pending). */
+  focused: boolean;
+  /** The Settings tab is shown, on whichever page. */
+  inSettings: boolean;
+  switchTab: ReturnType<typeof useTabPress>["switchTab"];
+}) {
+  const ids = useActivityIds();
+  const counts = useMemo(() => countsOf(ids), [ids]);
+  const badge = useValue(badgeCount);
+  const here = usePathname() === PATH;
+  const { filter: param } = useGlobalSearchParams<{ filter?: string }>();
+  const filter = parseFilter(param);
+  const press = useFilterPress({
+    tab: "settings",
+    pathname: PATH,
+    focused: inSettings,
+    switchTab,
+    reach,
+  });
+
+  return (
+    <FilterItem
+      href={PATH}
+      label="Activity"
+      icon={Icons.update}
+      focused={focused}
+      active={focused && !here}
+      badge={badge}
+      onPress={press({ filter: undefined })}
+      rows={ACTIVITY_FILTERS.map((key) => {
+        // `all` is the default: kept out of the URL.
+        const params = { filter: key === "all" ? undefined : key };
+        return {
+          key,
+          label: FILTER_TITLES[key],
+          count: counts[key],
+          href: filterHref(PATH, params),
+          active: here && filter === key,
+          onClick: press(params),
+        };
+      })}
+    />
+  );
+}

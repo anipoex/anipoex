@@ -6,6 +6,7 @@ import { Icons } from "@/components/ui/icon";
 import {
   checkForUpdates,
   EXTENSION_FILTERS,
+  type ExtensionFilter,
   FILTER_TITLES,
 } from "@/features/extensions";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -14,17 +15,12 @@ import { FILTER_ICONS } from "./constants";
 
 export type ListToolbarProps = Pick<
   ListContentProps,
-  | "counts"
-  | "filter"
-  | "onFilterChange"
-  | "language"
-  | "languages"
-  | "onLanguageChange"
->;
+  "counts" | "filter" | "language" | "languages" | "onLanguageChange"
+> & { onFilterChange: (filter: ExtensionFilter) => void };
 
 /**
  * Web: below `md` the language and the filter fold in here as menus; from `md`
- * the dropdown and the sidebar take them. Always a check for updates.
+ * the dropdown and the rail take them. Always a check for updates.
  */
 export function ListToolbar({
   filter,

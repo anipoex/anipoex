@@ -10,7 +10,6 @@ import { View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 import { ActiveFilters } from "@/components/blocks/active-filters";
 import { EmptyState } from "@/components/blocks/empty-state";
-import { FilterSidebar } from "@/components/blocks/filter-sidebar";
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
 import { LegendList } from "@/components/layout/legend-list";
 import { Dialog } from "@/components/ui/dialog";
@@ -78,101 +77,88 @@ export function Activity() {
         filter={filter}
         onFilterChange={setFilter}
       />
-      <View className="flex-1 flex-row">
-        {wide && (
-          <HeaderInsetView className="gutters pb-gb pl-gx box-content w-48 pr-4">
-            <FilterSidebar
-              titles={FILTER_TITLES}
-              counts={counts}
-              value={filter}
-              onSelect={setFilter}
-              className="pt-4"
-            />
-          </HeaderInsetView>
-        )}
-        <View className="flex-1">
-          <LegendList
-            itemLayoutAnimation={LinearTransition}
-            data={rows}
-            keyExtractor={(row) => row.key}
-            getItemType={(row) =>
-              row.kind === "header" ? row.kind : `${row.kind}-${row.section}`
-            }
-            stickyHeaderConfig={{ offset: headerHeight }}
-            stickyHeaderIndices={stickyIndices}
-            {...headerScroll}
-            contentContainerClassName="gutters pb-gb"
-            ListHeaderComponent={
-              <HeaderInsetView>
-                <View className="px-gx lg:pl-gx gap-3 py-4 md:pl-4">
-                  {mode !== "" && <StatusCard mode={mode} />}
-                  {!wide && filter !== "all" && (
-                    <View className="flex-row flex-wrap items-center gap-3">
-                      <ActiveFilters
-                        filters={[
-                          {
-                            label: FILTER_TITLES[filter],
-                            clear: () => setFilter("all"),
-                          },
-                        ]}
-                        total={activityCount(counts[filter])}
-                      />
+      <View className="flex-1">
+        <LegendList
+          itemLayoutAnimation={LinearTransition}
+          data={rows}
+          keyExtractor={(row) => row.key}
+          getItemType={(row) =>
+            row.kind === "header" ? row.kind : `${row.kind}-${row.section}`
+          }
+          stickyHeaderConfig={{ offset: headerHeight }}
+          stickyHeaderIndices={stickyIndices}
+          {...headerScroll}
+          contentContainerClassName="gutters pb-gb"
+          ListHeaderComponent={
+            <HeaderInsetView>
+              <View className="px-gx gap-3 py-4">
+                {mode !== "" && <StatusCard mode={mode} />}
+                {!wide && filter !== "all" && (
+                  <View className="flex-row flex-wrap items-center gap-3">
+                    <ActiveFilters
+                      filters={[
+                        {
+                          label: FILTER_TITLES[filter],
+                          clear: () => setFilter("all"),
+                        },
+                      ]}
+                      total={activityCount(counts[filter])}
+                    />
+                  </View>
+                )}
+              </View>
+            </HeaderInsetView>
+          }
+          ListEmptyComponent={
+            empty === "all" ? (
+              <EmptyState {...ALL_CAUGHT_UP} />
+            ) : (
+              <EmptyState title="Nothing here" />
+            )
+          }
+          renderItem={({ item: row }) =>
+            row.kind === "header" ? (
+              row.section === "downloads" ? (
+                <DownloadsHeader count={row.count} />
+              ) : (
+                <SectionHeader
+                  section={row.section}
+                  count={row.count}
+                  actions={headerActions(row.section, NO_DOWNLOADS)}
+                />
+              )
+            ) : (
+              <Frame
+                className={cn(
+                  "gutters mx-gx rounded-t-none border-t-0",
+                  row.last ? "mb-4" : "rounded-b-none border-b-0",
+                )}
+              >
+                {row.kind === "child" ? (
+                  <Frame.Panel
+                    data-attached="column"
+                    className="rounded-t-none! border-t-0"
+                  >
+                    <View className="bg-muted/40">
+                      {row.section === "downloads" ? (
+                        <DownloadItem id={row.id} />
+                      ) : (
+                        <SourceItem {...sourceOf(row.id)} />
+                      )}
                     </View>
-                  )}
-                </View>
-              </HeaderInsetView>
-            }
-            ListEmptyComponent={
-              empty === "all" ? (
-                <EmptyState {...ALL_CAUGHT_UP} />
-              ) : (
-                <EmptyState title="Nothing here" />
-              )
-            }
-            renderItem={({ item: row }) =>
-              row.kind === "header" ? (
-                row.section === "downloads" ? (
-                  <DownloadsHeader count={row.count} />
+                  </Frame.Panel>
                 ) : (
-                  <SectionHeader
-                    section={row.section}
-                    count={row.count}
-                    actions={headerActions(row.section, NO_DOWNLOADS)}
-                  />
-                )
-              ) : (
-                <Frame
-                  className={cn(
-                    "gutters mx-gx lg:ml-gx rounded-t-none border-t-0 md:ml-4",
-                    row.last ? "mb-4" : "rounded-b-none border-b-0",
-                  )}
-                >
-                  {row.kind === "child" ? (
-                    <Frame.Panel
-                      data-attached="column"
-                      className="rounded-t-none! border-t-0"
-                    >
-                      <View className="bg-muted/40">
-                        {row.section === "downloads" ? (
-                          <DownloadItem id={row.id} />
-                        ) : (
-                          <SourceItem {...sourceOf(row.id)} />
-                        )}
-                      </View>
-                    </Frame.Panel>
-                  ) : (
-                    <Frame.Panel
-                      data-attached="column"
-                      className={cn(row.index > 0 && "rounded-t-none!")}
-                    >
-                      <SectionItem section={row.section} id={row.id} />
-                    </Frame.Panel>
-                  )}
-                </Frame>
-              )
-            }
-          />
-        </View>
+                  <Frame.Panel
+                    data-attached="column"
+                    className={cn(row.index > 0 && "rounded-t-none!")}
+                  >
+                    <SectionItem section={row.section} id={row.id} />
+                  </Frame.Panel>
+                )}
+              </Frame>
+            )
+          }
+        />
       </View>
     </>
   );
@@ -207,7 +193,7 @@ function SectionHeader({
   return (
     <Frame
       className={cn(
-        "gutters mx-gx lg:ml-gx rounded-b-none border-b-0 md:ml-4",
+        "gutters mx-gx rounded-b-none border-b-0",
         "stuck:glass-chrome! stuck:glass-muted stuck:rounded-full stuck:border stuck:shadow-lg",
       )}
     >

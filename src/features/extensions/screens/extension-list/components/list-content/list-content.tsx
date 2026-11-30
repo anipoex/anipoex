@@ -15,7 +15,6 @@ import {
   EmptyState,
   type EmptyStateProps,
 } from "@/components/blocks/empty-state";
-import { FilterSidebar } from "@/components/blocks/filter-sidebar";
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
 import { LegendList } from "@/components/layout/legend-list";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +26,6 @@ import {
   type ExtensionFilter,
   type ExtensionSection,
   extensionCount,
-  FILTER_TITLES,
   headerIndices,
   type Language,
   toRows,
@@ -43,7 +41,6 @@ export interface ListContentProps {
   query$: ObservablePrimitive<string>;
   counts: ExtensionCounts;
   filter: ExtensionFilter;
-  onFilterChange: (filter: ExtensionFilter) => void;
   /** A language code, `all`, or `undefined` for your languages. */
   language: string | undefined;
   languages: Language[];
@@ -64,7 +61,6 @@ export function ListContent({
   query$,
   counts,
   filter,
-  onFilterChange,
   language,
   languages,
   onLanguageChange,
@@ -81,84 +77,71 @@ export function ListContent({
   const shown = sections.reduce((n, s) => n + s.data.length, 0);
 
   return (
-    <View className="flex-1 flex-row">
-      {wide && (
-        <HeaderInsetView className="gutters pb-gb pl-gx box-content w-48 pr-4">
-          <FilterSidebar
-            titles={FILTER_TITLES}
-            counts={counts}
-            value={filter}
-            onSelect={onFilterChange}
-            className="pt-4"
-          />
-        </HeaderInsetView>
-      )}
-      <View className="flex-1">
-        <LegendList
-          recycleItems
-          itemLayoutAnimation={LinearTransition}
-          visibleWhenBlurred={covered}
-          data={rows}
-          keyExtractor={(row) => row.key}
-          getItemType={(row) => row.kind}
-          stickyHeaderConfig={{ offset: headerHeight }}
-          stickyHeaderIndices={stickyIndices}
-          {...headerScroll}
-          contentContainerClassName="gutters pb-gb"
-          ListHeaderComponent={
-            <HeaderInsetView>
-              <View className="px-gx flex-row flex-wrap items-center gap-3 py-4 md:pl-4">
-                {wide ? (
-                  <>
-                    <LanguageMenu
-                      language={language}
-                      languages={languages}
-                      onSelect={onLanguageChange}
-                    />
-                    <ActiveFilters filters={[]} total={extensionCount(shown)} />
-                  </>
-                ) : (
-                  <ActiveFilters
-                    filters={activeFilters}
-                    total={extensionCount(shown)}
+    <View className="flex-1">
+      <LegendList
+        recycleItems
+        itemLayoutAnimation={LinearTransition}
+        visibleWhenBlurred={covered}
+        data={rows}
+        keyExtractor={(row) => row.key}
+        getItemType={(row) => row.kind}
+        stickyHeaderConfig={{ offset: headerHeight }}
+        stickyHeaderIndices={stickyIndices}
+        {...headerScroll}
+        contentContainerClassName="gutters pb-gb"
+        ListHeaderComponent={
+          <HeaderInsetView>
+            <View className="px-gx flex-row flex-wrap items-center gap-3 py-4">
+              {wide ? (
+                <>
+                  <LanguageMenu
+                    language={language}
+                    languages={languages}
+                    onSelect={onLanguageChange}
                   />
-                )}
-                {counts.updates > 0 && (
-                  <Button
-                    size="sm"
-                    onClick={updateAllExtensions}
-                    className="ml-auto"
-                  >
-                    Update all
-                  </Button>
-                )}
-              </View>
-            </HeaderInsetView>
-          }
-          ListEmptyComponent={<EmptyState {...emptyState} />}
-          renderItem={({ item: row }) =>
-            row.kind === "header" ? (
-              <SectionHeader section={row.section} />
-            ) : (
-              <Frame
-                className={cn(
-                  "gutters mx-gx rounded-t-none border-t-0 md:ml-4",
-                  row.index === row.count - 1
-                    ? "mb-4"
-                    : "rounded-b-none border-b-0",
-                )}
-              >
-                <Frame.Panel
-                  data-attached="column"
-                  className={cn(row.index > 0 && "rounded-t-none!")}
+                  <ActiveFilters filters={[]} total={extensionCount(shown)} />
+                </>
+              ) : (
+                <ActiveFilters
+                  filters={activeFilters}
+                  total={extensionCount(shown)}
+                />
+              )}
+              {counts.updates > 0 && (
+                <Button
+                  size="sm"
+                  onClick={updateAllExtensions}
+                  className="ml-auto"
                 >
-                  <ListItem extension={row.extension} />
-                </Frame.Panel>
-              </Frame>
-            )
-          }
-        />
-      </View>
+                  Update all
+                </Button>
+              )}
+            </View>
+          </HeaderInsetView>
+        }
+        ListEmptyComponent={<EmptyState {...emptyState} />}
+        renderItem={({ item: row }) =>
+          row.kind === "header" ? (
+            <SectionHeader section={row.section} />
+          ) : (
+            <Frame
+              className={cn(
+                "gutters mx-gx rounded-t-none border-t-0",
+                row.index === row.count - 1
+                  ? "mb-4"
+                  : "rounded-b-none border-b-0",
+              )}
+            >
+              <Frame.Panel
+                data-attached="column"
+                className={cn(row.index > 0 && "rounded-t-none!")}
+              >
+                <ListItem extension={row.extension} />
+              </Frame.Panel>
+            </Frame>
+          )
+        }
+      />
     </View>
   );
 }
@@ -194,7 +177,7 @@ function SectionHeader({ section }: { section: ExtensionSection }) {
   return (
     <Frame
       className={cn(
-        "gutters mx-gx rounded-b-none border-b-0 md:ml-4",
+        "gutters mx-gx rounded-b-none border-b-0",
         "stuck:glass-chrome! stuck:glass-muted stuck:rounded-full stuck:border stuck:shadow-lg",
       )}
     >

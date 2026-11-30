@@ -1,9 +1,7 @@
-import { useValue } from "@legendapp/state/react";
 import { usePathname } from "expo-router";
 import { NavRail, useNavRail } from "panelui-web/nav-rail";
-import { type MouseEvent, useState } from "react";
+import type { MouseEvent } from "react";
 import { Icon } from "@/components/ui/icon";
-import { badgeCount } from "@/features/activity/utils/badge-count";
 import { isRuntimeAvailable } from "@/features/extensions";
 import { openPage } from "@/features/settings/utils/open-page";
 import { PAGE_ICONS } from "@/features/settings/utils/page-details";
@@ -16,14 +14,18 @@ import {
 } from "@/features/settings/utils/settings-pages";
 import type { TabRoute } from "../constants";
 import { isModifiedClick, type useTabPress } from "../hooks/use-tab-press";
+import { useFollowOpen } from "./hooks/use-follow-open";
 
-// A Sub holds one flat level, so the groups' titles become rules.
+// A Sub holds one flat level, so the groups' titles become rules. Activity
+// has its own row in the rail.
 const GROUPS = [
   SETTINGS_PAGES.filter((page) => !page.group),
-  ...groupPages(visiblePages(isRuntimeAvailable)).map(({ pages }) => pages),
+  ...groupPages(
+    visiblePages(isRuntimeAvailable).filter((page) => page.id !== "activity"),
+  ).map(({ pages }) => pages),
 ];
 
-/** Settings with its pages nested under it, open while Settings is the tab. */
+/** Settings with its pages nested under it, open while one is shown. */
 export function SettingsItem({
   item,
   focused,
@@ -37,19 +39,9 @@ export function SettingsItem({
 }) {
   const { collapsed } = useNavRail();
   const pathname = usePathname();
-  const count = useValue(badgeCount);
-  // Opens on entering Settings and closes on leaving; the chevron in between.
-  const [open, setOpen] = useState(focused);
-  const [wasFocused, setWasFocused] = useState(focused);
-  if (focused !== wasFocused) {
-    setWasFocused(focused);
-    setOpen(focused);
-  }
+  const [open, setOpen] = useFollowOpen(focused);
   // The index shows Account beside the rail.
   const active = focused ? (pageForPath(pathname) ?? "account") : undefined;
-  // Read once: on Activity while its row shows, on Settings otherwise.
-  const onActivity = open && !collapsed;
-  const badge = count > 0 && <NavRail.Badge>{count}</NavRail.Badge>;
 
   const openSettingsPage =
     (href: SettingsPage["href"]) => (event: MouseEvent) => {
@@ -70,7 +62,6 @@ export function SettingsItem({
       onClick={onPress}
     >
       {item.label}
-      {!onActivity && badge}
       {/* Folded, the list is a flyout on hover or focus and never pins. */}
       <NavRail.Sub open={open && !collapsed} onOpenChange={setOpen}>
         {GROUPS.flatMap((pages, index) => [
@@ -89,7 +80,6 @@ export function SettingsItem({
               onClick={openSettingsPage(page.href)}
             >
               {page.title}
-              {page.id === "activity" && onActivity && badge}
             </NavRail.Item>
           )),
         ])}
