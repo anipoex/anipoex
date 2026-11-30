@@ -7,7 +7,9 @@ tags: [extensions]
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-10-18T00:00:00Z }
 ---
 
-Starts empty. Opening the Extensions tab (or "Check for updates") rebuilds the list of
+Starts empty and is built at launch: the phones' Extensions tab loads it as it mounts, and the
+desktop app checks once online, quietly (no error shown, nothing changed unless the device and
+every repo answered). Opening the Extensions tab (or "Check for updates") rebuilds the list of
 [extensions](../concepts/extension.md): each added repo's index, merged with what is
 installed on the device. Install, Update, Update all and Uninstall change the device, then
 rebuild the list. Nothing in the list is persisted: the device itself is the record of

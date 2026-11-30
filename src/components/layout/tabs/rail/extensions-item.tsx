@@ -38,7 +38,7 @@ export function ExtensionsItem({
     focused,
     switchTab,
   });
-  // Loaded only by the Extensions screen: no counts until it has run once.
+  // Empty means not loaded yet: no counts rather than zeros.
   const counts = extensions.length ? countExtensions(extensions) : null;
 
   return (
@@ -48,6 +48,7 @@ export function ExtensionsItem({
       icon={focused ? item.icon.selected : item.icon.default}
       focused={focused}
       active={focused && !here}
+      badge={counts?.updates}
       onPress={onPress}
       rows={EXTENSION_FILTERS.map((key) => {
         // `all` is the default: kept out of the URL.
@@ -56,6 +57,7 @@ export function ExtensionsItem({
           key,
           label: FILTER_TITLES[key],
           count: counts?.[key],
+          highlight: key === "updates",
           href: filterHref(PATH, params),
           active: here && filter === key,
           onClick: press(params),

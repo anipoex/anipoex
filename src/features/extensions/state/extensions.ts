@@ -1,8 +1,9 @@
-import { observable } from "@legendapp/state";
+import { observable, observe } from "@legendapp/state";
 import { toast } from "@/components/ui/toast";
 import { isNetworkError } from "@/graphql/utils";
 import { network$, onReconnect } from "@/state/network";
 import { settings$ } from "@/state/settings";
+import { desktop } from "@/utils/desktop";
 import { type InstalledExtension, runtime } from "../runtime";
 import { type Extension, hasUpdate, keepUnchanged } from "../utils/extension";
 import { toExtensions } from "../utils/registry";
@@ -53,10 +54,17 @@ let latest = 0;
 /** Every repo's index from the last load: a package may come from several. */
 let indexes: { repo: Repo; entries: RepoEntry[] }[] = [];
 
-export async function loadExtensions(): Promise<void> {
-  const mine = ++latest;
+/**
+ * `quiet` (the launch check): no toasts, no change unless every read
+ * succeeded, and a load started after it wins.
+ */
+export async function loadExtensions({ quiet = false } = {}): Promise<void> {
+  const mine = quiet ? latest : ++latest;
+  let failed = false;
   const installed = await runtime.installed().catch((error) => {
-    toast.error(message(error));
+    failed = true;
+    if (quiet) console.warn("Couldn't read installed extensions", error);
+    else toast.error(message(error));
     return undefined;
   });
   const repos = await Promise.all(
@@ -64,17 +72,19 @@ export async function loadExtensions(): Promise<void> {
       try {
         return { repo, entries: await fetchIndex(repo) };
       } catch (error) {
+        failed = true;
         const report = () => {
           if (network$.online.peek()) toast.error(`Couldn't load ${repo.name}`);
         };
-        if (isNetworkError(error)) setTimeout(report, NETWORK_SETTLED_MS);
+        if (quiet) console.warn(`Couldn't load ${repo.name}`, error);
+        else if (isNetworkError(error)) setTimeout(report, NETWORK_SETTLED_MS);
         else report();
         return { repo, entries: [] };
       }
     }),
   );
   // A slower, older load must not overwrite a newer one.
-  if (mine !== latest) return;
+  if (mine !== latest || (quiet && failed)) return;
   indexes = repos;
   if (installed) {
     installed$.set(installed);
@@ -89,9 +99,12 @@ export async function loadExtensions(): Promise<void> {
     );
   } catch (error) {
     // A malformed entry keeps the previous list instead of rejecting unseen.
-    toast.error(message(error));
+    if (quiet) console.warn(error);
+    else toast.error(message(error));
   }
 }
+
+export const updateCount = () => extensions$.get().filter(hasUpdate).length;
 
 // Never rejects: the buttons call these without awaiting.
 async function perform(
@@ -194,6 +207,17 @@ export const updateAllExtensions = () =>
     download,
   );
 
-export const checkForUpdates = loadExtensions;
+// Wrapped: a callback's argument (`refreshable`'s) must not become options.
+export const checkForUpdates = () => loadExtensions();
 
 onReconnect(() => void loadExtensions());
+
+// So the rail can flag updates before Extensions opens. Not on phones: their
+// tabs mount that screen at launch, and a second load cost 130–370 ms of JS.
+let checked = false;
+observe(() => {
+  if (checked || !desktop || !network$.online.get()) return;
+  if (!settings$.extensions.repos.get().length) return;
+  checked = true;
+  void loadExtensions({ quiet: true });
+});

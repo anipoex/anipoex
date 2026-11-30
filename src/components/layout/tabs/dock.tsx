@@ -3,6 +3,7 @@ import { NavigationMenu } from "panelui-web/navigation-menu";
 import { View } from "react-native";
 import { Icon } from "@/components/ui/icon";
 import { PendingBadge } from "@/features/activity/components/pending-badge";
+import { UpdatesBadge } from "@/features/extensions/components/updates-badge";
 import { ROUTES } from "./constants";
 import { useTabPress } from "./hooks/use-tab-press";
 
@@ -36,6 +37,9 @@ export function Dock({ className }: { className?: string }) {
                   />
                   {item.name === "settings" && (
                     <PendingBadge className="absolute -inset-e-3 -top-2" />
+                  )}
+                  {item.name === "extensions" && (
+                    <UpdatesBadge className="absolute -inset-e-3 -top-2" />
                   )}
                 </View>
               }

@@ -23,6 +23,9 @@ An installed build is named by its own metadata; an older build without one goes
 app label (minus the `Tachiyomi: ` prefix), else by its package name, so it always lists.
 
 **Has an update** ⇔ installed, and `latestVersion` is set and differs from `version`.
+The count of extensions with an update flags the Extensions tab everywhere it shows: a red
+badge on the phones' tab bar, the web dock's icon and the desktop rail's item, and on the
+rail's Updates filter. It needs the list loaded, so it waits for the network.
 
 **Where it lives**: an installed extension is an APK kept in the app's private storage and
 run inside the app, so it only works on Android, on iOS (sideload) and in the desktop app

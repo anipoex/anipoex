@@ -3,6 +3,7 @@ import { usePathname } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { Platform } from "react-native";
 import { badgeCount } from "@/features/activity/utils/badge-count";
+import { updateCount } from "@/features/extensions";
 import { ContinueAccessory } from "@/features/manga/components/continue-accessory";
 import { HAS_ACCESSORY } from "@/features/manga/components/continue-accessory/constants";
 import { openOptionsSheet } from "@/features/manga/screens/manga-list/components/options-sheet";
@@ -16,6 +17,7 @@ export function Tabs() {
   const continuing = useValue(() => !!continueReading$.get());
   // A string, so Tabs re-renders only when the count changes.
   const pending = useValue(() => String(badgeCount()));
+  const updates = useValue(() => String(updateCount()));
   // Hidden while the manga list selects: its toolbar takes the bar's place.
   const selecting = useValue(select$.active);
 
@@ -86,6 +88,9 @@ export function Tabs() {
           md={{ default: "extension", selected: "extension" }}
           renderingMode="template"
         />
+        <NativeTabs.Trigger.Badge hidden={updates === "0"}>
+          {updates === "0" ? undefined : updates}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="settings">

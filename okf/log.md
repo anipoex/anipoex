@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-11-30
+
+* **Pending extension updates flag the Extensions tab**: the count of installed extensions with an update shows as a red badge on the Extensions tab (phones' tab bar, web dock, desktop rail) and on the rail's Updates filter, like Activity's. The list is built at launch, so the count shows before Extensions is opened; the desktop app checks once online and stays silent on failure. Updated [Extension](concepts/extension.md), [Extensions](stores/extensions.md).
+
 ## 2026-11-29
 
 * **Custom lists match in any case**: AniList returns a custom list's group with its name's first letter capitalized, so a list named in lowercase showed 0 manga and opened empty. Groups now match the account's names in any case. Adding manga to a custom list leaves them under their status. Updated [Custom list](concepts/custom-list.md).

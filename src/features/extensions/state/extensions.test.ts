@@ -85,6 +85,7 @@ const {
   loadExtensions,
   refreshInstalled,
   updateAllExtensions,
+  updateCount,
 } = await import("./extensions");
 
 const realFetch = globalThis.fetch;
@@ -154,6 +155,71 @@ describe("loadExtensions failures", () => {
     await loadExtensions();
     expect(toastError).toHaveBeenCalledWith("boom");
     expect(installed$.peek().map((e) => e.pkg)).toEqual(["pkg.local"]);
+    expect(extensions$.peek().some((e) => e.id === "pkg.local")).toBe(true);
+  });
+});
+
+describe("loadExtensions quiet", () => {
+  const silenced = async (run: () => Promise<void>) => {
+    const real = console.warn;
+    console.warn = mock(() => {});
+    await run();
+    console.warn = real;
+  };
+
+  it("changes nothing and doesn't toast when a repo fails", async () => {
+    await loadExtensions();
+    toastError.mockClear();
+    const before = extensions$.peek();
+    await silenced(() => loadExtensions({ quiet: true }));
+    expect(extensions$.peek()).toBe(before);
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("keeps the installed list when the runtime fails", async () => {
+    await loadExtensions();
+    globalThis.fetch = (async () =>
+      Response.json(INDEX)) as unknown as typeof fetch;
+    installed.mockImplementationOnce(async () => {
+      throw new Error("starting");
+    });
+    await silenced(() => loadExtensions({ quiet: true }));
+    expect(installed$.peek().map((e) => e.pkg)).toEqual(["pkg.local"]);
+    expect(toastError).not.toHaveBeenCalledWith("starting");
+  });
+
+  it("counts the updates once every read succeeds", async () => {
+    globalThis.fetch = (async () =>
+      Response.json(INDEX)) as unknown as typeof fetch;
+    installed.mockImplementationOnce(async () => [
+      {
+        pkg: "pkg.foo",
+        name: "Foo",
+        version: "1.4.0",
+        lib: 14,
+        signingKey: "k1",
+        sources: [],
+      },
+    ]);
+    await loadExtensions({ quiet: true });
+    expect(updateCount()).toBe(1);
+  });
+
+  it("doesn't drop a load started before it when it fails", async () => {
+    let release = () => {};
+    hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    extensions$.set([]);
+    const earlier = loadExtensions();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    hold = undefined;
+    installed.mockImplementationOnce(async () => {
+      throw new Error("starting");
+    });
+    await silenced(() => loadExtensions({ quiet: true }));
+    release();
+    await earlier;
     expect(extensions$.peek().some((e) => e.id === "pkg.local")).toBe(true);
   });
 });
