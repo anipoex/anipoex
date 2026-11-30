@@ -215,7 +215,7 @@ export function Header({ options, back, navigation }: NativeStackHeaderProps) {
       />
       <LayoutAnimationConfig skipEntering>
         <View className="h-14 flex-row items-center gap-4">
-          <ButtonGroup className={cn(GLASS_GROUP, "empty:hidden")}>
+          <ButtonGroup className={cn(GLASS_GROUP, "items-center empty:hidden")}>
             {showBack && (
               <Button
                 variant="ghost"
@@ -255,7 +255,7 @@ export function Header({ options, back, navigation }: NativeStackHeaderProps) {
           <ButtonGroup
             className={cn(
               GLASS_GROUP,
-              "min-w-0 empty:hidden",
+              "min-w-0 items-center empty:hidden",
               !hasField && "ms-auto",
             )}
           >

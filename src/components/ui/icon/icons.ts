@@ -121,8 +121,8 @@ export const Icons = {
   }),
   select: Icon.select({
     ios: "checkmark.circle",
-    android: require("@expo/material-symbols/checklist.xml"),
-    web: "list-checks",
+    android: require("@expo/material-symbols/select_check_box.xml"),
+    web: "square-check-big",
   }),
   selectAll: Icon.select({
     ios: "checkmark.circle.badge.plus.fill",

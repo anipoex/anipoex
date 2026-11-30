@@ -131,9 +131,12 @@ export function ListToolbar({ status, list$, onSelect }: ListToolbarProps) {
             </Stack.Toolbar.MenuAction>
           ))}
         </Stack.Toolbar.Menu>
-        <Stack.Toolbar.Button hidden={selecting} onPress={() => enterSelect()}>
-          Select
-        </Stack.Toolbar.Button>
+        <Stack.Toolbar.Button
+          hidden={selecting}
+          icon={Icons.select}
+          onPress={() => enterSelect()}
+          accessibilityLabel="Select"
+        />
         <Stack.Toolbar.Button
           icon={Icons.history}
           onPress={openHistory}
