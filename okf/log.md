@@ -2,6 +2,8 @@
 
 ## 2026-11-30
 
+* **Continue reading reads the cached list**: its own query went out once per manga as the web build loaded each stored chapter list, up to 86 times at a launch, until AniList refused one and the app showed "You're offline". Status and progress now come from the whole list the list refresh already keeps in the cache, asked of AniList only when the cache lacks it. Updated [Continue reading](concepts/continue-reading.md).
+
 * **Off screen on a phone, AniList's silence isn't offline**: Android cuts a background app's network without saying so, so a request sent as the app left failed, marked it offline and showed "You're offline" on return, on Wi-Fi. A request with no answer while the app is off screen on Android or iOS no longer counts. Updated [Offline](concepts/offline.md).
 
 * **Continue reading shows only Reading and Rereading**: it never checked the list status, so Completed, Paused and Dropped mangas with chapters past their progress, and Planning or unlisted ones with a reading position, showed too. A status changed in the app takes the manga out at once. Updated [Continue reading](concepts/continue-reading.md).

@@ -30,8 +30,9 @@ manga detail's Continue picks its chapter the same way.
 ## Where it comes from
 
 - The mangas: every one with a chosen source.
-- Their progress: AniList, through the `ContinueMedia` query for those mangas, read
-  from the [Apollo cache](../stores/apollo-cache.md) when the list already loaded them.
+- Their status and progress: the whole list in the
+  [Apollo cache](../stores/apollo-cache.md), which the list refresh keeps up to date. It
+  is asked of AniList only when the cache doesn't hold it, as after a sign-in.
 - Their chapters: the stored chapter list of the chosen source, read from the device.
 
 ## How fresh it is
