@@ -1,6 +1,8 @@
 package expo.modules.modifiers
 
 import android.graphics.Color
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -16,6 +18,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
@@ -50,6 +53,19 @@ class ModifiersModule : Module() {
           val end = Offset(params.endPoint.x * size.width, params.endPoint.y * size.height)
           drawRect(Brush.linearGradient(*stops.toTypedArray(), start = start, end = end))
         }
+      }
+
+      // @expo/ui's graphicsLayer drops its values and reports no end.
+      ModifierRegistry.register("animatedAlpha") { map, _, context, eventDispatcher ->
+        val params = recordFromMap<AnimatedAlphaParams>(map, context)
+        val dispatch by rememberUpdatedState(eventDispatcher)
+        val alpha by animateFloatAsState(
+          params.alpha,
+          tween(params.durationMillis),
+          label = "animatedAlpha",
+          finishedListener = { dispatch("animatedAlpha", mapOf("alpha" to it)) }
+        )
+        Modifier.graphicsLayer { this.alpha = alpha }
       }
 
       // M3's pinned bar behavior, reporting only whether the content scrolled
@@ -97,12 +113,18 @@ class ModifiersModule : Module() {
     }
     OnDestroy {
       ModifierRegistry.unregister("linearGradient")
+      ModifierRegistry.unregister("animatedAlpha")
       ModifierRegistry.unregister("pinnedScrollBehavior")
       ModifierRegistry.unregister("nestedScrollInteropConnection")
       ModifierRegistry.unregister("buttonRepeatBehavior")
     }
   }
 }
+
+data class AnimatedAlphaParams(
+  @Field val alpha: Float = 1f,
+  @Field val durationMillis: Int = 150
+) : Record
 
 // SwiftUI's unit points: 0–1 of the width and height.
 data class UnitPoint(@Field val x: Float = 0.5f, @Field val y: Float = 0f) : Record

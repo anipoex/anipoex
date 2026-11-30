@@ -21,6 +21,7 @@ import type { ReactNode } from "react";
 import { AccessibilityInfo } from "react-native";
 import { SafeAreaView as SafeAreaViewBase } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
+import { animatedAlpha } from "@/components/native/jetpack-compose/animated-alpha";
 import { LinearWavyProgressIndicator } from "@/components/native/jetpack-compose/linear-wavy-progress-indicator";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { Host } from "../host";
@@ -38,22 +39,26 @@ const ENTER = EnterTransition.fadeIn().plus(
   EnterTransition.scaleIn({ initialScale: 0.8 }),
 );
 const EXIT = ExitTransition.fadeOut();
-// Only if the Host never reports the bar gone (a new run took it back).
-const EXIT_FALLBACK_MS = 1000;
+// M3's snackbar fade-out; AnimatedVisibility's spring exit took ~340 ms.
+const FADE_OUT_MS = 75;
 
 // One running toast: SnackbarHost can't change or close a snackbar it shows.
 const running$ = observable<{
   label?: string;
   value?: number;
   visible: boolean;
-}>({ visible: false });
+  leaving: boolean;
+}>({ visible: false, leaving: false });
 let owner: object | null = null;
 
-// The outcome waits until Compose has removed the bar: started on a timer, it
-// scaled in while the bar's fade (a spring with a long tail) still showed.
-const afterExit: (() => void)[] = [];
-const runAfterExit = () => {
-  for (const run of afterExit.splice(0)) run();
+// The outcome shows once the bar has faded: crossfaded, the texts overlapped.
+const afterFade: (() => void)[] = [];
+const onFaded = (alpha: number) => {
+  // Emptied, not just hidden: the exit kept the bar's height and the outcome
+  // jumped down as it shrank.
+  if (alpha === 0 && running$.leaving.peek())
+    running$.assign({ visible: false, label: undefined, value: undefined });
+  for (const run of afterFade.splice(0)) run();
 };
 
 export const ToastProvider = ({ children }: { children: ReactNode }) =>
@@ -73,14 +78,7 @@ export function ToastHost() {
       // Moved, not padded: a taller Host would take the bar's taps.
       style={{ bottom: inset }}
     >
-      <Host
-        matchContents={{ vertical: true }}
-        className="w-full"
-        // The content's own size: the Host's RN layout keeps its last height.
-        onLayoutContent={(event) => {
-          if (event.nativeEvent.height === 0) runAfterExit();
-        }}
-      >
+      <Host matchContents={{ vertical: true }} className="w-full">
         <Box
           contentAlignment="bottomCenter"
           modifiers={[align("bottomCenter"), fillMaxWidth()]}
@@ -99,6 +97,7 @@ export function ToastHost() {
 
 function RunningToast() {
   const visible = useValue(running$.visible);
+  const leaving = useValue(running$.leaving);
   const label = useValue(running$.label);
   const value = useValue(running$.value);
   const m3 = useThemeM3Colors();
@@ -114,7 +113,11 @@ function RunningToast() {
           contentColor={m3.inverseOnSurface}
           shape={SNACKBAR_SHAPE}
           shadowElevation={6}
-          modifiers={[padding(12, 12, 12, 12), fillMaxWidth()]}
+          modifiers={[
+            padding(12, 12, 12, 12),
+            fillMaxWidth(),
+            animatedAlpha(leaving ? 0 : 1, FADE_OUT_MS, onFaded),
+          ]}
         >
           <Column
             verticalArrangement={{ spacedBy: 12 }}
@@ -158,23 +161,27 @@ const progress: ShowProgressToast = (label, { bar = true } = {}) => {
   const clear = () => {
     if (owner !== token) return;
     owner = null;
-    running$.visible.set(false);
+    running$.leaving.set(true);
   };
   owner = token;
   // The bar from the start, at 0: added at the first update, the toast grew.
-  running$.set({ label, value: bar ? 0 : undefined, visible: true });
+  running$.set({
+    label,
+    value: bar ? 0 : undefined,
+    visible: true,
+    leaving: false,
+  });
   // Compose text isn't a live region: TalkBack hears the start and the outcome.
   AccessibilityInfo.announceForAccessibility(label);
   return {
     update: (label, value) => {
       if (owner === token) running$.assign({ label, ...(bar && { value }) });
     },
-    // A real snackbar once the bar is gone: crossfaded, the texts overlapped.
+    // The outcome is a real snackbar: Compose keeps its timer off screen.
     done: (label, options) => {
       if (owner !== token) return show(label, options);
       clear();
-      afterExit.push(() => show(label, options));
-      setTimeout(runAfterExit, EXIT_FALLBACK_MS);
+      afterFade.push(() => show(label, options));
     },
     dismiss: clear,
   };
