@@ -1,7 +1,7 @@
 package expo.modules.modifiers
 
 import android.graphics.Color
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -59,13 +59,14 @@ class ModifiersModule : Module() {
       ModifierRegistry.register("animatedAlpha") { map, _, context, eventDispatcher ->
         val params = recordFromMap<AnimatedAlphaParams>(map, context)
         val dispatch by rememberUpdatedState(eventDispatcher)
-        val alpha by animateFloatAsState(
-          params.alpha,
-          tween(params.durationMillis),
-          label = "animatedAlpha",
-          finishedListener = { dispatch("animatedAlpha", mapOf("alpha" to it)) }
-        )
-        Modifier.graphicsLayer { this.alpha = alpha }
+        val alpha = remember { Animatable(params.alpha) }
+        // Reports even with nothing to fade (mounted at its target), where
+        // animateFloatAsState's finishedListener never runs.
+        LaunchedEffect(params.alpha) {
+          alpha.animateTo(params.alpha, tween(params.durationMillis))
+          dispatch("animatedAlpha", mapOf("alpha" to params.alpha))
+        }
+        Modifier.graphicsLayer { this.alpha = alpha.value }
       }
 
       // M3's pinned bar behavior, reporting only whether the content scrolled

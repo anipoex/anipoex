@@ -54,9 +54,11 @@ let owner: object | null = null;
 // The outcome shows once the bar has faded: crossfaded, the texts overlapped.
 const afterFade: (() => void)[] = [];
 const onFaded = (alpha: number) => {
+  // The bar's mount reports alpha 1 too: an outcome queued by then waits.
+  if (alpha !== 0) return;
   // Emptied, not just hidden: the exit kept the bar's height and the outcome
   // jumped down as it shrank.
-  if (alpha === 0 && running$.leaving.peek())
+  if (running$.leaving.peek())
     running$.assign({ visible: false, label: undefined, value: undefined });
   for (const run of afterFade.splice(0)) run();
 };
