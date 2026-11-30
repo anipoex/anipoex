@@ -70,8 +70,8 @@ export interface MenuSubmenu {
 }
 
 /**
- * How checked rows behave: `radio` picks one of them and closes, `checkbox`
- * toggles each and stays open. Native menus show a checkmark either way.
+ * How checked rows are marked: `radio` picks one of them, `checkbox` toggles
+ * each. Every row closes the menu; native menus show a checkmark either way.
  */
 export type MenuSelection = "radio" | "checkbox";
 
@@ -140,6 +140,7 @@ function ActionItem({
         checked={checked}
         disabled={disabled}
         onCheckedChange={onPress}
+        closeOnClick
       >
         <RowIcon name={icon} />
         {label}

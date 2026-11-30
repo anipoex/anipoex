@@ -98,10 +98,7 @@ function DropdownFor({
                   // Disabled, it takes M3's disabled color like any row.
                   destructive={item.destructive && !item.disabled}
                   onPress={() => {
-                    // A checkbox row stays open so several can be toggled.
-                    if (item.checked === undefined || mode === "radio") {
-                      setOpen(false);
-                    }
+                    setOpen(false);
                     item.onPress();
                   }}
                 >
