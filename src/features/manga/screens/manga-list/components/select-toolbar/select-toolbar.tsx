@@ -84,7 +84,7 @@ function SelectBar() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Toasts and the scan float rise above the bar instead of covering it.
+  // Toasts rise above the bar instead of covering it.
   // shortcut: measured on resize only, a bar dragged by its handle is missed.
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -121,7 +121,7 @@ function SelectBar() {
     "items" in item ? item.items : [],
   );
 
-  // Clears the dock below md, as the scan float does.
+  // Clears the dock below md.
   return (
     <View
       pointerEvents="box-none"

@@ -3,6 +3,7 @@ import { cn } from "panelui-native/utils/cn";
 import { Button } from "panelui-web/button";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { type LayoutChangeEvent, View } from "react-native";
 import { Toaster as Sonner, toast as sonner, type ToasterProps } from "sonner";
 import { settings$ } from "@/state/settings";
 import { Icon, Icons } from "../icon";
@@ -39,10 +40,25 @@ export interface ProgressToast {
   dismiss: () => void;
 }
 
+export interface ProgressToastOptions {
+  /** `false` shows only the text, for a single step. */
+  bar?: boolean;
+  /**
+   * Content under the label, which keeps itself up to date.
+   * @platform web
+   */
+  detail?: ReactNode;
+  /**
+   * A button while it runs (Stop); the task's end closes the toast, not it.
+   * @platform web
+   */
+  action?: { label: string; onAction: () => void };
+}
+
+/** A toast that runs until `done` or `dismiss`: the user can't close it. */
 export type ShowProgressToast = (
   label: string,
-  /** `bar: false` shows only the text, for a single step. */
-  options?: { bar?: boolean },
+  options?: ProgressToastOptions,
 ) => ProgressToast;
 
 export type ShowToastVariant = (
@@ -89,8 +105,9 @@ export function ToastHost({
   if (typeof document === "undefined") return null;
 
   const offset: ToasterProps["offset"] = {
-    // A bar floating at the foot (select mode) sets it to clear itself.
-    bottom: "var(--select-bar-room, var(--spacing-gb))",
+    // What floats at the foot (select mode's bar, the detail's Continue) sets
+    // its room to clear itself.
+    bottom: "var(--toast-room, var(--select-bar-room, var(--spacing-gb)))",
     left: "var(--spacing-gx)",
     right: "var(--spacing-gx)",
   };
@@ -194,23 +211,73 @@ const show: ShowToast = (label, { variant = "default", action } = {}) => {
   );
 };
 
-const progress: ShowProgressToast = (label, { bar = true } = {}) => {
+const progress: ShowProgressToast = (
+  label,
+  { bar = true, detail, action } = {},
+) => {
+  let current = { label, value: 0 };
+  let height = 0;
+  // Sonner measures a toast only when its props change: a detail that grows
+  // by itself spilled out of it, so a new height sends the toast again.
+  const remeasure = ({ nativeEvent }: LayoutChangeEvent) => {
+    if (nativeEvent.layout.height === height) return;
+    height = nativeEvent.layout.height;
+    send();
+  };
   // The bar from the start, at 0: added at the first update, the toast grew.
-  const track = (value: number) =>
-    bar ? <Progress value={value * 100} size="sm" /> : undefined;
-  const id = sonner.loading(label, {
+  const describe = () =>
+    detail || bar ? (
+      <View className="gap-2" onLayout={remeasure}>
+        {detail}
+        {bar && <Progress value={current.value * 100} size="sm" />}
+      </View>
+    ) : undefined;
+  // Sent again with each update: sonner resets a left-out `dismissible`.
+  const options = {
     duration: Number.POSITIVE_INFINITY,
-    description: track(0),
-  });
+    dismissible: false,
+    // A detail without the bar shows its own progress: the loader repeated it.
+    icon: detail && !bar ? null : undefined,
+    // Beside the title, so the detail gets the toast's whole width.
+    action: action && (
+      <Button
+        variant="secondary"
+        size="sm"
+        className="absolute inset-e-3 top-4"
+        onClick={action.onAction}
+      >
+        {action.label}
+      </Button>
+    ),
+    // The title row is the button's height, so the detail starts below it.
+    classNames: {
+      content: "min-w-0 flex-1",
+      title: action ? "pe-17 min-h-8 flex items-center" : undefined,
+      description: action ? "mt-1.5" : undefined,
+    },
+  };
+  const id = sonner.loading(label, { ...options, description: describe() });
+  let closed = false;
+  // Sonner makes a new toast of a dismissed id: a late send brought it back.
+  const send = () => {
+    if (closed) return;
+    sonner.loading(current.label, { ...options, id, description: describe() });
+  };
+  const close = () => {
+    closed = true;
+    sonner.dismiss(id);
+  };
   return {
-    update: (label, value) =>
-      sonner.loading(label, { id, description: track(value) }),
+    update: (label, value) => {
+      current = { label, value };
+      send();
+    },
     // A new toast, not this one changed: each plays its own exit and entry.
     done: (label, options) => {
-      sonner.dismiss(id);
+      close();
       show(label, options);
     },
-    dismiss: () => sonner.dismiss(id),
+    dismiss: close,
   };
 };
 

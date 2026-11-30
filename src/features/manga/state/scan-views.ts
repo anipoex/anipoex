@@ -1,7 +1,7 @@
 import { observable } from "@legendapp/state";
 import type { SourceMark } from "../utils/scan-activity/utils/marks";
 
-/** What the web's floating view shows of a running scan. */
+/** What a running scan's progress toast shows (web). */
 export interface ScanView {
   mangaId: number;
   name: string;
@@ -26,6 +26,9 @@ export interface ScanView {
  * scan's at `library`; not persisted.
  */
 export const scanViews$ = observable<Record<string, ScanView>>({});
+
+/** The route on screen: a scan's toast hides where a screen already shows it. */
+export const shownPath$ = observable("");
 
 /** Each view's Stop: an observable would take a function for a computed. */
 export const scanStops = new Map<string, () => void>();

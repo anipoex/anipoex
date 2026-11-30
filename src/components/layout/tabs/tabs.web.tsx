@@ -9,6 +9,7 @@ import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { cn } from "panelui-native/utils/cn";
 import { NavRail } from "panelui-web/nav-rail";
 import { withUniwind } from "uniwind";
+import { ScanCover } from "@/features/manga/components/scan-cover";
 import { ROUTES } from "./constants";
 import { Dock } from "./dock";
 import { useRailFold } from "./hooks/use-rail-fold";
@@ -41,6 +42,7 @@ export function Tabs() {
           <TabSlot className="flex-1" />
         </NavRail.Inset>
         {!wide && <Dock className={cn(reading && "hidden")} />}
+        <ScanCover />
         {/* expo-router reads the tabs only from triggers in a TabList. */}
         <TabList style={HIDDEN}>
           {ROUTES.map(({ name, href }) => (

@@ -47,6 +47,7 @@ import type {
   ScanActivity,
   ScanActivityArgs,
 } from "./scan-activity";
+import { announceScan } from "./utils/announce";
 import { marksById, type SourceMark, setMark } from "./utils/marks";
 import {
   counted,
@@ -350,6 +351,7 @@ export function startScanActivity({
   cover,
   sources,
   onStop,
+  announce,
 }: ScanActivityArgs): ScanActivity {
   const scan: Scan = { done: 0, total, found: null, source: source?.name };
   const { group, running } = joinGroup(groups, mangaId, scan, () => {
@@ -368,6 +370,7 @@ export function startScanActivity({
   });
   Object.assign(group.marks, marksById(sources));
   if (onStop) scanStops.set(group.key, onStop);
+  if (announce && !running) announceScan(`Scanning ${name}`);
   repaints.add(group.repaint);
   hold();
   if (running) render(group);
@@ -406,6 +409,7 @@ export function startLibraryActivity({
   onStop,
 }: LibraryActivityArgs): LibraryActivity {
   scanStops.set("library", onStop);
+  announceScan(`Scanning ${total} manga`);
   let view: {
     name: string;
     cover?: string;

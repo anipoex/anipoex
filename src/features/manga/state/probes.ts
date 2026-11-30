@@ -259,6 +259,8 @@ export async function scanSources(args: {
   cover?: string;
   /** Starts the scan's activity in place of its own, with no pick toast. */
   activity?: (args: ScanActivityArgs) => ScanActivity;
+  /** Started where nothing else shows it: see `ScanActivityArgs.announce`. */
+  announce?: boolean;
   /** Leaves out sources probed within these ms. */
   freshFor?: number;
   /** Leaves out sources that found no match within these ms. */
@@ -345,6 +347,7 @@ export async function scanSources(args: {
       state: "pending",
     })),
     onStop: () => stopScanAll(key),
+    announce: args.announce,
   };
   // Every scan shows in Activity, whatever activity it was given.
   const active = trackActiveScan(activityArgs);

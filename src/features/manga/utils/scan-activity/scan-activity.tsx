@@ -1,7 +1,10 @@
-import { toast } from "@/components/ui/toast";
+import { observe } from "@legendapp/state";
+import { type ProgressToast, toast } from "@/components/ui/toast";
 import { desktop } from "@/utils/desktop";
-import { scanStops, scanViews$ } from "../../state/scan-views";
+import { ScanCard } from "../../components/scan-card";
+import { scanStops, scanViews$, shownPath$ } from "../../state/scan-views";
 import { type LibraryActivity, libraryStatus } from "../library-run";
+import { sourceListMangaId } from "../source-list-href";
 import { marksById, orderMarks, type SourceMark, setMark } from "./utils/marks";
 import {
   counted,
@@ -23,6 +26,12 @@ export interface ScanActivityArgs {
   /** The sources the scan probes, all pending. */
   sources: SourceMark[];
   onStop?: () => void;
+  /**
+   * Started where nothing else shows it (a card's menu): a toast says so.
+   * @platform ios
+   * @platform android
+   */
+  announce?: boolean;
 }
 
 /** The scan outside the sheet: in the OS where it can, else in the app. */
@@ -58,13 +67,49 @@ const notify = (title: string, body: string) => {
 
 const groups = new Map<
   number,
-  { scans: Scan[]; marks: Record<string, SourceMark> }
+  { scans: Scan[]; marks: Record<string, SourceMark>; live?: ScanToast }
 >();
 
+const ACTIVITY = "/settings/activity";
+
+type ScanToast = ReturnType<typeof scanToast>;
+
 /**
- * A floating view over every screen, one per manga for all its scans that run
- * together; desktop also shows a Scan all on the Dock icon, and the result of
- * one as a notification when the app is out of sight.
+ * A progress toast showing `scanViews$[key]`, with its Stop, and none while
+ * `covered` says the route on screen already shows the scan. `end` closes it
+ * and says whether it was showing.
+ */
+function scanToast(
+  label: string,
+  key: string,
+  covered: (path: string) => boolean,
+) {
+  let live: ProgressToast | undefined;
+  const stop = observe(() => {
+    if (!covered(shownPath$.get())) {
+      live ??= toast.progress(label, {
+        bar: false,
+        detail: <ScanCard viewKey={key} />,
+        action: { label: "Stop", onAction: () => scanStops.get(key)?.() },
+      });
+      return;
+    }
+    live?.dismiss();
+    live = undefined;
+  });
+  return {
+    end: () => {
+      stop();
+      live?.dismiss();
+      return live !== undefined;
+    },
+  };
+}
+
+/**
+ * A progress toast per manga for all its scans that run together, once one is
+ * a Scan all; desktop also shows a Scan all on the Dock icon, and the result
+ * of one as a notification when the app is out of sight.
  */
 export function startScanActivity({
   mangaId,
@@ -89,8 +134,8 @@ export function startScanActivity({
     // Only a Scan all owns the Dock bar: another manga's may be on it.
     if (scans.some((s) => !s.source))
       desktop?.scanProgress(all ? all.done / all.total : -1);
-    if (isRunning(scans))
-      return view$.set({
+    if (isRunning(scans)) {
+      view$.set({
         mangaId,
         name,
         status: groupStatus(scans),
@@ -98,16 +143,25 @@ export function startScanActivity({
         cover,
         marks: orderMarks(Object.values(group.marks)),
       });
-    view$.delete();
-    scanStops.delete(String(mangaId));
-    // A rescan is short: the view is enough.
-    if (scans.every((s) => s.source)) return;
-    const body = groupStatus(scans);
-    if (document.hasFocus() || !canNotify()) {
-      toast.success(`${name}: ${body}`);
+      // A rescan is short and its sheet shows it: only a Scan all gets one.
+      if (!group.live && scans.some((s) => !s.source))
+        group.live = scanToast(
+          "Scanning sources",
+          String(mangaId),
+          (path) => path === ACTIVITY || sourceListMangaId(path) === mangaId,
+        );
       return;
     }
-    notify(`Scanned ${name}`, body);
+    view$.delete();
+    scanStops.delete(String(mangaId));
+    const { live } = group;
+    group.live = undefined;
+    if (!live) return;
+    const shown = live.end();
+    const body = groupStatus(scans);
+    if (!document.hasFocus() && canNotify()) notify(`Scanned ${name}`, body);
+    // Covered, the screen on top already shows how it ended.
+    else if (shown) toast.success(`${name}: ${body}`);
   };
   if (!source) askToNotify();
   show();
@@ -122,14 +176,21 @@ export function startScanActivity({
 }
 
 /**
- * The Reading scan in one view at `library`, replaced for each manga; the
- * list's summary toast is the caller's, so only a notification ends it here.
+ * The Reading scan in one toast showing the view at `library`, replaced for
+ * each manga; the list's summary toast is the caller's, so only a
+ * notification ends it here.
  */
 export function startLibraryActivity({
+  total,
   onStop,
 }: LibraryActivityArgs): LibraryActivity {
   const view$ = scanViews$.library;
   scanStops.set("library", onStop);
+  const live = scanToast(
+    `Scanning ${total} manga`,
+    "library",
+    (path) => path === ACTIVITY,
+  );
   let finishing: string | undefined;
   return {
     finishing: (line) => {
@@ -173,6 +234,7 @@ export function startLibraryActivity({
       };
     },
     end: (summary) => {
+      live.end();
       view$.delete();
       scanStops.delete("library");
       desktop?.scanProgress(-1);

@@ -1,10 +1,10 @@
 import type { Observable } from "@legendapp/state";
-import { usePathname } from "expo-router";
+import { useFocusEffect, usePathname } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { cn } from "panelui-native/utils/cn";
 import { Frame } from "panelui-web/frame";
-import { useId } from "react";
+import { useCallback, useId } from "react";
 import { ScrollView, View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 import { EmptyState } from "@/components/blocks/empty-state";
@@ -75,6 +75,18 @@ export function DetailList({
   const headerScroll = useHeaderScroll();
   const headerHeight = useHeaderHeight();
   const wide = useBreakpoint().isAtLeast("lg");
+  // Toasts rise above the floating Continue; on focus, since a web stack keeps
+  // this screen mounted under the one pushed over it.
+  useFocusEffect(
+    useCallback(() => {
+      if (wide) return;
+      document.body.style.setProperty(
+        "--toast-room",
+        "calc(var(--spacing-gb) + 3.5rem)",
+      );
+      return () => document.body.style.removeProperty("--toast-room");
+    }, [wide]),
+  );
   const entryId = manga.mediaListEntry?.id;
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
   // The source list draws over the detail, which stays in sight under it.

@@ -83,6 +83,7 @@ export async function scanManga(
     keep,
     name: media.title?.userPreferred ?? undefined,
     cover: media.coverImage?.medium ?? undefined,
+    announce: true,
     freshFor: everything ? undefined : RECENT_SCAN_MS,
     missFor: everything ? undefined : AUTO_RECHECK_DAYS * DAY_MS,
   });
