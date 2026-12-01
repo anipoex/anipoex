@@ -6,6 +6,7 @@ import { settings$ } from "@/state/settings";
 import { MangaListDocument } from "../graphql/manga-list.generated";
 import { wholeCollection } from "../utils/file-entry";
 import { isListStale } from "../utils/list-stale";
+import { sendPending } from "./send-pending";
 
 let running = false;
 
@@ -39,7 +40,10 @@ async function refreshListIfStale() {
   }
 }
 
-void cacheRestored.then(refreshListIfStale);
+// After the queue: AniList's older entries would cover the queued changes
+const refreshAfterSend = () => void sendPending().finally(refreshListIfStale);
+
+void cacheRestored.then(refreshAfterSend);
 AppState.addEventListener("change", (state) => {
-  if (state === "active") void refreshListIfStale();
+  if (state === "active") refreshAfterSend();
 });

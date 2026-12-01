@@ -1,4 +1,12 @@
-import { beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import {
   ApolloClient,
   ApolloLink,
@@ -110,7 +118,17 @@ const client = new ApolloClient({
 const statusShown = () =>
   (cache.extract()[`MediaList:${ENTRY_ID}`] as { status?: string })?.status;
 
-mock.module("react-native", () => mockReactNative({}));
+const appStateListeners: ((state: string) => void)[] = [];
+mock.module("react-native", () =>
+  mockReactNative({
+    AppState: {
+      addEventListener: (_: string, listener: (state: string) => void) => {
+        appStateListeners.push(listener);
+        return { remove: () => {} };
+      },
+    },
+  }),
+);
 mock.module("@/graphql/client", () => mockClient({ cache, client }));
 const session$ = observable({ token: "token", user: { id: userId } });
 mock.module("@/state/session", () => ({ session$ }));
@@ -139,6 +157,14 @@ const { cachedFields, fileEdited } = await import("../utils/file-entry");
 const { keepEdits, pendingEntries$ } = await import("./pending-entries");
 const { sendPending } = await import("./send-pending");
 const { networkAnswered, setSystem } = await import("@/state/network");
+const { settings$ } = await import("@/state/settings");
+await import("./list-refresh");
+// A copy: Legend changes the stored objects in place
+const { mangaList, device } = structuredClone(settings$.peek());
+afterAll(() => {
+  settings$.mangaList.set(mangaList);
+  settings$.device.listRefreshedAt.set(device.listRefreshedAt);
+});
 
 /** Queues a status the way an offline edit does: kept and shown at once. */
 function queue(status: MediaListStatus) {
@@ -151,6 +177,7 @@ beforeEach(() => {
   failSave = false;
   calls.length = 0;
   pendingEntries$.set({});
+  settings$.mangaList.refresh.onOpen.set(false);
   cache.writeQuery({
     query: MangaDetailDocument,
     variables: { id: MEDIA_ID },
@@ -223,5 +250,51 @@ describe("on reconnect", () => {
 
     expect(calls).toEqual(["MangaDetail", "SaveMangaTracking", "refetch"]);
     expect(pendingEntries$[MEDIA_ID].error.peek()).toBeString();
+  });
+});
+
+describe("on return to the app", () => {
+  async function returnToApp(until: string) {
+    for (const listener of appStateListeners) listener("active");
+    for (let i = 0; i < 200 && !calls.includes(until); i++) await Bun.sleep(1);
+  }
+
+  it("refetches the counts only once the queue is sent", async () => {
+    remote = detail(MediaListStatus.Planning);
+    queue(MediaListStatus.Paused);
+
+    await returnToApp("refetch");
+
+    expect(calls).toEqual(["MangaDetail", "SaveMangaTracking", "refetch"]);
+  });
+
+  it("leaves the counts to the reconnect while offline", async () => {
+    queue(MediaListStatus.Paused);
+    setSystem(false);
+    try {
+      await returnToApp("refetch");
+
+      expect(calls).toEqual([]);
+    } finally {
+      setSystem(true);
+      networkAnswered();
+      for (let i = 0; i < 200 && !calls.includes("refetch"); i++)
+        await Bun.sleep(1);
+    }
+  });
+
+  it("refreshes a stale list only once the queue is sent", async () => {
+    settings$.mangaList.refresh.set({ onOpen: true, minutes: 1 });
+    settings$.device.listRefreshedAt.set(0);
+    remote = detail(MediaListStatus.Planning);
+    queue(MediaListStatus.Paused);
+
+    await returnToApp("MangaList");
+
+    expect(calls.filter((call) => call !== "refetch")).toEqual([
+      "MangaDetail",
+      "SaveMangaTracking",
+      "MangaList",
+    ]);
   });
 });

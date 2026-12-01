@@ -119,9 +119,21 @@ export async function sendPending() {
 
 const later = debouncer<void>(() => void sendPending(), 2_000);
 
+// Counts and custom lists change on other devices too. Filtered from the
+// active queries: by name, Apollo warns while none is watched.
+const refetchCounts = () =>
+  client
+    .refetchQueries({
+      include: "active",
+      onQueryUpdated: (query) => query.queryName === "MangaListCounts",
+    })
+    .catch(() => {});
+
 void cacheRestored.then(sendPending);
 AppState.addEventListener("change", (state) => {
-  if (state === "active") void sendPending();
+  // After the queue; offline, onReconnect refetches once it's sent
+  if (state === "active")
+    void sendPending().finally(() => network$.online.peek() && refetchCounts());
   else if (state === "background")
     void finishOffScreen("Send changes", sendPending);
 });
