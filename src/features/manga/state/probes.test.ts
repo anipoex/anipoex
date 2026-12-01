@@ -99,6 +99,10 @@ const { settings$ } = await import("@/state/settings");
 
 const DAY = 86_400_000;
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** Waits up to ~100ms: a loaded run reaches a search later than a fixed sleep. */
+const until = async (done: () => boolean) => {
+  for (let i = 0; i < 50 && !done(); i++) await Bun.sleep(2);
+};
 const sources = (...ids: string[]) =>
   ids.map((id) => ({ id, name: id.toUpperCase(), initials: "XX" }));
 const titles = { search: ["T"], all: ["T"] };
@@ -344,7 +348,7 @@ describe("scanSources", () => {
     // s0 never answers; s1 answering frees its slot for the 11th.
     searchPending.s1([]);
     // Past the stored-page read (storage answers after 1ms) to its search.
-    await Bun.sleep(5);
+    await until(() => searchCalls.includes(ids[PARALLEL_BATCH]));
     expect(searchCalls).toContain(ids[PARALLEL_BATCH]);
     for (const id of ids.slice(2)) searchPending[id]([]);
     searchPending.s0([]);
@@ -357,7 +361,7 @@ describe("scanSources", () => {
     await Bun.sleep(5);
     expect(searchCalls).toEqual(["q"]);
     searchPending.q([]);
-    await Bun.sleep(5);
+    await until(() => searchCalls.length === 2);
     expect(searchCalls).toEqual(["q", "q"]);
     searchPending.q([]);
     await Promise.all([first, second]);
@@ -376,7 +380,7 @@ describe("scanSources", () => {
     expect(scanning$["201"].z.get()).toBeUndefined();
     searchCalls.length = 0;
     const second = scan({ mangaId: 202, sources: sources("z", "y"), slow });
-    await Bun.sleep(5);
+    await until(() => searchCalls.length > 0);
     expect(searchCalls).toEqual(["y"]);
     searchPending.y([]);
     await second;
@@ -423,7 +427,7 @@ describe("scanSources", () => {
     const rescan = scan({ sources: sources("s"), only: ["s"] });
     await Bun.sleep(40);
     searchPending.s([]);
-    await Bun.sleep(5);
+    await until(() => searchCalls.filter((id) => id === "s").length === 2);
     expect(searchCalls.filter((id) => id === "s")).toHaveLength(2);
     searchPending.s([]);
     await rescan;

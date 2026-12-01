@@ -325,6 +325,8 @@ describe("the Reading scan's queue", () => {
       expect(search.mock.calls.every(([id]) => id === "b")).toBe(true);
       stopReadingScan();
       await done;
+      // 426's read of b outlives its stop; the next file's mocks would get it.
+      await turns.get("b");
     } finally {
       installed$.set(before);
       settings$.sources.slowSkip.set(slowSkip);
