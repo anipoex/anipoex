@@ -16,16 +16,9 @@ export const unstable_settings = {
 
 // Pending and Languages keep their back: they're pushed even beside the rail's
 // list, from Sources or a toast.
-const SETTINGS_PAGES = [
-  "account",
-  "appearance",
-  "sync",
-  "about",
-  "sources",
-  "downloads",
-  "activity",
-  "layout",
-];
+const SHARED_PAGES = ["sync", "activity", "layout"];
+// Only Settings opens these, so they sit in its own group: a reload lands there.
+const OWN_PAGES = ["account", "appearance", "about", "sources", "downloads"];
 
 /** Every tab's stack holds every shared screen: a push opens in the tab shown. */
 export default function Layout({ segment }: { segment: string }) {
@@ -54,13 +47,15 @@ export default function Layout({ segment }: { segment: string }) {
   return (
     <Stack screenOptions={{ ...stackTheme, header }}>
       {mangaStackScreens(m3)}
-      {SETTINGS_PAGES.map((page) => (
-        <Stack.Screen
-          key={page}
-          name={`settings/${page}`}
-          options={{ headerBackVisible: !split }}
-        />
-      ))}
+      {[...SHARED_PAGES, ...(segment === "(settings)" ? OWN_PAGES : [])].map(
+        (page) => (
+          <Stack.Screen
+            key={page}
+            name={`settings/${page}`}
+            options={{ headerBackVisible: !split }}
+          />
+        ),
+      )}
       {/* Each sheet is its own tab's, over the list it edits. */}
       {segment === "(manga)" && (
         <Stack.Screen name="manga/custom-lists" options={sheet} />
