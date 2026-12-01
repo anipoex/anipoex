@@ -127,29 +127,36 @@ export interface ScanResult {
 }
 
 /**
- * Picks the best readable source by the stored probes, when nothing is chosen
- * or a scan chose another: what a scan does once it lands, and the detail
- * does with probes another device synced.
+ * Whether a scan's pick over `previous` is marked `auto`. Over a pick by hand
+ * it isn't, so it syncs like one: a local pick would lose to the hand pick
+ * the other devices still hold.
+ */
+const picksAuto = (previous: unknown) => {
+  const match = readMatch(previous);
+  return !match || !!match.auto;
+};
+
+/**
+ * Picks the best readable source by the stored probes, when nothing is chosen,
+ * a scan chose another, or one runs past the pick made by hand: what a scan
+ * does once it lands, and the detail does with probes another device synced.
  */
 export function autoPick(mangaId: number, sources: Source[], titles: Titles) {
   const key = mediaKey(mangaId);
   const previous = source$[mangaId].peek();
+  const probes = probes$[key].peek() ?? {};
   const id = nextAutoPick(
     readMatch(previous),
-    bestSource(
-      sources,
-      exclusions$[key].peek() ?? {},
-      probes$[key].peek() ?? {},
-      {
-        challenged: challenged$.peek(),
-        languages: languages$.peek(),
-      },
-    ),
+    bestSource(sources, exclusions$[key].peek() ?? {}, probes, {
+      challenged: challenged$.peek(),
+      languages: languages$.peek(),
+    }),
     settings$.sources.autoPick.peek(),
+    probes,
   );
   const picked = sources.find((s) => s.id === id);
   if (!picked) return;
-  void selectSource(mangaId, picked, titles, undefined, true);
+  void selectSource(mangaId, picked, titles, undefined, picksAuto(previous));
   return { picked, previous };
 }
 
@@ -162,7 +169,9 @@ export function undoPick(
   { id, previous }: NonNullable<ScanResult["picked"]>,
 ) {
   const now = readMatch(source$[mangaId].peek());
-  if (now?.auto && now.sourceId === id) restoreMatch(mangaId, previous);
+  // A hand pick of the same source since isn't the scan's pick.
+  if (now?.sourceId === id && !!now.auto === picksAuto(previous))
+    restoreMatch(mangaId, previous);
 }
 
 syncObservable(probes$, {

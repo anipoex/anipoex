@@ -691,13 +691,27 @@ describe("scanSources", () => {
     expect(source$[201].get()).toEqual({ sourceId: "c" });
   });
 
-  it("a scan never replaces a pick made by hand", async () => {
-    source$[201].set({ sourceId: "a", manga: { url: "/a", title: "T" } });
+  it("a scan replaces a pick made by hand with a source further ahead, as a pick that syncs", async () => {
+    const before = { sourceId: "a", manga: { url: "/a", title: "T" } };
+    source$[201].set(before);
     const done = scan({ sources: sources("a", "b"), keep: "a" });
     await answer("a", [5]);
-    await answer("b", [9]);
+    await answer("b", [6]);
     await done;
-    expect(source$[201].get()).toMatchObject({ sourceId: "a" });
+    expect(source$[201].get()).toMatchObject({ sourceId: "b" });
+    expect(source$[201].get()).not.toHaveProperty("auto");
+
+    shown.mock.calls.at(-1)?.[1]?.action?.onAction();
+    expect(source$[201].get()).toEqual(before);
+  });
+
+  it("a scan keeps a pick made by hand that is not behind", async () => {
+    source$[201].set({ sourceId: "b", manga: { url: "/b", title: "T" } });
+    const done = scan({ sources: sources("a", "b"), keep: "b" });
+    await answer("a", [5]);
+    await answer("b", [5]);
+    await done;
+    expect(source$[201].get()).toMatchObject({ sourceId: "b" });
   });
 
   it("Undo of a first pick leaves the manga with no source", async () => {
@@ -1111,14 +1125,14 @@ describe("auto pick", () => {
     }
   });
 
-  it("keeps a source the user chose", async () => {
-    source$[1502].set({ sourceId: "a", manga: { url: "/a", title: "T" } });
+  it("keeps a source the user chose over one that only wins a tie", async () => {
+    source$[1502].set({ sourceId: "b", manga: { url: "/b", title: "T" } });
     const done = scan({ mangaId: 1502, sources: sources("a", "b") });
-    await answer("a", [1]);
+    await answer("a", [1, 2, 3]);
     await answer("b", [1, 2, 3]);
     await done;
     await flush();
-    expect(source$[1502].peek()).toMatchObject({ sourceId: "a" });
+    expect(source$[1502].peek()).toMatchObject({ sourceId: "b" });
   });
 });
 

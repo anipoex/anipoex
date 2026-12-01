@@ -12,7 +12,7 @@ export interface PickPrefs {
 type Ranked = { id: string; name: string; lang?: string };
 
 // Progress is a whole chapter, so 42 and 42.5 leave the same +N.
-const newest = (probes: ProbeMap, id: string) =>
+export const newest = (probes: ProbeMap, id: string) =>
   Math.floor(probes[id]?.latest ?? -1);
 
 const languageRank = ({ lang }: Ranked, languages: string[]) => {

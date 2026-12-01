@@ -29,12 +29,14 @@ manual matches' titles in Latin script, then synonyms in Latin script, each once
 comes first and isn't searched; then a source whose
 [chapters are stored](source-chapters.md) for the manga isn't searched again, its stored page is the match. Values from before matching
 (a bare source id) are ignored, so the user picks the source again. A scan (*Scan all* or one
-source's rescan) picks the best source when none is chosen, or when the one chosen was picked by
-a scan: matched, not excluded, not failing, numbering not suspicious, then in the
+source's rescan) picks the best source when none is chosen, when the one chosen was picked by
+a scan, or when the best has more whole chapters than one the user picked (never on a tie, nor
+over a pick whose last read failed): matched, not excluded, not failing, numbering not suspicious, then in the
 [source order](../concepts/source.md); so a manga scanned for the first time shows its `+N` in
 the list. Such a pick carries `auto: true`, kept while its search resumes; a pick the user makes
-has none, and a scan never replaces it. It says "Now reading from <source> · +N" (no `+N` when nothing is new) with *Undo pick*, which puts
-back what was there before (no source, or the previous scan's pick), as long as the scan's pick
+has none, and neither does a scan's pick that replaced it, so it syncs and the other devices
+don't bring the user's pick back. It says "Now reading from <source> · +N" (no `+N` when nothing is new) with *Undo pick*, which puts
+back what was there before (no source, the previous scan's pick or the user's), as long as the scan's pick
 is still the one chosen. Opening the detail of a manga with no key at all picks the same way
 from the probes it has, with no toast and no scan, once per visit: a scan's pick on another
 device doesn't sync, its probes do, so the other device picks the same source when the manga

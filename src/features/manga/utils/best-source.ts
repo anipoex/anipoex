@@ -1,4 +1,4 @@
-import { compareSources, type PickPrefs } from "./compare-sources";
+import { compareSources, newest, type PickPrefs } from "./compare-sources";
 import type { ProbeMap } from "./msu";
 import { type Excluded, isLive } from "./source-exclusions";
 import type { SourceMatch } from "./source-match";
@@ -87,14 +87,23 @@ export function chaptersAhead(
 
 /**
  * What a scan should pick: `best` when nothing is chosen or a scan chose
- * another; never over a pick made by hand.
+ * another; over a pick made by hand, only when `best` has more chapters than
+ * its last good read, never on a tie-break.
  */
 export function nextAutoPick(
   match: SourceMatch | undefined,
   best: string | undefined,
   autoPick: boolean,
+  probes: ProbeMap,
 ): string | undefined {
   if (!autoPick || !best) return undefined;
   if (!match) return best;
-  return match.auto && match.sourceId !== best ? best : undefined;
+  if (match.sourceId === best) return undefined;
+  if (match.auto) return best;
+  const own = probes[match.sourceId];
+  // A failed read says nothing about how far the chosen source runs.
+  if (!own?.matched || own.errored) return undefined;
+  return newest(probes, best) > newest(probes, match.sourceId)
+    ? best
+    : undefined;
 }
