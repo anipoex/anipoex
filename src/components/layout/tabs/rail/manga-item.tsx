@@ -8,8 +8,7 @@ import {
 } from "@/features/manga/hooks/use-manga-list-counts";
 import { parseList } from "@/features/manga/utils/parse-list";
 import type { MediaListStatus } from "@/graphql/types.generated";
-import type { TabRoute } from "../constants";
-import type { useTabPress } from "../hooks/use-tab-press";
+import type { SwitchTo, TabRoute } from "../constants";
 import { FilterItem, type FilterRow } from "./filter-item";
 import { filterHref, useFilterPress } from "./hooks/use-filter-press";
 
@@ -23,12 +22,12 @@ export function MangaItem({
   item,
   focused,
   onPress,
-  switchTab,
+  switchTo,
 }: {
   item: TabRoute;
   focused: boolean;
   onPress: (event: MouseEvent) => void;
-  switchTab: ReturnType<typeof useTabPress>["switchTab"];
+  switchTo: SwitchTo;
 }) {
   const counts = useMangaListCounts();
   const customLists = useCustomLists();
@@ -38,13 +37,13 @@ export function MangaItem({
     tab: "manga",
     pathname: PATH,
     focused,
-    switchTab,
+    switchTo,
   });
   const pressEdit = useFilterPress({
     tab: "manga",
     pathname: EDIT_PATH,
     focused,
-    switchTab,
+    switchTo,
     reach: pushEdit,
   });
   // On a detail or the reader no list is lit: Manga holds the pill.

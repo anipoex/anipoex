@@ -44,3 +44,5 @@ export const ROUTES = [
 
 export type TabRoute = (typeof ROUTES)[number];
 export type TabName = TabRoute["name"];
+/** Switches to a tab, its stack reset, then runs `open` once it shows. */
+export type SwitchTo = (tab: TabName, open: () => void) => void;

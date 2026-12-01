@@ -2,10 +2,11 @@ import { useValue } from "@legendapp/state/react";
 import { Image } from "expo-image";
 import { usePathname } from "expo-router";
 import { NavRail } from "panelui-web/nav-rail";
+import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/icon";
 import { pageForPath } from "@/features/settings/utils/settings-pages";
 import { themeMode$ } from "@/state/theme";
-import { ROUTES, SETTINGS_ROUTE } from "../constants";
+import { ROUTES, SETTINGS_ROUTE, type TabName } from "../constants";
 import { useTabPress } from "../hooks/use-tab-press";
 import { ActivityItem } from "./activity-item";
 import { ExtensionsItem } from "./extensions-item";
@@ -24,6 +25,18 @@ const MARK = {
 /** The app's destinations beside the page, from md. */
 export function Rail({ className }: { className?: string }) {
   const { focused, press, switchTab } = useTabPress();
+  const pending = useRef<{ tab: TabName; open: () => void }>(undefined);
+  // The router reads a switched-to tab only once it renders, which a frame
+  // can beat (AGENTS.md): route when the tab shows as focused.
+  useEffect(() => {
+    const run = pending.current;
+    pending.current = undefined;
+    if (run?.tab === focused) run.open();
+  }, [focused]);
+  const switchTo = (tab: TabName, open: () => void) => {
+    switchTab(tab, { resetOnFocus: true });
+    pending.current = { tab, open };
+  };
   const page = pageForPath(usePathname());
   const inSettings = focused === "settings";
   // Activity lives in Settings' stack but has its own row, lit in place of it.
@@ -55,18 +68,18 @@ export function Rail({ className }: { className?: string }) {
             item={MANGA}
             focused={focused === MANGA.name}
             onPress={press(MANGA.name)}
-            switchTab={switchTab}
+            switchTo={switchTo}
           />
           <ExtensionsItem
             item={EXTENSIONS}
             focused={focused === EXTENSIONS.name}
             onPress={press(EXTENSIONS.name)}
-            switchTab={switchTab}
+            switchTo={switchTo}
           />
           <ActivityItem
             focused={onActivity}
             inSettings={inSettings}
-            switchTab={switchTab}
+            switchTo={switchTo}
           />
         </NavRail.Group>
       </NavRail.Content>
@@ -76,7 +89,7 @@ export function Rail({ className }: { className?: string }) {
           item={SETTINGS_ROUTE}
           focused={inSettings && !onActivity}
           onPress={press("settings", ACTIVITY_SCREENS)}
-          switchTab={switchTab}
+          switchTo={switchTo}
         />
       </NavRail.Footer>
       <NavRail.Rail />

@@ -12,7 +12,7 @@ import {
 } from "@/features/activity/utils/filters";
 import { openPage } from "@/features/settings/utils/open-page";
 import type { SettingsPage } from "@/features/settings/utils/settings-pages";
-import type { useTabPress } from "../hooks/use-tab-press";
+import type { SwitchTo } from "../constants";
 import { FilterItem } from "./filter-item";
 import { filterHref, useFilterPress } from "./hooks/use-filter-press";
 
@@ -24,13 +24,13 @@ const reach = (href: string) => openPage(href as SettingsPage["href"]);
 export function ActivityItem({
   focused,
   inSettings,
-  switchTab,
+  switchTo,
 }: {
   /** On Activity or a page pushed from it (Pending). */
   focused: boolean;
   /** The Settings tab is shown, on whichever page. */
   inSettings: boolean;
-  switchTab: ReturnType<typeof useTabPress>["switchTab"];
+  switchTo: SwitchTo;
 }) {
   const ids = useActivityIds();
   const counts = useMemo(() => countsOf(ids), [ids]);
@@ -42,7 +42,7 @@ export function ActivityItem({
     tab: "settings",
     pathname: PATH,
     focused: inSettings,
-    switchTab,
+    switchTo,
     reach,
   });
 

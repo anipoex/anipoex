@@ -1,7 +1,7 @@
 import { type Href, router, usePathname } from "expo-router";
 import type { MouseEvent } from "react";
-import type { TabName } from "../../constants";
-import { isModifiedClick, type useTabPress } from "../../hooks/use-tab-press";
+import type { SwitchTo, TabName } from "../../constants";
+import { isModifiedClick } from "../../hooks/use-tab-press";
 
 type Params = Record<string, string | undefined>;
 
@@ -23,14 +23,14 @@ export function useFilterPress({
   tab,
   pathname,
   focused,
-  switchTab,
+  switchTo,
   reach = (href) => router.dismissTo(href as Href),
 }: {
   tab: TabName;
   pathname: string;
   /** Its tab is the one shown. */
   focused: boolean;
-  switchTab: ReturnType<typeof useTabPress>["switchTab"];
+  switchTo: SwitchTo;
   reach?: (href: string) => void;
 }) {
   const current = usePathname();
@@ -41,8 +41,6 @@ export function useFilterPress({
     if (current === pathname) return router.setParams(params);
     const href = filterHref(pathname, params);
     if (focused) return reach(href);
-    switchTab(tab, { resetOnFocus: true });
-    // The router sees the new tab only once it renders (AGENTS.md).
-    requestAnimationFrame(() => reach(href));
+    switchTo(tab, () => reach(href));
   };
 }

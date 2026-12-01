@@ -12,8 +12,8 @@ import {
   type SettingsPage,
   visiblePages,
 } from "@/features/settings/utils/settings-pages";
-import type { TabRoute } from "../constants";
-import { isModifiedClick, type useTabPress } from "../hooks/use-tab-press";
+import type { SwitchTo, TabRoute } from "../constants";
+import { isModifiedClick } from "../hooks/use-tab-press";
 import { useFollowOpen } from "./hooks/use-follow-open";
 
 // A Sub holds one flat level, so the groups' titles become rules. Activity
@@ -30,12 +30,12 @@ export function SettingsItem({
   item,
   focused,
   onPress,
-  switchTab,
+  switchTo,
 }: {
   item: TabRoute;
   focused: boolean;
   onPress: (event: MouseEvent) => void;
-  switchTab: ReturnType<typeof useTabPress>["switchTab"];
+  switchTo: SwitchTo;
 }) {
   const { collapsed } = useNavRail();
   const pathname = usePathname();
@@ -48,10 +48,7 @@ export function SettingsItem({
       if (isModifiedClick(event)) return;
       event.preventDefault();
       if (focused) return openPage(href);
-      switchTab("settings", { resetOnFocus: true });
-      // The router sees the new tab only once it renders: here openPage hit
-      // the old tab's stack ("POP_TO_TOP not handled"), a push lost the index.
-      requestAnimationFrame(() => openPage(href));
+      switchTo("settings", () => openPage(href));
     };
 
   // NavRail reads the badge, the list and `active` only from direct children.

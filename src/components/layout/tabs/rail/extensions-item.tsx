@@ -8,8 +8,7 @@ import {
   FILTER_TITLES,
   parseFilter,
 } from "@/features/extensions";
-import type { TabRoute } from "../constants";
-import type { useTabPress } from "../hooks/use-tab-press";
+import type { SwitchTo, TabRoute } from "../constants";
 import { FilterItem } from "./filter-item";
 import { filterHref, useFilterPress } from "./hooks/use-filter-press";
 
@@ -20,12 +19,12 @@ export function ExtensionsItem({
   item,
   focused,
   onPress,
-  switchTab,
+  switchTo,
 }: {
   item: TabRoute;
   focused: boolean;
   onPress: (event: MouseEvent) => void;
-  switchTab: ReturnType<typeof useTabPress>["switchTab"];
+  switchTo: SwitchTo;
 }) {
   const extensions = useValue(extensions$);
   const here = usePathname() === PATH;
@@ -36,7 +35,7 @@ export function ExtensionsItem({
     tab: "extensions",
     pathname: PATH,
     focused,
-    switchTab,
+    switchTo,
   });
   // Empty means not loaded yet: no counts rather than zeros.
   const counts = extensions.length ? countExtensions(extensions) : null;
