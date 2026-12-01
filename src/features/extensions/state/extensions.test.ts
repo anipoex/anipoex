@@ -5,6 +5,7 @@ import {
   describe,
   expect,
   it,
+  jest,
   mock,
 } from "bun:test";
 import type { Extension } from "../utils/extension";
@@ -71,6 +72,21 @@ mock.module("@/state/observable-persist", () => ({
   },
 }));
 
+const realFetch = globalThis.fetch;
+
+let hold: Promise<void> | undefined;
+const fetched: string[] = [];
+const fakeFetch = (async (url: string) => {
+  fetched.push(url);
+  await hold;
+  return url.startsWith("https://good")
+    ? Response.json(INDEX)
+    : new Response("", { status: 500 });
+}) as unknown as typeof fetch;
+// Before the import: with another file's desktop mock live, the launch check
+// loads the repos as the module loads.
+globalThis.fetch = fakeFetch;
+
 const { settings$ } = await import("@/state/settings");
 settings$.extensions.repos.set([BAD, GOOD]);
 afterAll(() => settings$.extensions.repos.set([]));
@@ -88,11 +104,6 @@ const {
   updateCount,
 } = await import("./extensions");
 
-const realFetch = globalThis.fetch;
-
-let hold: Promise<void> | undefined;
-const fetched: string[] = [];
-
 beforeEach(() => {
   install.mockClear();
   installed.mockClear();
@@ -100,13 +111,7 @@ beforeEach(() => {
   fetched.length = 0;
   hold = undefined;
   extensionOperations$.set({});
-  globalThis.fetch = (async (url: string) => {
-    fetched.push(url);
-    await hold;
-    return url.startsWith("https://good")
-      ? Response.json(INDEX)
-      : new Response("", { status: 500 });
-  }) as unknown as typeof fetch;
+  globalThis.fetch = fakeFetch;
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
@@ -130,8 +135,16 @@ describe("loadExtensions offline", () => {
     globalThis.fetch = (async () => {
       throw new TypeError("Network request failed");
     }) as unknown as typeof fetch;
-    await loadExtensions();
-    expect(toastError).not.toHaveBeenCalledWith("Couldn't load Bad");
+    // Fake, so the delayed toast fires here and not in a later file's mock.
+    jest.useFakeTimers();
+    try {
+      await loadExtensions();
+      expect(toastError).not.toHaveBeenCalledWith("Couldn't load Bad");
+      jest.advanceTimersByTime(6_000);
+      expect(toastError).toHaveBeenCalledWith("Couldn't load Bad");
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 
