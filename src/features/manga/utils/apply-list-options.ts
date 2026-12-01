@@ -5,7 +5,8 @@ import type { EntryFields, MangaEntry } from "./to-entries";
 
 export interface ListLookups {
   fields: Record<number, EntryFields>;
-  latest: (mangaId: number) => number | undefined;
+  /** With `read`, only as far as the source can be read in order from it. */
+  latest: (mangaId: number, read?: number) => number | undefined;
   downloaded: ReadonlySet<number>;
 }
 
@@ -46,7 +47,7 @@ export function applyListOptions(
   const needsUnread = filters.unread !== "any" || sort.by === "unread";
   const progress = (entry: MangaEntry) => fields[entry.id]?.progress ?? 0;
   const unreadOf = (entry: MangaEntry) => {
-    const last = latest(entry.id);
+    const last = latest(entry.id, progress(entry));
     return last === undefined
       ? undefined
       : unreadChapters(progress(entry), last);

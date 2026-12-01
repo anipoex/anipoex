@@ -4,29 +4,40 @@ import { exclusions$ } from "@/features/manga/state/exclusions";
 import { probes$ } from "@/features/manga/state/probes";
 import { source$ } from "@/features/manga/state/source";
 import { bestLatest, chaptersAhead } from "@/features/manga/utils/best-source";
-import { mediaKey } from "@/features/manga/utils/msu";
+import { mediaKey, type ProviderProbe } from "@/features/manga/utils/msu";
+import { reachOf } from "@/features/manga/utils/source-classify";
 import { readMatch } from "@/features/manga/utils/source-match";
-import { lastChapterNumber } from "@/features/manga/utils/to-chapters";
+import { listRun } from "@/features/manga/utils/to-chapters";
 
 /**
  * The chosen source's latest chapter number; with nothing chosen, the best
  * readable source's (a scan's picks stay on its device, its probes sync).
- * Undefined with no match. Reads with `get()`, so it tracks inside a computed.
+ * With `read`, only as far as it can be read in order from it (`reachOf`), as
+ * the +N counts. Undefined with no match. Reads with `get()`, so it tracks
+ * inside a computed.
  */
-export function latestChapterOf(mangaId: number): number | undefined {
+export function latestChapterOf(
+  mangaId: number,
+  read?: number,
+): number | undefined {
   // Its probe first: in memory, it follows a source change at once; the
   // stored list only when no probe matched.
   const key = mediaKey(mangaId);
   const match = readMatch(source$[mangaId].get());
   if (!match)
-    return bestLatest(exclusions$[key].get() ?? {}, probes$[key].get() ?? {});
+    return bestLatest(
+      exclusions$[key].get() ?? {},
+      probes$[key].get() ?? {},
+      read,
+    );
   if (!match.manga) return undefined;
   const probe = probes$[key][match.sourceId].get();
-  if (probe?.matched) return probe.latest;
+  const inOrder = (p: Pick<ProviderProbe, "latest" | "gaps">) =>
+    read === undefined ? p.latest : reachOf(p, read);
+  if (probe?.matched) return inOrder(probe);
   const entry = chapters$[chaptersKey(mangaId, match.sourceId)].get();
-  return entry?.manga.url === match.manga.url
-    ? lastChapterNumber(entry.chapters)
-    : undefined;
+  if (entry?.manga.url !== match.manga.url) return undefined;
+  return inOrder(listRun(entry.chapters));
 }
 
 /** How a spoken label says `chaptersAheadOf`, when above 0. */
@@ -39,7 +50,7 @@ export const aheadLabel = (ahead: number) =>
  */
 export function chaptersAheadOf(mangaId: number, read: number): number {
   const match = readMatch(source$[mangaId].get());
-  const latest = latestChapterOf(mangaId);
+  const latest = latestChapterOf(mangaId, read);
   if (!match || latest === undefined) return 0;
   const key = mediaKey(mangaId);
   const probes = probes$[key].get() ?? {};

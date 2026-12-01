@@ -147,6 +147,14 @@ describe("chaptersAhead", () => {
     expect(chaptersAhead(sources, "a", 140, 0, {}, probes)).toBe(5);
   });
 
+  it("counts the other source only up to its first gap", () => {
+    const probes = {
+      a: probe(126),
+      b: { ...probe(133), gaps: [132, 131, 130, 129] },
+    };
+    expect(chaptersAhead(sources, "a", 126, 124, {}, probes)).toBe(2);
+  });
+
   it("is 0 under one whole chapter, or with the selected one ahead", () => {
     expect(
       chaptersAhead(
@@ -190,9 +198,8 @@ describe("otherSources", () => {
       c: probe(145),
       d: probe(0, false),
     };
-    expect(otherSources(sources, "a", {}, probes).map(({ id }) => id)).toEqual([
-      "c",
-      "b",
-    ]);
+    expect(
+      otherSources(sources, "a", 0, {}, probes).map(({ id }) => id),
+    ).toEqual(["c", "b"]);
   });
 });

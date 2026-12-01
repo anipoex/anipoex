@@ -1,9 +1,28 @@
-import type { AutoBadKind, ResultKind } from "./msu";
+import type { AutoBadKind, ProviderProbe, ResultKind } from "./msu";
 
 /** Whole chapters unread: a .5 release isn't one, so the gap is floored. */
 export function unreadChapters(read: number, latest: number): number {
   return Math.max(0, Math.floor(latest - read));
 }
+
+/**
+ * The newest whole chapter a source can be read to in order from `read`: its
+ * first gap past `read` stops it. Progress is a whole chapter, so 42 and 42.5
+ * reach the same.
+ */
+export function reachOf(
+  probe: Pick<ProviderProbe, "latest" | "gaps">,
+  read: number,
+): number {
+  const gap = Math.min(...(probe.gaps ?? []).filter((n) => n > read));
+  return Math.min(Math.floor(probe.latest), gap - 1);
+}
+
+/** Whole chapters past `read` the source can be read to in order. */
+export const unreadInOrder = (
+  probe: Pick<ProviderProbe, "latest" | "gaps">,
+  read: number,
+) => unreadChapters(read, reachOf(probe, read));
 
 export function classify(
   read: number,

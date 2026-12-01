@@ -43,34 +43,45 @@ export function bestSource(
 
 /**
  * The newest chapter in a readable source, by the probes alone: the +N a
- * manga shows when nothing is chosen.
+ * manga shows when nothing is chosen. With `read`, as far as each source can
+ * be read in order from it (`reachOf`).
  */
 export function bestLatest(
   excluded: Excluded,
   probes: ProbeMap,
+  read?: number,
 ): number | undefined {
   const sources = Object.keys(probes).map((id) => ({ id, name: id }));
-  const latest = readableSources(sources, excluded, probes).map(
-    (s) => probes[s.id].latest,
+  const latest = readableSources(sources, excluded, probes).map((s) =>
+    read === undefined ? probes[s.id].latest : reach(probes, s.id, read),
   );
   return latest.length ? Math.max(...latest) : undefined;
 }
 
-/** The readable sources but the selected one, newest first. */
+/**
+ * The readable sources but the selected one, furthest in order from `read`
+ * first, then newest.
+ */
 export function otherSources<S extends PickSource>(
   sources: S[],
   selectedId: string,
+  read: number,
   excluded: Excluded,
   probes: ProbeMap,
 ): S[] {
   return readableSources(sources, excluded, probes)
     .filter((s) => s.id !== selectedId)
-    .sort((a, b) => probes[b.id].latest - probes[a.id].latest);
+    .sort(
+      (a, b) =>
+        reach(probes, b.id, read) - reach(probes, a.id, read) ||
+        probes[b.id].latest - probes[a.id].latest,
+    );
 }
 
 /**
- * Whole chapters the furthest other readable source runs past `latest` and
- * `read`; 0 under one, as sources number differently (140.5 against 140).
+ * Whole chapters the furthest other readable source can be read to in order
+ * past `latest` and `read`; 0 under one, as sources number differently (140.5
+ * against 140).
  */
 export function chaptersAhead(
   sources: PickSource[],
@@ -80,9 +91,11 @@ export function chaptersAhead(
   excluded: Excluded,
   probes: ProbeMap,
 ): number {
-  const best = otherSources(sources, selectedId, excluded, probes)[0];
+  const best = otherSources(sources, selectedId, read, excluded, probes)[0];
   const from = Math.max(latest, read);
-  return best ? Math.max(0, Math.floor(probes[best.id].latest - from)) : 0;
+  return best
+    ? Math.max(0, Math.floor(reach(probes, best.id, read) - from))
+    : 0;
 }
 
 /**

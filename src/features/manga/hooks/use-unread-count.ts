@@ -12,6 +12,6 @@ export function useUnreadCount(
   mangaId: number,
   progress: number,
 ): number | undefined {
-  const latest = useValue(() => latestChapterOf(mangaId));
+  const latest = useValue(() => latestChapterOf(mangaId, progress));
   return latest === undefined ? undefined : unreadChapters(progress, latest);
 }

@@ -22,7 +22,7 @@ import {
 } from "../utils/library-run";
 import { AUTO_RECHECK_DAYS, mediaKey, RECENT_SCAN_MS } from "../utils/msu";
 import { startLibraryActivity } from "../utils/scan-activity";
-import { unreadChapters } from "../utils/source-classify";
+import { unreadInOrder } from "../utils/source-classify";
 import { readMatch, searchTitles } from "../utils/source-match";
 import { type MangaEntry, toEntries } from "../utils/to-entries";
 import { exclusions$ } from "./exclusions";
@@ -254,9 +254,7 @@ export async function scanReading({
         );
         const n = Math.max(
           0,
-          ...readable.map((s) =>
-            unreadChapters(entry.read, probes[s.id].latest),
-          ),
+          ...readable.map((s) => unreadInOrder(probes[s.id], entry.read)),
         );
         if (n > 0 && run === runId)
           readingRun$.withNew[entry.mangaId].set(true);

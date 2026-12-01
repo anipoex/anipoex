@@ -1,6 +1,7 @@
 import type { SourceChapter } from "@/features/extensions";
 import { formatDate } from "@/utils/utils";
-import { unreadChapters } from "./source-classify";
+import { unreadInOrder } from "./source-classify";
+import { chapterGaps } from "./source-probe";
 
 // e.g. 12, 12.5, 12a, 12.extra
 const NUMBER_PATTERN = String.raw`([0-9]+)(\.[0-9]+)?(\.?[a-z]+)?`;
@@ -432,13 +433,25 @@ export function isRead(progress: number, number: number): boolean {
 }
 
 /**
- * Whole chapters unread to the last one listed, the same +N a source shows
- * (a .1 release isn't one more); unnumbered rows don't count.
+ * Whole chapters unread up to the first one missing, the same +N a source
+ * shows (a .1 release isn't one more); unnumbered rows don't count.
  */
 export const unreadCount = (
   chapters: Pick<Chapter, "number">[],
   progress: number,
-) => unreadChapters(progress, lastChapterNumber(chapters));
+) => unreadInOrder(listRun(chapters), progress);
+
+/** A chapter list's last whole chapter and the numbers missing below it. */
+export function listRun(chapters: Pick<Chapter, "number">[]) {
+  const latest = lastChapterNumber(chapters);
+  return {
+    latest,
+    gaps: chapterGaps(
+      chapters.map((c) => c.number),
+      latest,
+    ),
+  };
+}
 
 /** The last whole chapter a source lists; 0 when none is numbered. */
 export const lastChapterNumber = (chapters: Pick<Chapter, "number">[]) =>

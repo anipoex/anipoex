@@ -36,7 +36,7 @@ export function useSourcePicker(manga: SourcePickerManga) {
       ? switchItems(
           sources,
           match.sourceId,
-          latestChapterOf(manga.id),
+          latestChapterOf(manga.id, read),
           read,
           exclusions$[key].get() ?? {},
           probes$[key].get() ?? {},

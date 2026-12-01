@@ -1,6 +1,6 @@
 import type { ProviderProbe } from "../../msu";
 import type { Source } from "../../source";
-import { unreadChapters } from "../../source-classify";
+import { unreadInOrder } from "../../source-classify";
 
 export type MarkState = "pending" | "scanning" | "found" | "nomatch" | "error";
 /** A mark's state in Activity, which also shows sources left out of a scan. */
@@ -31,7 +31,7 @@ export function markOf(
 ): Pick<SourceMark, "state" | "unread"> {
   if (probe.errored) return { state: "error" };
   if (!probe.matched) return { state: "nomatch" };
-  return { state: "found", unread: unreadChapters(read, probe.latest) };
+  return { state: "found", unread: unreadInOrder(probe, read) };
 }
 
 export function orderMarks<M extends { state: RowState; unread?: number }>(

@@ -2,6 +2,8 @@
 
 ## 2026-11-30
 
+* **The +N stops at a gap too**: a source with 125–128 and 133 (read: 124) showed +9, though only 4 can be read in order. Every `+N` (the list, Home's continue reading, the source sheet, the Switch to menu, a scan's toast and Activity rows) and "another source is ahead" now count only to the first missing chapter past the progress, as the source order does. Updated [Unread chapters](metrics/unread-chapters.md).
+
 * **A gap in the unread chapters stops a source's count**: a source with 125, 126 and 128 ranked above one with 125 and 126 (read: 124), though its 128 can't be read in order. Probes now keep the missing chapter numbers, and sources rank by how far they can be read in order, a gap losing a tie; a scan's pick and the source sheet follow. Updated [Source](concepts/source.md) and [Source probe](concepts/source-probe.md).
 
 * **A scan replaces a pick by hand that falls behind**: with auto-pick on, a scan kept a source the user picked (or one a scan picked before picks were marked) even when another had new chapters it lacked. It now switches when the best source has more whole chapters, and that pick syncs like the user's. Updated [Source matches](stores/source-matches.md).

@@ -33,6 +33,16 @@ describe("switchItems", () => {
     });
   });
 
+  it("counts a source only up to its first gap past the progress", () => {
+    const probes = {
+      a: probe(126),
+      b: { ...probe(133), gaps: [132, 131, 127] },
+    };
+    expect(switchItems(sources, "a", 126, 124, {}, probes).items).toEqual([
+      { id: "b", name: "Source B", latest: 133, unread: 2, ahead: false },
+    ]);
+  });
+
   it("marks none ahead with nothing past the reading progress", () => {
     const probes = { a: probe(141), b: probe(143) };
     expect(switchItems(sources, "a", 141, 143, {}, probes).items[0].ahead).toBe(

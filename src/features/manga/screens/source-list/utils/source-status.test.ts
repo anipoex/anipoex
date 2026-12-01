@@ -33,6 +33,12 @@ describe("sourceStatus", () => {
     expect([s.label, s.color]).toEqual(["no match", "warning"]);
   });
 
+  it("counts the unread only up to the first gap", () =>
+    expect(at({ latest: 133, gaps: [132, 131, 130, 129] }, 124)).toMatchObject({
+      label: "+4",
+      chapter: 133,
+    }));
+
   it("unread, suspicious, behind and zero", () => {
     expect(at({ latest: 252 }, 18)).toMatchObject({
       label: "+234",

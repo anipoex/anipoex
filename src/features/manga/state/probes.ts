@@ -21,7 +21,7 @@ import {
 } from "../utils/scan-activity";
 import { markOf } from "../utils/scan-activity/utils/marks";
 import type { Source } from "../utils/source";
-import { unreadChapters } from "../utils/source-classify";
+import { unreadInOrder } from "../utils/source-classify";
 import {
   autoExclude,
   expiredAutoExclusions,
@@ -517,8 +517,8 @@ export async function scanSources(args: {
       const undo = { id: picked.id, previous: pick.previous };
       result.picked = undo;
       if (!args.activity) {
-        const latest = probes$[key][picked.id].latest.peek();
-        const unread = unreadChapters(read(), latest);
+        const probe = probes$[key][picked.id].peek();
+        const unread = probe ? unreadInOrder(probe, read()) : 0;
         toast(
           unread
             ? `Now reading from ${picked.name} · +${unread}`

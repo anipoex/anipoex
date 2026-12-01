@@ -1,5 +1,6 @@
 import { baseLang } from "@/features/extensions/utils/languages";
 import type { ProbeMap } from "./msu";
+import { reachOf } from "./source-classify";
 
 /** What ranks sources besides their probes. */
 export interface PickPrefs {
@@ -13,17 +14,9 @@ export interface PickPrefs {
 
 type Ranked = { id: string; name: string; lang?: string };
 
-/**
- * The newest whole chapter a source can be read to in order from `read`: its
- * first gap past `read` stops it. Progress is a whole chapter, so 42 and 42.5
- * reach the same.
- */
-export function reach(probes: ProbeMap, id: string, read: number) {
-  const probe = probes[id];
-  if (!probe) return -1;
-  const gap = Math.min(...(probe.gaps ?? []).filter((n) => n > read));
-  return Math.min(Math.floor(probe.latest), gap - 1);
-}
+/** `reachOf` the source's probe; -1 when it has none. */
+export const reach = (probes: ProbeMap, id: string, read: number) =>
+  probes[id] ? reachOf(probes[id], read) : -1;
 
 const newest = (probes: ProbeMap, id: string) =>
   Math.floor(probes[id]?.latest ?? -1);

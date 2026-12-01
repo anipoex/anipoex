@@ -716,6 +716,13 @@ describe("scanSources", () => {
     expect(source$[201].get()).toMatchObject({ sourceId: "b" });
   });
 
+  it("the pick toast counts only the chapters readable in order", async () => {
+    const done = scan({ read: () => 124 });
+    await answer("a", [125, 126, 127, 128, 133]);
+    await done;
+    expect(shown.mock.calls.at(-1)?.[0]).toBe("Now reading from A · +4");
+  });
+
   it("a scan keeps a pick made by hand that is not behind", async () => {
     source$[201].set({ sourceId: "b", manga: { url: "/b", title: "T" } });
     const done = scan({ sources: sources("a", "b"), keep: "b" });
@@ -993,7 +1000,7 @@ describe("scanSources", () => {
 
   it("without an activity, the pick toast still shows", async () => {
     const done = scan();
-    await answer("a", [3]);
+    await answer("a", upTo(3));
     expect((await done).picked).toEqual({ id: "a", previous: undefined });
     expect(shown.mock.calls.at(-1)?.[0]).toBe("Now reading from A · +3");
   });

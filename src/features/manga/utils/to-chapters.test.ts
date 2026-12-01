@@ -698,6 +698,10 @@ describe("unreadCount", () => {
     expect(unreadCount(numbered(-1, 12), 11)).toBe(1);
   });
 
+  it("stops at the first chapter missing past the progress", () => {
+    expect(unreadCount(numbered(125, 126, 127, 128, 133), 124)).toBe(4);
+  });
+
   it("counts whole chapters to the last one, as a source's +N does", () => {
     expect(unreadCount(numbered(190, 191, 192, 192.1), 189)).toBe(3);
     expect(unreadCount(numbered(0, 1, 2), 0)).toBe(2);

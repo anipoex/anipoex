@@ -2,7 +2,7 @@ import type { SemanticColor } from "@/components/ui/colors";
 import type { ProviderProbe } from "@/features/manga/utils/msu";
 import {
   classify,
-  unreadChapters,
+  unreadInOrder,
 } from "@/features/manga/utils/source-classify";
 
 export type SourceStatus = {
@@ -38,7 +38,7 @@ export function sourceStatus(
     return probe.errored
       ? { label: "error", color: "destructive", age }
       : { label: "no match", color: "warning", age };
-  const unread = unreadChapters(read, probe.latest);
+  const unread = unreadInOrder(probe, read);
   const outdated =
     classify(read, probe.latest, probe.count, probe.errored, gap) ===
     "outdated";
