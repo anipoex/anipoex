@@ -19,7 +19,10 @@ is stable across launches.
   AniList id (see [chosen source](../stores/source-matches.md)). No choice shows "Source".
 - **Available or excluded**: per manga, a source is **available** or **excluded** (see
   [source exclusion](source-exclusion.md)). Available sources are listed with the most
-  new chapters first (whole chapters, so `42.5` ties `42`); a tie goes to a source never
+  new chapters first (whole chapters, so `42.5` ties `42`), counted only up to the first chapter
+  missing after the reader's progress: with 124 read, a source with 125, 126 and 128 counts as far
+  as one with 125 and 126. A tie goes to a source with no such gap, then to the newest chapter (a number the
+  series itself skips leaves the same gap everywhere), then to one never
   [challenged by Cloudflare](../stores/source-challenged.md), then to the language higher in
   the user's order (all-languages and unknown last), then by name. A scan's pick takes the
   first of them, so the sheet's top row is what it would pick; sources with suspicious numbering come

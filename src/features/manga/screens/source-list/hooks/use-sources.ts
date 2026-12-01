@@ -19,10 +19,16 @@ import {
   titleGroup,
 } from "../utils/split-sources";
 
-const NO_PREFS = { challenged: {}, languages: [] };
+const NO_PREFS = { read: 0, challenged: {}, languages: [] };
 
 /** The sources matching the query as available / excluded rows. */
-export function useSources({ mangaId }: { mangaId: number }) {
+export function useSources({
+  mangaId,
+  read,
+}: {
+  mangaId: number;
+  read: number;
+}) {
   const [query, setQuery] = useState("");
   const chosenId = useValue(() => readMatch(source$[mangaId].get())?.sourceId);
   const all = useInstalledSources(chosenId);
@@ -40,7 +46,7 @@ export function useSources({ mangaId }: { mangaId: number }) {
       pins$[key].get() ?? {},
       probes$[key].get() ?? {},
       "",
-      { challenged: challenged$.get(), languages: languages$.get() },
+      { read, challenged: challenged$.get(), languages: languages$.get() },
     );
     return [live.available, live.excluded]
       .map((rows) => rows.map((row) => row.source.id).join(" "))

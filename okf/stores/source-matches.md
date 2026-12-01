@@ -30,7 +30,7 @@ comes first and isn't searched; then a source whose
 [chapters are stored](source-chapters.md) for the manga isn't searched again, its stored page is the match. Values from before matching
 (a bare source id) are ignored, so the user picks the source again. A scan (*Scan all* or one
 source's rescan) picks the best source when none is chosen, when the one chosen was picked by
-a scan, or when the best has more whole chapters than one the user picked (never on a tie, nor
+a scan, or when the best counts more new chapters (as the [source order](../concepts/source.md) counts them) than one the user picked (never on a tie, nor
 over a pick whose last read failed): matched, not excluded, not failing, numbering not suspicious, then in the
 [source order](../concepts/source.md); so a manga scanned for the first time shows its `+N` in
 the list. Such a pick carries `auto: true`, kept while its search resumes; a pick the user makes

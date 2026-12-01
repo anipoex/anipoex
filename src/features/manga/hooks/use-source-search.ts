@@ -1,4 +1,5 @@
 import { useAllInstalledSources } from "@/features/extensions";
+import { cachedProgress } from "../state/cached-progress";
 import { manualTitles } from "../state/manual-matches";
 import { autoPick, recordProbe } from "../state/probes";
 import { resumeSource, selectSource, source$ } from "../state/source";
@@ -33,7 +34,12 @@ export function useSourceSearch(
   // Another device's scan picks stay there, but its probes come along.
   const pick = () => {
     if (!manga || source$[manga.id].peek() !== undefined) return;
-    autoPick(manga.id, sources, searchTitles(manga, manualTitles(manga.id)));
+    autoPick(
+      manga.id,
+      sources,
+      searchTitles(manga, manualTitles(manga.id)),
+      cachedProgress(manga.id) ?? 0,
+    );
   };
 
   return { select: run(selectSource), resume: run(resumeSource), pick };

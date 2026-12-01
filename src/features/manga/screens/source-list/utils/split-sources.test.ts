@@ -23,7 +23,7 @@ const probes = (latests: Record<string, number>): ProbeMap =>
   Object.fromEntries(
     Object.entries(latests).map(([id, l]) => [id, probe(id, l)]),
   );
-const NONE = { challenged: {}, languages: [] };
+const NONE = { read: 0, challenged: {}, languages: [] };
 const ids = (rows: { source: Source }[]) => rows.map((r) => r.source.id);
 
 describe("splitSources", () => {
@@ -207,7 +207,7 @@ describe("splitSources and bestSource", () => {
   it("agree on the first matched row", () => {
     const sources = [src("a", "Alpha"), src("b", "Beta"), src("c", "Gamma")];
     const scanned = probes({ a: 42, b: 42.4, c: 41 });
-    const prefs = { challenged: { b: 1 }, languages: [] };
+    const prefs = { read: 0, challenged: { b: 1 }, languages: [] };
     const { available } = splitSources(sources, {}, {}, scanned, "", prefs);
     expect(bestSource(sources, {}, scanned, prefs)).toBe("a");
     expect(available[0].source.id).toBe("a");

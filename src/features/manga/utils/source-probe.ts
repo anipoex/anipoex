@@ -1,4 +1,4 @@
-import type { ProviderProbe } from "./msu";
+import { MAX_GAPS, type ProviderProbe } from "./msu";
 import type { Chapter } from "./to-chapters";
 
 /** Chapters a source answered, no match, or what its search or fetch threw. */
@@ -15,17 +15,33 @@ export function toProbe(
   const chapters =
     typeof read === "object" && "chapters" in read ? read.chapters : [];
   const failed = typeof read === "object" && "error" in read;
+  const numbers = chapters.map((c) => c.number);
+  const latest = Math.max(0, ...numbers);
+  const gaps = chapterGaps(numbers, latest);
   return {
     provider: source.id,
     providerName: source.name,
-    latest: Math.max(0, ...chapters.map((c) => c.number)),
+    latest,
     count: chapters.length,
     matched: chapters.length > 0,
     errored: failed,
+    ...(gaps.length > 0 && { gaps }),
     ...(failed && {
       error:
         read.error instanceof Error ? read.error.message : String(read.error),
     }),
     updatedAt: now,
   };
+}
+
+/**
+ * Whole numbers from 1 to `latest` no chapter covers (12.5 covers 12), newest
+ * first, at most `MAX_GAPS`.
+ */
+export function chapterGaps(numbers: number[], latest: number): number[] {
+  const covered = new Set(numbers.map(Math.floor));
+  const gaps: number[] = [];
+  for (let n = Math.floor(latest); n >= 1 && gaps.length < MAX_GAPS; n--)
+    if (!covered.has(n)) gaps.push(n);
+  return gaps;
 }

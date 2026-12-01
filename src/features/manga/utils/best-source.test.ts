@@ -8,7 +8,7 @@ import {
 } from "./best-source";
 import type { PickPrefs } from "./compare-sources";
 
-const NONE: PickPrefs = { challenged: {}, languages: [] };
+const NONE: PickPrefs = { read: 0, challenged: {}, languages: [] };
 
 const src = (id: string) => ({ id, name: id });
 const probe = (latest: number, matched = true, errored = false) => ({
@@ -67,7 +67,7 @@ describe("bestSource", () => {
         sources,
         {},
         { a: probe(42), b: probe(42) },
-        { challenged: { a: 1 }, languages: [] },
+        { read: 0, challenged: { a: 1 }, languages: [] },
       ),
     ).toBe("b");
   });
@@ -77,36 +77,47 @@ describe("nextAutoPick", () => {
   const probes = { a: probe(141), b: probe(140) };
 
   it("picks when nothing is chosen", () => {
-    expect(nextAutoPick(undefined, "a", true, probes)).toBe("a");
+    expect(nextAutoPick(undefined, "a", true, probes, 0)).toBe("a");
   });
 
   it("replaces an automatic pick with a better one", () => {
-    expect(nextAutoPick({ sourceId: "b", auto: true }, "a", true, probes)).toBe(
-      "a",
-    );
+    expect(
+      nextAutoPick({ sourceId: "b", auto: true }, "a", true, probes, 0),
+    ).toBe("a");
   });
 
   it("replaces a pick made by hand with a source further ahead", () => {
-    expect(nextAutoPick({ sourceId: "b" }, "a", true, probes)).toBe("a");
+    expect(nextAutoPick({ sourceId: "b" }, "a", true, probes, 0)).toBe("a");
+  });
+
+  it("keeps a pick made by hand that a gapped source only seems to pass", () => {
+    const gapped = { a: { ...probe(128), gaps: [127] }, b: probe(126) };
+    expect(
+      nextAutoPick({ sourceId: "b" }, "a", true, gapped, 124),
+    ).toBeUndefined();
   });
 
   it("keeps a pick made by hand on a tie, or when its read failed", () => {
     const tie = { a: probe(140.5), b: probe(140) };
-    expect(nextAutoPick({ sourceId: "b" }, "a", true, tie)).toBeUndefined();
+    expect(nextAutoPick({ sourceId: "b" }, "a", true, tie, 0)).toBeUndefined();
     const failed = { a: probe(141), b: probe(140, true, true) };
-    expect(nextAutoPick({ sourceId: "b" }, "a", true, failed)).toBeUndefined();
+    expect(
+      nextAutoPick({ sourceId: "b" }, "a", true, failed, 0),
+    ).toBeUndefined();
   });
 
   it("does nothing when the best is already picked", () => {
     expect(
-      nextAutoPick({ sourceId: "a", auto: true }, "a", true, probes),
+      nextAutoPick({ sourceId: "a", auto: true }, "a", true, probes, 0),
     ).toBeUndefined();
   });
 
   it("does nothing when auto-pick is off, or nothing qualifies", () => {
-    expect(nextAutoPick(undefined, "a", false, probes)).toBeUndefined();
-    expect(nextAutoPick({ sourceId: "b" }, "a", false, probes)).toBeUndefined();
-    expect(nextAutoPick(undefined, undefined, true, probes)).toBeUndefined();
+    expect(nextAutoPick(undefined, "a", false, probes, 0)).toBeUndefined();
+    expect(
+      nextAutoPick({ sourceId: "b" }, "a", false, probes, 0),
+    ).toBeUndefined();
+    expect(nextAutoPick(undefined, undefined, true, probes, 0)).toBeUndefined();
   });
 });
 

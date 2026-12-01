@@ -2,6 +2,8 @@
 
 ## 2026-11-30
 
+* **A gap in the unread chapters stops a source's count**: a source with 125, 126 and 128 ranked above one with 125 and 126 (read: 124), though its 128 can't be read in order. Probes now keep the missing chapter numbers, and sources rank by how far they can be read in order, a gap losing a tie; a scan's pick and the source sheet follow. Updated [Source](concepts/source.md) and [Source probe](concepts/source-probe.md).
+
 * **A scan replaces a pick by hand that falls behind**: with auto-pick on, a scan kept a source the user picked (or one a scan picked before picks were marked) even when another had new chapters it lacked. It now switches when the best source has more whole chapters, and that pick syncs like the user's. Updated [Source matches](stores/source-matches.md).
 
 * **Continue reading reads the cached list**: its own query went out once per manga as the web build loaded each stored chapter list, up to 86 times at a launch, until AniList refused one and the app showed "You're offline". Status and progress now come from the whole list the list refresh already keeps in the cache, asked of AniList only when the cache lacks it. Updated [Continue reading](concepts/continue-reading.md).

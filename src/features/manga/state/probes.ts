@@ -141,18 +141,25 @@ const picksAuto = (previous: unknown) => {
  * a scan chose another, or one runs past the pick made by hand: what a scan
  * does once it lands, and the detail does with probes another device synced.
  */
-export function autoPick(mangaId: number, sources: Source[], titles: Titles) {
+export function autoPick(
+  mangaId: number,
+  sources: Source[],
+  titles: Titles,
+  read: number,
+) {
   const key = mediaKey(mangaId);
   const previous = source$[mangaId].peek();
   const probes = probes$[key].peek() ?? {};
   const id = nextAutoPick(
     readMatch(previous),
     bestSource(sources, exclusions$[key].peek() ?? {}, probes, {
+      read,
       challenged: challenged$.peek(),
       languages: languages$.peek(),
     }),
     settings$.sources.autoPick.peek(),
     probes,
+    read,
   );
   const picked = sources.find((s) => s.id === id);
   if (!picked) return;
@@ -504,7 +511,7 @@ export async function scanSources(args: {
     }
     activity.end(Object.values(landed).filter((p) => p.matched).length);
     await recordChallenges(sources);
-    const pick = autoPick(mangaId, sources, titles);
+    const pick = autoPick(mangaId, sources, titles, read());
     if (pick) {
       const { picked } = pick;
       const undo = { id: picked.id, previous: pick.previous };

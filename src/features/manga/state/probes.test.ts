@@ -114,6 +114,9 @@ const ch = (name: string, number: number) => ({
   scanlator: null,
   memo: null,
 });
+// A source's whole run from chapter 1: a lone chapter would leave gaps.
+const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
 const scan = (over: Record<string, unknown> = {}) =>
   scanSources({
     mangaId: 201,
@@ -671,8 +674,8 @@ describe("scanSources", () => {
     };
     source$[201].set(before);
     const done = scan({ sources: sources("a", "b"), keep: "a" });
-    await answer("a", [5]);
-    await answer("b", [9]);
+    await answer("a", upTo(5));
+    await answer("b", upTo(9));
     await done;
     expect(source$[201].get()).toMatchObject({ sourceId: "b", auto: true });
     expect(shown.mock.calls.at(-1)?.[0]).toBe("Now reading from B · +9");
@@ -683,7 +686,7 @@ describe("scanSources", () => {
 
   it("a late Undo leaves a pick the user made after the scan", async () => {
     const done = scan({ sources: sources("a") });
-    await answer("a", [3]);
+    await answer("a", upTo(3));
     await done;
     source$[201].set({ sourceId: "c" });
 
@@ -695,14 +698,22 @@ describe("scanSources", () => {
     const before = { sourceId: "a", manga: { url: "/a", title: "T" } };
     source$[201].set(before);
     const done = scan({ sources: sources("a", "b"), keep: "a" });
-    await answer("a", [5]);
-    await answer("b", [6]);
+    await answer("a", upTo(5));
+    await answer("b", upTo(6));
     await done;
     expect(source$[201].get()).toMatchObject({ sourceId: "b" });
     expect(source$[201].get()).not.toHaveProperty("auto");
 
     shown.mock.calls.at(-1)?.[1]?.action?.onAction();
     expect(source$[201].get()).toEqual(before);
+  });
+
+  it("a scan picks the source without a gap in the unread chapters", async () => {
+    const done = scan({ sources: sources("a", "b"), read: () => 124 });
+    await answer("a", [125, 126, 128]);
+    await answer("b", [125, 126]);
+    await done;
+    expect(source$[201].get()).toMatchObject({ sourceId: "b" });
   });
 
   it("a scan keeps a pick made by hand that is not behind", async () => {
@@ -930,8 +941,8 @@ describe("scanSources", () => {
       keep: "a",
       activity: start,
     });
-    await answer("a", [5]);
-    await answer("b", [9]);
+    await answer("a", upTo(5));
+    await answer("b", upTo(9));
     const result = await done;
     expect(startScanActivity).not.toHaveBeenCalled();
     expect(start.mock.calls[0]?.[0]).toMatchObject({ total: 2 });

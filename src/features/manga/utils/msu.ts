@@ -27,6 +27,11 @@ export interface ProviderProbe extends TimestampMeta {
   errored: boolean;
   /** anipoex-only, not in MSU: what the failed read said. */
   error?: string;
+  /**
+   * anipoex-only, not in MSU: whole numbers from 1 to `latest` no chapter
+   * covers, newest first, at most `MAX_GAPS`; absent when none.
+   */
+  gaps?: number[];
 }
 
 export type ProbeMap = Record<string, ProviderProbe>;
@@ -54,6 +59,8 @@ export const PARALLEL_BATCH = 10;
 // anipoex-only, not in MSU
 export const AUTO_RECHECK_DAYS = 7;
 export const SUSPICIOUS_FACTOR = 2;
+// Gaps past the newest few rarely sit past the progress, and every probe syncs.
+export const MAX_GAPS = 20;
 /** A source probed this recently is left out of a list-wide scan. */
 export const RECENT_SCAN_MS = 60 * 60_000;
 

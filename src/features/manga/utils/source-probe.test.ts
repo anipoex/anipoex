@@ -1,5 +1,6 @@
 import { expect, it } from "bun:test";
-import { toProbe } from "./source-probe";
+import { MAX_GAPS } from "./msu";
+import { chapterGaps, toProbe } from "./source-probe";
 
 const MD = { id: "1234567890123456789", name: "Example" };
 const row = (number: number) => ({
@@ -19,8 +20,17 @@ it("latest is the highest numbered chapter", () =>
     count: 3,
     matched: true,
     errored: false,
+    gaps: [11, 9, 8, 7, 6, 5, 4, 3, 2],
     updatedAt: 5,
   }));
+it("a list with no missing whole number has no gaps", () =>
+  expect(
+    toProbe(MD, { chapters: [row(1), row(2), row(2.5), row(3)] }, 5),
+  ).not.toHaveProperty("gaps"));
+it("keeps the newest gaps only", () =>
+  expect(chapterGaps([1, 500], 500)).toEqual(
+    Array.from({ length: MAX_GAPS }, (_, i) => 499 - i),
+  ));
 it("unnumbered chapters don't count", () =>
   expect(toProbe(MD, { chapters: [row(-1), row(-1)] }, 5)).toMatchObject({
     latest: 0,

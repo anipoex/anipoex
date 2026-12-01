@@ -100,7 +100,7 @@ function ListBody({
   onDismiss: () => void;
 }) {
   const { key, all, query, setQuery, available, excluded, empty, openedAt } =
-    useSources({ mangaId: manga.id });
+    useSources({ mangaId: manga.id, read });
   const actions = useSourceActions({ manga, read, selectedId });
   // In the body, not the list's callback, so the Compiler keeps it stable.
   const excludedMenu = () =>
