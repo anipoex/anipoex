@@ -38,7 +38,7 @@ export function useFilterPress({
   return (params: Params) => (event: MouseEvent) => {
     if (isModifiedClick(event)) return;
     event.preventDefault();
-    if (current === pathname) return router.setParams(params);
+    if (focused && current === pathname) return router.setParams(params);
     const href = filterHref(pathname, params);
     if (focused) return reach(href);
     switchTo(tab, () => reach(href));

@@ -35,7 +35,8 @@ export function ActivityItem({
   const ids = useActivityIds();
   const counts = useMemo(() => countsOf(ids), [ids]);
   const badge = useValue(badgeCount);
-  const here = usePathname() === PATH;
+  // A shared route: other tabs show this path too.
+  const here = usePathname() === PATH && inSettings;
   const { filter: param } = useGlobalSearchParams<{ filter?: string }>();
   const filter = parseFilter(param);
   const press = useFilterPress({
