@@ -14,7 +14,7 @@ import { SettingsItem } from "./settings-item";
 
 const [HOME, MANGA, EXTENSIONS] = ROUTES;
 // Activity's row owns these Settings screens: Settings never reopens on them.
-const ACTIVITY_SCREENS = ["activity", "pending"];
+const ACTIVITY_SCREENS = ["settings/activity", "settings/pending"];
 
 const MARK = {
   light: require("@/assets/images/splash-icon.png"),

@@ -1,5 +1,6 @@
 import { useValue } from "@legendapp/state/react";
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { Typography } from "panelui-native/components/typography";
 import { cn } from "panelui-native/utils/cn";
 import { Pressable, View } from "react-native";
@@ -7,7 +8,7 @@ import { PRESS } from "@/components/ui/press";
 import { Progress } from "@/components/ui/progress";
 import { MarkRail } from "@/features/manga/components/mark-rail";
 import { scanViews$ } from "../state/scan-views";
-import { openScan } from "./scan-cover";
+import { sourceListHref } from "../utils/source-list-href";
 
 /**
  * A running scan's view, for its progress toast: a tap opens the manga's
@@ -17,7 +18,13 @@ export function ScanCard({ viewKey }: { viewKey: string }) {
   const view = useValue(scanViews$[viewKey]);
   if (!view) return null;
   const { library } = view;
-  const open = () => openScan(library ? null : view.mangaId);
+  // The source list puts the detail under itself when it isn't there.
+  const open = () =>
+    router.push(
+      library
+        ? "/settings/activity?filter=scans"
+        : sourceListHref(view.mangaId),
+    );
 
   return (
     <Pressable

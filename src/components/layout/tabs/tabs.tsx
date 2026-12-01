@@ -39,7 +39,7 @@ export function Tabs() {
           <ContinueAccessory />
         </NativeTabs.BottomAccessory>
       )}
-      <NativeTabs.Trigger name="(home)">
+      <NativeTabs.Trigger name="(explore)">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{
@@ -78,7 +78,7 @@ export function Tabs() {
         />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="extensions">
+      <NativeTabs.Trigger name="(extensions)">
         <NativeTabs.Trigger.Label>Extensions</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{
@@ -93,7 +93,7 @@ export function Tabs() {
         </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="settings">
+      <NativeTabs.Trigger name="(settings)">
         <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{ default: "gearshape", selected: "gearshape.fill" }}

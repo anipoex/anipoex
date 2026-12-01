@@ -2,7 +2,7 @@ import type { Href } from "expo-router";
 
 const PATH = /^\/manga\/(\d+)\/sources$/;
 
-/** The detail's route name in Home's and Manga's stacks. */
+/** The detail's route name in the tabs' stack. */
 export const DETAIL_ROUTE = "manga/[id]/index";
 
 /** The manga's source list; `expanded` opens it at its full height. */

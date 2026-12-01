@@ -3,10 +3,7 @@ import { Platform } from "react-native";
 import type { useThemeM3Colors } from "@/hooks/use-theme";
 import { DETAIL_ROUTE } from "./source-list-href";
 
-/**
- * The manga detail, reader and sources: Home's and Manga's stacks both push
- * them, so a manga opened from either tab stays in it (`(home,manga)` routes).
- */
+/** The manga detail, history, reader and sources, with their options. */
 export function mangaStackScreens(m3: ReturnType<typeof useThemeM3Colors>) {
   return [
     <Stack.Screen key="detail" name={DETAIL_ROUTE} />,
