@@ -176,7 +176,7 @@ export function useSourceActions({
       toggle(id, true, reason);
       deselectSource(manga.id, id);
     },
-    deselect: (id: string) => deselectSource(manga.id, id),
+    deselect: (id: string) => deselectSource(manga.id, id, true),
     // A dialog opened before this source's probe can confirm during it; the
     // rescan guard would drop the follow-up, so nothing is written.
     include: (id: string) => {

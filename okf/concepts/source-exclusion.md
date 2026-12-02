@@ -30,7 +30,8 @@ source is never auto-excluded. So *auto* versus *manual* is exactly whether a li
 exists, and the list says which (`· auto` / `· you`).
 
 Excluding the source chosen for the manga also unchooses it, so the detail asks to pick a
-source again; its row can also just be **deselected**, which only clears the choice.
+source again; its row can also just be **deselected**, which only clears the choice and
+keeps it cleared: opening the detail picks no source in its place, though a scan still can.
 
 Setting a [manual match](../stores/manual-matches.md) on an excluded source drops its pin
 and keeps it excluded until its next probe judges it again; otherwise a manual match is

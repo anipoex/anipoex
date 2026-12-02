@@ -43,8 +43,14 @@ memoryStorage.entries["9/a"] = {
   chapters: [],
 };
 
-const { deselectSource, matching$, resumeSource, selectSource, source$ } =
-  await import("./source");
+const {
+  deselectSource,
+  isDeselected,
+  matching$,
+  resumeSource,
+  selectSource,
+  source$,
+} = await import("./source");
 const { setManual } = await import("./manual-matches");
 
 const A = { id: "a", name: "Alpha" };
@@ -159,6 +165,13 @@ describe("deselectSource", () => {
     expect(source$[6].get()).toEqual({ sourceId: "a", manga: null });
     deselectSource(6, "a");
     expect(source$[6].get()).toBeUndefined();
+  });
+
+  it("marks a deselect by hand so opening the detail picks none", () => {
+    source$[8].set({ sourceId: "a", manga: null });
+    deselectSource(8, "a", true);
+    expect(source$[8].get()).toEqual({ deselected: true });
+    expect(isDeselected(source$[8].get())).toBe(true);
   });
 
   it("drops the search still running for it", async () => {

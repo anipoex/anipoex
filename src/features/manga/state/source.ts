@@ -110,11 +110,26 @@ export function restoreMatch(mangaId: number, previous: unknown) {
   matching$[mangaId].set(false);
 }
 
-/** Clears the pick when it is `sourceId`, dropping its running search. */
-export function deselectSource(mangaId: number, sourceId: string) {
+/**
+ * No source because the user deselected it: opening the detail picks none and
+ * the list shows no `+N`, until the user or a scan picks one.
+ */
+export const isDeselected = (value: unknown) =>
+  (value as { deselected?: unknown } | undefined)?.deselected === true;
+
+/**
+ * Clears the pick when it is `sourceId`, dropping its running search. `byHand`
+ * keeps it cleared on opening; otherwise the key goes and the detail picks.
+ */
+export function deselectSource(
+  mangaId: number,
+  sourceId: string,
+  byHand = false,
+) {
   if (readMatch(source$[mangaId].peek())?.sourceId !== sourceId) return;
   tickets[mangaId] = (tickets[mangaId] ?? 0) + 1;
-  source$[mangaId].delete();
+  if (byHand) source$[mangaId].set({ deselected: true });
+  else source$[mangaId].delete();
   matching$[mangaId].set(false);
 }
 

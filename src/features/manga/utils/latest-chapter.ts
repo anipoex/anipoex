@@ -2,7 +2,7 @@ import { hasSource, installed$ } from "@/features/extensions";
 import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
 import { exclusions$ } from "@/features/manga/state/exclusions";
 import { probes$ } from "@/features/manga/state/probes";
-import { source$ } from "@/features/manga/state/source";
+import { isDeselected, source$ } from "@/features/manga/state/source";
 import { bestLatest, chaptersAhead } from "@/features/manga/utils/best-source";
 import { mediaKey, type ProviderProbe } from "@/features/manga/utils/msu";
 import { reachOf } from "@/features/manga/utils/source-classify";
@@ -23,7 +23,9 @@ export function latestChapterOf(
   // Its probe first: in memory, it follows a source change at once; the
   // stored list only when no probe matched.
   const key = mediaKey(mangaId);
-  const match = readMatch(source$[mangaId].get());
+  const stored = source$[mangaId].get();
+  const match = readMatch(stored);
+  if (isDeselected(stored)) return undefined;
   if (!match)
     return bestLatest(
       exclusions$[key].get() ?? {},
