@@ -26,6 +26,7 @@ const userId = 1;
 const entry = (id: number) => ({
   __typename: "MediaList" as const,
   id,
+  status: null,
   progress: 0,
   updatedAt: null,
   createdAt: null,

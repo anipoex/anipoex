@@ -53,6 +53,7 @@ export type MangaListQuery = {
       entries: Array<{
         __typename: "MediaList";
         id: number;
+        status: Types.MediaListStatus | null;
         progress: number | null;
         updatedAt: number | null;
         createdAt: number | null;
@@ -236,6 +237,10 @@ export const MangaListDocument = {
                             {
                               kind: "Field",
                               name: { kind: "Name", value: "id" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "status" },
                             },
                             {
                               kind: "Field",

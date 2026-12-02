@@ -18,6 +18,7 @@ query MangaList(
       isCustomList
       entries {
         id
+        status
         progress
         updatedAt
         createdAt

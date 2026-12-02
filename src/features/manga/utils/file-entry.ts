@@ -32,7 +32,7 @@ type ListEntry = NonNullable<
 // A removal only needs the id, so these may be left out.
 type FiledEntry = Omit<
   ListEntry,
-  "progress" | "updatedAt" | "createdAt" | "score"
+  "status" | "progress" | "updatedAt" | "createdAt" | "score"
 > &
   Partial<ListEntry>;
 type Fields = Pick<ListEntry, "progress" | "updatedAt" | "createdAt" | "score">;
@@ -409,6 +409,7 @@ export function fileEdited(
     {
       __typename: "MediaList",
       id: entryId,
+      status: row?.status ?? null,
       progress: row?.progress ?? 0,
       updatedAt: row?.updatedAt ?? null,
       createdAt: row?.createdAt ?? null,
@@ -416,7 +417,7 @@ export function fileEdited(
       media: { ...media, id: mediaId },
       customLists: lists,
     },
-    // The grid's entries don't cache their status: a lists edit keeps it as is.
+    // A lists edit leaves the status lists as they are.
     "status" in fields ? (fields.status ?? null) : undefined,
   );
 }
@@ -460,6 +461,7 @@ export function refileEntry(
       {
         __typename: type,
         id: entry.id,
+        status: entry.status,
         progress: entry.progress,
         updatedAt: entry.updatedAt,
         createdAt: entry.createdAt,

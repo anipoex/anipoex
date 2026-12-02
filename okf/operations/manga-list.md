@@ -10,7 +10,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ```graphql
 query MangaList($userId: Int!, $status: MediaListStatus, $forceSingleCompletedList: Boolean = true) {
   MediaListCollection(userId: $userId, type: MANGA, status: $status, forceSingleCompletedList: $forceSingleCompletedList) {
-    lists { name isCustomList entries { id progress updatedAt createdAt score media { id ...MangaMedia } } }
+    lists { name isCustomList entries { id status progress updatedAt createdAt score media { id ...MangaMedia } } }
   }
 }
 ```
@@ -26,10 +26,11 @@ query MangaList($userId: Int!, $status: MediaListStatus, $forceSingleCompletedLi
 - **Returns** each entry's media in the list shape of [manga](../concepts/manga.md):
   titles, synonyms, cover, genres, publication status, `chapters`, and the entry's
   `id` and `progress`.
-- Each entry also carries `updatedAt`, `createdAt` (unix seconds) and `score`, read
-  outside the media: the list's filters and sort use them (started, last updated,
-  date added, score). Dates are absent when AniList has none; a score of 0 means
-  unscored.
+- Each entry also carries its `status`, `updatedAt`, `createdAt` (unix seconds) and
+  `score`, read outside the media: the list's filters and sort use the dates and score
+  (started, last updated, date added, score), and [ReadNext](read-next.md) picks from
+  the status, progress, last update and score. Dates are absent when AniList has none;
+  a score of 0 means unscored.
 - Flattened to one array of media from the status's own groups: AniList also returns the
   custom lists holding its entries, which would repeat them.
   Genre filter and search run on the device over it.

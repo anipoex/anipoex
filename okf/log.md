@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-01
+
+* **Read next has its data**: suggestions come from the manga the viewer read last (Reading, Rereading or Completed, most recently updated first, high scores first and low ones left out), at most 10, read from the cached list with no request. One request asks AniList for each one's recommendations, already filtered to manga not on the list and with positive votes; it is sent again only when those 10 change. Nothing shows on Home yet. The whole collection now carries each entry's status. Added [ReadNext](operations/read-next.md); updated [MangaList](operations/manga-list.md).
+
 ## 2026-11-30
 
 * **The +N stops at a gap too**: a source with 125–128 and 133 (read: 124) showed +9, though only 4 can be read in order. Every `+N` (the list, Home's continue reading, the source sheet, the Switch to menu, a scan's toast and Activity rows) and "another source is ahead" now count only to the first missing chapter past the progress, as the source order does. Updated [Unread chapters](metrics/unread-chapters.md).
