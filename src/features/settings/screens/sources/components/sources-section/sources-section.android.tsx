@@ -1,7 +1,7 @@
 import HourglassIcon from "@expo/material-symbols/hourglass.xml";
 import ManageSearchIcon from "@expo/material-symbols/manage_search.xml";
 import TranslateIcon from "@expo/material-symbols/translate.xml";
-import { Column, Row, Switch } from "@expo/ui/jetpack-compose";
+import { Column, Row } from "@expo/ui/jetpack-compose";
 import { Computed, Memo } from "@legendapp/state/react";
 import { useRouter } from "expo-router";
 import {
@@ -25,27 +25,27 @@ export function SourcesSection() {
 
   return (
     <Column verticalArrangement={{ spacedBy: SEGMENTED_GAP }}>
-      <SegmentedListItem index={0} count={3} {...row} onPress={toggleAutoPick}>
-        <SegmentedListItem.Leading>
-          <LeadingIcon name={ManageSearchIcon} />
-        </SegmentedListItem.Leading>
-        <Text>Auto-pick a source</Text>
-        <SegmentedListItem.Supporting>
-          <Text style={{ typography: "bodyMedium" }}>
-            {DESCRIPTIONS.autoPick}
-          </Text>
-        </SegmentedListItem.Supporting>
-        <SegmentedListItem.Trailing>
-          <Memo>
-            {() => (
-              <Switch
-                value={settings$.sources.autoPick.get()}
-                onCheckedChange={toggleAutoPick}
-              />
-            )}
-          </Memo>
-        </SegmentedListItem.Trailing>
-      </SegmentedListItem>
+      <Computed>
+        {() => (
+          <SegmentedListItem
+            index={0}
+            count={3}
+            {...row}
+            checked={settings$.sources.autoPick.get()}
+            onPress={toggleAutoPick}
+          >
+            <SegmentedListItem.Leading>
+              <LeadingIcon name={ManageSearchIcon} />
+            </SegmentedListItem.Leading>
+            <Text>Auto-pick a source</Text>
+            <SegmentedListItem.Supporting>
+              <Text style={{ typography: "bodyMedium" }}>
+                {DESCRIPTIONS.autoPick}
+              </Text>
+            </SegmentedListItem.Supporting>
+          </SegmentedListItem>
+        )}
+      </Computed>
       <Computed>
         {() => {
           const slowSkip = settings$.sources.slowSkip.get();

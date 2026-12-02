@@ -11,11 +11,17 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.core.view.size
 import expo.modules.kotlin.records.Field
@@ -58,6 +64,8 @@ data class SegmentedListItemProps(
   val count: Int = 1,
   /** Null: an action row. Otherwise one choice of a single-select list, with its radio. */
   val selected: Boolean? = null,
+  /** Null: no switch. Otherwise a row that toggles, with its switch. */
+  val checked: Boolean? = null,
   val enabled: Boolean = true,
   /** Whether a tap does something; neither this nor longPressable: no ripple, no click role. */
   val pressable: Boolean = false,
@@ -104,7 +112,22 @@ fun FunctionalComposableScope.SegmentedListItemContent(
   val press = { onItemPress(SegmentedListItemEvent(props.index)) }
   val longPress = if (props.longPressable) ({ onItemLongPress(SegmentedListItemEvent(props.index)) }) else null
   val headline: @Composable () -> Unit = { Children(UIComposableScope(), filter = { !isSlotView(it) }) }
-  val trailing = slot("trailing")
+  val slotted = slot("trailing")
+  val checked = props.checked
+  // The row carries the switch role and state, one item for TalkBack; the
+  // switch only shows it.
+  val trailing: (@Composable () -> Unit)? = if (checked == null) slotted else {
+    {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        slotted?.invoke()
+        Switch(checked = checked, onCheckedChange = null, enabled = props.enabled)
+      }
+    }
+  }
+  val toggles = if (checked == null) modifier else modifier.semantics {
+    role = Role.Switch
+    toggleableState = ToggleableState(checked)
+  }
   val selected = props.selected
   val colors = props.colors.let { c ->
     ListItemDefaults.segmentedColors(
@@ -153,7 +176,7 @@ fun FunctionalComposableScope.SegmentedListItemContent(
     SegmentedListItem(
       onClick = press,
       shapes = shapes,
-      modifier = modifier,
+      modifier = toggles,
       enabled = props.enabled,
       leadingContent = slot("leading"),
       trailingContent = trailing,

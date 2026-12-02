@@ -12,6 +12,8 @@ interface SegmentedListItemProps {
   count: number;
   /** Leave out for an action row; set, the row is one choice of a single-select list, with its radio. */
   selected?: boolean;
+  /** Set, the row toggles with `onPress` and shows its switch: one item for TalkBack. */
+  checked?: boolean;
   enabled?: boolean;
   /** `ListItemDefaults.segmentedColors`; one left out keeps M3's (surface fill). */
   colors?: ListItemColors & {
