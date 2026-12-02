@@ -7,11 +7,17 @@ import { useSearchRoute } from "./hooks/use-search-route";
 
 /** AniList's manga for the URL's search, filters above the grid. */
 export function MangaSearch() {
-  const { params, search, update, submit } = useSearchRoute();
+  const { params, search, update, submit, clear } = useSearchRoute();
 
   return (
     <>
-      <SearchHeader query={params.q} onSubmit={submit} />
+      <SearchHeader
+        title={params.recommended ? "Recommended for you" : undefined}
+        placeholder={params.recommended ? "Search recommendations" : undefined}
+        query={params.q}
+        onSubmit={submit}
+        onClear={clear}
+      />
       <MangaGrid
         className="gutters px-gx pb-gb"
         manga$={search.manga$}
@@ -20,7 +26,7 @@ export function MangaSearch() {
           <SearchEmpty
             params={params}
             error={search.error}
-            onRetry={() => void search.refetch().catch(() => {})}
+            onRetry={search.refetch}
           />
         }
         header={

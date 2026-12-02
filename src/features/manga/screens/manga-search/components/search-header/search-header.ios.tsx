@@ -5,7 +5,13 @@ import { useStackSearchBarTheme } from "@/hooks/use-theme";
 import type { SearchHeaderProps } from "./search-header";
 
 /** The native bar holds the search, set through its ref. */
-export function SearchHeader({ query = "", onSubmit }: SearchHeaderProps) {
+export function SearchHeader({
+  title = "Search",
+  placeholder = "Search AniList",
+  query = "",
+  onSubmit,
+  onClear,
+}: SearchHeaderProps) {
   const searchBarTheme = useStackSearchBarTheme();
   const bar = useRef<SearchBarCommands>(null);
   const applied = useRef<string>(undefined);
@@ -23,11 +29,12 @@ export function SearchHeader({ query = "", onSubmit }: SearchHeaderProps) {
 
   return (
     <>
-      <Stack.Title>Search</Stack.Title>
+      <Stack.Title>{title}</Stack.Title>
       <Stack.SearchBar
         ref={attach as unknown as RefObject<SearchBarCommands>}
-        placeholder="Search AniList"
+        placeholder={placeholder}
         hideWhenScrolling={false}
+        onChangeText={(e) => !e.nativeEvent.text && onClear?.()}
         onSearchButtonPress={(e) => onSubmit(e.nativeEvent.text)}
         // Cancel stops an edit: the results are still the URL's search.
         onCancelButtonPress={() => bar.current?.setText(query)}

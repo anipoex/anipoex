@@ -1,4 +1,4 @@
-import { Memo, useObservable } from "@legendapp/state/react";
+import { Computed, useObservable } from "@legendapp/state/react";
 import type { NativeStackHeaderProps } from "expo-router";
 import { getHeaderTitle } from "expo-router/react-navigation";
 import { Typography } from "panelui-native/components/typography";
@@ -155,8 +155,9 @@ export function Header({ options, back, navigation }: NativeStackHeaderProps) {
     overflow: grow.get() < 1 ? "hidden" : "visible",
   }));
 
+  // Computed, not Memo: the field calls the screen's latest handlers.
   const searchField = search && (
-    <Memo>
+    <Computed>
       {() => (
         <SearchBar
           ref={inputRef}
@@ -176,7 +177,7 @@ export function Header({ options, back, navigation }: NativeStackHeaderProps) {
           onBlur={() => search.onBlur?.(focusEvent)}
         />
       )}
-    </Memo>
+    </Computed>
   );
   const isInline = !!search && !isStacked;
   const hasField = isInline && (isSearching || shown);

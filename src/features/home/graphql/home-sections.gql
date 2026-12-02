@@ -20,7 +20,6 @@ query HomeSections(
   $userId: Int!
   $year: FuzzyDateInt!
   $trending: Boolean!
-  $because: Boolean!
   $genres: Boolean!
   $following: Boolean!
   $releasing: Boolean!
@@ -86,35 +85,6 @@ query HomeSections(
       media {
         id
         ...MangaMedia @nonreactive
-      }
-    }
-  }
-  because: Page(perPage: 1) @include(if: $because) {
-    mediaList(
-      userId: $userId
-      type: MANGA
-      status_in: [CURRENT, COMPLETED]
-      sort: UPDATED_TIME_DESC
-    ) {
-      id
-      media {
-        id
-        title {
-          userPreferred
-        }
-        recommendations(sort: RATING_DESC, perPage: 10) {
-          nodes {
-            id
-            mediaRecommendation {
-              id
-              mediaListEntry {
-                id
-                status
-              }
-              ...MangaMedia @nonreactive
-            }
-          }
-        }
       }
     }
   }

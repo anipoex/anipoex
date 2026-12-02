@@ -9,6 +9,7 @@ import {
   bestRanking,
   type Pick,
   type PickEntry,
+  picksKey,
   rankSuggestions,
   readNextPicks,
   readNextVariables,
@@ -182,6 +183,16 @@ describe("rankSuggestions", () => {
     expect(order(rankSuggestions([pick(1)], data))).toEqual([400]);
   });
 
+  test("keeps a listed one when asked, so its ids stay put", () => {
+    const data = blocks([
+      rec(100, 10, {
+        mediaListEntry: { id: 1, status: MediaListStatus.Planning },
+      }),
+      rec(400, 5),
+    ]);
+    expect(order(rankSuggestions([pick(1)], data, true))).toEqual([100, 400]);
+  });
+
   test("breaks a tie by weighted score, then id", () => {
     const data = blocks([
       rec(300, 10),
@@ -213,7 +224,7 @@ describe("bestRanking", () => {
         rank(12, MediaRankType.Rated),
         rank(3, MediaRankType.Rated, false),
       ]),
-    ).toEqual({ rank: 12, context: "RATED 12" });
+    ).toEqual({ rank: 12, type: MediaRankType.Rated });
   });
 
   test("prefers rated on a tie", () => {
@@ -222,11 +233,18 @@ describe("bestRanking", () => {
         rank(5, MediaRankType.Popular),
         rank(5, MediaRankType.Rated),
       ]),
-    ).toEqual({ rank: 5, context: "RATED 5" });
+    ).toEqual({ rank: 5, type: MediaRankType.Rated });
   });
 
   test("is null without an all-time rank", () => {
     expect(bestRanking([rank(1, MediaRankType.Rated, false), null])).toBeNull();
     expect(bestRanking(null)).toBeNull();
+  });
+});
+
+describe("picksKey", () => {
+  test("changes with what a pick shows, not with the array", () => {
+    expect(picksKey([pick(1)])).toBe(picksKey([pick(1)]));
+    expect(picksKey([pick(1)])).not.toBe(picksKey([pick(1, 0.9, 9)]));
   });
 });

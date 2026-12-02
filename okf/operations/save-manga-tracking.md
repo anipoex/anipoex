@@ -29,3 +29,9 @@ Wraps AniList's `SaveMediaListEntry`.
 - Success and failure each get a haptic; failure also toasts "Couldn't save your changes"
   and puts the field back to what AniList still has.
 - `notes` is never sent, so AniList keeps it.
+- **Add to Planning** (a cover's menu for a manga not on the list, and the Read next
+  cards) creates the entry with `status: PLANNING`, `progress: 0` and `score: 0`. The card leaves as it is pressed;
+  "Added to Planning" offers Undo for 10 s, which deletes the new entry
+  ([DeleteMangaTracking](delete-manga-tracking.md)). Offline it is queued like any edit,
+  and Undo then drops it from the queue, so nothing is sent. A failure toasts as any save
+  does and the card comes back.

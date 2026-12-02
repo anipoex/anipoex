@@ -103,6 +103,7 @@ export type ActivityReply = {
 /** Replay to an activity item */
 export type ActivityReplyTextArgs = {
   asHtml?: InputMaybe<Scalars["Boolean"]["input"]>;
+  htmlVersion?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 /** Notification for when a activity reply is liked */
@@ -300,6 +301,8 @@ export type Character = {
   favourites?: Maybe<Scalars["Int"]["output"]>;
   /** The character's gender. Usually Male, Female, or Non-binary but can be any string. */
   gender?: Maybe<Scalars["String"]["output"]>;
+  /** The characters height */
+  height?: Maybe<Height>;
   /** The id of the character */
   id: Scalars["Int"]["output"];
   /** Character images */
@@ -323,6 +326,7 @@ export type Character = {
 /** A character that features in an anime or manga */
 export type CharacterDescriptionArgs = {
   asHtml?: InputMaybe<Scalars["Boolean"]["input"]>;
+  htmlVersion?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 /** A character that features in an anime or manga */
@@ -444,13 +448,29 @@ export enum CharacterSort {
   SearchMatch = "SEARCH_MATCH",
 }
 
+/** Character and staff submission categories, also used to filter by */
+export enum CharacterStaffSubmissionCategory {
+  /** Submissions that only change the image */
+  ImagesOnly = "IMAGES_ONLY",
+  /** Submissions with a note but no changes */
+  NoteOnly = "NOTE_ONLY",
+  /** Submissions with exactly one change */
+  SingleChange = "SINGLE_CHANGE",
+  /** Submissions by users with 50+ accepted and a 90%+ acceptance rate */
+  TrustedSubmitter = "TRUSTED_SUBMITTER",
+}
+
 /** A submission for a character that features in an anime or manga */
 export type CharacterSubmission = {
   __typename?: "CharacterSubmission";
   /** Data Mod assigned to handle the submission */
   assignee?: Maybe<User>;
+  /** Filter categories the submission falls into */
+  categories?: Maybe<Array<Maybe<CharacterStaffSubmissionCategory>>>;
   /** Character that the submission is referencing */
   character?: Maybe<Character>;
+  /** Fields the submission removes, as paths such as name.first. A removed field reads as empty on submission. */
+  clearedFields?: Maybe<Array<Maybe<Scalars["String"]["output"]>>>;
   createdAt?: Maybe<Scalars["Int"]["output"]>;
   /** The id of the submission */
   id: Scalars["Int"]["output"];
@@ -570,6 +590,42 @@ export type FavouritesStudiosArgs = {
   perPage?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
+/** Notification for when a user accepts the authenticated user's request to follow them */
+export type FollowRequestAcceptedNotification = {
+  __typename?: "FollowRequestAcceptedNotification";
+  /** The notification context text */
+  context?: Maybe<Scalars["String"]["output"]>;
+  /** The time the notification was created at */
+  createdAt?: Maybe<Scalars["Int"]["output"]>;
+  /** The id of the Notification */
+  id: Scalars["Int"]["output"];
+  /** The type of notification */
+  type?: Maybe<NotificationType>;
+  /** The user who accepted the request */
+  user?: Maybe<User>;
+  /** The id of the user who accepted the request */
+  userId: Scalars["Int"]["output"];
+};
+
+/** Notification for when a user asks to follow the authenticated user */
+export type FollowRequestNotification = {
+  __typename?: "FollowRequestNotification";
+  /** The notification context text */
+  context?: Maybe<Scalars["String"]["output"]>;
+  /** The time the notification was created at */
+  createdAt?: Maybe<Scalars["Int"]["output"]>;
+  /** The id of the Notification */
+  id: Scalars["Int"]["output"];
+  /** If the request is still waiting for an answer */
+  pending?: Maybe<Scalars["Boolean"]["output"]>;
+  /** The type of notification */
+  type?: Maybe<NotificationType>;
+  /** The user who sent the request */
+  user?: Maybe<User>;
+  /** The id of the user who sent the request */
+  userId: Scalars["Int"]["output"];
+};
+
 /** Notification for when the authenticated user is followed by another user */
 export type FollowingNotification = {
   __typename?: "FollowingNotification";
@@ -625,6 +681,42 @@ export type GenreStats = {
   timeWatched?: Maybe<Scalars["Int"]["output"]>;
 };
 
+/** A height, height range, or initial height. A single height has equal min and max. */
+export type Height = {
+  __typename?: "Height";
+  /** The height when first introduced, if it changes later. Min and max are null when this is set. */
+  initial?: Maybe<HeightValue>;
+  /** The highest height in the range */
+  max?: Maybe<HeightValue>;
+  /** The lowest height in the range */
+  min?: Maybe<HeightValue>;
+};
+
+/** A height (equal min and max), height range, or initial height */
+export type HeightInput = {
+  /** The height when first introduced, if it changes later. Cannot be combined with min and max. */
+  initial?: InputMaybe<HeightValueInput>;
+  /** The highest height in the range, required with min */
+  max?: InputMaybe<HeightValueInput>;
+  /** The lowest height in the range, required with max */
+  min?: InputMaybe<HeightValueInput>;
+};
+
+/** A height in metric and imperial units */
+export type HeightValue = {
+  __typename?: "HeightValue";
+  /** Height in feet and inches, rounded to the nearest inch (5'7") */
+  imperial?: Maybe<Scalars["String"]["output"]>;
+  /** Height in centimetres (169.5) */
+  metric?: Maybe<Scalars["Float"]["output"]>;
+};
+
+/** A height in centimetres */
+export type HeightValueInput = {
+  /** Height in centimetres (169.5) */
+  metric: Scalars["Float"]["input"];
+};
+
 /** Page of data. Limited to a max depth of 5000 entries. This is calculated as the page parameter multiplied by the perPage parameter. */
 export type InternalPage = {
   __typename?: "InternalPage";
@@ -633,6 +725,7 @@ export type InternalPage = {
   airingSchedules?: Maybe<Array<Maybe<AiringSchedule>>>;
   characterSubmissions?: Maybe<Array<Maybe<CharacterSubmission>>>;
   characters?: Maybe<Array<Maybe<Character>>>;
+  followRequests?: Maybe<Array<Maybe<User>>>;
   followers?: Maybe<Array<Maybe<User>>>;
   following?: Maybe<Array<Maybe<User>>>;
   likes?: Maybe<Array<Maybe<User>>>;
@@ -650,6 +743,7 @@ export type InternalPage = {
   reports?: Maybe<Array<Maybe<Report>>>;
   reviews?: Maybe<Array<Maybe<Review>>>;
   revisionHistory?: Maybe<Array<Maybe<RevisionHistory>>>;
+  sentFollowRequests?: Maybe<Array<Maybe<User>>>;
   staff?: Maybe<Array<Maybe<Staff>>>;
   staffSubmissions?: Maybe<Array<Maybe<StaffSubmission>>>;
   studios?: Maybe<Array<Maybe<Studio>>>;
@@ -723,6 +817,7 @@ export type InternalPageAiringSchedulesArgs = {
 export type InternalPageCharacterSubmissionsArgs = {
   assigneeId?: InputMaybe<Scalars["Int"]["input"]>;
   characterId?: InputMaybe<Scalars["Int"]["input"]>;
+  filter?: InputMaybe<CharacterStaffSubmissionCategory>;
   sort?: InputMaybe<Array<InputMaybe<SubmissionSort>>>;
   status?: InputMaybe<SubmissionStatus>;
   userId?: InputMaybe<Scalars["Int"]["input"]>;
@@ -874,6 +969,7 @@ export type InternalPageMediaListArgs = {
 /** Page of data. Limited to a max depth of 5000 entries. This is calculated as the page parameter multiplied by the perPage parameter. */
 export type InternalPageMediaSubmissionsArgs = {
   assigneeId?: InputMaybe<Scalars["Int"]["input"]>;
+  filter?: InputMaybe<MediaSubmissionCategory>;
   mediaId?: InputMaybe<Scalars["Int"]["input"]>;
   sort?: InputMaybe<Array<InputMaybe<SubmissionSort>>>;
   status?: InputMaybe<SubmissionStatus>;
@@ -993,6 +1089,7 @@ export type InternalPageStaffArgs = {
 /** Page of data. Limited to a max depth of 5000 entries. This is calculated as the page parameter multiplied by the perPage parameter. */
 export type InternalPageStaffSubmissionsArgs = {
   assigneeId?: InputMaybe<Scalars["Int"]["input"]>;
+  filter?: InputMaybe<CharacterStaffSubmissionCategory>;
   sort?: InputMaybe<Array<InputMaybe<SubmissionSort>>>;
   staffId?: InputMaybe<Scalars["Int"]["input"]>;
   status?: InputMaybe<SubmissionStatus>;
@@ -1896,6 +1993,8 @@ export type MediaSubmission = {
   __typename?: "MediaSubmission";
   /** Data Mod assigned to handle the submission */
   assignee?: Maybe<User>;
+  /** Filter categories the submission falls into */
+  categories?: Maybe<Array<Maybe<MediaSubmissionCategory>>>;
   changes?: Maybe<Array<Maybe<Scalars["String"]["output"]>>>;
   characters?: Maybe<Array<Maybe<MediaSubmissionComparison>>>;
   createdAt?: Maybe<Scalars["Int"]["output"]>;
@@ -1917,6 +2016,30 @@ export type MediaSubmission = {
   submitter?: Maybe<User>;
   submitterStats?: Maybe<Scalars["Json"]["output"]>;
 };
+
+/** Media submission categories, also used to filter by */
+export enum MediaSubmissionCategory {
+  /** Submissions that only change characters */
+  CharactersOnly = "CHARACTERS_ONLY",
+  /** Submissions adding ADR staff or voice actors not in the anime's original language */
+  Dub = "DUB",
+  /** Submissions that only change the cover or banner image */
+  ImagesOnly = "IMAGES_ONLY",
+  /** Submissions for media that doesn't exist yet */
+  New = "NEW",
+  /** Submissions for entries releasing next season */
+  NextSeason = "NEXT_SEASON",
+  /** Submissions with a note but no changes */
+  NoteOnly = "NOTE_ONLY",
+  /** Submissions for currently releasing media, or current-season media that hasn't started airing */
+  Releasing = "RELEASING",
+  /** Submissions with exactly one change */
+  SingleChange = "SINGLE_CHANGE",
+  /** Submissions that only change staff */
+  StaffOnly = "STAFF_ONLY",
+  /** Submissions by users with 50+ accepted and a 90%+ acceptance rate */
+  TrustedSubmitter = "TRUSTED_SUBMITTER",
+}
 
 /** Media submission with comparison to current data */
 export type MediaSubmissionComparison = {
@@ -2154,6 +2277,7 @@ export type MessageActivity = {
 /** User message activity */
 export type MessageActivityMessageArgs = {
   asHtml?: InputMaybe<Scalars["Boolean"]["input"]>;
+  htmlVersion?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 export type ModAction = {
@@ -2176,6 +2300,7 @@ export enum ModActionType {
   Edit = "EDIT",
   Expire = "EXPIRE",
   Note = "NOTE",
+  Pin = "PIN",
   Report = "REPORT",
   Reset = "RESET",
 }
@@ -2216,6 +2341,12 @@ export enum ModRole {
 
 export type Mutation = {
   __typename?: "Mutation";
+  /** Let a user who asked to follow the authenticated user follow them */
+  ApproveFollowRequest?: Maybe<User>;
+  /** Withdraw the authenticated user's pending request to follow a user */
+  CancelFollowRequest?: Maybe<User>;
+  /** Turn down a user's request to follow the authenticated user. They are not told. */
+  DeclineFollowRequest?: Maybe<User>;
   /** Delete an activity item of the authenticated users */
   DeleteActivity?: Maybe<Deleted>;
   /** Delete an activity reply of the authenticated users */
@@ -2276,6 +2407,18 @@ export type Mutation = {
   /** Update multiple media list entries to the same values */
   UpdateMediaListEntries?: Maybe<Array<Maybe<MediaList>>>;
   UpdateUser?: Maybe<User>;
+};
+
+export type MutationApproveFollowRequestArgs = {
+  userId?: InputMaybe<Scalars["Int"]["input"]>;
+};
+
+export type MutationCancelFollowRequestArgs = {
+  userId?: InputMaybe<Scalars["Int"]["input"]>;
+};
+
+export type MutationDeclineFollowRequestArgs = {
+  userId?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 export type MutationDeleteActivityArgs = {
@@ -2532,6 +2675,10 @@ export enum NotificationType {
   CharacterSubmissionUpdate = "CHARACTER_SUBMISSION_UPDATE",
   /** A user has followed you */
   Following = "FOLLOWING",
+  /** A user has asked to follow you */
+  FollowRequest = "FOLLOW_REQUEST",
+  /** A user has accepted your request to follow them */
+  FollowRequestAccepted = "FOLLOW_REQUEST_ACCEPTED",
   /** An anime or manga has had a data change that affects how a user may track it in their lists */
   MediaDataChange = "MEDIA_DATA_CHANGE",
   /** An anime or manga on the user's list has been deleted from the site */
@@ -2566,6 +2713,8 @@ export type NotificationUnion =
   | ActivityReplySubscribedNotification
   | AiringNotification
   | CharacterSubmissionUpdateNotification
+  | FollowRequestAcceptedNotification
+  | FollowRequestNotification
   | FollowingNotification
   | MediaDataChangeNotification
   | MediaDeletionNotification
@@ -2586,6 +2735,7 @@ export type Page = {
   activityReplies?: Maybe<Array<Maybe<ActivityReply>>>;
   airingSchedules?: Maybe<Array<Maybe<AiringSchedule>>>;
   characters?: Maybe<Array<Maybe<Character>>>;
+  followRequests?: Maybe<Array<Maybe<User>>>;
   followers?: Maybe<Array<Maybe<User>>>;
   following?: Maybe<Array<Maybe<User>>>;
   likes?: Maybe<Array<Maybe<User>>>;
@@ -2598,6 +2748,7 @@ export type Page = {
   pageInfo?: Maybe<PageInfo>;
   recommendations?: Maybe<Array<Maybe<Recommendation>>>;
   reviews?: Maybe<Array<Maybe<Review>>>;
+  sentFollowRequests?: Maybe<Array<Maybe<User>>>;
   staff?: Maybe<Array<Maybe<Staff>>>;
   studios?: Maybe<Array<Maybe<Studio>>>;
   threadComments?: Maybe<Array<Maybe<ThreadComment>>>;
@@ -2961,6 +3112,8 @@ export type Query = {
   Character?: Maybe<Character>;
   /** ExternalLinkSource collection query */
   ExternalLinkSourceCollection?: Maybe<Array<Maybe<MediaExternalLink>>>;
+  /** Follow request query */
+  FollowRequest?: Maybe<User>;
   /** Follower query */
   Follower?: Maybe<User>;
   /** Following query */
@@ -2990,6 +3143,8 @@ export type Query = {
   Recommendation?: Maybe<Recommendation>;
   /** Review query */
   Review?: Maybe<Review>;
+  /** Follow requests sent by the authenticated user */
+  SentFollowRequest?: Maybe<User>;
   /** Site statistics query */
   SiteStatistics?: Maybe<SiteStatistics>;
   /** Staff query */
@@ -3095,6 +3250,7 @@ export type QueryLikeArgs = {
 };
 
 export type QueryMarkdownArgs = {
+  htmlVersion?: InputMaybe<Scalars["Int"]["input"]>;
   markdown: Scalars["String"]["input"];
 };
 
@@ -3467,6 +3623,7 @@ export type Review = {
 /** A Review that features in an anime or manga */
 export type ReviewBodyArgs = {
   asHtml?: InputMaybe<Scalars["Boolean"]["input"]>;
+  htmlVersion?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 export type ReviewConnection = {
@@ -3665,6 +3822,8 @@ export type Staff = {
   favourites?: Maybe<Scalars["Int"]["output"]>;
   /** The staff's gender. Usually Male, Female, or Non-binary but can be any string. */
   gender?: Maybe<Scalars["String"]["output"]>;
+  /** The persons height */
+  height?: Maybe<Height>;
   /** The persons birthplace or hometown */
   homeTown?: Maybe<Scalars["String"]["output"]>;
   /** The id of the staff member */
@@ -3724,6 +3883,7 @@ export type StaffCharactersArgs = {
 /** Voice actors or production staff */
 export type StaffDescriptionArgs = {
   asHtml?: InputMaybe<Scalars["Boolean"]["input"]>;
+  htmlVersion?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 /** Voice actors or production staff */
@@ -3823,6 +3983,8 @@ export type StaffNameInput = {
 /** Voice actor role for a character */
 export type StaffRoleType = {
   __typename?: "StaffRoleType";
+  /** Media specific character name for this voice actor role */
+  characterName?: Maybe<Scalars["String"]["output"]>;
   /** Used for grouping roles where multiple dubs exist for the same language. Either dubbing company name or language variant. */
   dubGroup?: Maybe<Scalars["String"]["output"]>;
   /** Notes regarding the VA's role for the character */
@@ -3861,6 +4023,10 @@ export type StaffSubmission = {
   __typename?: "StaffSubmission";
   /** Data Mod assigned to handle the submission */
   assignee?: Maybe<User>;
+  /** Filter categories the submission falls into */
+  categories?: Maybe<Array<Maybe<CharacterStaffSubmissionCategory>>>;
+  /** Fields the submission removes, as paths such as name.first. A removed field reads as empty on submission. */
+  clearedFields?: Maybe<Array<Maybe<Scalars["String"]["output"]>>>;
   createdAt?: Maybe<Scalars["Int"]["output"]>;
   /** The id of the submission */
   id: Scalars["Int"]["output"];
@@ -4038,6 +4204,7 @@ export type TextActivity = {
 /** User text activity */
 export type TextActivityTextArgs = {
   asHtml?: InputMaybe<Scalars["Boolean"]["input"]>;
+  htmlVersion?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 /** Forum Thread */
@@ -4092,6 +4259,7 @@ export type Thread = {
 /** Forum Thread */
 export type ThreadBodyArgs = {
   asHtml?: InputMaybe<Scalars["Boolean"]["input"]>;
+  htmlVersion?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 /** A forum thread category */
@@ -4139,6 +4307,7 @@ export type ThreadComment = {
 /** Forum Thread Comment */
 export type ThreadCommentCommentArgs = {
   asHtml?: InputMaybe<Scalars["Boolean"]["input"]>;
+  htmlVersion?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 /** Notification for when a thread comment is liked */
@@ -4307,10 +4476,14 @@ export type User = {
   id: Scalars["Int"]["output"];
   /** If the user is blocked by the authenticated user */
   isBlocked?: Maybe<Scalars["Boolean"]["output"]>;
+  /** If the authenticated user has a pending request to follow this user */
+  isFollowRequested?: Maybe<Scalars["Boolean"]["output"]>;
   /** If this user if following the authenticated user */
   isFollower?: Maybe<Scalars["Boolean"]["output"]>;
   /** If the authenticated user if following this user */
   isFollowing?: Maybe<Scalars["Boolean"]["output"]>;
+  /** If the user's privacy setting hides their profile from the authenticated user */
+  isLocked?: Maybe<Scalars["Boolean"]["output"]>;
   /** The user's media list options */
   mediaListOptions?: Maybe<MediaListOptions>;
   /** The user's moderator roles if they are a site moderator */
@@ -4346,6 +4519,7 @@ export type User = {
 /** A user */
 export type UserAboutArgs = {
   asHtml?: InputMaybe<Scalars["Boolean"]["input"]>;
+  htmlVersion?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 /** A user */
@@ -4468,6 +4642,8 @@ export type UserPreviousName = {
 
 /** User's account privacy setting */
 export enum UserPrivacy {
+  /** Only visible to followers the user has approved */
+  FollowerRequests = "FOLLOWER_REQUESTS",
   /** Private user */
   Private = "PRIVATE",
   /** Public user */

@@ -15,19 +15,21 @@ import type { SectionPlaceholderProps } from "./section-placeholder";
 /** Covers-to-be while the sections load. */
 export function SectionPlaceholder({ id }: SectionPlaceholderProps) {
   const m3 = useThemeM3Colors();
+  const { title, kind } = SECTIONS[id];
+  const wide = kind === "read-next";
 
   return (
     <Column>
-      <SectionHeader title={SECTIONS[id].title} />
+      <SectionHeader title={title} />
       <Row
         horizontalArrangement={{ spacedBy: 8 }}
         modifiers={[padding(GUTTER, 0, GUTTER, 0)]}
       >
-        {[0, 1, 2, 3].map((i) => (
+        {(wide ? [0, 1] : [0, 1, 2, 3]).map((i) => (
           <Box
             key={i}
             modifiers={[
-              size(112, 168),
+              wide ? size(296, 168) : size(112, 168),
               clip(Shapes.RoundedCorner(20)),
               background(m3.surfaceContainer),
             ]}

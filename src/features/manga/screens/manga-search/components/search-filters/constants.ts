@@ -3,6 +3,8 @@ import type {
   SearchSort,
 } from "@/features/manga/utils/search-params";
 
+export const RECOMMENDED_LABEL = "For you";
+
 /** "All" has no value: it clears the format. */
 export const FORMAT_OPTIONS: { value?: SearchFormat; label: string }[] = [
   { label: "All" },

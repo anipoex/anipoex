@@ -64,7 +64,6 @@ export type ReadNextRecommendationFragment = {
       rank: number;
       type: Types.MediaRankType;
       allTime: boolean | null;
-      context: string;
     } | null> | null;
     mediaListEntry: {
       __typename: "MediaList";
@@ -135,7 +134,6 @@ export type ReadNextQuery = {
           rank: number;
           type: Types.MediaRankType;
           allTime: boolean | null;
-          context: string;
         } | null> | null;
         mediaListEntry: {
           __typename: "MediaList";
@@ -182,7 +180,6 @@ export type ReadNextQuery = {
           rank: number;
           type: Types.MediaRankType;
           allTime: boolean | null;
-          context: string;
         } | null> | null;
         mediaListEntry: {
           __typename: "MediaList";
@@ -229,7 +226,6 @@ export type ReadNextQuery = {
           rank: number;
           type: Types.MediaRankType;
           allTime: boolean | null;
-          context: string;
         } | null> | null;
         mediaListEntry: {
           __typename: "MediaList";
@@ -276,7 +272,6 @@ export type ReadNextQuery = {
           rank: number;
           type: Types.MediaRankType;
           allTime: boolean | null;
-          context: string;
         } | null> | null;
         mediaListEntry: {
           __typename: "MediaList";
@@ -323,7 +318,6 @@ export type ReadNextQuery = {
           rank: number;
           type: Types.MediaRankType;
           allTime: boolean | null;
-          context: string;
         } | null> | null;
         mediaListEntry: {
           __typename: "MediaList";
@@ -370,7 +364,6 @@ export type ReadNextQuery = {
           rank: number;
           type: Types.MediaRankType;
           allTime: boolean | null;
-          context: string;
         } | null> | null;
         mediaListEntry: {
           __typename: "MediaList";
@@ -417,7 +410,6 @@ export type ReadNextQuery = {
           rank: number;
           type: Types.MediaRankType;
           allTime: boolean | null;
-          context: string;
         } | null> | null;
         mediaListEntry: {
           __typename: "MediaList";
@@ -464,7 +456,6 @@ export type ReadNextQuery = {
           rank: number;
           type: Types.MediaRankType;
           allTime: boolean | null;
-          context: string;
         } | null> | null;
         mediaListEntry: {
           __typename: "MediaList";
@@ -511,7 +502,6 @@ export type ReadNextQuery = {
           rank: number;
           type: Types.MediaRankType;
           allTime: boolean | null;
-          context: string;
         } | null> | null;
         mediaListEntry: {
           __typename: "MediaList";
@@ -558,7 +548,6 @@ export type ReadNextQuery = {
           rank: number;
           type: Types.MediaRankType;
           allTime: boolean | null;
-          context: string;
         } | null> | null;
         mediaListEntry: {
           __typename: "MediaList";
@@ -625,10 +614,6 @@ export const ReadNextRecommendationFragmentDoc = {
                       {
                         kind: "Field",
                         name: { kind: "Name", value: "allTime" },
-                      },
-                      {
-                        kind: "Field",
-                        name: { kind: "Name", value: "context" },
                       },
                     ],
                   },
@@ -1737,10 +1722,6 @@ export const ReadNextDocument = {
                       {
                         kind: "Field",
                         name: { kind: "Name", value: "allTime" },
-                      },
-                      {
-                        kind: "Field",
-                        name: { kind: "Name", value: "context" },
                       },
                     ],
                   },

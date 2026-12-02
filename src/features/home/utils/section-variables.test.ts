@@ -3,16 +3,20 @@ import { SECTION_IDS } from "../constants";
 import { sectionVariables } from "./section-variables";
 
 const NOW = new Date(2026, 10, 5);
+const UNFLAGGED = ["continue", "because"];
 
 describe("sectionVariables", () => {
   it("flags exactly the visible sections", () => {
     const vars = sectionVariables(["trending", "genres", "global"], 1, NOW);
-    for (const id of SECTION_IDS.filter((id) => id !== "continue"))
-      expect(vars[id]).toBe(["trending", "genres", "global"].includes(id));
+    for (const id of SECTION_IDS.filter((id) => !UNFLAGGED.includes(id)))
+      expect(vars[id as keyof typeof vars]).toBe(
+        ["trending", "genres", "global"].includes(id),
+      );
   });
 
-  it("has no flag for continue", () => {
-    expect("continue" in sectionVariables(SECTION_IDS, 1, NOW)).toBe(false);
+  it("has no flag for continue or Read next", () => {
+    const vars = sectionVariables(SECTION_IDS, 1, NOW);
+    for (const id of UNFLAGGED) expect(id in vars).toBe(false);
   });
 
   it("starts the year at now's January 1st", () => {

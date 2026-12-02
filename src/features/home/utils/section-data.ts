@@ -1,6 +1,5 @@
 import type { MangaEntry } from "@/features/manga/utils/to-entries";
-import { MediaListStatus } from "@/graphql/types.generated";
-import { SECTIONS, type SectionId } from "../constants";
+import type { SectionId } from "../constants";
 import type {
   HomeActivityFragment,
   HomeSectionsQuery,
@@ -22,14 +21,6 @@ export function sectionMedia(data: Data, id: SectionId): MangaEntry[] {
       return present(data?.[id]?.media);
     case "planning":
       return present(data?.planning?.mediaList?.map((entry) => entry?.media));
-    case "because":
-      return present(
-        data?.because?.mediaList?.[0]?.media?.recommendations?.nodes?.map(
-          (node) => node?.mediaRecommendation,
-        ),
-      ).filter(
-        (media) => media.mediaListEntry?.status !== MediaListStatus.Completed,
-      );
     default:
       return [];
   }
@@ -49,11 +40,3 @@ export const sectionActivities = (
 /** Without AniList's adult genre: every section asks for `isAdult: false`. */
 export const sectionGenres = (data: Data) =>
   present(data?.genres).filter((genre) => genre !== "Hentai");
-
-/** "Because you read" names the manga once it's loaded. */
-export function sectionTitle(data: Data, id: SectionId) {
-  const read =
-    id === "because" &&
-    data?.because?.mediaList?.[0]?.media?.title?.userPreferred;
-  return read ? `Because you read ${read}` : SECTIONS[id].title;
-}

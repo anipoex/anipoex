@@ -14,7 +14,6 @@ fragment ReadNextRecommendation on Recommendation {
       rank
       type
       allTime
-      context
     }
     # Outside the fragment, so a save that files it reaches this query.
     mediaListEntry {

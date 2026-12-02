@@ -1,7 +1,7 @@
 ---
 type: GraphQL Query
 title: MangaSearch
-description: One page of AniList manga matching a search — text, genre, format, country, status and start year — sorted by match or popularity.
+description: One page of AniList manga matching a search — text, genre, format, country, status and start year — sorted by match or popularity, or the viewer's Read next suggestions narrowed by the same filters.
 resource: ../../src/features/manga/graphql/manga-search.gql
 tags: [search, discovery]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-05T00:00:00Z }
@@ -9,10 +9,11 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-05T00:00:00Z }
 
 ```graphql
 query MangaSearch($page: Int!, $search: String, $genre: String, $format: MediaFormat,
-  $country: CountryCode, $status: MediaStatus, $sort: [MediaSort], $startDateGreater: FuzzyDateInt) {
-  Page(page: $page, perPage: 30) {
+  $country: CountryCode, $status: MediaStatus, $sort: [MediaSort], $startDateGreater: FuzzyDateInt,
+  $ids: [Int], $perPage: Int = 30) {
+  Page(page: $page, perPage: $perPage) {
     pageInfo { hasNextPage }
-    media(type: MANGA, isAdult: false, search: $search, genre: $genre, format: $format,
+    media(id_in: $ids, type: MANGA, isAdult: false, search: $search, genre: $genre, format: $format,
       countryOfOrigin: $country, status: $status, sort: $sort, startDate_greater: $startDateGreater) {
       id ...MangaMedia
     }
@@ -34,6 +35,17 @@ query MangaSearch($page: Int!, $search: String, $genre: String, $format: MediaFo
 - **Status**: `releasing`, `finished`, `hiatus` → `RELEASING`, `FINISHED`, `HIATUS`.
 - **Year** → `startDate_greater: YYYY0000`, a [fuzzy date](../concepts/fuzzy-date.md)
   int: manga that started in that year or later.
-- A Home section with search parameters opens this same search with them, and
-  the page takes the section's title.
+- A Home section with search parameters opens this same search with them.
+- **Recommended for you** (`recommended=true` in the URL; "For you" among the filters)
+  shows the viewer's [ReadNext](read-next.md) suggestions instead, in their order, up to
+  50, under that title; the field reads "Search recommendations". With no text, filter
+  or sort it sends nothing. Submitted text, any other filter or a sort sends this query
+  once with `ids` (`id_in`) set to those suggestions, all in one page, so AniList narrows
+  them, text and filters together; *relevance*, the default sort here, keeps the
+  suggestions' order, any other sort is AniList's. AniList's `pageInfo` counts its whole
+  catalog under `id_in`, so there is no next page. Emptying the field brings back the
+  whole list. AniList's text match is its own search, not a substring: one short word
+  can miss a title that holds it, which two of its words find. Turning the mode off keeps
+  the text and filters for all of AniList. A manga added to Planning leaves the grid at
+  once, with no new request.
 - Results come in the card shape of [manga](../concepts/manga.md).

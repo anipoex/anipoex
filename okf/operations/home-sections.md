@@ -1,7 +1,7 @@
 ---
 type: GraphQL Query
 title: HomeSections
-description: Every visible Home section in one request — rails of manga, the viewer's recommendations, list activity and the genre list.
+description: Every visible Home section in one request — rails of manga, the viewer's Planning list, list activity and the genre list.
 resource: ../../src/features/home/graphql/home-sections.gql
 tags: [home, discovery]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-05T00:00:00Z }
@@ -18,7 +18,8 @@ query HomeSections($userId: Int!, $year: FuzzyDateInt!, $trending: Boolean!, …
 - **One request per Home load.** Each section is an aliased field behind an
   `@include` flag, and a flag is on exactly when the section is visible in the
   [Home layout](../stores/home-layout.md); hidden sections cost nothing. *Continue
-  reading* has no flag: it comes from what the device read, not from this query.
+  reading* has no flag: it comes from what the device read, not from this query; nor
+  has *Read next* (`because`), which is [ReadNext](read-next.md).
 - **Variables**: the [viewer](../concepts/viewer.md)'s `id`, `year` as the
   [fuzzy date](../concepts/fuzzy-date.md) int of January 1st of the current year
   (`20260000`), and one flag per section. Skipped until the viewer is known.
@@ -34,7 +35,6 @@ query HomeSections($userId: Int!, $year: FuzzyDateInt!, $trending: Boolean!, …
 | `top` | Same, `sort: SCORE_DESC` |
 | `manhwa` | Same, `countryOfOrigin: "KR", sort: POPULARITY_DESC` |
 | `planning` | `Page(perPage: 10) { mediaList(userId, type: MANGA, status: PLANNING, sort: UPDATED_TIME_DESC) }` |
-| `because` | `Page(perPage: 1) { mediaList(userId, type: MANGA, status_in: [CURRENT, COMPLETED], sort: UPDATED_TIME_DESC) }`: the manga last read or completed (the list entry updated most recently), its title and its 10 best-rated recommendations, less those the viewer has completed |
 | `following` | `Page(perPage: 8) { activities(isFollowing: true, type: MANGA_LIST, sort: ID_DESC) }`: list updates (status, progress, when, who, which manga) |
 | `global` | Same as `following`, from everyone |
 | `genres` | `GenreCollection` |

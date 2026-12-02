@@ -1,5 +1,11 @@
 # Bundle Update Log
 
+## 2026-12-02
+
+* **Text searches the recommendations**: in *Recommended for you* the field reads "Search recommendations", and submitted text narrows the suggestions with the same `id_in` request, together with any filter, instead of leaving the mode; emptying the field shows them all again with no request. Updated [MangaSearch](operations/manga-search.md).
+
+* **Read next replaces "Because you read"**: Home's `because` section now shows the viewer's suggestions as wide cards (weighted score, members, top-100 rank, why), and HomeSections no longer asks for the old block. "See all" opens the search with *Recommended for you* on, where the other filters still apply: they narrow the suggestions through one request with `id_in`, none without a filter. Every cover's menu offers "Add to Planning" for a manga not on the list, with Undo. Updated [HomeSections](operations/home-sections.md), [ReadNext](operations/read-next.md), [MangaSearch](operations/manga-search.md), [SaveMangaTracking](operations/save-manga-tracking.md) and [Home layout](stores/home-layout.md).
+
 ## 2026-12-01
 
 * **Read next has its data**: suggestions come from the manga the viewer read last (Reading, Rereading or Completed, most recently updated first, high scores first and low ones left out), at most 10, read from the cached list with no request. One request asks AniList for each one's recommendations, already filtered to manga not on the list and with positive votes; it is sent again only when those 10 change. Nothing shows on Home yet. The whole collection now carries each entry's status. Added [ReadNext](operations/read-next.md); updated [MangaList](operations/manga-list.md).

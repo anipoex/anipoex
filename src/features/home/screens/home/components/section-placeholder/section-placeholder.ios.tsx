@@ -10,6 +10,7 @@ const HEIGHT = {
   continue: 90,
   hero: 210,
   rail: 200,
+  "read-next": 160,
   genres: 138,
   activity: 180,
 };

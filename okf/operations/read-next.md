@@ -44,4 +44,11 @@ query ReadNext($m0: Int, $has0: Boolean!, …, $m9: Int, $has9: Boolean!) {
 - **When it's sent**: cache first, keyed on the picks' ids. Reading a manga already among
   the 10 sends nothing; reading one that wasn't (or dropping or removing one) sends one
   request; so does a cold start without it cached.
+- **Where it shows**: Home's *Read next* section (section id `because`), the first 20
+  as wide cards, each with the manga's weighted score colored by AniList's bands (75 and
+  up, 60 to 74, below 60), its members, its best all-time rank when in the top 100, and
+  the reason ("You gave X a 9 · 214 agree", or "Because you read X"); and the search's
+  *Recommended for you* (see [MangaSearch](manga-search.md)), the first 50.
+- **Add to Planning** on a card or a cover's menu files it as Planning (see
+  [SaveMangaTracking](save-manga-tracking.md)); the card leaves at once.
 - Error toast: "Couldn't load Read next". A network error doesn't toast.

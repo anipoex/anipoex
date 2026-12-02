@@ -55,7 +55,7 @@ export const SECTIONS: Record<
   SectionId,
   {
     title: string;
-    kind: "continue" | "hero" | "rail" | "genres" | "activity";
+    kind: "continue" | "hero" | "rail" | "read-next" | "genres" | "activity";
     params?: SearchParams;
   }
 > = {
@@ -65,7 +65,7 @@ export const SECTIONS: Record<
     kind: "hero",
     params: { sort: "trending" },
   },
-  because: { title: "Because you read …", kind: "rail" },
+  because: { title: "Read next", kind: "read-next" },
   genres: { title: "Browse by genre", kind: "genres" },
   following: { title: "Following", kind: "activity" },
   releasing: {

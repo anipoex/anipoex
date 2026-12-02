@@ -1,6 +1,7 @@
 import { EmptyState } from "@/components/blocks/empty-state";
 import {
   hasSearch,
+  narrowsRecommended,
   type SearchParams,
 } from "@/features/manga/utils/search-params";
 
@@ -13,6 +14,31 @@ export function SearchEmpty({
   error: boolean;
   onRetry: () => void;
 }) {
+  if (params.recommended) {
+    if (error) {
+      return (
+        <EmptyState
+          title="Couldn't load recommendations"
+          actions={[{ label: "Retry", onPress: onRetry }]}
+        />
+      );
+    }
+    return narrowsRecommended(params) ? (
+      <EmptyState
+        title="No recommendations match"
+        description={
+          params.q
+            ? `None match “${params.q}”. Try other words or filters.`
+            : "Try other filters, or turn them off."
+        }
+      />
+    ) : (
+      <EmptyState
+        title="Nothing to suggest yet"
+        description="Read a few chapters and suggestions show up here."
+      />
+    );
+  }
   if (!hasSearch(params)) {
     return (
       <EmptyState

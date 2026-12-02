@@ -5,8 +5,8 @@ import type {
   SearchFormat,
   SearchParams,
 } from "@/features/manga/utils/search-params";
-import { sortOf } from "@/features/manga/utils/search-params";
-import { FORMAT_OPTIONS, SORT_OPTIONS } from "./constants";
+import { sortOf, withRecommended } from "@/features/manga/utils/search-params";
+import { FORMAT_OPTIONS, RECOMMENDED_LABEL, SORT_OPTIONS } from "./constants";
 
 export interface SearchFiltersProps {
   params: SearchParams;
@@ -24,6 +24,13 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
       className="gutters -mx-gx"
       contentContainerClassName="items-center px-gx gap-2 py-4"
     >
+      <Chip
+        size="sm"
+        pressed={!!params.recommended}
+        onPressedChange={(on) => onChange(withRecommended(params, on))}
+      >
+        {RECOMMENDED_LABEL}
+      </Chip>
       <Chip.Group
         aria-label="Format"
         multiple={false}

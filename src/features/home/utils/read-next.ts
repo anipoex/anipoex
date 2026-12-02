@@ -95,11 +95,13 @@ export function readNextVariables(ids: number[]): ReadNextQueryVariables {
 
 /**
  * AniList filters and sorts within each pick's block; this sums the weighted
- * votes of a manga suggested by several picks and orders them all.
+ * votes of a manga suggested by several picks and orders them all. `listed`
+ * keeps the ones filed since the fetch.
  */
 export function rankSuggestions(
   picks: Pick[],
   data: ReadNextQuery | undefined,
+  listed = false,
 ): ReadNextItem[] {
   const ranked = new Map<
     number,
@@ -110,7 +112,8 @@ export function rankSuggestions(
     for (const rec of block?.recommendations ?? []) {
       const media = rec?.mediaRecommendation;
       // Filed since the fetch, or let through by onList (Planning).
-      if (!media || media.mediaListEntry || media.isAdult) continue;
+      if (!media || (media.mediaListEntry && !listed) || media.isAdult)
+        continue;
       const votes = rec.rating ?? 0;
       const weight = votes * pick.weight;
       const item = ranked.get(media.id);
@@ -151,5 +154,11 @@ export function bestRanking(rankings: ReadNextMedia["rankings"]) {
     )
       best = rank;
   }
-  return best ? { rank: best.rank, context: best.context } : null;
+  return best ? { rank: best.rank, type: best.type } : null;
 }
+
+/** What the weights and the "because" text read, so equal picks key alike. */
+export const picksKey = (picks: Pick[]) =>
+  picks
+    .map((pick) => `${pick.id}:${pick.weight}:${pick.score}:${pick.title}`)
+    .join();

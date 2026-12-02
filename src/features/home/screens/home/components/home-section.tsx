@@ -7,7 +7,6 @@ import {
   sectionActivities,
   sectionGenres,
   sectionMedia,
-  sectionTitle,
 } from "@/features/home/utils/section-data";
 import { session$ } from "@/state/session";
 import { ActivitySection } from "./activity-section";
@@ -15,6 +14,7 @@ import { ContinueSection } from "./continue-section";
 import { GenreSection } from "./genre-section";
 import { HeroSection } from "./hero-section";
 import { RailSection } from "./rail-section";
+import { ReadNextSection } from "./read-next-section";
 import { SectionPlaceholder } from "./section-placeholder";
 
 export interface HomeSectionProps {
@@ -29,12 +29,12 @@ export const HomeSection = memo(function HomeSection({
   data,
   loading,
 }: HomeSectionProps) {
-  const { kind, params } = SECTIONS[id];
+  const { kind, params, title } = SECTIONS[id];
   const viewerId = useValue(() => session$.user.get()?.id);
   if (kind === "continue") return <ContinueReading />;
+  if (kind === "read-next") return <ReadNextSection title={title} />;
   if (!data) return loading ? <SectionPlaceholder id={id} /> : null;
 
-  const title = sectionTitle(data, id);
   switch (kind) {
     case "hero":
     case "rail": {

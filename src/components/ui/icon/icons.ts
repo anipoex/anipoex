@@ -114,6 +114,11 @@ export const Icons = {
     android: require("@expo/material-symbols/filter_list.xml"),
     web: "list-filter",
   }),
+  recommended: Icon.select({
+    ios: "sparkles",
+    android: require("@expo/material-symbols/for_you.xml"),
+    web: "sparkles",
+  }),
   language: Icon.select({
     ios: "globe",
     android: require("@expo/material-symbols/translate.xml"),

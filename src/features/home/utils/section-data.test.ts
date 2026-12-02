@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { HomeSectionsQuery } from "../graphql/home-sections.generated";
-import {
-  sectionActivities,
-  sectionGenres,
-  sectionMedia,
-  sectionTitle,
-} from "./section-data";
+import { sectionActivities, sectionGenres, sectionMedia } from "./section-data";
 
 const media = (id: number) => ({ __typename: "Media" as const, id }) as never;
 
@@ -16,40 +11,6 @@ const data = {
     mediaList: [
       { id: 9, media: media(3) },
       { id: 10, media: null },
-    ],
-  },
-  because: {
-    __typename: "Page",
-    mediaList: [
-      {
-        id: 11,
-        media: {
-          id: 4,
-          title: { userPreferred: "Dungeon Meshi" },
-          recommendations: {
-            nodes: [
-              { id: 1, mediaRecommendation: media(5) },
-              { id: 2, mediaRecommendation: null },
-              {
-                id: 3,
-                mediaRecommendation: {
-                  __typename: "Media",
-                  id: 6,
-                  mediaListEntry: { id: 12, status: "COMPLETED" },
-                },
-              },
-              {
-                id: 4,
-                mediaRecommendation: {
-                  __typename: "Media",
-                  id: 7,
-                  mediaListEntry: { id: 13, status: "CURRENT" },
-                },
-              },
-            ],
-          },
-        },
-      },
     ],
   },
   following: {
@@ -75,10 +36,6 @@ describe("sectionMedia", () => {
     expect(ids(sectionMedia(data, "planning"))).toEqual([3]);
   });
 
-  test("Because takes the recommendations not completed yet", () => {
-    expect(ids(sectionMedia(data, "because"))).toEqual([5, 7]);
-  });
-
   test("a section not loaded is empty", () => {
     expect(sectionMedia(data, "top")).toEqual([]);
     expect(sectionMedia(undefined, "trending")).toEqual([]);
@@ -102,18 +59,5 @@ describe("sectionActivities", () => {
 describe("sectionGenres", () => {
   test("skips missing and adult genres", () => {
     expect(sectionGenres(data)).toEqual(["Action", "Drama"]);
-  });
-});
-
-describe("sectionTitle", () => {
-  test("names the manga Because is about", () => {
-    expect(sectionTitle(data, "because")).toBe(
-      "Because you read Dungeon Meshi",
-    );
-  });
-
-  test("falls back to the section's title", () => {
-    expect(sectionTitle(undefined, "because")).toBe("Because you read …");
-    expect(sectionTitle(data, "trending")).toBe("Trending now");
   });
 });

@@ -34,6 +34,7 @@ const KIND_LABELS = {
   continue: "Progress rows",
   hero: "Hero carousel",
   rail: "Rail",
+  "read-next": "Suggestion cards",
   genres: "Genre tiles",
   activity: "Activity list",
 };

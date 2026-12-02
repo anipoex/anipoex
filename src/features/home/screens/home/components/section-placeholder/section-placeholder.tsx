@@ -11,7 +11,8 @@ export interface SectionPlaceholderProps {
 
 /** A section's frame with covers pulsing in it, while Home loads. */
 export function SectionPlaceholder({ id }: SectionPlaceholderProps) {
-  const { title } = SECTIONS[id];
+  const { title, kind } = SECTIONS[id];
+  const wide = kind === "read-next";
 
   return (
     <Frame>
@@ -20,11 +21,15 @@ export function SectionPlaceholder({ id }: SectionPlaceholderProps) {
       </Frame.Header>
       <Frame.Panel>
         <View className="flex-row gap-3 overflow-hidden p-4">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
+          {(wide ? [0, 1, 2] : [0, 1, 2, 3, 4, 5]).map((i) => (
             <Skeleton
               key={i}
               label={i === 0 ? `Loading ${title}` : undefined}
-              className={cn("aspect-2/3 w-28", COVER_ROUNDED)}
+              className={
+                wide
+                  ? "h-42 w-80 shrink-0 rounded-2xl"
+                  : cn("aspect-2/3 w-28", COVER_ROUNDED)
+              }
             />
           ))}
         </View>

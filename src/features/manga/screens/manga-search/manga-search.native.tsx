@@ -9,7 +9,7 @@ import { useSearchRoute } from "./hooks/use-search-route";
 
 /** The grid and its filters are SwiftUI / Compose, in one Host. */
 export function MangaSearch() {
-  const { params, search, update, submit } = useSearchRoute();
+  const { params, search, update, submit, clear } = useSearchRoute();
   const headerHeight = useHeaderHeight();
   const filters = <SearchFilters params={params} onChange={update} />;
   // iOS puts them in the toolbar, as the manga list does.
@@ -17,7 +17,13 @@ export function MangaSearch() {
 
   return (
     <>
-      <SearchHeader query={params.q} onSubmit={submit} />
+      <SearchHeader
+        title={params.recommended ? "Recommended for you" : undefined}
+        placeholder={params.recommended ? "Search recommendations" : undefined}
+        query={params.q}
+        onSubmit={submit}
+        onClear={clear}
+      />
       {ios && filters}
       <Host
         className="flex-1"
@@ -33,7 +39,7 @@ export function MangaSearch() {
             <SearchEmpty
               params={params}
               error={search.error}
-              onRetry={() => void search.refetch().catch(() => {})}
+              onRetry={search.refetch}
             />
           }
           header={ios ? undefined : filters}

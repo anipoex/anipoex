@@ -4,8 +4,9 @@ import { GUTTER } from "@/components/native/constants";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
+import { withRecommended } from "@/features/manga/utils/search-params";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
-import { FORMAT_OPTIONS } from "./constants";
+import { FORMAT_OPTIONS, RECOMMENDED_LABEL } from "./constants";
 import type { SearchFiltersProps } from "./search-filters";
 import { sortLabel, sortMenuItems } from "./utils";
 
@@ -26,6 +27,21 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
         end: GUTTER + insets.right,
       }}
     >
+      <FilterChip
+        selected={!!params.recommended}
+        onClick={() => onChange(withRecommended(params, !params.recommended))}
+      >
+        <FilterChip.LeadingIcon>
+          <Icon
+            name={params.recommended ? Icons.check : Icons.recommended}
+            size={18}
+            color="inherit"
+          />
+        </FilterChip.LeadingIcon>
+        <FilterChip.Label>
+          <Text style={{ typography: "labelLarge" }}>{RECOMMENDED_LABEL}</Text>
+        </FilterChip.Label>
+      </FilterChip>
       {FORMAT_OPTIONS.map(({ value, label }) => {
         const selected = params.format === value;
         return (

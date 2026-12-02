@@ -7,13 +7,16 @@ query MangaSearch(
   $status: MediaStatus
   $sort: [MediaSort]
   $startDateGreater: FuzzyDateInt
+  $ids: [Int]
+  $perPage: Int = 30
 ) {
-  Page(page: $page, perPage: 30) {
+  Page(page: $page, perPage: $perPage) {
     pageInfo {
       currentPage
       hasNextPage
     }
     media(
+      id_in: $ids
       type: MANGA
       isAdult: false
       search: $search

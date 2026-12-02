@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 import { Icons } from "@/components/ui/icon";
-import { sortOf } from "@/features/manga/utils/search-params";
+import { sortOf, withRecommended } from "@/features/manga/utils/search-params";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { FORMAT_OPTIONS, SORT_OPTIONS } from "./constants";
 import type { SearchFiltersProps } from "./search-filters";
@@ -17,9 +17,24 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
     <Stack.Toolbar placement="right">
       <Stack.Toolbar.Menu
         icon={Icons.filter}
-        tintColor={params.format || params.genre ? primary : undefined}
-        accessibilityLabel="Format, sort and genre"
+        tintColor={
+          params.recommended || params.format || params.genre
+            ? primary
+            : undefined
+        }
+        accessibilityLabel="Recommendations, format, sort and genre"
       >
+        <Stack.Toolbar.Menu inline>
+          <Stack.Toolbar.MenuAction
+            icon={Icons.recommended}
+            isOn={!!params.recommended}
+            onPress={() =>
+              onChange(withRecommended(params, !params.recommended))
+            }
+          >
+            Recommended for you
+          </Stack.Toolbar.MenuAction>
+        </Stack.Toolbar.Menu>
         <Stack.Toolbar.Menu inline title="Format">
           {FORMAT_OPTIONS.map(({ value, label }) => (
             <Stack.Toolbar.MenuAction

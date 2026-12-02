@@ -20,6 +20,8 @@ import { PUBLICATION_STATUSES } from "@/features/manga/constants";
 import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
 import { useUnreadCount } from "@/features/manga/hooks/use-unread-count";
 import { scanManga } from "@/features/manga/state/library-scan";
+import { pendingEntries$ } from "@/features/manga/state/pending-entries";
+import { addToPlanning } from "@/features/manga/state/planning-adds";
 import { isScanBusy } from "@/features/manga/state/probes";
 import {
   enterSelect,
@@ -64,9 +66,10 @@ function useProgress({
       fraction: undefined,
       unread,
       read,
+      listed: false,
     };
   }
-  return { ...toProgress(read, data.chapters), unread, read };
+  return { ...toProgress(read, data.chapters), unread, read, listed: true };
 }
 
 /**
@@ -94,6 +97,8 @@ export const GridItem = memo(function GridItem({
   const flags = useValue(() => downloadFlags(item.id, progress.read));
   const ahead = useValue(() => chaptersAheadOf(item.id, progress.read));
   const selecting = useValue(() => selectable && select$.active.get());
+  // One added offline has no entry until it's sent.
+  const queued = useValue(() => !!pendingEntries$[item.id].get());
   // A row's dialog is known only once pressed, so the menu can't arm it.
   const [confirming, setConfirming] = useState<MenuAction | null>(null);
   const title = item.title?.userPreferred;
@@ -146,6 +151,15 @@ export const GridItem = memo(function GridItem({
   // manga-detail's More menu, after the Reading toolbar's scan for this manga
   // alone; a plain browser has no sources, so neither scans nor downloads.
   const items: MenuItem[] = [
+    ...(progress.listed || queued
+      ? []
+      : [
+          {
+            label: "Add to Planning",
+            icon: Icons.add,
+            onPress: () => void addToPlanning(item.id),
+          },
+        ]),
     ...(selectable
       ? [
           {

@@ -16,7 +16,8 @@ Section `home` of [settings](settings.md).
 | `on` | section ids | balanced's sections | The sections Home shows. |
 
 Section ids: `continue`, `trending`, `because`, `genres`, `following`, `releasing`,
-`new`, `top`, `manhwa`, `planning`, `global`.
+`new`, `top`, `manhwa`, `planning`, `global`. `because` is shown as *Read next*
+([ReadNext](../operations/read-next.md)); the id stays so saved layouts keep its place.
 
 | Preset | Sections shown, in order |
 |---|---|

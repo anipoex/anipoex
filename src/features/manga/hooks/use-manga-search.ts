@@ -10,15 +10,21 @@ import {
 } from "../utils/search-params";
 import type { MangaEntry } from "../utils/to-entries";
 
-/** AniList's results for `params`, a page at a time; nothing without params. */
-export function useMangaSearch(params: SearchParams) {
-  const key = JSON.stringify(params);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is `params`, by value.
-  const variables = useMemo(() => toSearchVariables(params, 1), [key]);
+/**
+ * AniList's results for `params`, a page at a time; nothing without params.
+ * With `ids`, only those manga, in one page.
+ */
+export function useMangaSearch(
+  params: SearchParams,
+  { ids, skip = false }: { ids?: number[]; skip?: boolean } = {},
+) {
+  const key = JSON.stringify([params, ids]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is both, by value.
+  const variables = useMemo(() => toSearchVariables(params, 1, ids), [key]);
 
   const { data, loading, error, networkStatus, fetchMore, refetch } = useQuery(
     MangaSearchDocument,
-    hasSearch(params)
+    !skip && hasSearch(params)
       ? {
           variables,
           notifyOnNetworkStatusChange: true,
@@ -34,7 +40,8 @@ export function useMangaSearch(params: SearchParams) {
 
   const loadingMore = networkStatus === NetworkStatus.fetchMore;
   const pageInfo = data?.Page?.pageInfo;
-  const hasMore = !!pageInfo?.hasNextPage;
+  // With `id_in`, AniList's pageInfo still counts all of its manga.
+  const hasMore = !ids && !!pageInfo?.hasNextPage;
 
   const loadMore = () => {
     if (!hasMore || loadingMore) return;

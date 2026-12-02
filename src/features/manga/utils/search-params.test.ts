@@ -2,11 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { MediaFormat, MediaSort, MediaStatus } from "@/graphql/types.generated";
 import {
   hasSearch,
+  narrowsRecommended,
   parseSearchParams,
   sortOf,
   toRouteParams,
   toSearchVariables,
   toSetParams,
+  withRecommended,
 } from "./search-params";
 
 describe("parseSearchParams", () => {
@@ -113,6 +115,7 @@ describe("toRouteParams", () => {
       status: "finished",
       country: "KR",
       year: "2024",
+      recommended: "true",
     };
     expect(toRouteParams(parseSearchParams(raw))).toEqual(raw);
   });
@@ -130,6 +133,54 @@ describe("sortOf", () => {
     expect(sortOf({})).toBe("popularity");
     expect(sortOf({ sort: "score" })).toBe("score");
   });
+
+  test("defaults to relevance, their own rank, for the recommendations", () => {
+    expect(sortOf({ recommended: true })).toBe("relevance");
+  });
+});
+
+describe("recommended", () => {
+  test("is on only for true", () => {
+    expect(parseSearchParams({ recommended: "true" })).toEqual({
+      recommended: true,
+    });
+    expect(parseSearchParams({ recommended: "1" })).toEqual({});
+  });
+
+  test("turning it on keeps the query and the filters", () => {
+    expect(withRecommended({ q: "solo", genre: "Action" }, true)).toEqual({
+      q: "solo",
+      genre: "Action",
+      recommended: true,
+    });
+  });
+
+  test("turning it off keeps the filters", () => {
+    expect(
+      withRecommended({ recommended: true, format: "manhwa" }, false),
+    ).toEqual({ recommended: undefined, format: "manhwa" });
+  });
+
+  test("needs AniList only for a filter or a sort of its own", () => {
+    expect(narrowsRecommended({ recommended: true })).toBe(false);
+    expect(narrowsRecommended({ recommended: true, sort: "relevance" })).toBe(
+      false,
+    );
+    expect(narrowsRecommended({ recommended: true, q: undefined })).toBe(false);
+    expect(narrowsRecommended({ recommended: true, sort: "score" })).toBe(true);
+    expect(narrowsRecommended({ recommended: true, genre: "Drama" })).toBe(
+      true,
+    );
+  });
+
+  test("sends the ids as one page", () => {
+    const v = toSearchVariables(
+      { recommended: true, genre: "Drama" },
+      1,
+      [5, 6],
+    );
+    expect(v).toMatchObject({ ids: [5, 6], perPage: 2, genre: "Drama" });
+  });
 });
 
 describe("toSetParams", () => {
@@ -142,6 +193,7 @@ describe("toSetParams", () => {
       status: undefined,
       country: undefined,
       year: undefined,
+      recommended: undefined,
     });
   });
 });

@@ -18,6 +18,8 @@ export type SearchParams = {
   status?: SearchStatus;
   country?: (typeof COUNTRIES)[number];
   year?: number;
+  /** Read next's suggestions, the other params narrowing them. */
+  recommended?: true;
 };
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -64,6 +66,7 @@ export function parseSearchParams(raw: RawParams): SearchParams {
     country: oneOf(COUNTRIES, first(raw.country)),
     year:
       Number.isInteger(year) && year >= 1000 && year <= 9999 ? year : undefined,
+    recommended: first(raw.recommended) === "true" || undefined,
   };
   return Object.fromEntries(
     Object.entries(params).filter(([, v]) => v !== undefined),
@@ -72,17 +75,32 @@ export function parseSearchParams(raw: RawParams): SearchParams {
 
 export const hasSearch = (p: SearchParams) => Object.keys(p).length > 0;
 
-/** The sort AniList gets: the picked one, else by match for a query. */
+/**
+ * The sort AniList gets: the picked one, else by match for a query. For the
+ * recommendations, relevance is their own ranking.
+ */
 export const sortOf = (p: SearchParams): SearchSort =>
-  p.sort ?? (p.q ? "relevance" : "popularity");
+  p.sort ?? (p.q || p.recommended ? "relevance" : "popularity");
 
+/** Whether the recommendations need AniList: a filter, or a sort of its own. */
+export function narrowsRecommended(p: SearchParams) {
+  const { recommended: _, sort: __, ...filters } = p;
+  return (
+    Object.values(filters).some((v) => v !== undefined) ||
+    sortOf(p) !== "relevance"
+  );
+}
+
+/** `ids` narrows the search to those manga, in one page: 50 at most. */
 export function toSearchVariables(
   p: SearchParams,
   page: number,
+  ids?: number[],
 ): MangaSearchQueryVariables {
   const format = p.format && FORMAT_KEYS[p.format];
   return {
     page,
+    ...(ids && { ids, perPage: ids.length }),
     search: p.q,
     genre: p.genre,
     format: format?.format,
@@ -115,5 +133,15 @@ export const toSetParams = (
   status: undefined,
   country: undefined,
   year: undefined,
+  recommended: undefined,
   ...toRouteParams(p),
+});
+
+/** Text and filters stay either way: they narrow the suggestions too. */
+export const withRecommended = (
+  p: SearchParams,
+  on: boolean,
+): SearchParams => ({
+  ...p,
+  recommended: on || undefined,
 });

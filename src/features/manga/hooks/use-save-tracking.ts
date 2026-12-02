@@ -1,53 +1,26 @@
 import { useMutation } from "@apollo/client/react";
-import { isTransient } from "@/graphql/utils";
-import { session$ } from "@/state/session";
-import { failed, succeeded } from "@/utils/haptics";
 import {
   DeleteMangaTrackingDocument,
   SaveMangaTrackingDocument,
 } from "../graphql/manga-tracking.generated";
-import { fileDeleted, fileSaved } from "../utils/file-entry";
+import {
+  felt,
+  onDeleted,
+  onSaved,
+  REMOVE_ERROR,
+  SAVE_ERROR,
+} from "../utils/save-tracking";
 import type { SaveVariables } from "../utils/tracking-form";
-
-/**
- * Never the only feedback: the entry redraws, and the error link toasts. A
- * save kept for later (`queueOffline`) didn't fail, so it gets no failure buzz.
- */
-async function felt<T>(work: Promise<T>, queueOffline = false) {
-  try {
-    const result = await work;
-    succeeded();
-    return result;
-  } catch (error) {
-    if (!(queueOffline && isTransient(error))) failed();
-    throw error;
-  }
-}
 
 export function useSaveTracking(mediaId: number) {
   const [saveEntry, { loading: saving }] = useMutation(
     SaveMangaTrackingDocument,
-    {
-      context: { errorMessage: "Couldn't save your changes" },
-      update: (cache, { data }) =>
-        fileSaved(
-          cache,
-          session$.user.peek()?.id,
-          mediaId,
-          data?.SaveMediaListEntry,
-        ),
-    },
+    { context: { errorMessage: SAVE_ERROR }, update: onSaved(mediaId) },
   );
 
   const [deleteEntry, { loading: removing }] = useMutation(
     DeleteMangaTrackingDocument,
-    {
-      context: { errorMessage: "Couldn't remove this from your list" },
-      update(cache, { data }, { variables }) {
-        if (!data?.DeleteMediaListEntry?.deleted || variables == null) return;
-        fileDeleted(cache, session$.user.peek()?.id, mediaId, variables.id);
-      },
-    },
+    { context: { errorMessage: REMOVE_ERROR }, update: onDeleted(mediaId) },
   );
 
   return {

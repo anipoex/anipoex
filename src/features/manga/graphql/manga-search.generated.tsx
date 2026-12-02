@@ -113,6 +113,8 @@ export type MangaSearchQueryVariables = Exact<{
     | null
     | undefined;
   startDateGreater?: unknown;
+  ids?: Array<number | null | undefined> | number | null | undefined;
+  perPage?: number | null | undefined;
 }>;
 
 export type MangaSearchQuery = {
@@ -241,6 +243,23 @@ export const MangaSearchDocument = {
             name: { kind: "Name", value: "FuzzyDateInt" },
           },
         },
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "ids" } },
+          type: {
+            kind: "ListType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "perPage" },
+          },
+          type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          defaultValue: { kind: "IntValue", value: "30" },
+        },
       ],
       selectionSet: {
         kind: "SelectionSet",
@@ -260,7 +279,10 @@ export const MangaSearchDocument = {
               {
                 kind: "Argument",
                 name: { kind: "Name", value: "perPage" },
-                value: { kind: "IntValue", value: "30" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "perPage" },
+                },
               },
             ],
             selectionSet: {
@@ -287,6 +309,14 @@ export const MangaSearchDocument = {
                   kind: "Field",
                   name: { kind: "Name", value: "media" },
                   arguments: [
+                    {
+                      kind: "Argument",
+                      name: { kind: "Name", value: "id_in" },
+                      value: {
+                        kind: "Variable",
+                        name: { kind: "Name", value: "ids" },
+                      },
+                    },
                     {
                       kind: "Argument",
                       name: { kind: "Name", value: "type" },
