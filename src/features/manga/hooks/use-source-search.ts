@@ -2,6 +2,7 @@ import { useAllInstalledSources } from "@/features/extensions";
 import { cachedProgress } from "../state/cached-progress";
 import { manualTitles } from "../state/manual-matches";
 import { autoPick, recordProbe } from "../state/probes";
+import { prequelTitles } from "../state/season-offsets";
 import { resumeSource, selectSource, source$ } from "../state/source";
 import { searchTitles } from "../utils/source-match";
 import type { MangaDetail } from "../utils/to-detail";
@@ -24,7 +25,7 @@ export function useSourceSearch(
       const found = await action(
         manga.id,
         source,
-        searchTitles(manga, manualTitles(manga.id)),
+        searchTitles(manga, manualTitles(manga.id), prequelTitles(manga.id)),
       );
       // No match or a failure loads no chapters: its probe is recorded here.
       if (found === null) recordProbe(manga.id, source, "no-match");
@@ -37,7 +38,7 @@ export function useSourceSearch(
     autoPick(
       manga.id,
       sources,
-      searchTitles(manga, manualTitles(manga.id)),
+      searchTitles(manga, manualTitles(manga.id), prequelTitles(manga.id)),
       cachedProgress(manga.id) ?? 0,
     );
   };

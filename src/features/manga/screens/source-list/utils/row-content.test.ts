@@ -39,6 +39,17 @@ describe("row content", () => {
     ).toEqual({ chapter: "c.0", age: "· 1d" });
   });
 
+  it("says where an offset starts the manga's chapters", () => {
+    const status = { label: "+2", color: "success", chapter: 21 } as const;
+    expect(statusDetail({ ...status, age: "2h" }, 81)).toEqual({
+      chapter: "c.21",
+      age: "· 2h · from ch. 82",
+    });
+    expect(
+      statusDetail({ label: "not scanned", color: "secondary" }, 81),
+    ).toEqual({ chapter: "", age: "from ch. 82" });
+  });
+
   it("puts bad-numbering first when suspicious", () => {
     expect(excludeReasons(false)).toEqual([
       "outdated",

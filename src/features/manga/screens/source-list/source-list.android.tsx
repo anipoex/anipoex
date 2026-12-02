@@ -51,6 +51,7 @@ import {
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { AvailableItem } from "./components/available-item";
 import { ExcludedItem } from "./components/excluded-item";
+import { OffsetSheet } from "./components/offset-sheet";
 import { SectionHeader } from "./components/section-header";
 import { useSourceActions } from "./hooks/use-source-actions";
 import { useSourceList } from "./hooks/use-source-list";
@@ -373,6 +374,7 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
           )}
         </Column>
       </Host>
+      <OffsetSheet mangaId={manga.id} />
     </>
   );
 }

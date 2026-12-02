@@ -2,7 +2,7 @@ import { Button, Row, Spacer, TextButton } from "@expo/ui/jetpack-compose";
 import { padding, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
-import type { FooterProps } from "./footer";
+import type { FooterProps } from "./field-footer";
 
 const LABEL = { typography: "labelLarge" } as const;
 

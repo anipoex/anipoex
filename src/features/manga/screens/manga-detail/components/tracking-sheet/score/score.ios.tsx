@@ -4,7 +4,7 @@ import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Rating } from "@/components/ui/rating";
 import { Slider } from "@/components/ui/slider";
-import { Header } from "../header.ios";
+import { Header } from "@/features/manga/components/field-header.ios";
 import { useScore } from "./hooks/use-score";
 import type { ScoreProps } from "./score";
 

@@ -26,6 +26,7 @@ import { Icon, Icons, sfSymbol } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { type DownloadState, downloadFraction } from "@/features/downloads";
+import { chapterMeta } from "@/features/manga/utils/continue-label";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { ChapterItemProps } from "./chapter-item";
 import { useChapterDownload } from "./hooks/use-chapter-download";
@@ -48,7 +49,7 @@ export const ChapterItem = memo(function ChapterItem({
   continue$,
 }: ChapterItemProps) {
   const router = useRouter();
-  const read = useChapterRead(manga.id, entryId, chapter.number);
+  const read = useChapterRead(manga.id, entryId, chapter);
   const page = useChapterPage(manga.id, source?.id, chapter.id);
   const next = useIsNext(continue$, chapter.id);
   const [primary, destructive] = useThemeColor(["primary", "destructive"]);
@@ -110,7 +111,7 @@ export const ChapterItem = memo(function ChapterItem({
             textStyle="subheadline"
             modifiers={[foregroundStyle("secondary")]}
           >
-            {[chapter.date, page].filter(Boolean).join(" · ")}
+            {chapterMeta(chapter, page)}
           </Text>
         </VStack>
         <Spacer />

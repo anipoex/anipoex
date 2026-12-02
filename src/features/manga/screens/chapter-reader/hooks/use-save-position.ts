@@ -52,7 +52,9 @@ export function useSavePosition({
 
   const onScroll = () => {
     const state = listRef.current?.getState();
-    if (!state || !sourceId || !chapter || pages === 0) return;
+    // A prequel's chapter is no place in this manga: Continue would keep it.
+    if (!state || !sourceId || !chapter || chapter.prequel || pages === 0)
+      return;
     // shortcut: a zoomed list's scroll is read as unzoomed; the page can be
     // off by one while zoomed in, fine until someone reads zoomed.
     pending.current = {

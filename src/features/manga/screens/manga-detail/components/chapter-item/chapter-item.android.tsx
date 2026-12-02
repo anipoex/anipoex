@@ -10,6 +10,7 @@ import { Icon, Icons } from "@/components/ui/icon";
 import { ContextMenu, Menu } from "@/components/ui/menu";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { type DownloadState, downloadFraction } from "@/features/downloads";
+import { chapterMeta } from "@/features/manga/utils/continue-label";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { ChapterItemProps } from "./chapter-item";
 import { useChapterDownload } from "./hooks/use-chapter-download";
@@ -28,9 +29,9 @@ export const ChapterItem = memo(function ChapterItem({
   count = 1,
 }: ChapterItemProps) {
   const router = useRouter();
-  const read = useChapterRead(manga.id, entryId, chapter.number);
+  const read = useChapterRead(manga.id, entryId, chapter);
   const page = useChapterPage(manga.id, source?.id, chapter.id);
-  const supporting = [chapter.date, page].filter(Boolean).join(" · ");
+  const supporting = chapterMeta(chapter, page);
   const next = useIsNext(continue$, chapter.id);
   const m3 = useThemeM3Colors();
   const download = useChapterDownload(manga, source, chapter);

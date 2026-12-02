@@ -28,6 +28,7 @@ import {
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { AvailableItem } from "./components/available-item";
 import { ExcludedItem } from "./components/excluded-item";
+import { OffsetSheet } from "./components/offset-sheet";
 import { SectionHeader } from "./components/section-header";
 import { useSourceActions } from "./hooks/use-source-actions";
 import { useSourceList } from "./hooks/use-source-list";
@@ -328,6 +329,7 @@ function ListBody({
           />
         </View>
       </View>
+      <OffsetSheet mangaId={manga.id} />
     </BottomSheet>
   );
 }

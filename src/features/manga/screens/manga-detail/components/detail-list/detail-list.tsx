@@ -4,7 +4,7 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { cn } from "panelui-native/utils/cn";
 import { Frame } from "panelui-web/frame";
-import { useCallback, useId } from "react";
+import { useCallback, useId, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 import { EmptyState } from "@/components/blocks/empty-state";
@@ -12,6 +12,7 @@ import { LoadingState } from "@/components/blocks/loading-state";
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
 import { LegendList } from "@/components/layout/legend-list";
 import { Badge } from "@/components/ui/badge";
+import { Icon, Icons } from "@/components/ui/icon";
 import { sourceListMangaId } from "@/features/manga/utils/source-list-href";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
@@ -28,7 +29,10 @@ import { useDownloadTarget } from "./hooks/use-download-target";
 
 export interface DetailListProps {
   manga: MangaDetail;
+  /** This manga's chapters. */
   chapters: Chapter[];
+  /** The prequel's chapters on its page, under one closed group. */
+  earlier: Chapter[];
   /** The count in the chapters' section header. */
   total: number;
   continue$: Continue$;
@@ -52,8 +56,9 @@ export interface DetailListProps {
 }
 
 /** The section header's row in the list, so it can stick. */
-const HEADER = "header";
-type Row = Chapter | typeof HEADER;
+const HEADER = "header" as const;
+const EARLIER = "earlier" as const;
+type Row = Chapter | typeof HEADER | typeof EARLIER;
 const STICKY = [0];
 
 /**
@@ -63,6 +68,7 @@ const STICKY = [0];
 export function DetailList({
   manga,
   chapters,
+  earlier,
   total,
   loading,
   empty,
@@ -91,10 +97,19 @@ export function DetailList({
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
   // The source list draws over the detail, which stays in sight under it.
   const covered = sourceListMangaId(usePathname()) === manga.id;
-  const last = chapters.length;
+  const [earlierOpen, setEarlierOpen] = useState(false);
   const hero = <Hero manga={manga} maxHeaderHeight={maxHeaderHeight} />;
   const action = <SourcePicker manga={manga} />;
-  const rows: Row[] = last > 0 ? [HEADER, ...chapters] : [];
+  const rows: Row[] =
+    chapters.length + earlier.length > 0
+      ? [
+          HEADER,
+          ...chapters,
+          ...(earlier.length > 0 ? [EARLIER] : []),
+          ...(earlierOpen ? earlier : []),
+        ]
+      : [];
+  const last = rows.length - 1;
 
   // Relative: an absolute offset from the shorter sidebar threw the chapters
   // back near the top. Own key: a detail pushed over this one scrolls alone.
@@ -146,12 +161,12 @@ export function DetailList({
               listSync.setActive();
             }}
             data={rows}
-            keyExtractor={(row) => (row === HEADER ? HEADER : row.id)}
-            getItemType={(row) => (row === HEADER ? HEADER : "chapter")}
+            keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
+            getItemType={(row) => (typeof row === "string" ? row : "chapter")}
             // Rows only redraw when this changes: a first save gives the
             // entry an id, the last row's rounding follows the count, and a
             // known source brings the download buttons.
-            extraData={`${entryId}:${last}:${downloadSource?.id}`}
+            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}`}
             itemLayoutAnimation={LinearTransition}
             stickyHeaderIndices={STICKY}
             stickyHeaderConfig={{ offset: headerHeight }}
@@ -185,13 +200,21 @@ export function DetailList({
                     data-attached="column"
                     className={cn(index > 1 && "rounded-t-none!")}
                   >
-                    <ChapterItem
-                      chapter={item}
-                      manga={downloadManga}
-                      source={downloadSource}
-                      entryId={entryId}
-                      continue$={continue$}
-                    />
+                    {item === EARLIER ? (
+                      <EarlierRow
+                        count={earlier.length}
+                        open={earlierOpen}
+                        onToggle={() => setEarlierOpen((open) => !open)}
+                      />
+                    ) : (
+                      <ChapterItem
+                        chapter={item}
+                        manga={downloadManga}
+                        source={downloadSource}
+                        entryId={entryId}
+                        continue$={continue$}
+                      />
+                    )}
                   </Frame.Panel>
                 </Frame>
               )
@@ -221,6 +244,28 @@ export function DetailList({
         </View>
       </View>
     </View>
+  );
+}
+
+/** Opens or closes the prequel's chapters below it. */
+function EarlierRow({
+  count,
+  open,
+  onToggle,
+}: {
+  count: number;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Frame.Row onClick={onToggle} aria-expanded={open}>
+      <Frame.Content>
+        <Frame.Title as="p">
+          Earlier seasons <Badge>{count}</Badge>
+        </Frame.Title>
+      </Frame.Content>
+      <Icon name={open ? Icons.collapse : Icons.expand} />
+    </Frame.Row>
   );
 }
 

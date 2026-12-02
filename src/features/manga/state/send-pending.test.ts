@@ -78,6 +78,7 @@ const detail = (status: MediaListStatus, chapters: number | null = null) => ({
       __typename: "RecommendationConnection" as const,
       nodes: [],
     },
+    relations: { __typename: "MediaConnection" as const, edges: [] },
   },
 });
 

@@ -31,12 +31,15 @@ export function continueItems({
   statuses,
   progress,
   positions = {},
+  offsets = {},
 }: {
   matches: Record<number, SourceMatch | undefined>;
   stored: Record<number, StoredChapters | undefined>;
   statuses: Record<number, string | undefined>;
   progress: Record<number, number | undefined>;
   positions?: Record<number, ReadingPosition | undefined>;
+  /** Per manga, the prequel chapters its page numbers on from. */
+  offsets?: Record<number, number>;
 }): ContinueItem[] {
   const items: ContinueItem[] = [];
   for (const [key, match] of Object.entries(matches)) {
@@ -51,7 +54,11 @@ export function continueItems({
     const read = progress[mangaId];
     // A list stored for the page the match pointed to before is stale.
     if (!match?.manga || !list || list.manga.url !== match.manga.url) continue;
-    const chapters = toChapters(list.chapters, list.manga.title);
+    const chapters = toChapters(
+      list.chapters,
+      list.manga.title,
+      offsets[mangaId],
+    );
     const reading = resolvePosition(
       livePosition(positions[mangaId], read ?? 0),
       match.sourceId,

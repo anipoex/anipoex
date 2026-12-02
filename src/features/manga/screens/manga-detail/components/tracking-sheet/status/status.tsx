@@ -1,11 +1,11 @@
 import { Frame } from "panelui-web/frame";
 import { Radio, RadioGroup } from "panelui-web/radio-group";
 import { Sheet } from "panelui-web/sheet";
+import { Footer } from "@/features/manga/components/field-footer";
 import { MANGA_STATUS_ENTRIES } from "@/features/manga/constants";
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
 import type { MediaListStatus } from "@/graphql/types.generated";
 import { ChangesPreview } from "../changes-preview";
-import { Footer } from "../footer";
 import { useStatus } from "./hooks/use-status";
 
 export interface StatusProps {

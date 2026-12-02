@@ -1,6 +1,7 @@
 import { observable } from "@legendapp/state";
 import { syncObservable } from "@legendapp/state/sync";
 import { toast } from "@/components/ui/toast";
+import type { SourceChapter } from "@/features/extensions";
 import { languages$ } from "@/features/extensions/state/languages";
 import { ObservablePersist } from "@/state/observable-persist";
 import { settings$ } from "@/state/settings";
@@ -34,7 +35,7 @@ import {
 } from "../utils/source-exclusions";
 import { readMatch, type Titles } from "../utils/source-match";
 import { type ProbeRead, toProbe } from "../utils/source-probe";
-import { toChapters } from "../utils/to-chapters";
+import { type Chapter, onlyPrequel, toChapters } from "../utils/to-chapters";
 import {
   CHAPTERS_TIMEOUT_MS,
   isTimeout,
@@ -42,10 +43,16 @@ import {
 } from "../utils/with-timeout";
 import { teeActivity, trackActiveScan } from "./active-scans";
 import { challenged$, recordChallenges } from "./challenged";
-import { chapters$, chaptersKey, readChapters } from "./chapters";
+import { chapters$, chaptersKey, dropChapters, readChapters } from "./chapters";
 import { exclusions$, pins$ } from "./exclusions";
 import { readManual } from "./manual-matches";
 import { furthestReach, readNewChapters } from "./new-chapters";
+import {
+  chapterOffset,
+  hasOwnOffset,
+  offsetsVersion,
+  onOffsetsChange,
+} from "./season-offsets";
 import {
   deselectSource,
   findManga,
@@ -196,6 +203,36 @@ syncObservable(probes$, {
 });
 
 /**
+ * Each matched probe of the manga again from its stored list, numbered as its
+ * offset says now: no read, and its time kept. A source with none stored
+ * here keeps its probe until it is read again.
+ */
+export async function renumberProbes(mangaId: number) {
+  const key = mediaKey(mangaId);
+  for (const id of Object.keys(probes$[key].peek() ?? {})) {
+    if (!probes$[key][id].matched.peek()) continue;
+    const stored = await readChapters(mangaId, id);
+    // Taken after the read: a scan may have written a newer probe meanwhile.
+    const probe = probes$[key][id].peek();
+    if (!stored || !probe?.matched) continue;
+    const { title } = stored.manga;
+    const offset = chapterOffset(mangaId, id, title);
+    const { latest, gaps } = toProbe(
+      { id, name: probe.providerName },
+      { chapters: toChapters(stored.chapters, title, offset) },
+      probe.updatedAt,
+    );
+    if (latest === probe.latest && String(gaps) === String(probe.gaps))
+      continue;
+    const { gaps: _, ...rest } = probe;
+    probes$[key][id].set({ ...rest, latest, ...(gaps && { gaps }) });
+  }
+}
+
+// A new offset renumbers what the scans found, so +N and the picks follow it.
+onOffsetsChange((key) => void renumberProbes(Number(key)));
+
+/**
  * A real read of one source for the manga, storing the chapters it finds.
  * Never rejects: a failure is an error probe.
  */
@@ -236,6 +273,14 @@ export async function probeSource(
     // would make it the source's match again.
     if (manual && readManual(mangaId, source.id)?.url !== manual.url)
       return toProbe(source, "no-match", Date.now());
+    const offset = chapterOffset(mangaId, source.id, manga.title);
+    const rows = toChapters(chapters, manga.title, offset);
+    // The prequel's page with nothing of this manga: kept, it would stay the
+    // source's match for good.
+    if (isPrequelPage(mangaId, source.id, manga.url, rows)) {
+      if (stored?.url === manga.url) dropChapters(mangaId, source.id);
+      return toProbe(source, "no-match", Date.now());
+    }
     chapters$[chaptersKey(mangaId, source.id)].set({
       manga: {
         url: manga.url,
@@ -245,14 +290,44 @@ export async function probeSource(
       },
       chapters,
     });
-    return toProbe(
-      source,
-      { chapters: toChapters(chapters, manga.title) },
-      Date.now(),
-    );
+    return toProbe(source, { chapters: rows }, Date.now());
   } catch (error) {
     return toProbe(source, { error }, Date.now());
   }
+}
+
+/**
+ * Whether the page holds only the prequel's chapters, unless it or its offset
+ * was set by hand: or a too-high offset would hide the menu that undoes it.
+ */
+const isPrequelPage = (
+  mangaId: number,
+  sourceId: string,
+  url: string,
+  rows: Chapter[],
+) =>
+  readManual(mangaId, sourceId)?.url !== url &&
+  !hasOwnOffset(mangaId, sourceId) &&
+  onlyPrequel(rows);
+
+/**
+ * A read outside a scan, stored or fetched, judged as a scan judges it: the
+ * prequel's page alone is no match, and its stored list goes. Returns whether
+ * it was.
+ */
+export function rejectPrequelPage(
+  mangaId: number,
+  source: { id: string; name: string },
+  page: { url: string; title: string },
+  chapters: SourceChapter[],
+) {
+  const offset = chapterOffset(mangaId, source.id, page.title);
+  const rows = toChapters(chapters, page.title, offset);
+  if (!isPrequelPage(mangaId, source.id, page.url, rows)) return false;
+  recordProbe(mangaId, source, "no-match");
+  if (chapters$[chaptersKey(mangaId, source.id)].peek()?.manga.url === page.url)
+    dropChapters(mangaId, source.id);
+  return true;
 }
 
 /**
@@ -330,6 +405,7 @@ export async function scanSources(args: {
   // A Scan all leaves the sources a rescan is probing to it.
   const busy = scanning$[key].peek() ?? {};
   const prev = { ...probes$[key].peek() };
+  const version = offsetsVersion(mangaId);
   const within = (id: string, ms: number | undefined) =>
     ms !== undefined && (prev[id]?.updatedAt ?? 0) > Date.now() - ms;
   // Once per source: a target is never also left out here.
@@ -543,7 +619,9 @@ export async function scanSources(args: {
       furthestReach(mangaId, progress, sources, probes)?.reach ?? 0;
     const before = reach(prev);
     const since = Math.max(progress, before);
-    if (before > 0 && reach(probes$[key].peek() ?? {}) > since)
+    // A lowered offset raises every number without a new chapter.
+    const renumbered = offsetsVersion(mangaId) !== version;
+    if (!renumbered && before > 0 && reach(probes$[key].peek() ?? {}) > since)
       result.grew = since;
     activity.end(Object.values(landed).filter((p) => p.matched).length);
     await recordChallenges(sources);

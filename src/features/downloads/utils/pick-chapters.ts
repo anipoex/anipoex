@@ -2,6 +2,7 @@ import {
   type Chapter,
   isRead,
   parseChapterNumbers,
+  seasonNumber,
   toDouble,
 } from "@/features/manga/utils/to-chapters";
 import { chapterHash } from "./paths";
@@ -42,6 +43,8 @@ export function pickChapters(
   // An unnumbered chapter is its own group, keyed by id.
   const groups = new Map<string | number, Chapter[]>();
   for (const c of chapters) {
+    // Every copy of each would be its own group: one is opened by hand.
+    if (c.prequel) continue;
     const key = c.number < 0 ? c.id : c.number;
     const group = groups.get(key);
     if (group) group.push(c);
@@ -94,7 +97,8 @@ type StoredChapter = { url: string; number: number; name: string };
 
 // A card re-reads these on every render: a stored list is replaced, never
 // edited, so its group count and each chapter's hash are worked out once.
-const groupCounts = new WeakMap<StoredChapter[], number>();
+// Per list, the offset it was counted with and its count.
+const groupCounts = new WeakMap<StoredChapter[], [number, number]>();
 const numberings = new WeakMap<StoredChapter[], number[]>();
 
 const numbersOf = (chapters: StoredChapter[], mangaTitle: string) => {
@@ -126,23 +130,41 @@ export function pickFlags(
   mangaTitle: string,
   progress: number,
   downloadedHashes: Set<string>,
+  offset = 0,
 ) {
-  const numbers = numbersOf(chapters, mangaTitle);
+  const parsed = numbersOf(chapters, mangaTitle);
+  const numbers = offset
+    ? parsed.map((number) => seasonNumber(number, offset))
+    : parsed;
   const covered = new Map<number, boolean>();
   chapters.forEach((c, i) => {
     const number = numbers[i];
     if (!(number > progress) || covered.get(number)) return;
     covered.set(number, downloadedHashes.has(storedHashOf(c)));
   });
-  let groups = groupCounts.get(chapters);
+  const cached = groupCounts.get(chapters);
+  let groups = cached?.[0] === offset ? cached[1] : undefined;
   if (groups === undefined) {
+    // Prequel chapters are no download of this manga's, as in the picks.
     groups = new Set(
-      chapters.map((c, i) => (numbers[i] < 0 ? c.url : numbers[i])),
+      chapters.flatMap<string | number>((c, i) =>
+        numbers[i] >= 0 ? [numbers[i]] : parsed[i] < 0 ? [c.url] : [],
+      ),
     ).size;
-    groupCounts.set(chapters, groups);
+    groupCounts.set(chapters, [offset, groups]);
   }
+  // Downloads of the prequel's chapters cover none of this manga's.
+  // A set: a source can list one link twice, and it downloads once.
+  const prequelDownloads = offset
+    ? new Set(
+        chapters
+          .filter((_, i) => numbers[i] < 0 && parsed[i] >= 0)
+          .map(storedHashOf)
+          .filter((hash) => downloadedHashes.has(hash)),
+      ).size
+    : 0;
   return {
     unread: [...covered.values()].some((done) => !done),
-    missing: groups > downloadedHashes.size,
+    missing: groups > downloadedHashes.size - prequelDownloads,
   };
 }

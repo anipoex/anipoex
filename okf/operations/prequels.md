@@ -1,0 +1,24 @@
+---
+type: GraphQL Query
+title: Prequels
+description: A prequel's own relations, to follow a manga's prequels past the nearest one.
+resource: ../../src/features/manga/graphql/manga-detail.gql
+tags: [manga, sources]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
+---
+
+```graphql
+query Prequels($id: Int!) {
+  Media(id: $id, type: MANGA) { id ...MangaPrequels }
+}
+```
+
+- **Returns** the manga's relations, each with its type, format, chapters and titles: the
+  same selection [MangaDetail](manga-detail.md) brings for the manga itself.
+- Asked once for each prequel kept, the nearest included, for that prequel's own prequel,
+  up to the third (so two requests at most); none past a prequel with no chapter total, where
+  the chain stops. Cache first, so a chain already seen asks nothing. Its answer goes to
+  [season offsets](../stores/season-offsets.md). No toast on failure: the record stays as it
+  was.
+- One step at a time, not nested: three nested levels score 175 of AniList's 500, but every
+  detail would carry each relation's relations twice over.

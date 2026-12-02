@@ -3,7 +3,7 @@ import { useValue } from "@legendapp/state/react";
 import { useSyncExternalStore } from "react";
 import { MangaTrackingFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
 import { pendingEntries$ } from "@/features/manga/state/pending-entries";
-import { isRead } from "@/features/manga/utils/to-chapters";
+import { type Chapter, isRead } from "@/features/manga/utils/to-chapters";
 
 const FRAGMENT = {
   fragment: MangaTrackingFragmentDoc,
@@ -12,12 +12,12 @@ const FRAGMENT = {
 
 /**
  * Whether it's read, by AniList's progress or the one kept offline: a change
- * of either re-renders only the rows it flips.
+ * of either re-renders only the rows it flips. A prequel's chapter always is.
  */
 export function useChapterRead(
   mediaId: number,
   entryId: number | null | undefined,
-  chapter: number,
+  { number: chapter, prequel }: Pick<Chapter, "number" | "prequel">,
 ) {
   const { cache } = useApolloClient();
   const id = entryId == null ? undefined : `MediaList:${entryId}`;
@@ -45,5 +45,5 @@ export function useChapterRead(
     return isRead(pending?.progress ?? 0, chapter) ? "read" : "";
   });
 
-  return pendingRead ? pendingRead === "read" : remoteRead;
+  return !!prequel || (pendingRead ? pendingRead === "read" : remoteRead);
 }

@@ -54,6 +54,37 @@ export type MediaRankType =
   /** Ranking is based on the media's ratings/score */
   | "RATED";
 
+/** Type of relation media has to its parent. */
+export type MediaRelation =
+  /** An adaption of this media into a different format */
+  | "ADAPTATION"
+  /** An alternative version of the same media */
+  | "ALTERNATIVE"
+  /** Shares at least 1 character */
+  | "CHARACTER"
+  /** Version 2 only. */
+  | "COMPILATION"
+  /** Version 2 only. */
+  | "CONTAINS"
+  /** Other */
+  | "OTHER"
+  /** The media a side story is from */
+  | "PARENT"
+  /** Released before the relation */
+  | "PREQUEL"
+  /** Version 3 only. The media is set in the same universe as another media */
+  | "SAME_UNIVERSE"
+  /** Released after the relation */
+  | "SEQUEL"
+  /** A side story of the parent media */
+  | "SIDE_STORY"
+  /** Version 2 only. The source material the media was adapted from */
+  | "SOURCE"
+  /** An alternative version of the media with a different primary focus */
+  | "SPIN_OFF"
+  /** A shortened and summarized version */
+  | "SUMMARY";
+
 /** The current releasing status of the media */
 export type MediaStatus =
   /** Ended before the work could be finished */
@@ -66,6 +97,13 @@ export type MediaStatus =
   | "NOT_YET_RELEASED"
   /** Currently releasing */
   | "RELEASING";
+
+/** Media type enum, anime or manga. */
+export type MediaType =
+  /** Japanese Anime */
+  | "ANIME"
+  /** Asian comic */
+  | "MANGA";
 
 export type MangaDetailQueryVariables = Exact<{
   id: number;
@@ -177,6 +215,28 @@ export type MangaDetailQuery = {
         } | null;
       } | null> | null;
     } | null;
+    relations: {
+      __typename: "MediaConnection";
+      edges: Array<{
+        __typename: "MediaEdge";
+        relationType: Types.MediaRelation | null;
+        node: {
+          __typename: "Media";
+          id: number;
+          type: Types.MediaType | null;
+          format: Types.MediaFormat | null;
+          chapters: number | null;
+          synonyms: Array<string | null> | null;
+          title: {
+            __typename: "MediaTitle";
+            userPreferred: string | null;
+            romaji: string | null;
+            english: string | null;
+            native: string | null;
+          } | null;
+        } | null;
+      } | null> | null;
+    } | null;
     title: {
       __typename: "MediaTitle";
       userPreferred: string | null;
@@ -190,6 +250,39 @@ export type MangaDetailQuery = {
       large: string | null;
       medium: string | null;
       color: string | null;
+    } | null;
+  } | null;
+};
+
+export type PrequelsQueryVariables = Exact<{
+  id: number;
+}>;
+
+export type PrequelsQuery = {
+  Media: {
+    __typename: "Media";
+    id: number;
+    relations: {
+      __typename: "MediaConnection";
+      edges: Array<{
+        __typename: "MediaEdge";
+        relationType: Types.MediaRelation | null;
+        node: {
+          __typename: "Media";
+          id: number;
+          type: Types.MediaType | null;
+          format: Types.MediaFormat | null;
+          chapters: number | null;
+          synonyms: Array<string | null> | null;
+          title: {
+            __typename: "MediaTitle";
+            userPreferred: string | null;
+            romaji: string | null;
+            english: string | null;
+            native: string | null;
+          } | null;
+        } | null;
+      } | null> | null;
     } | null;
   } | null;
 };
@@ -249,6 +342,16 @@ export const MangaDetailDocument = {
                 {
                   kind: "FragmentSpread",
                   name: { kind: "Name", value: "MangaRecommendations" },
+                  directives: [
+                    {
+                      kind: "Directive",
+                      name: { kind: "Name", value: "nonreactive" },
+                    },
+                  ],
+                },
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "MangaPrequels" },
                   directives: [
                     {
                       kind: "Directive",
@@ -664,5 +767,243 @@ export const MangaDetailDocument = {
         ],
       },
     },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaPrequels" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "relations" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "relationType" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "type" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "format" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "chapters" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "title" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: {
+                                      kind: "Name",
+                                      value: "userPreferred",
+                                    },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "romaji" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "english" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "native" },
+                                  },
+                                ],
+                              },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "synonyms" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
   ],
 } as unknown as DocumentNode<MangaDetailQuery, MangaDetailQueryVariables>;
+export const PrequelsDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "Prequels" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "id" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "Media" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "id" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "id" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "type" },
+                value: { kind: "EnumValue", value: "MANGA" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "MangaPrequels" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaPrequels" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "relations" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "edges" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "relationType" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "node" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "type" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "format" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "chapters" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "title" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: {
+                                      kind: "Name",
+                                      value: "userPreferred",
+                                    },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "romaji" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "english" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "native" },
+                                  },
+                                ],
+                              },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "synonyms" },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<PrequelsQuery, PrequelsQueryVariables>;

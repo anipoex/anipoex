@@ -1,4 +1,5 @@
 import type { SourceChapter } from "@/features/extensions/runtime";
+import { seasonNumber } from "./to-chapters";
 
 /** The chapters a scan found for a manga, as a notification shows them. */
 export interface NewChapters {
@@ -13,12 +14,13 @@ export interface NewChapters {
 
 /**
  * The whole chapters a source reaching `to` adds past `read`, and when the
- * newest of them came out.
+ * newest of them came out; `offset` as the source's page numbers on.
  */
 export function newRange(
   read: number,
   to: number,
   chapters: SourceChapter[] = [],
+  offset = 0,
 ): { from: number; to: number; uploadedAt: number } | undefined {
   if (to <= read) return undefined;
   // A .5 release under the reach counts; anything at or past the next whole
@@ -26,7 +28,10 @@ export function newRange(
   const uploadedAt = Math.max(
     0,
     ...chapters
-      .filter((c) => c.number > read && c.number < to + 1)
+      .filter((c) => {
+        const number = seasonNumber(c.number, offset);
+        return number > read && number < to + 1;
+      })
       .map((c) => c.dateUpload),
   );
   return { from: read + 1, to, uploadedAt };

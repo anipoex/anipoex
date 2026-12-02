@@ -14,6 +14,7 @@ import type { Source } from "@/features/manga/utils/source";
 import { useMatchUrl } from "../../hooks/use-match-url";
 import { useSearching } from "../../hooks/use-searching";
 import type { SourceActions } from "../../hooks/use-source-actions";
+import { useSourceOffset } from "../../hooks/use-source-offset";
 import { useSourceScan } from "../../hooks/use-source-scan";
 import { badgeKey, statusBadges, statusDetail } from "../../utils/row-content";
 import { availableRowMenu } from "../../utils/row-menu";
@@ -78,7 +79,8 @@ export const AvailableItem = memo(function AvailableItem({
     suspicious,
     openedAt,
   );
-  const detail = statusDetail(status);
+  const sourceOffset = useSourceOffset(mangaKey, source.id);
+  const detail = statusDetail(status, sourceOffset.offset);
   const downloads = useValue(() =>
     sourceDownloads(Number(mangaKey), source.id),
   );
@@ -97,6 +99,7 @@ export const AvailableItem = memo(function AvailableItem({
     actions,
     selected,
     suspicious,
+    offsetEditable: sourceOffset.editable,
     withRescan: false,
   });
 

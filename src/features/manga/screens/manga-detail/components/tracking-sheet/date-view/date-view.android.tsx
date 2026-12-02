@@ -9,7 +9,7 @@ import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { useState } from "react";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Calendar } from "@/components/ui/calendar";
-import { Footer } from "../footer";
+import { Footer } from "@/features/manga/components/field-footer";
 import type { DateViewProps } from "./date-view";
 
 export function DateView({ title, value, onCancel, onConfirm }: DateViewProps) {

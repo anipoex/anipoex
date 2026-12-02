@@ -11,8 +11,14 @@ import {
   type TextFieldRef,
   useNativeState,
 } from "@expo/ui/jetpack-compose";
-import { fillMaxWidth, size, weight } from "@expo/ui/jetpack-compose/modifiers";
+import {
+  fillMaxWidth,
+  semantics,
+  size,
+  weight,
+} from "@expo/ui/jetpack-compose/modifiers";
 import { useEffect, useRef } from "react";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { useFontFamily } from "@/hooks/use-font";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
@@ -94,6 +100,8 @@ export function NumberInput({
   } as const;
 
   if (variant === "display") {
+    // Nothing else names the bare number and its buttons for TalkBack.
+    const name = label ?? description;
     return (
       <EnsureHost matchContents={{ vertical: true }} className="w-full">
         <Column
@@ -117,12 +125,21 @@ export function NumberInput({
                 color: m3.onSurface,
               }}
               onValueChange={commit}
-              modifiers={[fillMaxWidth()]}
+              modifiers={[
+                fillMaxWidth(),
+                ...(name ? [semantics({ contentDescription: name })] : []),
+              ]}
             />
             {description && (
               <Text
                 style={{ typography: "bodyMedium" }}
                 color={m3.onSurfaceVariant}
+                // The field already reads it as its name.
+                modifiers={
+                  description.toLowerCase() === name?.toLowerCase()
+                    ? [clearAndSetSemantics()]
+                    : undefined
+                }
               >
                 {description}
               </Text>
@@ -140,7 +157,7 @@ export function NumberInput({
             >
               <Icon
                 name={RemoveIcon}
-                accessibilityLabel="Decrease"
+                accessibilityLabel={name ? `Decrease ${name}` : "Decrease"}
                 color="inherit"
               />
             </FilledTonalIconButton>
@@ -152,7 +169,7 @@ export function NumberInput({
             >
               <Icon
                 name={AddIcon}
-                accessibilityLabel="Increase"
+                accessibilityLabel={name ? `Increase ${name}` : "Increase"}
                 color="inherit"
               />
             </FilledIconButton>

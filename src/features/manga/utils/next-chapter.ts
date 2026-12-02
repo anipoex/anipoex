@@ -23,7 +23,8 @@ export function nextChapter(
 
 /**
  * Continue's chapter: the lowest unread number, the first listed on a tie.
- * Unnumbered rows only start a manga with no progress, from the oldest row.
+ * Unnumbered rows only start a manga with no progress, from the oldest row
+ * that isn't the prequel's.
  */
 export function continueChapter(
   chapters: Chapter[],
@@ -37,5 +38,7 @@ export function continueChapter(
       (!next || chapter.number < next.number)
     )
       next = chapter;
-  return next ?? (progress === 0 ? chapters.at(-1) : undefined);
+  return (
+    next ?? (progress === 0 ? chapters.findLast((c) => !c.prequel) : undefined)
+  );
 }

@@ -10,8 +10,8 @@ import { Text } from "@/components/native/jetpack-compose/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Rating } from "@/components/ui/rating";
 import { Slider } from "@/components/ui/slider";
+import { Footer } from "@/features/manga/components/field-footer";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
-import { Footer } from "../footer";
 import { useScore } from "./hooks/use-score";
 import type { ScoreProps } from "./score";
 

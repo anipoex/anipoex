@@ -11,6 +11,7 @@ import { MangaDetailFragmentDoc } from "../graphql/manga-fragments.generated";
 import { pendingEntries$ } from "../state/pending-entries";
 import { refileEntry } from "../utils/file-entry";
 import { toDetail } from "../utils/to-detail";
+import { usePrequels } from "./use-prequels";
 
 const CONTEXT = { errorMessage: "Couldn't load this manga" };
 
@@ -32,6 +33,8 @@ export function useMangaEntry(id: string) {
     MangaDetailDocument,
     valid ? { variables: { id: mediaId }, context: CONTEXT } : skipToken,
   );
+
+  usePrequels(mediaId, data?.Media);
 
   const priorId = cached.data?.mediaListEntry?.id;
   // The client hits the network and the fragment above picks the data up.

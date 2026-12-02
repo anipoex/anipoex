@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.records.Field
@@ -68,6 +71,12 @@ class ModifiersModule : Module() {
         }
         Modifier.graphicsLayer { this.alpha = alpha.value }
       }
+
+      // @expo/ui's semantics has no heading, which TalkBack jumps between.
+      ModifierRegistry.register("heading") { _, _, _, _ -> Modifier.semantics { heading() } }
+
+      // Text another node already says, so TalkBack doesn't read it twice.
+      ModifierRegistry.register("clearAndSetSemantics") { _, _, _, _ -> Modifier.clearAndSetSemantics {} }
 
       // M3's pinned bar behavior, reporting only whether the content scrolled
       // under it: a bar in another Host can't take the connection itself.

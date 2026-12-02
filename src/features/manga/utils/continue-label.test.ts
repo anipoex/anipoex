@@ -1,5 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { chapterBadge, continueDescription } from "./continue-label";
+import {
+  chapterBadge,
+  chapterMeta,
+  continueDescription,
+} from "./continue-label";
 import type { Chapter } from "./to-chapters";
 
 const chapter = (number: number): Chapter => ({
@@ -34,5 +38,13 @@ describe("continueDescription", () => {
     expect(continueDescription({ chapter: chapter(-1) }, "Start reading")).toBe(
       "Start reading",
     );
+  });
+});
+
+describe("chapterMeta", () => {
+  it("leads with AniList's number on a renumbered row", () => {
+    const row = { ...chapter(1), date: "Jan 2", renumbered: true as const };
+    expect(chapterMeta(row, "p.3")).toBe("c.1 on AniList · Jan 2 · p.3");
+    expect(chapterMeta(chapter(1))).toBe("");
   });
 });

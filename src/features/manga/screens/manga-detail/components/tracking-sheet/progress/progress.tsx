@@ -1,8 +1,8 @@
 import { Sheet } from "panelui-web/sheet";
 import { NumberInput } from "@/components/ui/number-input";
+import { Footer } from "@/features/manga/components/field-footer";
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
 import { ChangesPreview } from "../changes-preview";
-import { Footer } from "../footer";
 import { useProgress } from "./hooks/use-progress";
 
 export interface ProgressProps {

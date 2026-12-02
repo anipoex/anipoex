@@ -17,10 +17,10 @@ import {
 } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
+import { Footer } from "@/features/manga/components/field-footer";
 import { MANGA_STATUS_ENTRIES } from "@/features/manga/constants";
 import { MediaListStatus } from "@/graphql/types.generated";
 import { ChangesPreview } from "../changes-preview";
-import { Footer } from "../footer";
 import { useStatus } from "./hooks/use-status";
 import type { StatusProps } from "./status";
 

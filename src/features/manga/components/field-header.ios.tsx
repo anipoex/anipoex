@@ -1,5 +1,6 @@
 import { Button, HStack, Spacer, VStack } from "@expo/ui/swift-ui";
 import {
+  accessibilityAddTraits,
   accessibilityLabel,
   buttonBorderShape,
   buttonStyle,
@@ -52,7 +53,10 @@ export function Header({
       </Button>
       <Spacer />
       <VStack spacing={2}>
-        <Text textStyle="headline" modifiers={[lineLimit(1)]}>
+        <Text
+          textStyle="headline"
+          modifiers={[lineLimit(1), accessibilityAddTraits(["isHeader"])]}
+        >
           {title}
         </Text>
         {subtitle != null && (

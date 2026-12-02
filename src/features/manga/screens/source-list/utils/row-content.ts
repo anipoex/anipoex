@@ -94,14 +94,21 @@ export const errorDialog = (
 
 /**
  * What follows the badge on an available row, each part empty when missing:
- * `c.{chapter}` (`?` when suspicious), as a neutral badge, then `· {age}`.
+ * `c.{chapter}` (`?` when suspicious), as a neutral badge, then `· {age}` and
+ * where an offset starts this manga's chapters.
  */
-export const statusDetail = ({ chapter, suspicious, age }: SourceStatus) => {
+export const statusDetail = (
+  { chapter, suspicious, age }: SourceStatus,
+  offset = 0,
+) => {
   const chapterText =
     chapter === undefined ? "" : `c.${chapter}${suspicious ? "?" : ""}`;
+  const after = [age, offset > 0 && `from ch. ${offset + 1}`]
+    .filter(Boolean)
+    .join(" · ");
   return {
     chapter: chapterText,
-    age: age ? (chapterText ? `· ${age}` : age) : "",
+    age: after ? (chapterText ? `· ${after}` : after) : "",
   };
 };
 

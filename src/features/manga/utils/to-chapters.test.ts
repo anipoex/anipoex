@@ -3,8 +3,10 @@ import type { SourceChapter } from "@/features/extensions";
 import {
   isRead,
   lastChapterNumber,
+  onlyPrequel,
   parseChapterNumber,
   parseChapterNumbers,
+  seasonNumber,
   toChapters,
   toDouble,
   unreadCount,
@@ -660,6 +662,59 @@ describe("toChapters", () => {
     expect(toChapters([chapter({ name: "Ch.4 - Hello" })], "")[0].title).toBe(
       "Ch.4 - Hello",
     );
+  });
+});
+
+describe("toChapters with an offset", () => {
+  const list = [
+    chapter({ url: "/c/x", name: "Notice", number: -1 }),
+    chapter({ url: "/c/121", name: "Chapter 121", number: 121 }),
+    chapter({ url: "/c/100.1", name: "Chapter 100.1", number: 100.1 }),
+    chapter({ url: "/c/82", name: "Chapter 82", number: 82 }),
+    chapter({ url: "/c/81.5", name: "Chapter 81.5", number: 81.5 }),
+    chapter({ url: "/c/81", name: "Chapter 81", number: 81 }),
+    chapter({ url: "/c/1", name: "Chapter 1", number: 1 }),
+  ];
+
+  it("numbers on from the prequel and marks the prequel's own", () => {
+    const rows = toChapters(list, "", 81);
+    expect(rows.map((row) => row.number)).toEqual([
+      -1, 40, 19.1, 1, -1, -1, -1,
+    ]);
+    expect(rows.map((row) => !!row.prequel)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ]);
+    expect(rows.map((row) => !!row.renumbered)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("leaves numbers and marks alone without one", () => {
+    expect(toChapters(list, "").some((row) => row.prequel)).toBe(false);
+    expect(toChapters(list, "")[1].number).toBe(121);
+  });
+  it("tells a page with nothing past the prequel", () => {
+    expect(onlyPrequel(toChapters(list, "", 81))).toBe(false);
+    expect(onlyPrequel(toChapters(list, "", 121))).toBe(true);
+    expect(onlyPrequel(toChapters(list, ""))).toBe(false);
+  });
+});
+
+describe("seasonNumber", () => {
+  it("keeps a source's negative", () => {
+    expect(seasonNumber(-2, 81)).toBe(-2);
   });
 });
 

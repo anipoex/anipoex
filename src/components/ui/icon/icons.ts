@@ -99,6 +99,11 @@ export const Icons = {
     android: require("@expo/material-symbols/find_in_page.xml"),
     web: "book-search",
   }),
+  chapterOffset: Icon.select({
+    ios: "number",
+    android: require("@expo/material-symbols/numbers.xml"),
+    web: "hash",
+  }),
   searchTitlesOff: Icon.select({
     ios: "minus.magnifyingglass",
     android: require("@expo/material-symbols/search_off.xml"),
@@ -190,6 +195,17 @@ export const Icons = {
     ios: "chevron.down",
     android: require("@expo/material-symbols/arrow_drop_down.xml"),
     web: "chevron-down",
+  }),
+  /** A closed group that opens below. */
+  expand: Icon.select({
+    ios: "chevron.down",
+    android: require("@expo/material-symbols/keyboard_arrow_down.xml"),
+    web: "chevron-down",
+  }),
+  collapse: Icon.select({
+    ios: "chevron.up",
+    android: require("@expo/material-symbols/keyboard_arrow_up.xml"),
+    web: "chevron-up",
   }),
 
   inbox: Icon.select({

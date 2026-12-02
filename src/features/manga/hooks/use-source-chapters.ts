@@ -1,12 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useValue } from "@legendapp/state/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
-import { installed$, toSources } from "@/features/extensions";
+import {
+  installed$,
+  type SourceChapter,
+  toSources,
+} from "@/features/extensions";
 import {
   chapters$,
   chaptersKey,
   readChapters,
 } from "@/features/manga/state/chapters";
-import { recordProbe } from "@/features/manga/state/probes";
+import { recordProbe, rejectPrequelPage } from "@/features/manga/state/probes";
+import { chapterOffset } from "@/features/manga/state/season-offsets";
+import { deselectSource } from "@/features/manga/state/source";
 import type { StoredChapters } from "@/features/manga/utils/chapter-storage";
 import { fetchChapters } from "@/features/manga/utils/fetch-chapters";
 import type { SourceMatch } from "@/features/manga/utils/source-match";
@@ -16,13 +23,15 @@ import { network$ } from "@/state/network";
 interface State {
   /** The source and page these chapters belong to. */
   key?: string;
-  chapters: Chapter[];
+  /** As the source lists them: the rows follow a change of offset. */
+  chapters: SourceChapter[];
   loading: boolean;
   error: string | null;
 }
 
 const EMPTY: State = { chapters: [], loading: false, error: null };
 const LOADING: State = { chapters: [], loading: true, error: null };
+const NONE: Chapter[] = [];
 
 /**
  * The matched manga's chapters in its source: the stored list when there is
@@ -60,19 +69,6 @@ export function useSourceChapters(
         loading: true,
         error: null,
       }));
-      if (reset) {
-        const stored = await readChapters(mangaId, sourceId);
-        if (current !== ticket.current) return;
-        if (stored?.manga.url === url) {
-          setState({
-            key,
-            chapters: toChapters(stored.chapters, title),
-            loading: false,
-            error: null,
-          });
-          return;
-        }
-      }
       const source = {
         id: sourceId,
         name:
@@ -80,12 +76,36 @@ export function useSourceChapters(
             ({ id }) => id === sourceId,
           )?.name ?? sourceId,
       };
+      const page = { url, title };
+      if (reset) {
+        const stored = await readChapters(mangaId, sourceId);
+        if (current !== ticket.current) return;
+        if (stored?.manga.url === url) {
+          // Stored before the rule, or before the offset that makes it so.
+          if (rejectPrequelPage(mangaId, source, page, stored.chapters)) {
+            deselectSource(mangaId, sourceId);
+            return;
+          }
+          setState({
+            key,
+            chapters: stored.chapters,
+            loading: false,
+            error: null,
+          });
+          return;
+        }
+      }
       try {
         const { chapters } = await fetchChapters(sourceId, {
           url,
           title,
           memo,
         });
+        if (rejectPrequelPage(mangaId, source, page, chapters)) {
+          // A later pick (a page set meanwhile) stands.
+          if (current === ticket.current) deselectSource(mangaId, sourceId);
+          return;
+        }
         // A refresh keeps the cover a scan stored for the same page.
         const kept = chapters$[chaptersKey(mangaId, sourceId)].peek()?.manga;
         const thumbnailUrl = kept?.url === url ? kept.thumbnailUrl : undefined;
@@ -94,10 +114,15 @@ export function useSourceChapters(
           chapters,
         };
         chapters$[chaptersKey(mangaId, sourceId)].set(written.current);
-        const rows = toChapters(chapters, title);
-        recordProbe(mangaId, source, { chapters: rows });
+        recordProbe(mangaId, source, {
+          chapters: toChapters(
+            chapters,
+            title,
+            chapterOffset(mangaId, sourceId, title),
+          ),
+        });
         if (current === ticket.current)
-          setState({ key, chapters: rows, loading: false, error: null });
+          setState({ key, chapters, loading: false, error: null });
       } catch (error) {
         recordProbe(mangaId, source, { error });
         if (current !== ticket.current) return;
@@ -128,7 +153,7 @@ export function useSourceChapters(
           return;
         setState({
           key,
-          chapters: toChapters(value.chapters, title),
+          chapters: value.chapters,
           loading: false,
           error: null,
         });
@@ -138,7 +163,31 @@ export function useSourceChapters(
 
   const refresh = useCallback(() => load(false), [load]);
 
+  const offset = useValue(() =>
+    sourceId && title !== undefined
+      ? chapterOffset(mangaId, sourceId, title)
+      : 0,
+  );
   // Until the effect runs, the state holds the previous match (or nothing):
   // never hand that out as loaded.
-  return { ...(state.key === key ? state : LOADING), refresh };
+  const shown = state.key === key ? state : LOADING;
+  // By hand: the Compiler skips this hook (the try above), and new rows on
+  // each render re-render every memo row.
+  const rows = useMemo(() => {
+    if (shown.chapters.length === 0)
+      return { all: NONE, season: NONE, earlier: NONE };
+    const all = toChapters(shown.chapters, title ?? "", offset);
+    const earlier = all.filter((chapter) => chapter.prequel);
+    return earlier.length > 0
+      ? { all, season: all.filter((chapter) => !chapter.prequel), earlier }
+      : { all, season: all, earlier: NONE };
+  }, [shown.chapters, title, offset]);
+  return {
+    ...shown,
+    chapters: rows.all,
+    /** This manga's rows, and the prequel's apart. */
+    season: rows.season,
+    earlier: rows.earlier,
+    refresh,
+  };
 }

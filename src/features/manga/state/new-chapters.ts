@@ -5,6 +5,7 @@ import type { Source } from "../utils/source";
 import { reachOf } from "../utils/source-classify";
 import { readChapters } from "./chapters";
 import { exclusions$ } from "./exclusions";
+import { chapterOffset } from "./season-offsets";
 
 /** The readable source that reaches furthest past `read`, in order. */
 export function furthestReach(
@@ -42,6 +43,9 @@ export async function readNewChapters(
   if (!best || best.reach <= since) return undefined;
   // Only the furthest source's chapters are read: they date the notification.
   const stored = await readChapters(manga.mangaId, best.id);
-  const range = newRange(since, best.reach, stored?.chapters);
+  const offset = stored
+    ? chapterOffset(manga.mangaId, best.id, stored.manga.title)
+    : 0;
+  const range = newRange(since, best.reach, stored?.chapters, offset);
   return range && { ...manga, ...range };
 }

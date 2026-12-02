@@ -120,3 +120,28 @@ fragment MangaRecommendations on Media {
     }
   }
 }
+
+# The nearest prequel, a step at a time: three levels in one query would bring
+# every relation's relations on every detail.
+fragment MangaPrequels on Media {
+  relations {
+    edges {
+      relationType
+      node {
+        id
+        type
+        format
+        chapters
+        # All four, as MangaBase: a title object has no id, so a smaller
+        # selection replaces the one the cache holds and loses fields.
+        title {
+          userPreferred
+          romaji
+          english
+          native
+        }
+        synonyms
+      }
+    }
+  }
+}

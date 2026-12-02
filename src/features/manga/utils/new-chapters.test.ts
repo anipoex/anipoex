@@ -82,3 +82,14 @@ describe("summaryBody", () => {
     expect(summaryBody(names.slice(0, 2))).toBe("A, B");
   });
 });
+
+describe("newRange on a page that numbers on from a prequel", () => {
+  it("dates the news by the source's numbers past the offset", () => {
+    const list = [chapter(121, 300), chapter(120, 200), chapter(39, 999)];
+    expect(newRange(38, 40, list, 81)).toEqual({
+      from: 39,
+      to: 40,
+      uploadedAt: 300,
+    });
+  });
+});

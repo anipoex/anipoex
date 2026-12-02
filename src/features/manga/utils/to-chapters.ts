@@ -50,6 +50,13 @@ export interface Chapter {
   date: string;
   scanlator: string | null;
   memo: string | null;
+  /**
+   * One of the prequel's, on a page that numbers on from it: read, and
+   * numbered -1 so nothing counts it.
+   */
+  prequel?: true;
+  /** Numbered on from a prequel: `number` is AniList's, not the source's. */
+  renumbered?: true;
 }
 
 /** Recognized numbers as text, e.g. "10.5" or "19a"; null when none. */
@@ -400,10 +407,25 @@ function toRecognizedNumber([
   return /^[a-i]$/.test(letter) ? { value, letter } : { value };
 }
 
-/** Numbered over the whole list, like Mihon's chapter sync. */
+/**
+ * A source's number on a page that numbers on from a prequel of `offset`
+ * chapters: AniList's for this manga, -1 for one of the prequel's own.
+ */
+export function seasonNumber(number: number, offset: number) {
+  if (offset <= 0 || number < 0) return number;
+  // Rounded like the parse: 100.1 - 81 is 19.099999999999994.
+  const shifted = Number((number - offset).toFixed(3));
+  return shifted >= 1 ? shifted : -1;
+}
+
+/**
+ * Numbered over the whole list, like Mihon's chapter sync; `offset` is the
+ * prequel's chapters on a page that numbers on from them.
+ */
 export function toChapters(
   sourceChapters: SourceChapter[],
   mangaTitle: string,
+  offset = 0,
 ): Chapter[] {
   // Like Mihon, a repeated url keeps its first chapter, so repeats neither
   // group nor neighbour.
@@ -414,18 +436,30 @@ export function toChapters(
   // The 3-decimal format also drops a source number's float32 noise
   // (10.1 as 10.100000381469727).
   const numberings = parseChapterNumbers(mangaTitle, chapters);
-  return chapters.map((chapter, index) => ({
-    id: chapter.url,
-    number: toDouble(numberings[index].chapter ?? "-1"),
-    title: chapter.name,
-    date:
-      formatDate(
-        chapter.dateUpload ? new Date(chapter.dateUpload) : undefined,
-      ) ?? "",
-    scanlator: chapter.scanlator,
-    memo: chapter.memo,
-  }));
+  return chapters.map((chapter, index) => {
+    const parsed = toDouble(numberings[index].chapter ?? "-1");
+    const number = seasonNumber(parsed, offset);
+    return {
+      id: chapter.url,
+      number,
+      title: chapter.name,
+      date:
+        formatDate(
+          chapter.dateUpload ? new Date(chapter.dateUpload) : undefined,
+        ) ?? "",
+      scanlator: chapter.scanlator,
+      memo: chapter.memo,
+      ...(number !== parsed &&
+        (number < 0
+          ? { prequel: true as const }
+          : { renumbered: true as const })),
+    };
+  });
 }
+
+/** A prequel's page: some of its chapters and none of this manga's. */
+export const onlyPrequel = (chapters: Chapter[]) =>
+  chapters.some((c) => c.prequel) && !chapters.some((c) => c.number >= 0);
 
 /** Unnumbered (negative) chapters are never read; progress 0 reads none. */
 export function isRead(progress: number, number: number): boolean {

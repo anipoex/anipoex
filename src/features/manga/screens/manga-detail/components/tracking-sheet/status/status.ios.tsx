@@ -9,10 +9,10 @@ import {
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { Text, useFont } from "@/components/native/swift-ui/text";
+import { Header } from "@/features/manga/components/field-header.ios";
 import { MANGA_STATUS_ENTRIES } from "@/features/manga/constants";
 import type { MediaListStatus } from "@/graphql/types.generated";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { Header } from "../header.ios";
 import { useStatus } from "./hooks/use-status";
 import type { StatusProps } from "./status";
 

@@ -10,6 +10,7 @@ import {
   accessibilityAddTraits,
   accessibilityHidden,
   buttonStyle,
+  fixedSize,
   foregroundStyle,
   frame,
   lineLimit,
@@ -30,6 +31,7 @@ import { FAR_BEHIND_GAP } from "@/features/manga/utils/msu";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useMatchUrl } from "../../hooks/use-match-url";
 import { useSearching } from "../../hooks/use-searching";
+import { useSourceOffset } from "../../hooks/use-source-offset";
 import { useSourceScan } from "../../hooks/use-source-scan";
 import {
   badgeKey,
@@ -70,7 +72,8 @@ export const AvailableItem = memo(function AvailableItem({
     suspicious,
     openedAt,
   );
-  const detail = statusDetail(status);
+  const sourceOffset = useSourceOffset(mangaKey, source.id);
+  const detail = statusDetail(status, sourceOffset.offset);
   const downloads = useValue(() =>
     sourceDownloads(Number(mangaKey), source.id),
   );
@@ -110,6 +113,7 @@ export const AvailableItem = memo(function AvailableItem({
     actions,
     selected,
     suspicious,
+    offsetEditable: sourceOffset.editable,
     withRescan: true,
     onSeeError: error ? () => onError?.({ source, error }) : undefined,
   });
@@ -144,9 +148,14 @@ export const AvailableItem = memo(function AvailableItem({
                     ))}
                     {detail.chapter && <Badge>{detail.chapter}</Badge>}
                     {detail.age && (
+                      // Wraps: one line, squeezed by the badges, was cut to
+                      // half its height.
                       <Text
                         textStyle="subheadline"
-                        modifiers={[foregroundStyle("secondary"), lineLimit(1)]}
+                        modifiers={[
+                          foregroundStyle("secondary"),
+                          fixedSize({ horizontal: false, vertical: true }),
+                        ]}
                       >
                         {detail.age}
                       </Text>

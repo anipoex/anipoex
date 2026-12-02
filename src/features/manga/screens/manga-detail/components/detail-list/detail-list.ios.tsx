@@ -1,5 +1,15 @@
-import { HStack, List, Section, Spacer, VStack } from "@expo/ui/swift-ui";
 import {
+  Button,
+  HStack,
+  List,
+  Section,
+  Spacer,
+  VStack,
+} from "@expo/ui/swift-ui";
+import {
+  accessibilityAddTraits,
+  accessibilityValue,
+  buttonStyle,
   listRowBackground,
   listRowInsets,
   listRowSeparator,
@@ -12,12 +22,16 @@ import {
   scrollContentBackground,
 } from "@expo/ui/swift-ui/modifiers";
 import { cn } from "panelui-native/utils/cn";
+import { useState } from "react";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
+import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text } from "@/components/native/swift-ui/text";
 import { Badge } from "@/components/ui/badge";
 import { Host } from "@/components/ui/host";
+import { Icon, Icons } from "@/components/ui/icon";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import type { ChapterItemProps } from "../chapter-item";
 import { ChapterItem } from "../chapter-item";
 import { DetailHeader } from "../detail-header";
 import { ART_HEIGHT, Hero } from "../hero";
@@ -36,6 +50,7 @@ const LIST_TOP = 35;
 export function DetailList({
   manga,
   chapters,
+  earlier,
   total,
   loading,
   empty,
@@ -47,6 +62,12 @@ export function DetailList({
 }: DetailListProps) {
   const rowBackground = listRowBackground(useThemeColor("surface-secondary"));
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
+  const item = {
+    manga: downloadManga,
+    source: downloadSource,
+    entryId: manga.mediaListEntry?.id,
+    continue$,
+  };
   const sectionHeader = (
     <HStack spacing={12}>
       <Text>Chapters</Text>
@@ -106,7 +127,7 @@ export function DetailList({
           </VStack>
         </Section>
 
-        {chapters.length === 0 ? (
+        {chapters.length + earlier.length === 0 ? (
           <Section
             header={sectionHeader}
             modifiers={[listRowBackground("clear")]}
@@ -120,19 +141,65 @@ export function DetailList({
               keyExtractor={(chapter) => String(chapter.id)}
               modifiers={[NO_INSETS]}
             >
-              {({ item }) => (
-                <ChapterItem
-                  chapter={item}
-                  manga={downloadManga}
-                  source={downloadSource}
-                  entryId={manga.mediaListEntry?.id}
-                  continue$={continue$}
-                />
+              {({ item: chapter }) => (
+                <ChapterItem chapter={chapter} {...item} />
               )}
             </List.ForEach>
+            {earlier.length > 0 && (
+              <EarlierSeasons earlier={earlier} {...item} />
+            )}
           </Section>
         )}
       </List>
     </Host>
+  );
+}
+
+type EarlierSeasonsProps = Pick<
+  ChapterItemProps,
+  "manga" | "source" | "entryId" | "continue$"
+> & { earlier: DetailListProps["earlier"] };
+
+/**
+ * The prequel's rows, closed under a header. Its open state is its own: in the
+ * list, a toggle re-ran every chapter row's callback.
+ */
+function EarlierSeasons({ earlier, ...item }: EarlierSeasonsProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      {/* Not a DisclosureGroup: its row is a stateless heading of its own, a
+          state on the label made a second element and on it reached the rows. */}
+      <Button
+        onPress={() => setOpen(!open)}
+        modifiers={[
+          buttonStyle("plain"),
+          accessibilityAddTraits(["isHeader"]),
+          accessibilityValue(open ? "Expanded" : "Collapsed"),
+        ]}
+      >
+        <HStack spacing={8} modifiers={ROW_FILL}>
+          <Text>Earlier seasons</Text>
+          <Badge>{earlier.length}</Badge>
+          <Spacer />
+          <Icon
+            name={open ? Icons.chevronDown : Icons.chevronRight}
+            size={14}
+            muted
+          />
+        </HStack>
+      </Button>
+      {/* Mounted only while open: most never open it. */}
+      {open && (
+        <List.ForEach
+          data={earlier}
+          keyExtractor={(chapter) => String(chapter.id)}
+          modifiers={[NO_INSETS]}
+        >
+          {({ item: chapter }) => <ChapterItem chapter={chapter} {...item} />}
+        </List.ForEach>
+      )}
+    </>
   );
 }

@@ -9,8 +9,8 @@ import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { useState } from "react";
 import { useFont } from "@/components/native/swift-ui/text";
 import { Calendar } from "@/components/ui/calendar";
+import { Header } from "@/features/manga/components/field-header.ios";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { Header } from "../header.ios";
 import type { DateViewProps } from "./date-view";
 
 export function DateView({ title, value, onCancel, onConfirm }: DateViewProps) {

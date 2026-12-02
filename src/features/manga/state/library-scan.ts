@@ -42,6 +42,7 @@ import {
   readingRun$,
   settle,
 } from "./reading-queue";
+import { prequelTitles } from "./season-offsets";
 import { source$ } from "./source";
 
 const DAY_MS = 86_400_000;
@@ -83,7 +84,11 @@ export async function scanManga(
   const result = await scanSources({
     mangaId: media.id,
     sources,
-    titles: searchTitles(media, manualTitles(media.id)),
+    titles: searchTitles(
+      media,
+      manualTitles(media.id),
+      prequelTitles(media.id),
+    ),
     read: () => read,
     keep,
     name: media.title?.userPreferred ?? undefined,
@@ -228,6 +233,7 @@ export async function scanReading({
           titles: searchTitles(
             media.get(entry.mangaId) ?? {},
             manualTitles(entry.mangaId),
+            prequelTitles(entry.mangaId),
           ),
           read: () => entry.read,
           keep,

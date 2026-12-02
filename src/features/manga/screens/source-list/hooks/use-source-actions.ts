@@ -21,6 +21,7 @@ import {
   scanSources,
   stopScan,
 } from "@/features/manga/state/probes";
+import { prequelTitles } from "@/features/manga/state/season-offsets";
 import { deselectSource } from "@/features/manga/state/source";
 import {
   onTitlePage,
@@ -41,6 +42,7 @@ import { searchTitles } from "@/features/manga/utils/source-match";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { network$ } from "@/state/network";
 import { openExternal } from "@/utils/open-external";
+import { openOffsetSheet } from "../components/offset-sheet/hooks/use-offset-sheet";
 
 /** The sheet's actions on a manga's sources; none runs until the user acts. */
 export function useSourceActions({
@@ -70,7 +72,11 @@ export function useSourceActions({
     return scanSources({
       mangaId: manga.id,
       sources,
-      titles: searchTitles(manga, manualTitles(manga.id)),
+      titles: searchTitles(
+        manga,
+        manualTitles(manga.id),
+        prequelTitles(manga.id),
+      ),
       read: () => readRef.current,
       keep: selectedId,
       only,
@@ -151,10 +157,16 @@ export function useSourceActions({
             manga.id,
             source(id),
             // Without the page being removed, or the search would take it again.
-            searchTitles(manga, manualTitles(manga.id, id)),
+            searchTitles(
+              manga,
+              manualTitles(manga.id, id),
+              prequelTitles(manga.id),
+            ),
           ).then(() => rescan(id)),
     openPage: (id: string, url: string) => void openSourcePage(id, url),
     // Without a match, the source's homepage, to look for the manga by hand.
+    /** Opens the sheet that sets where the source's numbers start. */
+    editOffset: openOffsetSheet,
     openWebsite: (source: Source, page: string | undefined) =>
       page
         ? void openSourcePage(source.id, page)

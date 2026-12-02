@@ -59,6 +59,8 @@ export function availableRowMenu(
     selected: boolean;
     suspicious: boolean;
     withRescan: boolean;
+    /** The manga has a prequel, or the source an offset of its own. */
+    offsetEditable: boolean;
   },
 ): MenuItem[] {
   const { source, scanning, selected, suspicious, actions } = row;
@@ -79,6 +81,16 @@ export function availableRowMenu(
         ]
       : []),
     ...common(row, () => actions.rescan(source.id), false),
+    // Only a matched page has numbers to shift.
+    ...(row.url && row.offsetEditable
+      ? [
+          {
+            label: "Chapter offset…",
+            icon: Icons.chapterOffset,
+            onPress: () => actions.editOffset(source),
+          },
+        ]
+      : []),
     ...(selected
       ? [
           {

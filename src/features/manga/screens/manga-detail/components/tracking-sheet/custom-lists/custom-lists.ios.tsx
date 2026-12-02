@@ -18,9 +18,9 @@ import { EmptyState } from "@/components/blocks/empty-state";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import { Icon } from "@/components/ui/icon";
+import { Header } from "@/features/manga/components/field-header.ios";
 import { NewListField } from "@/features/manga/components/new-list-field";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { Header } from "../header.ios";
 import type { CustomListsProps } from "./custom-lists";
 import { useCustomLists } from "./hooks/use-custom-lists";
 

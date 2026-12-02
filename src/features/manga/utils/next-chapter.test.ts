@@ -84,3 +84,11 @@ describe("continueChapter", () => {
     expect(continueChapter([], 0)).toBeUndefined();
   });
 });
+
+describe("continueChapter on a page that numbers on from a prequel", () => {
+  it("starts unnumbered from the oldest row past the prequel's", () => {
+    const unnumbered = { ...row(-1), id: "/c/notice" };
+    const prequel = { ...row(-1), id: "/c/p1", prequel: true as const };
+    expect(continueChapter([unnumbered, prequel], 0)).toBe(unnumbered);
+  });
+});

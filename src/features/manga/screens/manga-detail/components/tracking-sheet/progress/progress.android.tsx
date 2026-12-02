@@ -7,8 +7,8 @@ import {
 import { Text } from "@/components/native/jetpack-compose/text";
 import { NumberInput } from "@/components/ui/number-input";
 import { Progress as ProgressBar } from "@/components/ui/progress";
+import { Footer } from "@/features/manga/components/field-footer";
 import { ChangesPreview } from "../changes-preview";
-import { Footer } from "../footer";
 import { useProgress } from "./hooks/use-progress";
 import type { ProgressProps } from "./progress";
 
@@ -44,6 +44,7 @@ export function Progress({
       >
         <NumberInput
           variant="display"
+          label="chapters read"
           description={total ? `of ${total} chapters` : "chapters read"}
           value={value}
           min={0}

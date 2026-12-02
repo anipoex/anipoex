@@ -5,5 +5,14 @@ query MangaDetail($id: Int!) {
     id
     ...MangaDetail @nonreactive
     ...MangaRecommendations @nonreactive
+    ...MangaPrequels @nonreactive
+  }
+}
+
+# A prequel's own prequel, for a source page that numbers on from both.
+query Prequels($id: Int!) {
+  Media(id: $id, type: MANGA) {
+    id
+    ...MangaPrequels
   }
 }

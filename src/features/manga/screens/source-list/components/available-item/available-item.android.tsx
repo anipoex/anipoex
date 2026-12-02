@@ -18,6 +18,7 @@ import { FAR_BEHIND_GAP } from "@/features/manga/utils/msu";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useMatchUrl } from "../../hooks/use-match-url";
 import { useSearching } from "../../hooks/use-searching";
+import { useSourceOffset } from "../../hooks/use-source-offset";
 import { useSourceScan } from "../../hooks/use-source-scan";
 import { badgeKey, statusBadges, statusDetail } from "../../utils/row-content";
 import { availableRowMenu } from "../../utils/row-menu";
@@ -53,7 +54,8 @@ export const AvailableItem = memo(function AvailableItem({
     suspicious,
     openedAt,
   );
-  const detail = statusDetail(status);
+  const sourceOffset = useSourceOffset(mangaKey, source.id);
+  const detail = statusDetail(status, sourceOffset.offset);
   const downloads = useValue(() =>
     sourceDownloads(Number(mangaKey), source.id),
   );
@@ -72,6 +74,7 @@ export const AvailableItem = memo(function AvailableItem({
     actions,
     selected,
     suspicious,
+    offsetEditable: sourceOffset.editable,
     withRescan: true,
   });
 

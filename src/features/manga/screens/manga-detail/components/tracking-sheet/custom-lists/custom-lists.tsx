@@ -3,9 +3,9 @@ import { Frame } from "panelui-web/frame";
 import { Sheet } from "panelui-web/sheet";
 import { View } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { Footer } from "@/features/manga/components/field-footer";
 import { NewListField } from "@/features/manga/components/new-list-field";
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
-import { Footer } from "../footer";
 import { useCustomLists } from "./hooks/use-custom-lists";
 
 export interface CustomListsProps {

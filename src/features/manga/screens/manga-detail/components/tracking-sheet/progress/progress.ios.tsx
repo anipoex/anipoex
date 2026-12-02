@@ -2,8 +2,8 @@ import { ScrollView, VStack } from "@expo/ui/swift-ui";
 import { fixedSize, padding } from "@expo/ui/swift-ui/modifiers";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { NumberInput } from "@/components/ui/number-input";
+import { Header } from "@/features/manga/components/field-header.ios";
 import { ChangesPreview } from "../changes-preview";
-import { Header } from "../header.ios";
 import { useProgress } from "./hooks/use-progress";
 import type { ProgressProps } from "./progress";
 

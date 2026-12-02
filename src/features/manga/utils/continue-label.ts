@@ -12,6 +12,16 @@ export const CONTINUE_LABEL: Record<ContinueKind, string> = {
 export const chapterBadge = (number: number | undefined) =>
   number !== undefined && number >= 0 ? `c.${number}` : undefined;
 
+/** A row's meta: its date and page, and AniList's number when it differs. */
+export const chapterMeta = (chapter: Chapter, page?: string) =>
+  [
+    chapter.renumbered ? `c.${chapter.number} on AniList` : undefined,
+    chapter.date,
+    page,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
 /** The accessibility label, the chapter spelled out. */
 export const continueDescription = (
   action: { chapter?: Chapter },

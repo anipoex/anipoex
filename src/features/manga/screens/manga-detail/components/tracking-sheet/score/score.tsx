@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Rating } from "@/components/ui/rating";
 import { Slider } from "@/components/ui/slider";
-import { Footer } from "../footer";
+import { Footer } from "@/features/manga/components/field-footer";
 import { useScore } from "./hooks/use-score";
 
 export interface ScoreProps {

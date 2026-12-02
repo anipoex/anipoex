@@ -10,6 +10,7 @@ import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { downloadFraction, type QueuedDownload } from "@/features/downloads";
+import { chapterMeta } from "@/features/manga/utils/continue-label";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { Continue$ } from "../../hooks/use-continue";
 import { useChapterDownload } from "./hooks/use-chapter-download";
@@ -45,7 +46,7 @@ export const ChapterItem = memo(function ChapterItem({
   continue$,
 }: ChapterItemProps) {
   const router = useRouter();
-  const read = useChapterRead(manga.id, entryId, chapter.number);
+  const read = useChapterRead(manga.id, entryId, chapter);
   const page = useChapterPage(manga.id, source?.id, chapter.id);
   const next = useIsNext(continue$, chapter.id);
   const download = useChapterDownload(manga, source, chapter);
@@ -114,9 +115,7 @@ export const ChapterItem = memo(function ChapterItem({
               {chapter.title}
             </Frame.Title>
           </View>
-          <Frame.Description>
-            {[chapter.date, page].filter(Boolean).join(" · ")}
-          </Frame.Description>
+          <Frame.Description>{chapterMeta(chapter, page)}</Frame.Description>
         </Frame.Content>
       </Frame.Row>
       {/* Over the row, not in it: a <button> can't hold buttons. */}

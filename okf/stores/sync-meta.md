@@ -16,6 +16,8 @@ The synced stores and what one record of each is:
 | `settings` | [Settings](settings.md) | one section; `version` and `device` stay on the device |
 | `matches` | [Chosen source](source-matches.md) | one manga |
 | `manual-matches` | [Manual matches](manual-matches.md) | one manga on one source |
+| `prequels` | [Season offsets](season-offsets.md) | one manga |
+| `chapter-offsets` | [Season offsets](season-offsets.md) | one manga on one source |
 | `exclusions` | [Source exclusions](source-exclusions.md) | one manga on one source |
 | `pins` | [Source pins](source-pins.md) | one manga on one source |
 | `probes` | [Source probes](source-probes.md) | one manga on one source |

@@ -30,14 +30,20 @@ export async function findManga(
   titles: Titles,
   timeoutMs = SEARCH_TIMEOUT_MS,
 ): Promise<SourceManga | null> {
-  for (const query of new Set(titles.search.filter(Boolean))) {
-    const { mangas } = await withTimeout(
-      runtime.search(sourceId, query as string, 1),
-      timeoutMs,
-    );
-    const manga = pickMatch(mangas, titles.all);
-    if (manga) return manga;
-  }
+  const passes = [
+    { search: titles.search, all: titles.all },
+    ...(titles.prequel ? [titles.prequel] : []),
+  ];
+  // The manga's own page first: one under a prequel's title is the last resort.
+  for (const { search, all } of passes)
+    for (const query of new Set(search.filter(Boolean))) {
+      const { mangas } = await withTimeout(
+        runtime.search(sourceId, query as string, 1),
+        timeoutMs,
+      );
+      const manga = pickMatch(mangas, all);
+      if (manga) return manga;
+    }
   return null;
 }
 

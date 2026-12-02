@@ -15,6 +15,8 @@ const LABELS: Record<string, [string, string | null]> = {
   settings: ["setting", "settings"],
   matches: ["source pick", "source picks"],
   "manual-matches": ["manual match", "manual matches"],
+  prequels: ["prequel", "prequels"],
+  "chapter-offsets": ["chapter offset", "chapter offsets"],
   exclusions: ["exclusion", "exclusions"],
   pins: ["pin", "pins"],
   probes: ["source check", "source checks"],

@@ -80,10 +80,10 @@ const dropEditionTags = (title: string) =>
  * for "Monster" or a sequel's "2", and lists the wrong manga's chapters. Nor a
  * tag that equals a title: fan comics read "odio amarte (one punch man)".
  */
-export function pickMatch(
-  results: SourceManga[],
+export function pickMatch<T extends Pick<SourceManga, "title">>(
+  results: T[],
   titles: (string | null | undefined)[],
-): SourceManga | null {
+): T | null {
   const wanted = new Set(
     titles.filter((title): title is string => !!title).map(titleKey),
   );
@@ -141,10 +141,15 @@ export function bestSimilar(
   return best?.manga;
 }
 
-/** `search`: titles to search by, in order; `all`: titles to match against. */
+/**
+ * `search`: titles to search by, in order; `all`: titles to match against.
+ * `prequel`: searched last and matched apart, since a source may carry the
+ * manga on its prequel's page.
+ */
 export interface Titles {
   search: (string | null | undefined)[];
   all: (string | null | undefined)[];
+  prequel?: { search: string[]; all: string[] };
 }
 
 /**
@@ -176,13 +181,18 @@ const subtitlesOf = (titles: (string | null | undefined)[]) =>
 const queries = (titles: (string | null | undefined)[]) =>
   uniqueTitles(titles).slice(0, MAX_QUERIES);
 
+// Each one more query per source in a scan that found nothing.
+const PREQUEL_QUERIES = 2;
+
 /**
  * `aliases`: titles the manga's manual matches gave it on other sources, which
  * sources often list under a translated name AniList doesn't have.
+ * `prequels`: its prequels' titles, when their chapters are known.
  */
 export function searchTitles(
   { title, synonyms }: Pick<MangaDetail, "title" | "synonyms">,
   aliases: string[] = [],
+  prequels: string[] = [],
 ): Titles {
   const latin = (text: string | null | undefined) => !!text && LATIN.test(text);
   const latinSynonyms = (synonyms ?? []).filter(latin);
@@ -208,5 +218,11 @@ export function searchTitles(
       ...subtitles,
       ...aliases,
     ],
+    ...(prequels.length > 0 && {
+      prequel: {
+        search: queries(prequels.filter(latin)).slice(0, PREQUEL_QUERIES),
+        all: prequels,
+      },
+    }),
   };
 }

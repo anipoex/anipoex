@@ -1,7 +1,7 @@
 import { Sheet } from "panelui-web/sheet";
 import { useState } from "react";
 import { Calendar } from "@/components/ui/calendar";
-import { Footer } from "../footer";
+import { Footer } from "@/features/manga/components/field-footer";
 
 export interface DateViewProps {
   title: string;

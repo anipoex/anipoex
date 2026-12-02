@@ -12,8 +12,8 @@ import {
   SegmentedListItem,
 } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
+import { Footer } from "@/features/manga/components/field-footer";
 import { NewListField } from "@/features/manga/components/new-list-field";
-import { Footer } from "../footer";
 import type { CustomListsProps } from "./custom-lists";
 import { useCustomLists } from "./hooks/use-custom-lists";
 

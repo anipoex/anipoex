@@ -83,6 +83,7 @@ const {
   scanProgress$,
   scanSources,
   probeSource,
+  rejectPrequelPage,
   turns,
   isScanning,
   stopScan,
@@ -93,9 +94,10 @@ const { fetchChapters } = await import("../utils/fetch-chapters");
 const { PARALLEL_BATCH, RECENT_SCAN_MS } = await import("../utils/msu");
 const { clearManual, readManual, setManual } = await import("./manual-matches");
 const { titleSearch$ } = await import("./title-search");
-const { dropChapters } = await import("./chapters");
+const { dropChapters, readChapters } = await import("./chapters");
 const { forgetByTitle, takeByTitle } = await import("./title-takes");
 const { settings$ } = await import("@/state/settings");
+const { setChapterOffset, setPrequels } = await import("./season-offsets");
 
 const DAY = 86_400_000;
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -995,6 +997,18 @@ describe("scanSources", () => {
     expect((await done).grew).toBeUndefined();
   });
 
+  it("an offset changed during the scan is no news", async () => {
+    const reading = { mangaId: 205, read: () => 3, sources: sources("a") };
+    let done = scan(reading);
+    await answer("a", upTo(5));
+    await done;
+    done = scan(reading);
+    setChapterOffset(205, "a", 0);
+    await answer("a", upTo(8));
+    expect((await done).grew).toBeUndefined();
+    setChapterOffset(205, "a", undefined);
+  });
+
   it("marks each source scanning, then by its probe", async () => {
     const done = scan({ read: () => 0 });
     await flush();
@@ -1215,5 +1229,115 @@ describe("title takes and the search", () => {
     });
     forgetByTitle(1602, "a", named);
     expect(source$[1602].peek()).toEqual({ sourceId: "a", manga: null });
+  });
+});
+
+describe("a sequel's page that numbers on from its prequel", () => {
+  it("probes it in the sequel's numbers", async () => {
+    setPrequels(1301, [{ id: 1, titles: ["Season One"], chapters: 81 }]);
+    memoryStorage.entries["1301/so1"] = {
+      manga: { url: "/s", title: "Season One" },
+      chapters: [],
+    };
+    const done = probeSource(1301, { id: "so1", name: "S" }, titles);
+    await until(() => !!chaptersPending.so1);
+    chaptersPending.so1.resolve({
+      chapters: [ch("c121", 121), ch("c81", 81)],
+    });
+    expect(await done).toMatchObject({ matched: true, latest: 40 });
+  });
+
+  it("renumbers a stored probe when its offset changes, keeping its time", async () => {
+    memoryStorage.entries["1302/so2"] = {
+      manga: { url: "/s", title: "Season One" },
+      chapters: [ch("c121", 121), ch("c120", 120)],
+    };
+    probes$["1302"].so2.set({
+      provider: "so2",
+      providerName: "S",
+      latest: 121,
+      count: 2,
+      matched: true,
+      errored: false,
+      updatedAt: 5,
+    });
+    setChapterOffset(1302, "so2", 81);
+    await until(() => probes$["1302"].so2.peek()?.latest === 40);
+    expect(probes$["1302"].so2.peek()).toMatchObject({
+      latest: 40,
+      updatedAt: 5,
+    });
+    expect(probes$["1302"].so2.peek()?.gaps).toHaveLength(20);
+  });
+
+  it("takes the prequel's own page for no match and stores nothing", async () => {
+    // The page found carries the prequel's title, "T".
+    setPrequels(1304, [{ id: 1, titles: ["T"], chapters: 81 }]);
+    const done = probeSource(1304, { id: "so4", name: "S" }, titles);
+    await until(() => !!searchPending.so4);
+    searchPending.so4(["T"]);
+    await until(() => !!chaptersPending.so4);
+    chaptersPending.so4.resolve({ chapters: [ch("c81", 81), ch("c80", 80)] });
+    expect(await done).toMatchObject({ matched: false });
+    expect(memoryStorage.entries["1304/so4"]).toBeUndefined();
+  });
+
+  it("keeps a page the user numbered, even past its last chapter", async () => {
+    memoryStorage.entries["1305/so5"] = {
+      manga: { url: "/s", title: "T" },
+      chapters: [],
+    };
+    setChapterOffset(1305, "so5", 200);
+    const done = probeSource(1305, { id: "so5", name: "S" }, titles);
+    await until(() => !!chaptersPending.so5);
+    chaptersPending.so5.resolve({ chapters: [ch("c121", 121)] });
+    expect(await done).toMatchObject({ matched: true });
+  });
+
+  it("rejects a read of the prequel's page alone, stored or fetched", async () => {
+    setPrequels(1306, [{ id: 1, titles: ["T"], chapters: 81 }]);
+    const page = {
+      manga: { url: "/s", title: "T" },
+      chapters: [ch("c81", 81)],
+    };
+    memoryStorage.entries["1306/so6"] = page;
+    const stored = await readChapters(1306, "so6");
+    if (!stored) throw new Error("not stored");
+    const source = { id: "so6", name: "S" };
+    expect(rejectPrequelPage(1306, source, page.manga, stored.chapters)).toBe(
+      true,
+    );
+    expect(probes$["1306"].so6.peek()).toMatchObject({ matched: false });
+    await until(() => memoryStorage.entries["1306/so6"] === undefined);
+    // This manga's chapter on it, or an offset the user set, keeps it.
+    expect(rejectPrequelPage(1306, source, page.manga, [ch("c82", 82)])).toBe(
+      false,
+    );
+    setChapterOffset(1306, "so6", 81);
+    expect(rejectPrequelPage(1306, source, page.manga, page.chapters)).toBe(
+      false,
+    );
+  });
+
+  it("searches the prequel's titles last, matching only those", async () => {
+    searchCalls.length = 0;
+    const done = probeSource(
+      1303,
+      { id: "so3", name: "P" },
+      {
+        search: ["Season Three"],
+        all: ["Season Three"],
+        prequel: { search: ["Season One"], all: ["Season One"] },
+      },
+    );
+    await until(() => !!searchPending.so3);
+    const first = searchPending.so3;
+    first(["Season One", "Something Else"]);
+    await until(() => searchPending.so3 !== first);
+    searchPending.so3(["Season One"]);
+    await until(() => !!chaptersPending.so3);
+    chaptersPending.so3.resolve({ chapters: [ch("c82", 82)] });
+    expect(await done).toMatchObject({ matched: true });
+    expect(searchCalls.filter((id) => id === "so3")).toHaveLength(2);
   });
 });

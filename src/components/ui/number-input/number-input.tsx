@@ -1,7 +1,7 @@
 import { Button } from "panelui-web/button";
 import { ButtonGroup } from "panelui-web/button-group";
 import { Input } from "panelui-web/input";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 import { Icon } from "../icon";
 import { useHoldRepeat } from "./hooks/use-hold-repeat";
 
@@ -14,7 +14,10 @@ export interface NumberInputProps {
   step?: number;
   onValueChange?: (value: number) => void;
   disabled?: boolean;
-  /** Shown on Android; on iOS and web it names the field for screen readers. */
+  /**
+   * Shown on Android's field; on iOS, web and Android's display it names the
+   * field and its buttons for screen readers.
+   */
   label?: string;
   /** A string renders in the platform's text, anything else as-is. */
   prefix?: ReactNode;
@@ -22,6 +25,11 @@ export interface NumberInputProps {
   suffix?: ReactNode;
   /** @platform web */
   className?: string;
+  /**
+   * The input, to move focus to it.
+   * @platform web
+   */
+  ref?: Ref<HTMLInputElement>;
   /** @platform android */
   labelVariant?: "default" | "static";
   /** @platform android, ios */
@@ -52,6 +60,7 @@ export function NumberInput({
   prefix,
   suffix,
   className,
+  ref,
 }: NumberInputProps) {
   const clamp = (to: number) => Math.min(Math.max(to, min), max);
   const set = (to: number) => onValueChange?.(clamp(to));
@@ -71,13 +80,14 @@ export function NumberInput({
         size="icon"
         disabled={disabled || value <= min}
         {...stepButton(-step)}
-        aria-label="Decrease"
+        aria-label={label ? `Decrease ${label}` : "Decrease"}
       >
         <Icon name="minus" />
       </Button>
       <Input.Group className="flex-1">
         {prefix != null && <Input.Addon>{prefix}</Input.Addon>}
         <Input
+          ref={ref}
           inputMode="numeric"
           aria-label={label}
           className="text-center tabular-nums"
@@ -100,7 +110,7 @@ export function NumberInput({
         size="icon"
         disabled={disabled || value >= max}
         {...stepButton(step)}
-        aria-label="Increase"
+        aria-label={label ? `Increase ${label}` : "Increase"}
       >
         <Icon name="plus" />
       </Button>

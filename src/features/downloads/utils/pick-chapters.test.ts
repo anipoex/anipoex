@@ -64,6 +64,16 @@ describe("pickChapters", () => {
     ]);
   });
 
+  test("all leaves out the prequel's chapters", () => {
+    const prequel = {
+      ...ch(-1, null, "https://example.com/p1"),
+      prequel: true as const,
+    };
+    expect(pickChapters([ch(1), prequel], "all", 0, none, null)).toEqual([
+      ch(1),
+    ]);
+  });
+
   test("unread", () => {
     expect(numbers(pickChapters(chapters, "unread", 10, none, null))).toEqual([
       11, 12,
@@ -159,6 +169,12 @@ describe("pickFlags", () => {
     );
   });
 
+  test("a page numbered on from a prequel reads past the offset", () => {
+    // Chapter 3 is the sequel's 1; 2 and 1 are the prequel's.
+    expect(pickFlags(list, "Manga", 1, hashes(), 2).unread).toBe(false);
+    expect(pickFlags(list, "Manga", 0, hashes(), 2).unread).toBe(true);
+  });
+
   test("missing until every number has a download", () => {
     expect(
       pickFlags(list, "Manga", 3, hashes("/c/3-0", "/c/2-1")).missing,
@@ -166,5 +182,17 @@ describe("pickFlags", () => {
     expect(
       pickFlags(list, "Manga", 3, hashes("/c/3-0", "/c/2-1", "/c/1-3")).missing,
     ).toBe(false);
+  });
+
+  test("a prequel's chapters are never missing", () => {
+    // 2 and 1 are the prequel's: only 3 is this manga's.
+    expect(pickFlags(list, "Manga", 0, hashes("/c/3-0"), 2).missing).toBe(
+      false,
+    );
+    expect(pickFlags(list, "Manga", 0, hashes("/c/3-0")).missing).toBe(true);
+    // Downloads of the prequel's leave this manga's 3 missing.
+    expect(
+      pickFlags(list, "Manga", 0, hashes("/c/2-1", "/c/1-3"), 2).missing,
+    ).toBe(true);
   });
 });

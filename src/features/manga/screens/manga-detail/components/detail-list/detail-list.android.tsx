@@ -15,21 +15,28 @@ import {
   height,
   offset,
   padding,
+  semantics,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { Computed, useObservable } from "@legendapp/state/react";
 import { cn } from "panelui-native/utils/cn";
+import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { GUTTER } from "@/components/native/constants";
 import { pinnedScrollBehavior } from "@/components/native/jetpack-compose/pinned-scroll-behavior";
-import { SEGMENTED_GAP } from "@/components/native/jetpack-compose/segmented-list-item";
+import {
+  SEGMENTED_GAP,
+  SegmentedListItem,
+} from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Badge } from "@/components/ui/badge";
 import { Host } from "@/components/ui/host";
+import { Icon, Icons } from "@/components/ui/icon";
 import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
+import type { ChapterItemProps } from "../chapter-item";
 import { ChapterItem } from "../chapter-item";
 import { ContinueButton } from "../continue-button";
 import { DetailHeader } from "../detail-header";
@@ -50,6 +57,7 @@ const FAB_ROOM = GUTTER + 72;
 export function DetailList({
   manga,
   chapters,
+  earlier,
   total,
   loading,
   empty,
@@ -117,7 +125,7 @@ export function DetailList({
                   <SourcePicker manga={manga} />
                 </Row>
               </Surface>
-              {chapters.length === 0 && (
+              {chapters.length + earlier.length === 0 && (
                 <Box modifiers={[fillMaxWidth(), background(sheet)]}>
                   {loading ? <LoadingState /> : <EmptyState {...empty} />}
                 </Box>
@@ -147,6 +155,17 @@ export function DetailList({
                   </Box>
                 )}
               </LazyColumn.Items>
+              {earlier.length > 0 && (
+                <EarlierSeasons
+                  earlier={earlier}
+                  manga={downloadManga}
+                  source={downloadSource}
+                  entryId={manga.mediaListEntry?.id}
+                  continue$={continue$}
+                  start={start}
+                  end={end}
+                />
+              )}
               {/* Not contentPadding: the sheet runs under the FAB to the
                 bottom. */}
               <Box
@@ -172,5 +191,85 @@ export function DetailList({
         </Box>
       </Box>
     </Host>
+  );
+}
+
+type EarlierSeasonsProps = Pick<
+  ChapterItemProps,
+  "manga" | "source" | "entryId" | "continue$"
+> & {
+  earlier: DetailListProps["earlier"];
+  start: number;
+  end: number;
+};
+
+/**
+ * The prequel's rows, closed under a header. Its open state is its own: in the
+ * list, a toggle re-ran every chapter row's callback.
+ */
+function EarlierSeasons({ earlier, start, end, ...item }: EarlierSeasonsProps) {
+  const m3 = useThemeM3Colors();
+  const sheet = m3.surfaceContainerLowest;
+  const [open, setOpen] = useState(false);
+  const count = 1 + (open ? earlier.length : 0);
+
+  return (
+    <>
+      <Box
+        modifiers={[
+          background(sheet),
+          padding(start, 12, end, 0),
+          fillMaxWidth(),
+        ]}
+      >
+        <SegmentedListItem
+          index={0}
+          count={count}
+          colors={{ containerColor: m3.surfaceContainerLow }}
+          onPress={() => setOpen(!open)}
+        >
+          <Row
+            verticalAlignment="center"
+            horizontalArrangement={{ spacedBy: 8 }}
+          >
+            <Text style={{ fontWeight: "500" }}>Earlier seasons</Text>
+            <Badge>{earlier.length}</Badge>
+          </Row>
+          <SegmentedListItem.Trailing>
+            <Icon
+              name={open ? Icons.collapse : Icons.expand}
+              modifiers={[
+                semantics({
+                  contentDescription: open ? "Expanded" : "Collapsed",
+                }),
+              ]}
+            />
+          </SegmentedListItem.Trailing>
+        </SegmentedListItem>
+      </Box>
+      {open && (
+        <LazyColumn.Items
+          data={earlier}
+          keyExtractor={(chapter) => String(chapter.id)}
+        >
+          {({ item: chapter, index }) => (
+            <Box
+              modifiers={[
+                background(sheet),
+                padding(start, SEGMENTED_GAP, end, 0),
+                fillMaxWidth(),
+              ]}
+            >
+              <ChapterItem
+                chapter={chapter}
+                {...item}
+                index={index + 1}
+                count={count}
+              />
+            </Box>
+          )}
+        </LazyColumn.Items>
+      )}
+    </>
   );
 }

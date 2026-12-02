@@ -2,6 +2,7 @@ import { useValue } from "@legendapp/state/react";
 import { MANGA_STATUSES } from "@/features/manga/constants";
 import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
 import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
+import { chapterOffset } from "@/features/manga/state/season-offsets";
 import { source$ } from "@/features/manga/state/source";
 import { readMatch } from "@/features/manga/utils/source-match";
 import {
@@ -23,7 +24,10 @@ export function useTrackingSummary(manga: MangaDetail) {
     if (!match?.manga) return 0;
     const list = chapters$[chaptersKey(manga.id, match.sourceId)].get();
     if (list?.manga.url !== match.manga.url) return 0;
-    return lastChapterNumber(toChapters(list.chapters, list.manga.title));
+    const offset = chapterOffset(manga.id, match.sourceId, list.manga.title);
+    return lastChapterNumber(
+      toChapters(list.chapters, list.manga.title, offset),
+    );
   });
   const total = manga.chapters || sourceLast;
   const progress = tracking?.progress ?? 0;

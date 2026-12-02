@@ -19,6 +19,10 @@ it lacks past `read`: what can be read in order, the same count that ranks sourc
 | 20 | 18 | +0 (the count is never negative; the source sheet shows `-2`, below) |
 | 124 | 133, lacking 129–132 | +4 (it stops at 128) |
 
+On a page that numbers a sequel on from its prequel, `latest` and the gaps are in AniList's
+numbers, past the page's [season offset](../stores/season-offsets.md), so they compare with
+the progress and with sources that start the sequel at 1.
+
 It floors because a `.5` release isn't a whole unread chapter. The cut at a gap is
 anipoex's own; the plugin counts to `latest`. A probe from before gaps were recorded counts
 to `latest`.

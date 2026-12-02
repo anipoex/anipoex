@@ -21,6 +21,17 @@ const labels = (items: object[]) =>
   items.map((item) => ("label" in item ? String(item.label) : ""));
 
 describe("availableRowMenu", () => {
+  it("offers Chapter offset on a matched page whose offset can change", () => {
+    const base = { ...row, url: "/m", selected: false, suspicious: false };
+    const has = (offsetEditable: boolean, url?: string) =>
+      labels(
+        availableRowMenu({ ...base, url, withRescan: false, offsetEditable }),
+      ).includes("Chapter offset…");
+    expect(has(true, "/m")).toBe(true);
+    expect(has(false, "/m")).toBe(false);
+    expect(has(true)).toBe(false);
+  });
+
   it("leads with Rescan on native and drops it on web", () => {
     const base = { ...row, selected: false, suspicious: false };
     expect(labels(availableRowMenu({ ...base, withRescan: true }))).toEqual([

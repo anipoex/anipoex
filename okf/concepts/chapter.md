@@ -35,6 +35,13 @@ failed refresh keeps the rows and says so); an excluded source loses its list.
 
   A negative number the source gives on purpose (like -2) is kept. With no number at all
   the row stays `-1`; a row with a negative number is never dimmed as read.
+
+  On a page that numbers a sequel on from its prequel, the number is AniList's: the source's
+  minus the page's [season offset](../stores/season-offsets.md) (Chapter 121 after a prequel
+  of 81 is 40). The row keeps the source's name, and its meta reads "c.40 on AniList".
+- **Prequel's**: on such a page, a row that falls below 1 is the prequel's: dimmed as read,
+  numbered `-1`, and never counted or continued from. These rows sit in a group, *Earlier
+  seasons · N*, closed by default; the chapter count beside the list covers this manga's only.
 - **Being read**: the row of the chapter a [reading position](../stores/reading-positions.md)
   saved, in the same source, shows "Page N of M" beside its date, and opening it starts
   at that page.
