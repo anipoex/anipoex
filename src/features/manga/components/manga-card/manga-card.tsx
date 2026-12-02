@@ -11,7 +11,8 @@ import {
 } from "react-native";
 import { tv } from "tailwind-variants";
 import { Badge } from "@/components/ui/badge";
-import { Icon, Icons } from "@/components/ui/icon";
+import { SEMANTIC_COLOR, type SemanticColor } from "@/components/ui/colors";
+import { Icon, type IconName, Icons } from "@/components/ui/icon";
 import { Loader } from "@/components/ui/loader";
 import { PRESS } from "@/components/ui/press";
 import { Progress } from "@/components/ui/progress";
@@ -43,6 +44,15 @@ export interface MangaCardProps {
    * @default "split"
    */
   titlePosition?: TitlePosition;
+  /** A glyph before `label`, as the members count shows. */
+  labelIcon?: IconName;
+  /** The best rank ("#12") and its ranking's icon, top-left in place of the status. */
+  rank?: { label: string; icon: IconName };
+  /**
+   * A score pill top-right in place of the counts, ringed in its text color.
+   * The rank leaves first when both don't fit along the top.
+   */
+  score?: { color: SemanticColor; label: string };
   /** Share read (0–1), a bar under the label; omit if the total is unknown. */
   progress?: number;
   /** Chapters left, a top-right badge: green above 0, neutral at 0. */
@@ -162,6 +172,9 @@ export function MangaCard({
   mark,
   title,
   label,
+  labelIcon,
+  rank,
+  score,
   titlePosition = "split",
   progress,
   unread,
@@ -193,6 +206,12 @@ export function MangaCard({
     ...flat,
   } as CSSProperties;
   const cardClassName = css.card({ className });
+  const caption = (
+    <>
+      {labelIcon && <Icon name={labelIcon} size={12} inline />}
+      {label}
+    </>
+  );
 
   const coverLayers = (
     <>
@@ -218,34 +237,64 @@ export function MangaCard({
         )}
       </Layer>
       <Layer tilt={tilt} depth={10} className={css.badges()}>
-        {corner && !selecting && (
-          <Badge
-            color={corner.color}
-            icon={corner.icon}
-            className="absolute top-2 left-2"
-          />
-        )}
-        {scanning ? (
-          <View className="bg-popover absolute top-2 right-2 size-6 items-center justify-center rounded-full">
-            <Loader size="sm" />
-          </View>
-        ) : (
-          counts.length > 0 && (
+        {score ? (
+          // A rank with no room wraps to a second line, clipped away.
+          <View className="absolute inset-x-2 top-2 h-5 flex-row-reverse flex-wrap justify-between gap-x-1 overflow-hidden">
             <SplitBadge
-              segments={counts}
+              segments={[{ ...score, icon: Icons.star }]}
               solid
-              // Secondary is see-through (made for rows); a cover needs it solid.
               className={cn(
-                "absolute top-2 right-2",
-                unread === 0 && "bg-surface-secondary",
+                "inset-ring inset-ring-current",
+                SEMANTIC_COLOR[score.color].className.label,
               )}
             />
-          )
+            {rank && !selecting && (
+              <Badge
+                color="secondary"
+                solid
+                className="bg-surface-secondary gap-0.5"
+              >
+                <Icon name={rank.icon} size={12} inline />
+                {rank.label}
+              </Badge>
+            )}
+          </View>
+        ) : (
+          <>
+            {corner && !selecting && (
+              <Badge
+                color={corner.color}
+                icon={corner.icon}
+                className="absolute top-2 left-2"
+              />
+            )}
+            {scanning ? (
+              <View className="bg-popover absolute top-2 right-2 size-6 items-center justify-center rounded-full">
+                <Loader size="sm" />
+              </View>
+            ) : (
+              counts.length > 0 && (
+                <SplitBadge
+                  segments={counts}
+                  solid
+                  // Secondary is see-through (made for rows); a cover needs it solid.
+                  className={cn(
+                    "absolute top-2 right-2",
+                    unread === 0 && "bg-surface-secondary",
+                  )}
+                />
+              )
+            )}
+          </>
         )}
         {split && (
           <View className="absolute inset-x-0 bottom-2 items-center">
-            <Badge color="secondary" solid className="bg-surface-secondary">
-              {label}
+            <Badge
+              color="secondary"
+              solid
+              className="bg-surface-secondary gap-0.5"
+            >
+              {caption}
             </Badge>
           </View>
         )}
@@ -275,11 +324,15 @@ export function MangaCard({
         !split &&
         (below ? (
           <TiltCard.Description className={css.label()}>
-            {label}
+            {caption}
           </TiltCard.Description>
         ) : (
-          <Badge color="secondary" solid className="bg-surface-secondary">
-            {label}
+          <Badge
+            color="secondary"
+            solid
+            className="bg-surface-secondary gap-0.5"
+          >
+            {caption}
           </Badge>
         ))}
       {/* Not a heading: a button's content can't hold one. */}

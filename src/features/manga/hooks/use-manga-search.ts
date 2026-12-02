@@ -10,17 +10,14 @@ import {
 } from "../utils/search-params";
 import type { MangaEntry } from "../utils/to-entries";
 
-/**
- * AniList's results for `params`, a page at a time; nothing without params.
- * With `ids`, only those manga, in one page.
- */
+/** AniList's results for `params`, a page at a time; nothing without params. */
 export function useMangaSearch(
   params: SearchParams,
-  { ids, skip = false }: { ids?: number[]; skip?: boolean } = {},
+  { skip = false }: { skip?: boolean } = {},
 ) {
-  const key = JSON.stringify([params, ids]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is both, by value.
-  const variables = useMemo(() => toSearchVariables(params, 1, ids), [key]);
+  const key = JSON.stringify(params);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is `params`, by value.
+  const variables = useMemo(() => toSearchVariables(params, 1), [key]);
 
   const { data, loading, error, networkStatus, fetchMore, refetch } = useQuery(
     MangaSearchDocument,
@@ -40,8 +37,7 @@ export function useMangaSearch(
 
   const loadingMore = networkStatus === NetworkStatus.fetchMore;
   const pageInfo = data?.Page?.pageInfo;
-  // With `id_in`, AniList's pageInfo still counts all of its manga.
-  const hasMore = !ids && !!pageInfo?.hasNextPage;
+  const hasMore = !!pageInfo?.hasNextPage;
 
   const loadMore = () => {
     if (!hasMore || loadingMore) return;

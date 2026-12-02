@@ -1,3 +1,5 @@
+# Novels are never listed: the app reads chapters, not prose. Each range's
+# bounds are exclusive, so the variables sit one past the values shown.
 query MangaSearch(
   $page: Int!
   $search: String
@@ -6,28 +8,39 @@ query MangaSearch(
   $country: CountryCode
   $status: MediaStatus
   $sort: [MediaSort]
+  $startDateLike: String
   $startDateGreater: FuzzyDateInt
-  $ids: [Int]
-  $perPage: Int = 30
+  $startDateLesser: FuzzyDateInt
+  $chaptersGreater: Int
+  $chaptersLesser: Int
+  $volumesGreater: Int
+  $volumesLesser: Int
 ) {
-  Page(page: $page, perPage: $perPage) {
+  Page(page: $page, perPage: 30) {
     pageInfo {
       currentPage
       hasNextPage
     }
     media(
-      id_in: $ids
       type: MANGA
       isAdult: false
+      format_not: NOVEL
       search: $search
       genre: $genre
       format: $format
       countryOfOrigin: $country
       status: $status
       sort: $sort
+      startDate_like: $startDateLike
       startDate_greater: $startDateGreater
+      startDate_lesser: $startDateLesser
+      chapters_greater: $chaptersGreater
+      chapters_lesser: $chaptersLesser
+      volumes_greater: $volumesGreater
+      volumes_lesser: $volumesLesser
     ) {
       id
+      ...MangaStats
       ...MangaMedia @nonreactive
     }
   }

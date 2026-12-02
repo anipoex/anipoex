@@ -28,7 +28,7 @@ query MangaList($userId: Int!, $status: MediaListStatus, $forceSingleCompletedLi
   `id` and `progress`.
 - Each entry also carries its `status`, `updatedAt`, `createdAt` (unix seconds) and
   `score`, read outside the media: the list's filters and sort use the dates and score
-  (started, last updated, date added, score), and [ReadNext](read-next.md) picks from
+  (started, last updated, date added, score), and [Read next](../metrics/read-next.md) picks from
   the status, progress, last update and score. Dates are absent when AniList has none;
   a score of 0 means unscored.
 - Flattened to one array of media from the status's own groups: AniList also returns the

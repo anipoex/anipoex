@@ -25,14 +25,15 @@ import { Image } from "@/components/native/jetpack-compose/image";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
-import { cardLabel, scoreBand } from "@/features/home/utils/read-next-card";
+import { cardLabel } from "@/features/home/utils/read-next-card";
 import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
 import { addToPlanning } from "@/features/manga/state/planning-adds";
+import { scoreBand } from "@/features/manga/utils/community-stats";
 import { toRouteParams } from "@/features/manga/utils/search-params";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { SectionPlaceholder } from "../section-placeholder";
-import { RECOMMENDED } from "./constants";
+import { TOP_RATED_NOTE } from "./constants";
 import {
   type ReadNextCardValues,
   useReadNextCards,
@@ -40,11 +41,12 @@ import {
 import type { ReadNextSectionProps } from "./read-next-section";
 
 const CARD_WIDTH = 296;
-const CARD_HEIGHT = 168;
+const CARD_HEIGHT = 184;
 
 export function ReadNextSection({ title }: ReadNextSectionProps) {
   const router = useRouter();
-  const { cards, loading } = useReadNextCards();
+  const m3 = useThemeM3Colors();
+  const { cards, loading, seeAll, hint } = useReadNextCards();
   if (loading) return <SectionPlaceholder id="because" />;
   if (!cards.length) return null;
 
@@ -55,10 +57,19 @@ export function ReadNextSection({ title }: ReadNextSectionProps) {
         onShowAll={() =>
           router.push({
             pathname: "/search",
-            params: toRouteParams(RECOMMENDED),
+            params: toRouteParams(seeAll),
           })
         }
       />
+      {hint && (
+        <Text
+          style={{ typography: "bodyMedium" }}
+          color={m3.onSurfaceVariant}
+          modifiers={[padding(GUTTER + 4, 0, GUTTER, 8)]}
+        >
+          {TOP_RATED_NOTE}
+        </Text>
+      )}
       <LazyRow
         horizontalArrangement={{ spacedBy: 8 }}
         contentPadding={{ start: GUTTER, end: GUTTER }}
@@ -129,7 +140,7 @@ const ReadNextCard = memo(function ReadNextCard(card: ReadNextCardValues) {
         <Text
           style={{ typography: "bodySmall" }}
           color={m3.onSurfaceVariant}
-          maxLines={1}
+          maxLines={2}
           overflow="ellipsis"
         >
           {card.why}

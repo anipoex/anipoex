@@ -47,6 +47,13 @@ export type MediaListStatus =
   /** Re-watching/reading */
   | "REPEATING";
 
+/** The type of ranking */
+export type MediaRankType =
+  /** Ranking is based on the media's popularity */
+  | "POPULAR"
+  /** Ranking is based on the media's ratings/score */
+  | "RATED";
+
 /** Media sort enums */
 export type MediaSort =
   | "CHAPTERS"
@@ -112,9 +119,13 @@ export type MangaSearchQueryVariables = Exact<{
     | Types.MediaSort
     | null
     | undefined;
+  startDateLike?: string | null | undefined;
   startDateGreater?: unknown;
-  ids?: Array<number | null | undefined> | number | null | undefined;
-  perPage?: number | null | undefined;
+  startDateLesser?: unknown;
+  chaptersGreater?: number | null | undefined;
+  chaptersLesser?: number | null | undefined;
+  volumesGreater?: number | null | undefined;
+  volumesLesser?: number | null | undefined;
 }>;
 
 export type MangaSearchQuery = {
@@ -128,10 +139,19 @@ export type MangaSearchQuery = {
     media: Array<{
       __typename: "Media";
       id: number;
+      weightedScore: number | null;
+      popularity: number | null;
       synonyms: Array<string | null> | null;
       genres: Array<string | null> | null;
       status: Types.MediaStatus | null;
       chapters: number | null;
+      rankings: Array<{
+        __typename: "MediaRank";
+        id: number;
+        rank: number;
+        type: Types.MediaRankType;
+        allTime: boolean | null;
+      } | null> | null;
       mediaListEntry: {
         __typename: "MediaList";
         id: number;
@@ -236,6 +256,14 @@ export const MangaSearchDocument = {
           kind: "VariableDefinition",
           variable: {
             kind: "Variable",
+            name: { kind: "Name", value: "startDateLike" },
+          },
+          type: { kind: "NamedType", name: { kind: "Name", value: "String" } },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
             name: { kind: "Name", value: "startDateGreater" },
           },
           type: {
@@ -245,20 +273,46 @@ export const MangaSearchDocument = {
         },
         {
           kind: "VariableDefinition",
-          variable: { kind: "Variable", name: { kind: "Name", value: "ids" } },
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "startDateLesser" },
+          },
           type: {
-            kind: "ListType",
-            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+            kind: "NamedType",
+            name: { kind: "Name", value: "FuzzyDateInt" },
           },
         },
         {
           kind: "VariableDefinition",
           variable: {
             kind: "Variable",
-            name: { kind: "Name", value: "perPage" },
+            name: { kind: "Name", value: "chaptersGreater" },
           },
           type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
-          defaultValue: { kind: "IntValue", value: "30" },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "chaptersLesser" },
+          },
+          type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "volumesGreater" },
+          },
+          type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "volumesLesser" },
+          },
+          type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
         },
       ],
       selectionSet: {
@@ -279,10 +333,7 @@ export const MangaSearchDocument = {
               {
                 kind: "Argument",
                 name: { kind: "Name", value: "perPage" },
-                value: {
-                  kind: "Variable",
-                  name: { kind: "Name", value: "perPage" },
-                },
+                value: { kind: "IntValue", value: "30" },
               },
             ],
             selectionSet: {
@@ -311,14 +362,6 @@ export const MangaSearchDocument = {
                   arguments: [
                     {
                       kind: "Argument",
-                      name: { kind: "Name", value: "id_in" },
-                      value: {
-                        kind: "Variable",
-                        name: { kind: "Name", value: "ids" },
-                      },
-                    },
-                    {
-                      kind: "Argument",
                       name: { kind: "Name", value: "type" },
                       value: { kind: "EnumValue", value: "MANGA" },
                     },
@@ -326,6 +369,11 @@ export const MangaSearchDocument = {
                       kind: "Argument",
                       name: { kind: "Name", value: "isAdult" },
                       value: { kind: "BooleanValue", value: false },
+                    },
+                    {
+                      kind: "Argument",
+                      name: { kind: "Name", value: "format_not" },
+                      value: { kind: "EnumValue", value: "NOVEL" },
                     },
                     {
                       kind: "Argument",
@@ -377,10 +425,58 @@ export const MangaSearchDocument = {
                     },
                     {
                       kind: "Argument",
+                      name: { kind: "Name", value: "startDate_like" },
+                      value: {
+                        kind: "Variable",
+                        name: { kind: "Name", value: "startDateLike" },
+                      },
+                    },
+                    {
+                      kind: "Argument",
                       name: { kind: "Name", value: "startDate_greater" },
                       value: {
                         kind: "Variable",
                         name: { kind: "Name", value: "startDateGreater" },
+                      },
+                    },
+                    {
+                      kind: "Argument",
+                      name: { kind: "Name", value: "startDate_lesser" },
+                      value: {
+                        kind: "Variable",
+                        name: { kind: "Name", value: "startDateLesser" },
+                      },
+                    },
+                    {
+                      kind: "Argument",
+                      name: { kind: "Name", value: "chapters_greater" },
+                      value: {
+                        kind: "Variable",
+                        name: { kind: "Name", value: "chaptersGreater" },
+                      },
+                    },
+                    {
+                      kind: "Argument",
+                      name: { kind: "Name", value: "chapters_lesser" },
+                      value: {
+                        kind: "Variable",
+                        name: { kind: "Name", value: "chaptersLesser" },
+                      },
+                    },
+                    {
+                      kind: "Argument",
+                      name: { kind: "Name", value: "volumes_greater" },
+                      value: {
+                        kind: "Variable",
+                        name: { kind: "Name", value: "volumesGreater" },
+                      },
+                    },
+                    {
+                      kind: "Argument",
+                      name: { kind: "Name", value: "volumes_lesser" },
+                      value: {
+                        kind: "Variable",
+                        name: { kind: "Name", value: "volumesLesser" },
                       },
                     },
                   ],
@@ -388,6 +484,10 @@ export const MangaSearchDocument = {
                     kind: "SelectionSet",
                     selections: [
                       { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "MangaStats" },
+                      },
                       {
                         kind: "FragmentSpread",
                         name: { kind: "Name", value: "MangaMedia" },
@@ -450,6 +550,34 @@ export const MangaSearchDocument = {
           { kind: "Field", name: { kind: "Name", value: "genres" } },
           { kind: "Field", name: { kind: "Name", value: "status" } },
           { kind: "Field", name: { kind: "Name", value: "chapters" } },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaStats" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "weightedScore" } },
+          { kind: "Field", name: { kind: "Name", value: "popularity" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "rankings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "rank" } },
+                { kind: "Field", name: { kind: "Name", value: "type" } },
+                { kind: "Field", name: { kind: "Name", value: "allTime" } },
+              ],
+            },
+          },
         ],
       },
     },

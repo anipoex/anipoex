@@ -38,6 +38,7 @@ export function MangaGrid({
   refreshing = false,
   onEndReached,
   selectable,
+  community,
   bottomInset = 0,
 }: MangaGridProps) {
   const { width } = useWindowDimensions();
@@ -50,11 +51,8 @@ export function MangaGrid({
   const end = GUTTER + insets.right;
   const cell = cellWidth(width - start - end, columns, GAP);
   const below = titlePosition !== "over";
-  const rows = toRows(manga, columns);
-
-  if (loading) {
-    return <LoadingState />;
-  }
+  // A new result loads inside the list: its header (the search chips) stays.
+  const rows = loading ? [] : toRows(manga, columns);
 
   return (
     <PullToRefreshBox
@@ -94,6 +92,8 @@ export function MangaGrid({
                   titlePosition={titlePosition}
                   width={cell}
                   selectable={selectable}
+                  community={community}
+                  compact={columns >= 4}
                 />
               ))}
             </Row>
@@ -113,7 +113,7 @@ export function MangaGrid({
         )}
       </LazyColumn>
       {/* Over the list, not in it: a lazy item has no height to fill. */}
-      {rows.length === 0 && !settling && empty}
+      {loading ? <LoadingState /> : rows.length === 0 && !settling && empty}
     </PullToRefreshBox>
   );
 }

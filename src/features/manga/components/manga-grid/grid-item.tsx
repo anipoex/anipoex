@@ -17,7 +17,10 @@ import {
   type TitlePosition,
 } from "@/features/manga/components/manga-card";
 import { PUBLICATION_STATUSES } from "@/features/manga/constants";
-import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
+import {
+  MangaMediaFragmentDoc,
+  MangaStatsFragmentDoc,
+} from "@/features/manga/graphql/manga-fragments.generated";
 import { useUnreadCount } from "@/features/manga/hooks/use-unread-count";
 import { scanManga } from "@/features/manga/state/library-scan";
 import { pendingEntries$ } from "@/features/manga/state/pending-entries";
@@ -28,6 +31,7 @@ import {
   select$,
   toggleSelect,
 } from "@/features/manga/state/select-mode";
+import { communityBadges } from "@/features/manga/utils/community-stats";
 import {
   downloadArgs,
   downloadFlags,
@@ -39,7 +43,7 @@ import {
 import { mediaKey } from "@/features/manga/utils/msu";
 import { toProgress } from "@/features/manga/utils/progress";
 import type { MangaEntry } from "@/features/manga/utils/to-entries";
-import { MediaStatus } from "@/graphql/types.generated";
+import { MediaRankType, MediaStatus } from "@/graphql/types.generated";
 import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
 import { SelectMark } from "./select-mark";
@@ -81,6 +85,8 @@ export const GridItem = memo(function GridItem({
   titlePosition,
   width,
   selectable = false,
+  community = false,
+  compact = false,
 }: {
   item: MangaEntry;
   titlePosition?: TitlePosition;
@@ -88,6 +94,13 @@ export const GridItem = memo(function GridItem({
   width?: number;
   /** Offers Select, and takes part in the list's select mode. */
   selectable?: boolean;
+  /**
+   * AniList's score, rank and members in place of the viewer's own progress,
+   * for catalog grids: search and Home's discovery rails.
+   */
+  community?: boolean;
+  /** A dense grid (4 columns): the score drops its "%". */
+  compact?: boolean;
 }) {
   const router = useRouter();
   const progress = useProgress(item);
@@ -101,19 +114,33 @@ export const GridItem = memo(function GridItem({
   const queued = useValue(() => !!pendingEntries$[item.id].get());
   // A row's dialog is known only once pressed, so the menu can't arm it.
   const [confirming, setConfirming] = useState<MenuAction | null>(null);
+  const stats = useFragment({
+    fragment: MangaStatsFragmentDoc,
+    fragmentName: "MangaStats",
+    from: { __typename: item.__typename, id: item.id },
+  });
+  const badges = community
+    ? communityBadges(stats.complete ? stats.data : {}, compact)
+    : undefined;
   const title = item.title?.userPreferred;
   // The badge is a letter and the label a fraction: say both in words.
+  const own = badges
+    ? []
+    : [
+        progress.spoken,
+        progress.unread === 0
+          ? "up to date"
+          : progress.unread && `${progress.unread} unread`,
+        // Said where the badge shows its dot: at 0 unread.
+        progress.unread === 0 && ahead > 0 && aheadLabel(ahead),
+        downloads > 0 && `${downloads} downloaded`,
+        scanning && "scanning sources",
+      ];
   const spoken = [
     title,
     item.status && PUBLICATION_STATUSES[item.status],
-    progress.spoken,
-    progress.unread === 0
-      ? "up to date"
-      : progress.unread && `${progress.unread} unread`,
-    // Said where the badge shows its dot: at 0 unread.
-    progress.unread === 0 && ahead > 0 && aheadLabel(ahead),
-    downloads > 0 && `${downloads} downloaded`,
-    scanning && "scanning sources",
+    badges?.spoken,
+    ...own,
   ]
     .filter(Boolean)
     .join(", ");
@@ -131,12 +158,27 @@ export const GridItem = memo(function GridItem({
         selecting ? <SelectMark id={item.id} label={spoken} /> : undefined
       }
       title={title}
-      label={progress.label}
-      progress={progress.fraction}
-      unread={progress.unread}
-      ahead={ahead > 0}
-      downloads={downloads}
-      scanning={scanning}
+      {...(badges
+        ? {
+            rank: badges.rank && {
+              label: badges.rank.label,
+              icon:
+                badges.rank.type === MediaRankType.Rated
+                  ? Icons.topRated
+                  : Icons.popular,
+            },
+            score: badges.score,
+            label: badges.members,
+            labelIcon: Icons.person,
+          }
+        : {
+            label: progress.label,
+            progress: progress.fraction,
+            unread: progress.unread,
+            ahead: ahead > 0,
+            downloads,
+            scanning,
+          })}
       titlePosition={titlePosition}
       tilt
       accessibilityLabel={spoken}

@@ -1,12 +1,19 @@
 import { Stack } from "expo-router";
 import { Icons } from "@/components/ui/icon";
-import { sortOf, withRecommended } from "@/features/manga/utils/search-params";
+import {
+  filterCount,
+  hasRelevance,
+  sortOf,
+  withRecommended,
+} from "@/features/manga/utils/search-params";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { FORMAT_OPTIONS, SORT_OPTIONS } from "./constants";
+import { FORMAT_OPTIONS, RECOMMENDED_LABEL } from "./constants";
 import type { SearchFiltersProps } from "./search-filters";
+import { openFilters, sortLabel, sortOptions } from "./utils";
 
 /**
- * One toolbar menu, as the manga list's. Its sections sit inline:
+ * One toolbar menu, as the manga list's. Its sections sit inline, Sort is a
+ * submenu (eight in line run off the screen) and Filters opens the sheet:
  * `Stack.Toolbar` only reads its direct children.
  */
 export function SearchFilters({ params, onChange }: SearchFiltersProps) {
@@ -18,11 +25,14 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
       <Stack.Toolbar.Menu
         icon={Icons.filter}
         tintColor={
-          params.recommended || params.format || params.genre
+          params.recommended ||
+          params.format ||
+          params.genre ||
+          filterCount(params)
             ? primary
             : undefined
         }
-        accessibilityLabel="Recommendations, format, sort and genre"
+        accessibilityLabel="For you, format, sort and filters"
       >
         <Stack.Toolbar.Menu inline>
           <Stack.Toolbar.MenuAction
@@ -32,7 +42,7 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
               onChange(withRecommended(params, !params.recommended))
             }
           >
-            Recommended for you
+            {RECOMMENDED_LABEL}
           </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
         <Stack.Toolbar.Menu inline title="Format">
@@ -46,8 +56,9 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
             </Stack.Toolbar.MenuAction>
           ))}
         </Stack.Toolbar.Menu>
-        <Stack.Toolbar.Menu inline title="Sort">
-          {SORT_OPTIONS.map(({ value, label }) => (
+        {/* No subtitle on a toolbar submenu: the title carries the choice. */}
+        <Stack.Toolbar.Menu title={`Sort: ${sortLabel(params)}`}>
+          {sortOptions(hasRelevance(params)).map(({ value, label }) => (
             <Stack.Toolbar.MenuAction
               key={value}
               isOn={sort === value}
@@ -56,6 +67,16 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
               {label}
             </Stack.Toolbar.MenuAction>
           ))}
+        </Stack.Toolbar.Menu>
+        <Stack.Toolbar.Menu inline>
+          <Stack.Toolbar.MenuAction
+            icon={Icons.filter}
+            onPress={() => openFilters(params)}
+          >
+            {filterCount(params)
+              ? `Filters · ${filterCount(params)}`
+              : "Filters"}
+          </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
         {params.genre && (
           // A genre comes from Home: unchecking it is the way to drop it.

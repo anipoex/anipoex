@@ -29,7 +29,7 @@ export const HomeSection = memo(function HomeSection({
   data,
   loading,
 }: HomeSectionProps) {
-  const { kind, params, title } = SECTIONS[id];
+  const { kind, params, title, community } = SECTIONS[id];
   const viewerId = useValue(() => session$.user.get()?.id);
   if (kind === "continue") return <ContinueReading />;
   if (kind === "read-next") return <ReadNextSection title={title} />;
@@ -43,7 +43,12 @@ export const HomeSection = memo(function HomeSection({
       return kind === "hero" ? (
         <HeroSection title={title} media={media} params={params} />
       ) : (
-        <RailSection title={title} media={media} params={params} />
+        <RailSection
+          title={title}
+          media={media}
+          params={params}
+          community={community}
+        />
       );
     }
     case "genres": {

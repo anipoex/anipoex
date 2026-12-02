@@ -1,6 +1,9 @@
+# The recommendations ride along for Read next, apart from the detail
+# fragment so the screen doesn't re-render when one of them is filed.
 query MangaDetail($id: Int!) {
   Media(id: $id, type: MANGA) {
     id
     ...MangaDetail @nonreactive
+    ...MangaRecommendations @nonreactive
   }
 }

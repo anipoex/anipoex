@@ -15,9 +15,8 @@ all of them:
 * [Viewer](viewer.md) - The signed-in user and their score format.
 * [MangaList](manga-list.md) - One list status of the viewer's manga, or the whole collection for a custom list, as cards.
 * [MangaListCounts](manga-list-counts.md) - Entry ids per list, to count each status.
-* [MangaDetail](manga-detail.md) - One manga with its detail fields and full list entry.
+* [MangaDetail](manga-detail.md) - One manga with its detail fields and full list entry, and the recommendations Read next suggests from.
 * [HomeSections](home-sections.md) - Every visible Home section in one request.
-* [ReadNext](read-next.md) - Recommendations for the manga the viewer read last, already filtered by AniList.
 * [MangaSearch](manga-search.md) - One page of AniList manga matching a submitted search.
 * [MangaReadDates](manga-read-dates.md) - The viewer's list activity for one manga, to date a late Completed.
 * [MangaHistory](manga-history.md) - The viewer's list activity, a page at a time, for every manga or one.

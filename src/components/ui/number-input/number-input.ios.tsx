@@ -29,13 +29,14 @@ import { dismissFocus, registerField } from "@/utils/focus";
 import { EnsureHost } from "../host";
 import { useStepRepeat } from "./hooks/use-step-repeat";
 import type { NumberInputProps } from "./number-input";
+import { finalValue, typedValue } from "./utils";
 
 const HEIGHT = 44;
 
 /**
- * The field rewrites itself only when a typed number lands outside the range,
- * so typing is never interrupted. The keyboard is the punctuation one: the
- * number pad has no return key to dismiss it.
+ * Typing sends each number from `min` up, capped at `max`; the field clamps
+ * what it holds once done. The keyboard is the punctuation one: the number pad
+ * has no return key to dismiss it. `label` names it for VoiceOver.
  */
 export function NumberInput({
   value = 0,
@@ -47,8 +48,12 @@ export function NumberInput({
   label = "",
   suffix,
   prefix,
+  placeholder,
+  placeholderAt,
 }: NumberInputProps) {
-  const text = useNativeState(String(value));
+  const shown = (n: number) =>
+    placeholder != null && n === placeholderAt ? "" : String(n);
+  const text = useNativeState(shown(value));
   const font = useFont();
   const field = useRef<TextFieldRef>(null);
   const clamp = (next: number) => Math.min(Math.max(next, min), max);
@@ -58,18 +63,23 @@ export function NumberInput({
     [],
   );
 
-  // An empty field is a number half-typed, not a zero — leave it be.
+  // A step or a new value from outside; what is being typed stays.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `shown` follows the props.
   useEffect(() => {
-    if (text.value !== "" && Number.parseInt(text.value, 10) !== value)
-      text.value = String(value);
+    if (Number.parseInt(text.value, 10) !== value) text.value = shown(value);
   }, [value, text]);
 
-  const commit = (next: string) => {
-    const parsed = Number.parseInt(next, 10);
-    if (Number.isNaN(parsed)) return;
-    const clamped = clamp(parsed);
-    if (clamped !== parsed) text.value = String(clamped);
-    if (clamped !== value) onValueChange?.(clamped);
+  const type = (next: string) => {
+    const typed = typedValue(next, min, max);
+    // Capped: more digits would only show a number it won't take.
+    if (typed === max && next !== String(max)) text.value = String(max);
+    if (typed != null && typed !== value) onValueChange?.(typed);
+  };
+
+  const done = () => {
+    const next = finalValue(text.value, value, min, max);
+    text.value = shown(next);
+    if (next !== value) onValueChange?.(next);
   };
 
   const stepButton = useStepRepeat(
@@ -89,9 +99,8 @@ export function NumberInput({
           spacing={8}
           modifiers={isDisabled ? [disabledModifier(true)] : undefined}
         >
-          {label ? <Text>{label}</Text> : null}
           <StepButton
-            label="Decrement"
+            label={label ? `Decrease ${label}` : "Decrease"}
             systemImage="minus"
             disabled={value <= min}
             {...stepButton(-step)}
@@ -115,8 +124,13 @@ export function NumberInput({
             <TextField
               ref={field}
               text={text}
-              onTextChange={commit}
+              placeholder={placeholder}
+              onTextChange={type}
+              onFocusChange={(focused) => {
+                if (!focused) done();
+              }}
               modifiers={[
+                ...(label ? [accessibilityLabel(label)] : []),
                 keyboardType("numbers-and-punctuation"),
                 submitLabel("done"),
                 onSubmit(() => {
@@ -130,7 +144,7 @@ export function NumberInput({
             {typeof suffix === "string" ? <Text>{suffix}</Text> : suffix}
           </HStack>
           <StepButton
-            label="Increment"
+            label={label ? `Increase ${label}` : "Increase"}
             systemImage="plus"
             disabled={value >= max}
             {...stepButton(step)}

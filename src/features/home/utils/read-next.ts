@@ -1,16 +1,15 @@
+import type { MangaRecommendationsFragment } from "@/features/manga/graphql/manga-fragments.generated";
 import { scoreScale } from "@/features/manga/utils/score-scale";
 import {
+  MediaFormat,
   MediaListStatus,
-  MediaRankType,
   type ScoreFormat,
 } from "@/graphql/types.generated";
-import type {
-  ReadNextQuery,
-  ReadNextQueryVariables,
-  ReadNextRecommendationFragment,
-} from "../graphql/read-next.generated";
 
 export const MAX_PICKS = 10;
+// How far down the read list a pick may come from, so the cache watch stays
+// small: the ones read last or rated highest are the ones opened here.
+const MAX_CANDIDATES = 50;
 // An unscored manga the user reads counts like an 8/10.
 const UNSCORED_WEIGHT = 0.8;
 const READ = new Set<MediaListStatus | null>([
@@ -19,9 +18,19 @@ const READ = new Set<MediaListStatus | null>([
   MediaListStatus.Completed,
 ]);
 
+type Recommendation = NonNullable<
+  NonNullable<MangaRecommendationsFragment["recommendations"]>["nodes"]
+>[number];
+
 export type ReadNextMedia = NonNullable<
-  ReadNextRecommendationFragment["mediaRecommendation"]
+  NonNullable<Recommendation>["mediaRecommendation"]
 >;
+
+/** A pick's cached recommendations: partial while the detail isn't fetched. */
+export type CachedRecommendations =
+  | { recommendations?: { nodes?: (Recommendation | null)[] | null } | null }
+  | null
+  | undefined;
 
 /** The fields of a cached MangaList entry a pick needs. */
 export interface PickEntry {
@@ -48,11 +57,11 @@ export interface ReadNextItem {
 }
 
 /**
- * The manga the user read last (Reading, Rereading, Completed), high scores
- * first; a low score leaves one out. Returned in id order, so the same picks
- * make the same query.
+ * The manga the user read (Reading, Rereading, Completed) that could be
+ * picks, high scores first, then the ones read last; a low score leaves one
+ * out. Only those whose detail is cached become picks (`rankSuggestions`).
  */
-export function readNextPicks(
+export function pickCandidates(
   entries: (PickEntry | null)[],
   format: ScoreFormat | null | undefined,
 ): Pick[] {
@@ -78,42 +87,45 @@ export function readNextPicks(
   }
   return picks
     .sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt)
-    .slice(0, MAX_PICKS)
-    .sort((a, b) => a.id - b.id)
+    .slice(0, MAX_CANDIDATES)
     .map(({ updatedAt: _, ...pick }) => pick);
 }
 
-/** One block per id; the rest stay off, never sent without a mediaId. */
-export function readNextVariables(ids: number[]): ReadNextQueryVariables {
-  const variables: Record<string, number | boolean | null> = {};
-  for (let i = 0; i < MAX_PICKS; i++) {
-    variables[`m${i}`] = ids[i] ?? null;
-    variables[`has${i}`] = i < ids.length;
-  }
-  return variables as ReadNextQueryVariables;
-}
+const suggestable = (
+  rec: Recommendation | null | undefined,
+): rec is Recommendation & { mediaRecommendation: ReadNextMedia } => {
+  const media = rec?.mediaRecommendation;
+  return (
+    !!media &&
+    (rec.rating ?? 0) > 0 &&
+    !media.mediaListEntry &&
+    !media.isAdult &&
+    media.format !== MediaFormat.Novel
+  );
+};
 
 /**
- * AniList filters and sorts within each pick's block; this sums the weighted
- * votes of a manga suggested by several picks and orders them all. `listed`
- * keeps the ones filed since the fetch.
+ * Takes the first `MAX_PICKS` candidates whose recommendations are cached
+ * (`cached[i]` is candidate i's), sums the weighted votes of a manga
+ * suggested by several and orders them all. A listed, adult or novel
+ * suggestion, or one readers voted down, is left out.
  */
 export function rankSuggestions(
-  picks: Pick[],
-  data: ReadNextQuery | undefined,
-  listed = false,
+  candidates: Pick[],
+  cached: CachedRecommendations[],
 ): ReadNextItem[] {
   const ranked = new Map<
     number,
     ReadNextItem & { rank: number; best: number }
   >();
-  picks.forEach((pick, i) => {
-    const block = data?.[`p${i}` as keyof ReadNextQuery];
-    for (const rec of block?.recommendations ?? []) {
-      const media = rec?.mediaRecommendation;
-      // Filed since the fetch, or let through by onList (Planning).
-      if (!media || (media.mediaListEntry && !listed) || media.isAdult)
-        continue;
+  let picks = 0;
+  candidates.forEach((pick, i) => {
+    const nodes = cached[i]?.recommendations?.nodes;
+    if (!nodes || picks >= MAX_PICKS) return;
+    picks++;
+    for (const rec of nodes) {
+      if (!suggestable(rec)) continue;
+      const media = rec.mediaRecommendation;
       const votes = rec.rating ?? 0;
       const weight = votes * pick.weight;
       const item = ranked.get(media.id);
@@ -140,21 +152,6 @@ export function rankSuggestions(
         a.media.id - b.media.id,
     )
     .map(({ media, votes, because }) => ({ media, votes, because }));
-}
-
-/** The best all-time rank, rated before popular on a tie ("#12 top rated"). */
-export function bestRanking(rankings: ReadNextMedia["rankings"]) {
-  let best: NonNullable<NonNullable<typeof rankings>[number]> | undefined;
-  for (const rank of rankings ?? []) {
-    if (!rank?.allTime) continue;
-    if (
-      !best ||
-      rank.rank < best.rank ||
-      (rank.rank === best.rank && rank.type === MediaRankType.Rated)
-    )
-      best = rank;
-  }
-  return best ? { rank: best.rank, type: best.type } : null;
 }
 
 /** What the weights and the "because" text read, so equal picks key alike. */

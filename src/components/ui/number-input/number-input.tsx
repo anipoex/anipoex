@@ -14,6 +14,7 @@ export interface NumberInputProps {
   step?: number;
   onValueChange?: (value: number) => void;
   disabled?: boolean;
+  /** Shown on Android; on iOS and web it names the field for screen readers. */
   label?: string;
   /** A string renders in the platform's text, anything else as-is. */
   prefix?: ReactNode;
@@ -23,8 +24,13 @@ export interface NumberInputProps {
   className?: string;
   /** @platform android */
   labelVariant?: "default" | "static";
-  /** @platform android */
+  /** @platform android, ios */
   placeholder?: string;
+  /**
+   * The value shown as the placeholder instead: a range's open end ("Any").
+   * @platform ios
+   */
+  placeholderAt?: number;
   /** @platform android */
   description?: string;
   /**

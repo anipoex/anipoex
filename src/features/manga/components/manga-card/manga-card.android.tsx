@@ -1,6 +1,7 @@
 import { Box, Column } from "@expo/ui/jetpack-compose";
 import {
   align,
+  background,
   clickable,
   clip,
   combinedClickable,
@@ -18,11 +19,13 @@ import { StyleSheet } from "react-native";
 import { linearGradient } from "@/components/native/jetpack-compose/linear-gradient";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Badge } from "@/components/ui/badge";
+import { useColors } from "@/components/ui/badge/badge.android";
 import { Host, useIsInsideHost } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Loader } from "@/components/ui/loader";
 import { Progress } from "@/components/ui/progress";
 import { SplitBadge } from "@/components/ui/split-badge";
+import { rankFits } from "@/features/manga/utils/community-stats";
 import { ramp } from "@/utils/ramp";
 import { COVER_RADIUS } from "./constants";
 import { CoverImage } from "./cover-image";
@@ -32,6 +35,8 @@ import { cornerBadge, countSegments } from "./utils";
 /** Legible on any cover: a light caption over the dark wash. */
 const SHADOW = { color: "#000000b3", offsetX: 0, offsetY: 1, blurRadius: 3 };
 const SCRIM = ramp("#000000");
+/** The badges' caption text, for whether the rank fits beside the score. */
+const PILL = { padding: 8, char: 6, icon: 13, inset: 8 };
 
 /**
  * Compose card, meant to sit inside a Host. Standalone it brings its own,
@@ -45,6 +50,9 @@ export function MangaCard({
   mark,
   title,
   label,
+  labelIcon,
+  rank,
+  score,
   titlePosition = "split",
   progress,
   unread,
@@ -63,6 +71,20 @@ export function MangaCard({
   const isInsideHost = useIsInsideHost();
   const corner = cornerBadge(status, mark);
   const counts = countSegments(downloads, unread, ahead);
+  const { content: scoreInk } = useColors(score?.color ?? "secondary");
+  const flat = StyleSheet.flatten(style) ?? {};
+  const width = typeof flat.width === "number" ? flat.width : undefined;
+  const showRank =
+    !!rank &&
+    !selecting &&
+    (!score || !width || rankFits(width, rank.label, score.label, PILL));
+  const caption = labelIcon ? (
+    <SplitBadge
+      segments={[{ color: "secondary", icon: labelIcon, label: label ?? "" }]}
+    />
+  ) : (
+    <Badge>{label}</Badge>
+  );
 
   // On top of the cover: takes the press and carries the name TalkBack reads.
   const overlay = (
@@ -104,19 +126,38 @@ export function MangaCard({
           <Icon name={Icons.cover} size={22} muted />
         )}
       </Box>
-      {corner && !selecting && (
+      {(showRank || (!score && corner && !selecting)) && (
         <Box modifiers={[align("topStart"), padding(8, 8, 8, 8)]}>
-          <Badge color={corner.color} icon={corner.icon} />
+          {showRank ? (
+            <SplitBadge segments={[{ color: "secondary", ...rank }]} />
+          ) : (
+            corner && <Badge color={corner.color} icon={corner.icon} />
+          )}
         </Box>
       )}
-      {(scanning || counts.length > 0) && (
+      {score ? (
         <Box modifiers={[align("topEnd"), padding(8, 8, 8, 8)]}>
-          {scanning ? <Loader size="sm" /> : <SplitBadge segments={counts} />}
+          {/* A 1dp ring in the text's color, so the pill holds on any cover. */}
+          <Box
+            modifiers={[
+              clip(Shapes.RoundedCorner(9)),
+              ...(scoreInk ? [background(scoreInk)] : []),
+              padding(1, 1, 1, 1),
+            ]}
+          >
+            <SplitBadge segments={[{ ...score, icon: Icons.star }]} />
+          </Box>
         </Box>
+      ) : (
+        (scanning || counts.length > 0) && (
+          <Box modifiers={[align("topEnd"), padding(8, 8, 8, 8)]}>
+            {scanning ? <Loader size="sm" /> : <SplitBadge segments={counts} />}
+          </Box>
+        )
       )}
       {titlePosition === "split" && label && (
         <Box modifiers={[align("bottomCenter"), padding(8, 8, 8, 8)]}>
-          <Badge>{label}</Badge>
+          {caption}
         </Box>
       )}
       {titlePosition === "over" && (title || label) && (
@@ -130,7 +171,7 @@ export function MangaCard({
               verticalArrangement={{ spacedBy: 4 }}
               modifiers={[fillMaxWidth(), padding(8, 48, 8, 8)]}
             >
-              {label && <Badge>{label}</Badge>}
+              {label && caption}
               <Text
                 style={{
                   typography: "bodyMedium",
@@ -153,8 +194,6 @@ export function MangaCard({
     </Box>
   );
 
-  const flat = StyleSheet.flatten(style) ?? {};
-  const width = typeof flat.width === "number" ? flat.width : undefined;
   const height =
     typeof flat.height === "number"
       ? flat.height
@@ -195,7 +234,7 @@ export function MangaCard({
         >
           {title}
         </Text>
-        {label && titlePosition === "below" && <Badge>{label}</Badge>}
+        {label && titlePosition === "below" && caption}
         {progress != null && <Progress value={progress * 100} size="sm" />}
       </Column>
     ) : (

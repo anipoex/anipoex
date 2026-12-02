@@ -9,20 +9,15 @@ export function SearchEmpty({
   params,
   error,
   onRetry,
+  onSearchAll,
 }: {
   params: SearchParams;
   error: boolean;
   onRetry: () => void;
+  /** Leaves the recommendations, keeping the text and filters. */
+  onSearchAll: () => void;
 }) {
   if (params.recommended) {
-    if (error) {
-      return (
-        <EmptyState
-          title="Couldn't load recommendations"
-          actions={[{ label: "Retry", onPress: onRetry }]}
-        />
-      );
-    }
     return narrowsRecommended(params) ? (
       <EmptyState
         title="No recommendations match"
@@ -31,11 +26,12 @@ export function SearchEmpty({
             ? `None match “${params.q}”. Try other words or filters.`
             : "Try other filters, or turn them off."
         }
+        actions={[{ label: "Search AniList", onPress: onSearchAll }]}
       />
     ) : (
       <EmptyState
         title="Nothing to suggest yet"
-        description="Read a few chapters and suggestions show up here."
+        description="Open a manga you read and its suggestions show up here."
       />
     );
   }

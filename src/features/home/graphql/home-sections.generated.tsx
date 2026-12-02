@@ -24,6 +24,13 @@ export type MediaListStatus =
   /** Re-watching/reading */
   | "REPEATING";
 
+/** The type of ranking */
+export type MediaRankType =
+  /** Ranking is based on the media's popularity */
+  | "POPULAR"
+  /** Ranking is based on the media's ratings/score */
+  | "RATED";
+
 /** The current releasing status of the media */
 export type MediaStatus =
   /** Ended before the work could be finished */
@@ -131,10 +138,19 @@ export type HomeSectionsQuery = {
     media: Array<{
       __typename: "Media";
       id: number;
+      weightedScore: number | null;
+      popularity: number | null;
       synonyms: Array<string | null> | null;
       genres: Array<string | null> | null;
       status: Types.MediaStatus | null;
       chapters: number | null;
+      rankings: Array<{
+        __typename: "MediaRank";
+        id: number;
+        rank: number;
+        type: Types.MediaRankType;
+        allTime: boolean | null;
+      } | null> | null;
       mediaListEntry: {
         __typename: "MediaList";
         id: number;
@@ -162,10 +178,19 @@ export type HomeSectionsQuery = {
     media: Array<{
       __typename: "Media";
       id: number;
+      weightedScore: number | null;
+      popularity: number | null;
       synonyms: Array<string | null> | null;
       genres: Array<string | null> | null;
       status: Types.MediaStatus | null;
       chapters: number | null;
+      rankings: Array<{
+        __typename: "MediaRank";
+        id: number;
+        rank: number;
+        type: Types.MediaRankType;
+        allTime: boolean | null;
+      } | null> | null;
       mediaListEntry: {
         __typename: "MediaList";
         id: number;
@@ -193,10 +218,19 @@ export type HomeSectionsQuery = {
     media: Array<{
       __typename: "Media";
       id: number;
+      weightedScore: number | null;
+      popularity: number | null;
       synonyms: Array<string | null> | null;
       genres: Array<string | null> | null;
       status: Types.MediaStatus | null;
       chapters: number | null;
+      rankings: Array<{
+        __typename: "MediaRank";
+        id: number;
+        rank: number;
+        type: Types.MediaRankType;
+        allTime: boolean | null;
+      } | null> | null;
       mediaListEntry: {
         __typename: "MediaList";
         id: number;
@@ -224,10 +258,19 @@ export type HomeSectionsQuery = {
     media: Array<{
       __typename: "Media";
       id: number;
+      weightedScore: number | null;
+      popularity: number | null;
       synonyms: Array<string | null> | null;
       genres: Array<string | null> | null;
       status: Types.MediaStatus | null;
       chapters: number | null;
+      rankings: Array<{
+        __typename: "MediaRank";
+        id: number;
+        rank: number;
+        type: Types.MediaRankType;
+        allTime: boolean | null;
+      } | null> | null;
       mediaListEntry: {
         __typename: "MediaList";
         id: number;
@@ -811,6 +854,10 @@ export const HomeSectionsDocument = {
                       { kind: "Field", name: { kind: "Name", value: "id" } },
                       {
                         kind: "FragmentSpread",
+                        name: { kind: "Name", value: "MangaStats" },
+                      },
+                      {
+                        kind: "FragmentSpread",
                         name: { kind: "Name", value: "MangaMedia" },
                         directives: [
                           {
@@ -889,6 +936,10 @@ export const HomeSectionsDocument = {
                       { kind: "Field", name: { kind: "Name", value: "id" } },
                       {
                         kind: "FragmentSpread",
+                        name: { kind: "Name", value: "MangaStats" },
+                      },
+                      {
+                        kind: "FragmentSpread",
                         name: { kind: "Name", value: "MangaMedia" },
                         directives: [
                           {
@@ -957,6 +1008,10 @@ export const HomeSectionsDocument = {
                     kind: "SelectionSet",
                     selections: [
                       { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "MangaStats" },
+                      },
                       {
                         kind: "FragmentSpread",
                         name: { kind: "Name", value: "MangaMedia" },
@@ -1032,6 +1087,10 @@ export const HomeSectionsDocument = {
                     kind: "SelectionSet",
                     selections: [
                       { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "MangaStats" },
+                      },
                       {
                         kind: "FragmentSpread",
                         name: { kind: "Name", value: "MangaMedia" },
@@ -1353,6 +1412,34 @@ export const HomeSectionsDocument = {
                 { kind: "Field", name: { kind: "Name", value: "id" } },
                 { kind: "Field", name: { kind: "Name", value: "status" } },
                 { kind: "Field", name: { kind: "Name", value: "progress" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaStats" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "weightedScore" } },
+          { kind: "Field", name: { kind: "Name", value: "popularity" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "rankings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "rank" } },
+                { kind: "Field", name: { kind: "Name", value: "type" } },
+                { kind: "Field", name: { kind: "Name", value: "allTime" } },
               ],
             },
           },

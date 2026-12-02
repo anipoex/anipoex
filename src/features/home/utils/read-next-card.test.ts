@@ -1,44 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { MediaRankType, ScoreFormat } from "@/graphql/types.generated";
-import {
-  becauseLabel,
-  cardLabel,
-  compactCount,
-  rankLabel,
-  scoreBand,
-} from "./read-next-card";
-
-describe("scoreBand", () => {
-  test("cuts at AniList's 60 and 75", () => {
-    expect([59, 60, 74, 75].map(scoreBand)).toEqual([
-      "destructive",
-      "warning",
-      "warning",
-      "success",
-    ]);
-  });
-});
-
-describe("compactCount", () => {
-  test("rounds down to one decimal under ten, whole above", () => {
-    expect(
-      [950, 1_000, 1_299, 12_900, 120_400, 1_250_000].map(compactCount),
-    ).toEqual(["950", "1k", "1.2k", "12k", "120k", "1.2M"]);
-  });
-});
-
-describe("rankLabel", () => {
-  test("names the top 100 only", () => {
-    expect(rankLabel({ rank: 12, type: MediaRankType.Rated })).toBe(
-      "#12 top rated",
-    );
-    expect(rankLabel({ rank: 100, type: MediaRankType.Popular })).toBe(
-      "#100 most popular",
-    );
-    expect(rankLabel({ rank: 101, type: MediaRankType.Rated })).toBeUndefined();
-    expect(rankLabel(null)).toBeUndefined();
-  });
-});
+import { ScoreFormat } from "@/graphql/types.generated";
+import { becauseLabel, cardLabel } from "./read-next-card";
 
 describe("becauseLabel", () => {
   const pick = { id: 1, weight: 1, title: "Title A" };

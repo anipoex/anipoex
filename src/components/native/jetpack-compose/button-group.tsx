@@ -9,6 +9,8 @@ import { useFontFamily } from "@/hooks/use-font";
 export interface ButtonGroupProps {
   /** One label per button, in order. */
   options: string[];
+  /** What TalkBack reads for each button, when its label is short ("JP"). */
+  descriptions?: string[];
   /** Indexes of the checked buttons. */
   selected: number[];
   /** Several buttons can be on at once; otherwise it's a single choice. */

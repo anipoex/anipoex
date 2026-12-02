@@ -17,7 +17,7 @@ Section `home` of [settings](settings.md).
 
 Section ids: `continue`, `trending`, `because`, `genres`, `following`, `releasing`,
 `new`, `top`, `manhwa`, `planning`, `global`. `because` is shown as *Read next*
-([ReadNext](../operations/read-next.md)); the id stays so saved layouts keep its place.
+([Read next](../metrics/read-next.md)); the id stays so saved layouts keep its place.
 
 | Preset | Sections shown, in order |
 |---|---|

@@ -16,6 +16,7 @@ Domain ideas and rules. Read these before the [operations](../operations/) and
 * [Custom list](custom-list.md) - A named group of manga already on the list, a label over the statuses; kept by position on AniList.
 * [Tracking rules](tracking-rules.md) - The side effects a status or progress change applies, shown before or as they are saved.
 * [Score format](score-format.md) - The viewer's scoring scale; scores are read and saved in it.
+* [Community stats](community-stats.md) - AniList's weighted score, members and best rank, and the cover cards that show them.
 * [Fuzzy date](fuzzy-date.md) - AniList's year/month/day dates, how the form reads them, and why a save leaves a partial one alone.
 
 # Offline

@@ -328,6 +328,16 @@ export const Icons = {
     android: require("@expo/material-symbols/star.xml"),
     web: "star",
   }),
+  topRated: Icon.select({
+    ios: "trophy",
+    android: require("@expo/material-symbols/trophy.xml"),
+    web: "trophy",
+  }),
+  popular: Icon.select({
+    ios: "heart",
+    android: require("@expo/material-symbols/favorite.xml"),
+    web: "heart",
+  }),
   tag: Icon.select({
     ios: "tag",
     android: require("@expo/material-symbols/sell.xml"),

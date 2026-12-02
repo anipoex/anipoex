@@ -29,6 +29,7 @@ export function MangaGrid({
   onRefresh,
   onEndReached,
   selectable,
+  community,
   bottomInset = 0,
 }: MangaGridProps) {
   const { width } = useWindowDimensions();
@@ -91,6 +92,8 @@ export function MangaGrid({
                     titlePosition={titlePosition}
                     width={cell}
                     selectable={selectable}
+                    community={community}
+                    compact={columns >= 4}
                   />
                 ))}
               </HStack>

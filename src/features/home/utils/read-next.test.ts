@@ -1,18 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import {
+  MediaFormat,
   MediaListStatus,
-  MediaRankType,
   ScoreFormat,
 } from "@/graphql/types.generated";
-import type { ReadNextQuery } from "../graphql/read-next.generated";
 import {
-  bestRanking,
+  type CachedRecommendations,
+  MAX_PICKS,
   type Pick,
   type PickEntry,
+  pickCandidates,
   picksKey,
   rankSuggestions,
-  readNextPicks,
-  readNextVariables,
 } from "./read-next";
 
 const entry = (
@@ -30,12 +29,12 @@ const entry = (
 
 const ids = (picks: Pick[]) => picks.map((pick) => pick.id);
 
-describe("readNextPicks", () => {
-  test("takes the ten read last, in id order", () => {
-    const entries = Array.from({ length: 12 }, (_, i) => entry(i + 1, i));
-    expect(ids(readNextPicks(entries, ScoreFormat.Point_10))).toEqual([
-      3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
-    ]);
+describe("pickCandidates", () => {
+  test("orders the read ones last read first, up to fifty", () => {
+    const entries = Array.from({ length: 60 }, (_, i) => entry(i + 1, i));
+    const picks = ids(pickCandidates(entries, ScoreFormat.Point_10));
+    expect(picks).toHaveLength(50);
+    expect(picks.slice(0, 3)).toEqual([60, 59, 58]);
   });
 
   test("counts Reading, Rereading and Completed with chapters read", () => {
@@ -49,9 +48,9 @@ describe("readNextPicks", () => {
       entry(7, 1, { progress: 0 }),
       entry(8, 1, { progress: null }),
     ];
-    expect(ids(readNextPicks(entries, ScoreFormat.Point_10))).toEqual([
-      1, 2, 3,
-    ]);
+    expect(
+      ids(pickCandidates(entries, ScoreFormat.Point_10)).sort((a, b) => a - b),
+    ).toEqual([1, 2, 3]);
   });
 
   test("leaves a low score out and puts a high one first", () => {
@@ -68,14 +67,14 @@ describe("readNextPicks", () => {
         entry(20, 1, { score: low }),
         entry(21, 0, { score: high }),
       ];
-      const picks = readNextPicks(entries, format);
+      const picks = pickCandidates(entries, format);
       expect(ids(picks)).not.toContain(20);
       expect(ids(picks)).toContain(21);
     }
   });
 
   test("weighs a high score by the scale and an unscored one as 0.8", () => {
-    const picks = readNextPicks(
+    const picks = pickCandidates(
       [entry(1, 1, { score: 90 }), entry(2, 2)],
       ScoreFormat.Point_100,
     );
@@ -86,37 +85,25 @@ describe("readNextPicks", () => {
   });
 
   test("ignores scores until the format is known", () => {
-    const picks = readNextPicks([entry(1, 1, { score: 3 })], null);
+    const picks = pickCandidates([entry(1, 1, { score: 3 })], null);
     expect(picks).toEqual([{ id: 1, title: "Manga 1", score: 0, weight: 0.8 }]);
   });
 
   test("counts a manga in a custom list once", () => {
     expect(
-      ids(readNextPicks([entry(1, 2), entry(1, 2)], ScoreFormat.Point_10)),
+      ids(pickCandidates([entry(1, 2), entry(1, 2)], ScoreFormat.Point_10)),
     ).toEqual([1]);
   });
 
   test("is empty with nothing read", () => {
     // A new account, or signed out: no list and no score format.
-    expect(readNextPicks([], undefined)).toEqual([]);
+    expect(pickCandidates([], undefined)).toEqual([]);
     expect(
-      readNextPicks([null, entry(1, 1, { progress: 0 })], ScoreFormat.Point_10),
+      pickCandidates(
+        [null, entry(1, 1, { progress: 0 })],
+        ScoreFormat.Point_10,
+      ),
     ).toEqual([]);
-  });
-});
-
-describe("readNextVariables", () => {
-  test("gives each id its block", () => {
-    const variables = readNextVariables([5, 6]);
-    expect(variables).toMatchObject({ m0: 5, has0: true, m1: 6, has1: true });
-  });
-
-  test("turns off the blocks past the picks, never one without an id", () => {
-    const variables = readNextVariables([5]) as Record<string, unknown>;
-    for (let i = 1; i < 10; i++) {
-      expect(variables[`has${i}`]).toBe(false);
-      expect(variables[`m${i}`]).toBeNull();
-    }
   });
 });
 
@@ -145,56 +132,47 @@ const rec = (
   },
 });
 
-const blocks = (...lists: ReturnType<typeof rec>[][]) =>
-  Object.fromEntries(
-    lists.map((recommendations, i) => [
-      `p${i}`,
-      { __typename: "Page", recommendations },
-    ]),
-  ) as unknown as ReadNextQuery;
+/** One candidate's cached detail per list; `null` is a detail not cached. */
+const details = (...lists: (ReturnType<typeof rec>[] | null)[]) =>
+  lists.map((nodes) =>
+    nodes ? { recommendations: { nodes } } : null,
+  ) as unknown as CachedRecommendations[];
 
 const order = (items: ReturnType<typeof rankSuggestions>) =>
   items.map((item) => item.media.id);
 
 describe("rankSuggestions", () => {
   test("ranks by votes times the pick's weight", () => {
-    const data = blocks([rec(100, 10)], [rec(200, 10)]);
+    const data = details([rec(100, 10)], [rec(200, 10)]);
     expect(order(rankSuggestions([pick(1), pick(2, 1, 10)], data))).toEqual([
       200, 100,
     ]);
   });
 
   test("sums a manga suggested by two picks, naming the one giving most", () => {
-    const data = blocks([rec(100, 30), rec(300, 20)], [rec(300, 25)]);
+    const data = details([rec(100, 30), rec(300, 20)], [rec(300, 25)]);
     const items = rankSuggestions([pick(1), pick(2)], data);
     expect(order(items)).toEqual([300, 100]);
     expect(items[0]).toMatchObject({ votes: 25, because: { id: 2 } });
   });
 
-  test("drops what is on the list or adult", () => {
-    const data = blocks([
+  test("drops what is on the list, adult, a novel or voted down", () => {
+    const data = details([
       rec(100, 10, {
         mediaListEntry: { id: 1, status: MediaListStatus.Planning },
       }),
       rec(200, 10, { isAdult: true }),
       { ...rec(300, 10), mediaRecommendation: null } as never,
       rec(400, 10),
+      rec(500, 10, { format: MediaFormat.Novel }),
+      rec(600, 0),
+      rec(700, -3),
     ]);
     expect(order(rankSuggestions([pick(1)], data))).toEqual([400]);
   });
 
-  test("keeps a listed one when asked, so its ids stay put", () => {
-    const data = blocks([
-      rec(100, 10, {
-        mediaListEntry: { id: 1, status: MediaListStatus.Planning },
-      }),
-      rec(400, 5),
-    ]);
-    expect(order(rankSuggestions([pick(1)], data, true))).toEqual([100, 400]);
-  });
-
   test("breaks a tie by weighted score, then id", () => {
-    const data = blocks([
+    const data = details([
       rec(300, 10),
       rec(200, 10, { weightedScore: 80 }),
       rec(100, 10),
@@ -202,43 +180,25 @@ describe("rankSuggestions", () => {
     expect(order(rankSuggestions([pick(1)], data))).toEqual([200, 100, 300]);
   });
 
-  test("is empty without data", () => {
-    expect(rankSuggestions([pick(1)], undefined)).toEqual([]);
-  });
-});
-
-describe("bestRanking", () => {
-  const rank = (value: number, type: MediaRankType, allTime = true) => ({
-    __typename: "MediaRank" as const,
-    id: value,
-    rank: value,
-    type,
-    allTime,
-    context: `${type} ${value}`,
+  test("is empty without cached details", () => {
+    expect(rankSuggestions([pick(1)], [undefined])).toEqual([]);
+    expect(rankSuggestions([pick(1)], details(null))).toEqual([]);
   });
 
-  test("takes the lowest all-time rank", () => {
-    expect(
-      bestRanking([
-        rank(40, MediaRankType.Popular),
-        rank(12, MediaRankType.Rated),
-        rank(3, MediaRankType.Rated, false),
-      ]),
-    ).toEqual({ rank: 12, type: MediaRankType.Rated });
+  test("skips candidates without a cached detail for the next ones", () => {
+    const picks = [1, 2, 3].map((id) => pick(id));
+    const data = details(null, [rec(200, 5)], [rec(300, 9)]);
+    const items = rankSuggestions(picks, data);
+    expect(order(items)).toEqual([300, 200]);
+    expect(items[1]?.because.id).toBe(2);
   });
 
-  test("prefers rated on a tie", () => {
-    expect(
-      bestRanking([
-        rank(5, MediaRankType.Popular),
-        rank(5, MediaRankType.Rated),
-      ]),
-    ).toEqual({ rank: 5, type: MediaRankType.Rated });
-  });
-
-  test("is null without an all-time rank", () => {
-    expect(bestRanking([rank(1, MediaRankType.Rated, false), null])).toBeNull();
-    expect(bestRanking(null)).toBeNull();
+  test("takes at most ten picks with details", () => {
+    const picks = Array.from({ length: MAX_PICKS + 2 }, (_, i) => pick(i + 1));
+    const data = details(...picks.map((p) => [rec(1000 + p.id, 10)]));
+    const items = rankSuggestions(picks, data);
+    expect(items).toHaveLength(MAX_PICKS);
+    expect(order(items)).not.toContain(1000 + MAX_PICKS + 1);
   });
 });
 

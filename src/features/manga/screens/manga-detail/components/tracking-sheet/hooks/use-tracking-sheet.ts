@@ -26,7 +26,7 @@ export function useTrackingSheet({
   tracking: MangaTracking;
 }) {
   const entryId = manga.mediaListEntry?.id;
-  const names = useCustomLists()?.map((list) => list.name);
+  const names = useCustomLists({ cacheFirst: true })?.map((list) => list.name);
   const [form, setForm] = useState(() => toTrackingForm(tracking, names));
   const { save, remove, removing } = useSaveTracking(manga.id);
   const canScore = useValue(session$.user)?.scoreFormat != null;

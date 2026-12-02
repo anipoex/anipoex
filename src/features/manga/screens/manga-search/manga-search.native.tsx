@@ -2,12 +2,20 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { Platform } from "react-native";
 import { Host } from "@/components/ui/host";
 import { MangaGrid } from "@/features/manga/components/manga-grid";
+import { withRecommended } from "@/features/manga/utils/search-params";
 import { SearchEmpty } from "./components/search-empty";
-import { SearchFilters } from "./components/search-filters";
+import {
+  FiltersPanel,
+  FiltersSummary,
+  SearchFilters,
+} from "./components/search-filters";
 import { SearchHeader } from "./components/search-header";
 import { useSearchRoute } from "./hooks/use-search-route";
 
-/** The grid and its filters are SwiftUI / Compose, in one Host. */
+/**
+ * The grid and its filters are SwiftUI / Compose, in one Host; the Filters
+ * sheet sits beside it.
+ */
 export function MangaSearch() {
   const { params, search, update, submit, clear } = useSearchRoute();
   const headerHeight = useHeaderHeight();
@@ -18,7 +26,7 @@ export function MangaSearch() {
   return (
     <>
       <SearchHeader
-        title={params.recommended ? "Recommended for you" : undefined}
+        title={params.recommended ? "For you" : undefined}
         placeholder={params.recommended ? "Search recommendations" : undefined}
         query={params.q}
         onSubmit={submit}
@@ -33,6 +41,7 @@ export function MangaSearch() {
         }
       >
         <MangaGrid
+          community
           manga$={search.manga$}
           loading={search.loading}
           empty={
@@ -40,12 +49,16 @@ export function MangaSearch() {
               params={params}
               error={search.error}
               onRetry={search.refetch}
+              onSearchAll={() => update(withRecommended(params, false))}
             />
           }
-          header={ios ? undefined : filters}
+          header={
+            ios ? <FiltersSummary params={params} onChange={update} /> : filters
+          }
           onEndReached={search.hasMore ? search.loadMore : undefined}
         />
       </Host>
+      <FiltersPanel params={params} onChange={update} />
     </>
   );
 }

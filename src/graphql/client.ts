@@ -34,6 +34,8 @@ export const cache = new InMemoryCache({
     UserAvatar: { merge: true },
     // Nor has a Page: a later query with other fields completes it.
     Page: { merge: true },
+    // A detail asks for the year, a recommendation for the whole date.
+    FuzzyDate: { merge: true },
   },
 });
 
@@ -188,14 +190,21 @@ const persistor = new CachePersistor({
   debounce: 2_000,
 });
 
-/** Started at import, so the read is in flight before the tree mounts. */
-export const cacheRestored = persistor.restore().catch((error) => {
-  // Never rejects: an unreadable snapshot costs a cold cache, not the boot.
-  console.warn(
-    "[apollo] failed to restore the persisted cache",
-    error instanceof Error ? error.message : error,
-  );
-});
+/**
+ * Started at import, so the read is in flight before the tree mounts. Then
+ * drops what no query reaches any more (results of a removed query), which the
+ * snapshot would otherwise carry forever.
+ */
+export const cacheRestored = persistor
+  .restore()
+  .then(() => void cache.gc())
+  .catch((error) => {
+    // Never rejects: an unreadable snapshot costs a cold cache, not the boot.
+    console.warn(
+      "[apollo] failed to restore the persisted cache",
+      error instanceof Error ? error.message : error,
+    );
+  });
 
 /** Drops the live cache and the disk copy: sign-out must forget everything. */
 export async function clearCache() {

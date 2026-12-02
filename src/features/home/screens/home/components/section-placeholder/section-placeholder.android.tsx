@@ -29,7 +29,7 @@ export function SectionPlaceholder({ id }: SectionPlaceholderProps) {
           <Box
             key={i}
             modifiers={[
-              wide ? size(296, 168) : size(112, 168),
+              wide ? size(296, 184) : size(112, 168),
               clip(Shapes.RoundedCorner(20)),
               background(m3.surfaceContainer),
             ]}

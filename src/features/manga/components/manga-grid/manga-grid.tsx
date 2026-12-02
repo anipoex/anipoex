@@ -47,6 +47,8 @@ export interface MangaGridProps {
   scrollSync?: ReturnType<typeof useScrollSync>;
   /** Its cards offer Select and take part in select mode. */
   selectable?: boolean;
+  /** Its cards show AniList's score, rank and members, not the viewer's. */
+  community?: boolean;
   /**
    * Room under the last row for a toolbar floating over it, in dp.
    * @platform ios
@@ -67,6 +69,7 @@ export function MangaGrid({
   visibleWhenBlurred,
   scrollSync,
   selectable,
+  community,
 }: MangaGridProps) {
   const headerScroll = useHeaderScroll();
   const {
@@ -77,7 +80,9 @@ export function MangaGrid({
     listKey,
   } = useGridData(manga$, scrollKey);
 
-  if (loading) {
+  // With a header, a new search loads inside the list, so the filters panel
+  // in it stays mounted and a slider keeps its focus.
+  if (loading && !header) {
     return <LoadingState />;
   }
 
@@ -87,7 +92,7 @@ export function MangaGrid({
       recycleItems
       itemLayoutAnimation={LinearTransition}
       visibleWhenBlurred={visibleWhenBlurred}
-      data={manga}
+      data={loading ? [] : manga}
       numColumns={numColumns}
       // Recycled cells redraw only on this; `renderItem` reads the title mode.
       extraData={titlePosition}
@@ -107,9 +112,13 @@ export function MangaGrid({
           item={item}
           titlePosition={titlePosition}
           selectable={selectable}
+          community={community}
+          compact={numColumns >= 4}
         />
       )}
-      ListEmptyComponent={settling ? undefined : empty}
+      ListEmptyComponent={
+        loading ? <LoadingState /> : settling ? undefined : empty
+      }
       onEndReached={onEndReached}
       {...headerScroll}
       refScrollView={scrollSync?.ref}

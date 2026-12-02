@@ -31,11 +31,13 @@ import { StyleSheet, View } from "react-native";
 import { Image } from "@/components/native/swift-ui/image";
 import { Text } from "@/components/native/swift-ui/text";
 import { Badge } from "@/components/ui/badge";
+import { SEMANTIC_COLOR } from "@/components/ui/colors";
 import { Host, useIsInsideHost } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Loader } from "@/components/ui/loader";
 import { Progress } from "@/components/ui/progress";
 import { SplitBadge } from "@/components/ui/split-badge";
+import { rankFits } from "@/features/manga/utils/community-stats";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { ramp } from "@/utils/ramp";
 import { COVER_RADIUS } from "./constants";
@@ -43,6 +45,8 @@ import type { MangaCardProps } from "./manga-card";
 import { cornerBadge, countSegments } from "./utils";
 
 const SCRIM = ramp("#000000");
+/** The badges' caption text, for whether the rank fits beside the score. */
+const PILL = { padding: 12, char: 6.5, icon: 12, inset: 8 };
 /** The scan loader's circle, as Android's contained indicator. */
 const RING = 24;
 /** Legible on any cover: a light caption over the dark wash. */
@@ -60,6 +64,9 @@ export function MangaCard({
   mark,
   title,
   label,
+  labelIcon,
+  rank,
+  score,
   titlePosition = "split",
   progress,
   unread,
@@ -77,11 +84,12 @@ export function MangaCard({
 }: MangaCardProps) {
   const corner = cornerBadge(status, mark);
   const counts = countSegments(downloads, unread, ahead);
-  const [card, overlay, solid, popover] = useThemeColor([
+  const [card, overlay, solid, popover, scoreInk] = useThemeColor([
     "card",
     "overlay",
     "surface-secondary",
     "popover",
+    SEMANTIC_COLOR[score?.color ?? "secondary"].token.label,
   ]);
   const isInsideHost = useIsInsideHost();
   // Keeps its headers: an image host can refuse a request without its Referer.
@@ -95,6 +103,17 @@ export function MangaCard({
       : width
         ? width * (3 / 2)
         : undefined;
+  const showRank =
+    !!rank &&
+    !selecting &&
+    (!score || !width || rankFits(width, rank.label, score.label, PILL));
+  const caption = labelIcon ? (
+    <SplitBadge
+      segments={[{ color: "secondary", icon: labelIcon, label: label ?? "" }]}
+    />
+  ) : (
+    <Badge>{label}</Badge>
+  );
 
   const content = (
     <ZStack
@@ -137,7 +156,7 @@ export function MangaCard({
           ]}
         />
       )}
-      {corner && !selecting && (
+      {(showRank || (!score && corner && !selecting)) && (
         <HStack
           modifiers={[
             padding({ all: 8 }),
@@ -148,10 +167,16 @@ export function MangaCard({
             }),
           ]}
         >
-          <Badge color={corner.color} icon={corner.icon} />
+          {showRank ? (
+            <HStack modifiers={[background(solid, shapes.capsule())]}>
+              <SplitBadge segments={[{ color: "secondary", ...rank }]} />
+            </HStack>
+          ) : (
+            corner && <Badge color={corner.color} icon={corner.icon} />
+          )}
         </HStack>
       )}
-      {(scanning || counts.length > 0) && (
+      {score ? (
         <HStack
           modifiers={[
             padding({ all: 8 }),
@@ -162,32 +187,55 @@ export function MangaCard({
             }),
           ]}
         >
-          {scanning ? (
-            <ZStack
-              modifiers={[
-                frame({ width: RING, height: RING }),
-                background(popover),
-                clipShape("circle"),
-              ]}
-            >
-              <Loader size="sm" />
-            </ZStack>
-          ) : (
-            counts.length > 0 && (
-              // Secondary is see-through, made for rows: over a cover it
-              // needs a solid fill behind.
-              <HStack
-                modifiers={
-                  unread === 0
-                    ? [background(solid, shapes.capsule())]
-                    : undefined
-                }
-              >
-                <SplitBadge segments={counts} />
-              </HStack>
-            )
-          )}
+          {/* A 1pt ring in the text's color, so the pill holds on any cover. */}
+          <HStack
+            modifiers={[
+              padding({ all: 1 }),
+              background(scoreInk, shapes.capsule()),
+            ]}
+          >
+            <SplitBadge segments={[{ ...score, icon: Icons.star }]} />
+          </HStack>
         </HStack>
+      ) : (
+        (scanning || counts.length > 0) && (
+          <HStack
+            modifiers={[
+              padding({ all: 8 }),
+              frame({
+                maxWidth: Infinity,
+                maxHeight: Infinity,
+                alignment: "topTrailing",
+              }),
+            ]}
+          >
+            {scanning ? (
+              <ZStack
+                modifiers={[
+                  frame({ width: RING, height: RING }),
+                  background(popover),
+                  clipShape("circle"),
+                ]}
+              >
+                <Loader size="sm" />
+              </ZStack>
+            ) : (
+              counts.length > 0 && (
+                // Secondary is see-through, made for rows: over a cover it
+                // needs a solid fill behind.
+                <HStack
+                  modifiers={
+                    unread === 0
+                      ? [background(solid, shapes.capsule())]
+                      : undefined
+                  }
+                >
+                  <SplitBadge segments={counts} />
+                </HStack>
+              )
+            )}
+          </HStack>
+        )
       )}
       {titlePosition === "split" && label && (
         <HStack
@@ -201,7 +249,7 @@ export function MangaCard({
           ]}
         >
           <HStack modifiers={[background(solid, shapes.capsule())]}>
-            <Badge>{label}</Badge>
+            {caption}
           </HStack>
         </HStack>
       )}
@@ -239,7 +287,7 @@ export function MangaCard({
             >
               {label && (
                 <HStack modifiers={[background(solid, shapes.capsule())]}>
-                  <Badge>{label}</Badge>
+                  {caption}
                 </HStack>
               )}
               <Text
@@ -320,7 +368,7 @@ export function MangaCard({
         ) : (
           titleText
         )}
-        {label && titlePosition === "below" && <Badge>{label}</Badge>}
+        {label && titlePosition === "below" && caption}
         {progress != null && <Progress value={progress * 100} size="sm" />}
       </VStack>
     ) : (

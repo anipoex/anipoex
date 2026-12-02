@@ -1,51 +1,76 @@
 ---
 type: GraphQL Query
 title: MangaSearch
-description: One page of AniList manga matching a search — text, genre, format, country, status and start year — sorted by match or popularity, or the viewer's Read next suggestions narrowed by the same filters.
+description: One page of AniList manga matching a search — text, genre, format, country, status, start year and ranges of years, chapters and volumes — in one of eight sorts, or the viewer's Read next suggestions narrowed and sorted the same way on the device.
 resource: ../../src/features/manga/graphql/manga-search.gql
 tags: [search, discovery]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-05T00:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
 ---
 
 ```graphql
 query MangaSearch($page: Int!, $search: String, $genre: String, $format: MediaFormat,
-  $country: CountryCode, $status: MediaStatus, $sort: [MediaSort], $startDateGreater: FuzzyDateInt,
-  $ids: [Int], $perPage: Int = 30) {
-  Page(page: $page, perPage: $perPage) {
+  $country: CountryCode, $status: MediaStatus, $sort: [MediaSort], $startDateLike: String,
+  $startDateGreater: FuzzyDateInt, $startDateLesser: FuzzyDateInt, $chaptersGreater: Int,
+  $chaptersLesser: Int, $volumesGreater: Int, $volumesLesser: Int) {
+  Page(page: $page, perPage: 30) {
     pageInfo { hasNextPage }
-    media(id_in: $ids, type: MANGA, isAdult: false, search: $search, genre: $genre, format: $format,
-      countryOfOrigin: $country, status: $status, sort: $sort, startDate_greater: $startDateGreater) {
-      id ...MangaMedia
+    media(type: MANGA, isAdult: false, format_not: NOVEL, search: $search, genre: $genre,
+      format: $format, countryOfOrigin: $country, status: $status, sort: $sort,
+      startDate_like: $startDateLike, startDate_greater: $startDateGreater,
+      startDate_lesser: $startDateLesser, chapters_greater: $chaptersGreater,
+      chapters_lesser: $chaptersLesser, volumes_greater: $volumesGreater,
+      volumes_lesser: $volumesLesser) {
+      id ...MangaStats ...MangaMedia
     }
   }
 }
 ```
 
-- **Sent on submit only**: typing never sends a request. The search's parameters live
-  in the `/search` URL (`q`, `genre`, `format`, `sort`, `status`, `country`, `year`);
-  a value AniList wouldn't take is dropped before the request.
+- **Sent when the search changes**: typing never sends a request; a submit, a pick or a
+  filters sheet closed with a change does. The parameters live in the `/search` URL
+  (`q`, `genre`, `format`, `sort`, `status`, `country`, `year`, `years`, `chapters`,
+  `volumes`, `recommended`), so a reload or a link brings the same search back; a value
+  AniList wouldn't take is dropped before the request.
 - **Pages** of 30, `isAdult: false`; the next page loads while `hasNextPage`.
-- **Sort**: `relevance` → `SEARCH_MATCH`, `trending` → `TRENDING_DESC`, `popularity` →
-  `POPULARITY_DESC`, `score` → `SCORE_DESC`. With no sort picked: `SEARCH_MATCH` when
-  there is text, else `POPULARITY_DESC`.
-- **Format**: AniList has no manhwa or manhua format, so they are manga by country:
-  `manga` → `MANGA` from `JP`, `manhwa` → `MANGA` from `KR`, `manhua` → `MANGA` from
-  `CN`, `one-shot` → `ONE_SHOT` from any country. A picked format sets the country; a
-  lone `country` applies only without one.
-- **Status**: `releasing`, `finished`, `hiatus` → `RELEASING`, `FINISHED`, `HIATUS`.
-- **Year** → `startDate_greater: YYYY0000`, a [fuzzy date](../concepts/fuzzy-date.md)
-  int: manga that started in that year or later.
+- **Novels are never listed** (`format_not: NOVEL`): the app reads chapters, not prose.
+- **Format**: all, `manga` → `MANGA` or `one-shot` → `ONE_SHOT`. AniList has no manhwa
+  or manhua format: they are manga from Korea or China, picked under **Country**
+  (`JP`, `KR`, `CN`, `TW`). An older link's `format=manhwa` or `manhua` reads as that
+  country.
+- **Status**: `releasing`, `finished`, `not-yet-released`, `hiatus`, `cancelled` →
+  `RELEASING`, `FINISHED`, `NOT_YET_RELEASED`, `HIATUS`, `CANCELLED`.
+- **Year** → `startDate_like: "YYYY%"`, a [fuzzy date](../concepts/fuzzy-date.md) int
+  read as text: manga that started in that year.
+- **Ranges**, written `min-max` in the URL, either side open (`years=2012-2020`,
+  `chapters=85-`, `volumes=-40`). AniList's bounds leave the value out, so each one sits
+  one past what the user picked: chapters 85 to 196 → `chapters_greater: 84`,
+  `chapters_lesser: 197`, the same for volumes; years 2012 to 2020 →
+  `startDate_greater: 20119999`, `startDate_lesser: 20210000`. The controls run from
+  1940 to next year, 0 to 500 chapters and 0 to 50 volumes; a side at its end is open,
+  and a manga without the value (an unknown chapter count) is left out by any range on
+  it.
+- **Sort**: `relevance` → `SEARCH_MATCH`, `title` → `TITLE_ROMAJI` (A to Z),
+  `popularity` → `POPULARITY_DESC`, `score` → `SCORE_DESC`, `trending` →
+  `TRENDING_DESC`, `favorites` → `FAVOURITES_DESC`, `added` → `ID_DESC` (newest on
+  AniList), `released` → `START_DATE_DESC`. With no sort picked: `SEARCH_MATCH` when
+  there is text, else `POPULARITY_DESC`. *Relevance* is offered only with text or in
+  *For you*; a link that asks for it elsewhere sorts by popularity.
+- **Filters** (status, country, year and the three ranges) count on the Filters chip
+  and show as chips that each remove one. *Clear all* removes those and keeps the text,
+  format, genre and sort. On phones they are set in a sheet and applied once it closes;
+  on the web in a panel under the chips, each as it lands, a slider once let go.
 - A Home section with search parameters opens this same search with them.
-- **Recommended for you** (`recommended=true` in the URL; "For you" among the filters)
-  shows the viewer's [ReadNext](read-next.md) suggestions instead, in their order, up to
-  50, under that title; the field reads "Search recommendations". With no text, filter
-  or sort it sends nothing. Submitted text, any other filter or a sort sends this query
-  once with `ids` (`id_in`) set to those suggestions, all in one page, so AniList narrows
-  them, text and filters together; *relevance*, the default sort here, keeps the
-  suggestions' order, any other sort is AniList's. AniList's `pageInfo` counts its whole
-  catalog under `id_in`, so there is no next page. Emptying the field brings back the
-  whole list. AniList's text match is its own search, not a substring: one short word
-  can miss a title that holds it, which two of its words find. Turning the mode off keeps
-  the text and filters for all of AniList. A manga added to Planning leaves the grid at
-  once, with no new request.
-- Results come in the card shape of [manga](../concepts/manga.md).
+- **For you** (`recommended=true`; the first chip, or the first item of the iOS
+  filter menu) shows the viewer's
+  [Read next](../metrics/read-next.md) suggestions instead, in their order, under the
+  title *For you*, and the field reads "Search recommendations". This query is never sent then: text, filters and sorts
+  all work on the suggestions already loaded, on the device, meaning what they mean
+  above. Submitted text keeps those whose romaji, English, native title or a synonym
+  holds it, ignoring case and accents. *Relevance*, the default here, keeps the
+  suggestions' order; *score* sorts by the weighted score the cards show (AniList's own
+  score sort reads the average score); the rest sort as AniList would, a missing value
+  last and a tie keeping the suggestions' order. When nothing matches, "Search AniList"
+  turns the mode off with the same text and filters. A manga added to Planning leaves the
+  grid at once.
+- Results come in the card shape of [manga](../concepts/manga.md), with their
+  [community stats](../concepts/community-stats.md), which the grid shows.

@@ -32,13 +32,14 @@ import { GUTTER } from "@/components/native/constants";
 import { Image } from "@/components/native/swift-ui/image";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import { Icon, Icons, sfSymbol } from "@/components/ui/icon";
-import { cardLabel, scoreBand } from "@/features/home/utils/read-next-card";
+import { cardLabel } from "@/features/home/utils/read-next-card";
 import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
 import { addToPlanning } from "@/features/manga/state/planning-adds";
+import { scoreBand } from "@/features/manga/utils/community-stats";
 import { toRouteParams } from "@/features/manga/utils/search-params";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { SectionPlaceholder } from "../section-placeholder";
-import { RECOMMENDED } from "./constants";
+import { TOP_RATED_NOTE } from "./constants";
 import {
   type ReadNextCardValues,
   useReadNextCards,
@@ -46,8 +47,8 @@ import {
 import type { ReadNextSectionProps } from "./read-next-section";
 
 const CARD_WIDTH = 280;
-// Two title lines, three of details and the button, beside a 64×96 cover.
-const CARD_HEIGHT = 150;
+// Two title lines, four of details and the button, beside a 64×96 cover.
+const CARD_HEIGHT = 168;
 
 const renderCard = ({ item }: { item: ReadNextCardValues }) => (
   <ReadNextCard {...item} />
@@ -56,7 +57,7 @@ const renderCard = ({ item }: { item: ReadNextCardValues }) => (
 export function ReadNextSection({ title }: ReadNextSectionProps) {
   const router = useRouter();
   const seeAllFont = useFont("body");
-  const { cards, loading } = useReadNextCards();
+  const { cards, loading, seeAll, hint } = useReadNextCards();
   if (loading) return <SectionPlaceholder id="because" />;
   if (!cards.length) return null;
 
@@ -72,12 +73,23 @@ export function ReadNextSection({ title }: ReadNextSectionProps) {
           onPress={() =>
             router.push({
               pathname: "/search",
-              params: toRouteParams(RECOMMENDED),
+              params: toRouteParams(seeAll),
             })
           }
           modifiers={[buttonStyle("borderless"), seeAllFont]}
         />
       </HStack>
+      {hint && (
+        <Text
+          textStyle="footnote"
+          modifiers={[
+            foregroundStyle("secondary"),
+            padding({ horizontal: GUTTER }),
+          ]}
+        >
+          {TOP_RATED_NOTE}
+        </Text>
+      )}
       <ScrollView
         axes="horizontal"
         modifiers={[scrollIndicators("hidden"), scrollClipDisabled()]}
@@ -176,11 +188,12 @@ const ReadNextCard = memo(function ReadNextCard(card: ReadNextCardValues) {
           </Text>
           <Text
             textStyle="caption"
-            modifiers={[foregroundStyle("secondary"), lineLimit(1)]}
+            modifiers={[foregroundStyle("secondary"), lineLimit(2)]}
           >
             {card.why}
           </Text>
-          <HStack spacing={6}>
+          {/* The card's label already says these. */}
+          <HStack spacing={6} modifiers={[accessibilityHidden()]}>
             {scoreColor && (
               <HStack spacing={2}>
                 <Icon
@@ -209,7 +222,11 @@ const ReadNextCard = memo(function ReadNextCard(card: ReadNextCardValues) {
           {card.rank && (
             <Text
               textStyle="caption"
-              modifiers={[foregroundStyle("secondary"), lineLimit(1)]}
+              modifiers={[
+                foregroundStyle("secondary"),
+                lineLimit(1),
+                accessibilityHidden(),
+              ]}
             >
               {card.rank}
             </Text>

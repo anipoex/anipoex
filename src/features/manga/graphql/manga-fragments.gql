@@ -38,6 +38,19 @@ fragment MangaBase on Media {
   chapters
 }
 
+# What AniList's readers say: one fragment for every query that asks, since
+# two different selections of rankings rewrite each other in the cache.
+fragment MangaStats on Media {
+  weightedScore
+  popularity
+  rankings {
+    id
+    rank
+    type
+    allTime
+  }
+}
+
 fragment MangaMedia on Media {
   ...MangaBase
   mediaListEntry {
@@ -70,6 +83,39 @@ fragment MangaDetail on Media {
         name {
           full
         }
+      }
+    }
+  }
+}
+
+# Read next's suggestions come from the details already opened, never a query
+# of their own: what the cards show and what For you filters and
+# sorts by on the device. AniList can't leave out listed or adult manga here.
+fragment MangaRecommendations on Media {
+  recommendations(perPage: 10, sort: RATING_DESC) {
+    nodes {
+      id
+      rating
+      mediaRecommendation {
+        id
+        isAdult
+        format
+        countryOfOrigin
+        trending
+        favourites
+        volumes
+        startDate {
+          year
+          month
+          day
+        }
+        ...MangaStats
+        # Outside MangaMedia, so a save that files it reaches this fragment.
+        mediaListEntry {
+          id
+          status
+        }
+        ...MangaMedia @nonreactive
       }
     }
   }

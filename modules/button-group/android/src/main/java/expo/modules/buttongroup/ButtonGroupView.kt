@@ -9,6 +9,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,6 +28,7 @@ data class ButtonGroupChangeEvent(
 
 data class ButtonGroupProps(
   val options: List<String> = emptyList(),
+  val descriptions: List<String> = emptyList(),
   val selected: List<Int> = emptyList(),
   val multiple: Boolean = false,
   val fontFamily: String? = null,
@@ -56,7 +58,10 @@ fun FunctionalComposableScope.ButtonGroupContent(
       ToggleButton(
         checked = index in props.selected,
         onCheckedChange = { onChange(ButtonGroupChangeEvent(index, it)) },
-        modifier = Modifier.weight(1f).semantics { this.role = role },
+        modifier = Modifier.weight(1f).semantics {
+          this.role = role
+          props.descriptions.getOrNull(index)?.let { contentDescription = it }
+        },
         shapes = when (index) {
           0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
           last -> ButtonGroupDefaults.connectedTrailingButtonShapes()

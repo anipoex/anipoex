@@ -16,9 +16,16 @@ export interface RailSectionProps {
   media: MangaEntry[];
   /** "Show all" opens /search with these; none, no "Show all". */
   params?: SearchParams;
+  /** Cards show AniList's score, rank and members, not the viewer's. */
+  community?: boolean;
 }
 
-export function RailSection({ title, media, params }: RailSectionProps) {
+export function RailSection({
+  title,
+  media,
+  params,
+  community,
+}: RailSectionProps) {
   const { isAtLeast } = useBreakpoint();
   const { ref, scroll, edges$ } = useRailScroll();
   // From the cache, as the cards read it: the query's `media` keeps its first
@@ -62,7 +69,7 @@ export function RailSection({ title, media, params }: RailSectionProps) {
           )}
           renderItem={({ item }) => (
             <View className="w-(--card-w)">
-              <GridItem item={item} />
+              <GridItem item={item} community={community} />
             </View>
           )}
         />

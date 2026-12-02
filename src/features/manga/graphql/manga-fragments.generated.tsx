@@ -7,6 +7,29 @@ export type Incremental<T> =
 
 import type { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/core";
 import type * as Types from "@/graphql/types.generated";
+/** The format the media was released in */
+export type MediaFormat =
+  /** Professionally published manga with more than one chapter */
+  | "MANGA"
+  /** Anime movies with a theatrical release */
+  | "MOVIE"
+  /** Short anime released as a music video */
+  | "MUSIC"
+  /** Written books released as a series of light novels */
+  | "NOVEL"
+  /** (Original Net Animation) Anime that have been originally released online or are only available through streaming services. */
+  | "ONA"
+  /** Manga with just one chapter */
+  | "ONE_SHOT"
+  /** (Original Video Animation) Anime that have been released directly on DVD/Blu-ray without originally going through a theatrical release or television broadcast */
+  | "OVA"
+  /** Special episodes that have been included in DVD/Blu-ray releases, picture dramas, pilots, etc */
+  | "SPECIAL"
+  /** Anime broadcast on television */
+  | "TV"
+  /** Anime which are under 15 minutes in length and broadcast on television */
+  | "TV_SHORT";
+
 /** Media list watching/reading status enum. */
 export type MediaListStatus =
   /** Finished watching/reading */
@@ -21,6 +44,13 @@ export type MediaListStatus =
   | "PLANNING"
   /** Re-watching/reading */
   | "REPEATING";
+
+/** The type of ranking */
+export type MediaRankType =
+  /** Ranking is based on the media's popularity */
+  | "POPULAR"
+  /** Ranking is based on the media's ratings/score */
+  | "RATED";
 
 /** The current releasing status of the media */
 export type MediaStatus =
@@ -79,6 +109,19 @@ export type MangaBaseFragment = {
     medium: string | null;
     color: string | null;
   } | null;
+};
+
+export type MangaStatsFragment = {
+  __typename: "Media";
+  weightedScore: number | null;
+  popularity: number | null;
+  rankings: Array<{
+    __typename: "MediaRank";
+    id: number;
+    rank: number;
+    type: Types.MediaRankType;
+    allTime: boolean | null;
+  } | null> | null;
 };
 
 export type MangaMediaFragment = {
@@ -172,6 +215,67 @@ export type MangaDetailFragment = {
   } | null;
 };
 
+export type MangaRecommendationsFragment = {
+  __typename: "Media";
+  recommendations: {
+    __typename: "RecommendationConnection";
+    nodes: Array<{
+      __typename: "Recommendation";
+      id: number;
+      rating: number | null;
+      mediaRecommendation: {
+        __typename: "Media";
+        id: number;
+        isAdult: boolean | null;
+        format: Types.MediaFormat | null;
+        countryOfOrigin: unknown;
+        trending: number | null;
+        favourites: number | null;
+        volumes: number | null;
+        weightedScore: number | null;
+        popularity: number | null;
+        synonyms: Array<string | null> | null;
+        genres: Array<string | null> | null;
+        status: Types.MediaStatus | null;
+        chapters: number | null;
+        startDate: {
+          __typename: "FuzzyDate";
+          year: number | null;
+          month: number | null;
+          day: number | null;
+        } | null;
+        mediaListEntry: {
+          __typename: "MediaList";
+          id: number;
+          status: Types.MediaListStatus | null;
+          progress: number | null;
+        } | null;
+        rankings: Array<{
+          __typename: "MediaRank";
+          id: number;
+          rank: number;
+          type: Types.MediaRankType;
+          allTime: boolean | null;
+        } | null> | null;
+        title: {
+          __typename: "MediaTitle";
+          userPreferred: string | null;
+          english: string | null;
+          romaji: string | null;
+          native: string | null;
+        } | null;
+        coverImage: {
+          __typename: "MediaCoverImage";
+          extraLarge: string | null;
+          large: string | null;
+          medium: string | null;
+          color: string | null;
+        } | null;
+      } | null;
+    } | null> | null;
+  } | null;
+};
+
 export const MangaBaseFragmentDoc = {
   kind: "Document",
   definitions: [
@@ -223,86 +327,6 @@ export const MangaBaseFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<MangaBaseFragment, unknown>;
-export const MangaMediaFragmentDoc = {
-  kind: "Document",
-  definitions: [
-    {
-      kind: "FragmentDefinition",
-      name: { kind: "Name", value: "MangaMedia" },
-      typeCondition: {
-        kind: "NamedType",
-        name: { kind: "Name", value: "Media" },
-      },
-      selectionSet: {
-        kind: "SelectionSet",
-        selections: [
-          {
-            kind: "FragmentSpread",
-            name: { kind: "Name", value: "MangaBase" },
-          },
-          {
-            kind: "Field",
-            name: { kind: "Name", value: "mediaListEntry" },
-            selectionSet: {
-              kind: "SelectionSet",
-              selections: [
-                { kind: "Field", name: { kind: "Name", value: "id" } },
-                { kind: "Field", name: { kind: "Name", value: "status" } },
-                { kind: "Field", name: { kind: "Name", value: "progress" } },
-              ],
-            },
-          },
-        ],
-      },
-    },
-    {
-      kind: "FragmentDefinition",
-      name: { kind: "Name", value: "MangaBase" },
-      typeCondition: {
-        kind: "NamedType",
-        name: { kind: "Name", value: "Media" },
-      },
-      selectionSet: {
-        kind: "SelectionSet",
-        selections: [
-          {
-            kind: "Field",
-            name: { kind: "Name", value: "title" },
-            selectionSet: {
-              kind: "SelectionSet",
-              selections: [
-                {
-                  kind: "Field",
-                  name: { kind: "Name", value: "userPreferred" },
-                },
-                { kind: "Field", name: { kind: "Name", value: "english" } },
-                { kind: "Field", name: { kind: "Name", value: "romaji" } },
-                { kind: "Field", name: { kind: "Name", value: "native" } },
-              ],
-            },
-          },
-          { kind: "Field", name: { kind: "Name", value: "synonyms" } },
-          {
-            kind: "Field",
-            name: { kind: "Name", value: "coverImage" },
-            selectionSet: {
-              kind: "SelectionSet",
-              selections: [
-                { kind: "Field", name: { kind: "Name", value: "extraLarge" } },
-                { kind: "Field", name: { kind: "Name", value: "large" } },
-                { kind: "Field", name: { kind: "Name", value: "medium" } },
-                { kind: "Field", name: { kind: "Name", value: "color" } },
-              ],
-            },
-          },
-          { kind: "Field", name: { kind: "Name", value: "genres" } },
-          { kind: "Field", name: { kind: "Name", value: "status" } },
-          { kind: "Field", name: { kind: "Name", value: "chapters" } },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<MangaMediaFragment, unknown>;
 export const MangaTrackingFragmentDoc = {
   kind: "Document",
   definitions: [
@@ -566,3 +590,361 @@ export const MangaDetailFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<MangaDetailFragment, unknown>;
+export const MangaStatsFragmentDoc = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaStats" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "weightedScore" } },
+          { kind: "Field", name: { kind: "Name", value: "popularity" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "rankings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "rank" } },
+                { kind: "Field", name: { kind: "Name", value: "type" } },
+                { kind: "Field", name: { kind: "Name", value: "allTime" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<MangaStatsFragment, unknown>;
+export const MangaMediaFragmentDoc = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaMedia" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "MangaBase" },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "mediaListEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "status" } },
+                { kind: "Field", name: { kind: "Name", value: "progress" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaBase" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "title" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "userPreferred" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "english" } },
+                { kind: "Field", name: { kind: "Name", value: "romaji" } },
+                { kind: "Field", name: { kind: "Name", value: "native" } },
+              ],
+            },
+          },
+          { kind: "Field", name: { kind: "Name", value: "synonyms" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "coverImage" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "extraLarge" } },
+                { kind: "Field", name: { kind: "Name", value: "large" } },
+                { kind: "Field", name: { kind: "Name", value: "medium" } },
+                { kind: "Field", name: { kind: "Name", value: "color" } },
+              ],
+            },
+          },
+          { kind: "Field", name: { kind: "Name", value: "genres" } },
+          { kind: "Field", name: { kind: "Name", value: "status" } },
+          { kind: "Field", name: { kind: "Name", value: "chapters" } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<MangaMediaFragment, unknown>;
+export const MangaRecommendationsFragmentDoc = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaRecommendations" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "recommendations" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "perPage" },
+                value: { kind: "IntValue", value: "10" },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "sort" },
+                value: { kind: "EnumValue", value: "RATING_DESC" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "nodes" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "rating" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "mediaRecommendation" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "isAdult" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "format" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "countryOfOrigin" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "trending" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "favourites" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "volumes" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "startDate" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "year" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "month" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "day" },
+                                  },
+                                ],
+                              },
+                            },
+                            {
+                              kind: "FragmentSpread",
+                              name: { kind: "Name", value: "MangaStats" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "mediaListEntry" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "id" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "status" },
+                                  },
+                                ],
+                              },
+                            },
+                            {
+                              kind: "FragmentSpread",
+                              name: { kind: "Name", value: "MangaMedia" },
+                              directives: [
+                                {
+                                  kind: "Directive",
+                                  name: { kind: "Name", value: "nonreactive" },
+                                },
+                              ],
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaBase" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "title" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "userPreferred" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "english" } },
+                { kind: "Field", name: { kind: "Name", value: "romaji" } },
+                { kind: "Field", name: { kind: "Name", value: "native" } },
+              ],
+            },
+          },
+          { kind: "Field", name: { kind: "Name", value: "synonyms" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "coverImage" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "extraLarge" } },
+                { kind: "Field", name: { kind: "Name", value: "large" } },
+                { kind: "Field", name: { kind: "Name", value: "medium" } },
+                { kind: "Field", name: { kind: "Name", value: "color" } },
+              ],
+            },
+          },
+          { kind: "Field", name: { kind: "Name", value: "genres" } },
+          { kind: "Field", name: { kind: "Name", value: "status" } },
+          { kind: "Field", name: { kind: "Name", value: "chapters" } },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaStats" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "weightedScore" } },
+          { kind: "Field", name: { kind: "Name", value: "popularity" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "rankings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "rank" } },
+                { kind: "Field", name: { kind: "Name", value: "type" } },
+                { kind: "Field", name: { kind: "Name", value: "allTime" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaMedia" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "MangaBase" },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "mediaListEntry" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "status" } },
+                { kind: "Field", name: { kind: "Name", value: "progress" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<MangaRecommendationsFragment, unknown>;

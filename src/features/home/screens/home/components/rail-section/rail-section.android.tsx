@@ -9,7 +9,12 @@ import type { RailSectionProps } from "./rail-section";
 const CARD_WIDTH = 112;
 
 /** An uncontained row of covers, titles below. */
-export function RailSection({ title, media, params }: RailSectionProps) {
+export function RailSection({
+  title,
+  media,
+  params,
+  community,
+}: RailSectionProps) {
   const router = useRouter();
 
   return (
@@ -31,7 +36,9 @@ export function RailSection({ title, media, params }: RailSectionProps) {
           keyExtractor={(item) => String(item.id)}
           estimatedItemSize={CARD_WIDTH}
         >
-          {({ item }) => <GridItem item={item} width={CARD_WIDTH} />}
+          {({ item }) => (
+            <GridItem item={item} width={CARD_WIDTH} community={community} />
+          )}
         </LazyRow.Items>
       </LazyRow>
     </Column>

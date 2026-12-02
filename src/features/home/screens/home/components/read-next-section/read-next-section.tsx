@@ -11,17 +11,17 @@ import { Pressable, View } from "react-native";
 import { LegendList } from "@/components/layout/legend-list";
 import { Icon, Icons } from "@/components/ui/icon";
 import { PRESS } from "@/components/ui/press";
-import {
-  cardLabel,
-  type ScoreBand,
-  scoreBand,
-} from "@/features/home/utils/read-next-card";
+import { cardLabel } from "@/features/home/utils/read-next-card";
 import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
 import { addToPlanning } from "@/features/manga/state/planning-adds";
+import {
+  type ScoreBand,
+  scoreBand,
+} from "@/features/manga/utils/community-stats";
 import { useRailScroll } from "../../hooks/use-rail-scroll";
 import { SectionActions } from "../section-actions";
 import { SectionPlaceholder } from "../section-placeholder";
-import { RECOMMENDED } from "./constants";
+import { TOP_RATED_NOTE } from "./constants";
 import {
   type ReadNextCardValues,
   useReadNextCards,
@@ -37,9 +37,9 @@ const BAND_TEXT: Record<ScoreBand, string> = {
   destructive: "text-destructive",
 };
 
-/** Wide cards with why each is suggested; See all is the search's For you. */
+/** Wide cards with why each is suggested; See all is the search they came from. */
 export function ReadNextSection({ title }: ReadNextSectionProps) {
-  const { cards, loading } = useReadNextCards();
+  const { cards, loading, seeAll, hint } = useReadNextCards();
   const { isAtLeast } = useBreakpoint();
   const { ref, scroll, edges$ } = useRailScroll();
   if (loading) return <SectionPlaceholder id="because" />;
@@ -49,9 +49,10 @@ export function ReadNextSection({ title }: ReadNextSectionProps) {
     <Frame>
       <Frame.Header>
         <Frame.Title>{title}</Frame.Title>
+        {hint && <Frame.Description>{TOP_RATED_NOTE}</Frame.Description>}
         <SectionActions
           title={title}
-          params={RECOMMENDED}
+          params={seeAll}
           onScroll={isAtLeast("sm") ? scroll : undefined}
           edges$={edges$}
         />
@@ -110,7 +111,7 @@ const ReadNextCard = memo(function ReadNextCard(card: ReadNextCardValues) {
           <Typography type="small" weight="semibold" numberOfLines={2}>
             {title}
           </Typography>
-          <Typography type="body-xs" muted numberOfLines={1}>
+          <Typography type="body-xs" muted numberOfLines={2}>
             {card.why}
           </Typography>
           <View className="flex-row items-center gap-2">

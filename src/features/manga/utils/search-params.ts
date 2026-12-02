@@ -1,14 +1,34 @@
 import { MediaFormat, MediaSort, MediaStatus } from "@/graphql/types.generated";
 import type { MangaSearchQueryVariables } from "../graphql/manga-search.generated";
 
-const FORMATS = ["manga", "manhwa", "manhua", "one-shot"] as const;
-const SORTS = ["relevance", "trending", "popularity", "score"] as const;
-const STATUSES = ["releasing", "finished", "hiatus"] as const;
-const COUNTRIES = ["JP", "KR", "CN"] as const;
+const FORMATS = ["manga", "one-shot"] as const;
+const SORTS = [
+  "relevance",
+  "title",
+  "popularity",
+  "score",
+  "trending",
+  "favorites",
+  "added",
+  "released",
+] as const;
+const STATUSES = [
+  "releasing",
+  "finished",
+  "not-yet-released",
+  "hiatus",
+  "cancelled",
+] as const;
+const COUNTRIES = ["JP", "KR", "CN", "TW"] as const;
+export const RANGE_KEYS = ["years", "chapters", "volumes"] as const;
 
 export type SearchFormat = (typeof FORMATS)[number];
 export type SearchSort = (typeof SORTS)[number];
 export type SearchStatus = (typeof STATUSES)[number];
+export type SearchCountry = (typeof COUNTRIES)[number];
+export type RangeKey = (typeof RANGE_KEYS)[number];
+/** Inclusive; a side left out is open. */
+export type Range = { min?: number; max?: number };
 
 export type SearchParams = {
   q?: string;
@@ -16,36 +36,53 @@ export type SearchParams = {
   format?: SearchFormat;
   sort?: SearchSort;
   status?: SearchStatus;
-  country?: (typeof COUNTRIES)[number];
+  country?: SearchCountry;
+  /** Started that year. */
   year?: number;
+  years?: Range;
+  chapters?: Range;
+  volumes?: Range;
   /** Read next's suggestions, the other params narrowing them. */
   recommended?: true;
+};
+
+/** The ends of each range control, as AniList's: a value at one is open. */
+export const RANGE_LIMITS: Record<RangeKey, Required<Range>> = {
+  years: { min: 1940, max: new Date().getFullYear() + 1 },
+  chapters: { min: 0, max: 500 },
+  volumes: { min: 0, max: 50 },
 };
 
 type RawParams = Record<string, string | string[] | undefined>;
 
 const SORT_KEYS: Record<SearchSort, MediaSort> = {
   relevance: MediaSort.SearchMatch,
-  trending: MediaSort.TrendingDesc,
+  title: MediaSort.TitleRomaji,
   popularity: MediaSort.PopularityDesc,
   score: MediaSort.ScoreDesc,
+  trending: MediaSort.TrendingDesc,
+  favorites: MediaSort.FavouritesDesc,
+  added: MediaSort.IdDesc,
+  released: MediaSort.StartDateDesc,
 };
 
-const STATUS_KEYS: Record<SearchStatus, MediaStatus> = {
+export const STATUS_KEYS: Record<SearchStatus, MediaStatus> = {
   releasing: MediaStatus.Releasing,
   finished: MediaStatus.Finished,
+  "not-yet-released": MediaStatus.NotYetReleased,
   hiatus: MediaStatus.Hiatus,
+  cancelled: MediaStatus.Cancelled,
 };
 
-// AniList has no manhwa format: it's a manga from Korea, and so on.
-const FORMAT_KEYS: Record<
-  SearchFormat,
-  { format: MediaFormat; country?: string }
-> = {
-  manga: { format: MediaFormat.Manga, country: "JP" },
-  manhwa: { format: MediaFormat.Manga, country: "KR" },
-  manhua: { format: MediaFormat.Manga, country: "CN" },
-  "one-shot": { format: MediaFormat.OneShot },
+export const FORMAT_KEYS: Record<SearchFormat, MediaFormat> = {
+  manga: MediaFormat.Manga,
+  "one-shot": MediaFormat.OneShot,
+};
+
+// Older links named Korean and Chinese manga as formats.
+const LEGACY_FORMAT_COUNTRY: Record<string, SearchCountry> = {
+  manhwa: "KR",
+  manhua: "CN",
 };
 
 const first = (v: string | string[] | undefined) =>
@@ -54,18 +91,49 @@ const first = (v: string | string[] | undefined) =>
 const oneOf = <T extends string>(list: readonly T[], v: string | undefined) =>
   list.find((x) => x === v);
 
+/** `"85-196"`, `"85-"` or `"-196"`, inside the control's limits. */
+export function parseRange(
+  key: RangeKey,
+  raw: string | undefined,
+): Range | undefined {
+  const match = raw?.match(/^(\d*)-(\d*)$/);
+  if (!match) return undefined;
+  const read = (s: string) => (s ? Number(s) : undefined);
+  let [min, max] = [read(match[1]), read(match[2])];
+  if (min != null && max != null && min > max) [min, max] = [max, min];
+  return normalizeRange(key, { min, max });
+}
+
+/** Drops a side at or past its limit, and the range when both go. */
+export function normalizeRange(key: RangeKey, range: Range | undefined) {
+  const limits = RANGE_LIMITS[key];
+  const min =
+    range?.min != null && range.min > limits.min ? range.min : undefined;
+  const max =
+    range?.max != null && range.max < limits.max ? range.max : undefined;
+  return min == null && max == null ? undefined : { min, max };
+}
+
+export const formatRange = ({ min, max }: Range) => `${min ?? ""}-${max ?? ""}`;
+
 /** The URL's params, without any value AniList wouldn't take. */
 export function parseSearchParams(raw: RawParams): SearchParams {
   const year = Number(first(raw.year));
+  const format = first(raw.format);
   const params: SearchParams = {
     q: first(raw.q),
     genre: first(raw.genre),
-    format: oneOf(FORMATS, first(raw.format)),
+    format: oneOf(FORMATS, format),
     sort: oneOf(SORTS, first(raw.sort)),
     status: oneOf(STATUSES, first(raw.status)),
-    country: oneOf(COUNTRIES, first(raw.country)),
+    country:
+      oneOf(COUNTRIES, first(raw.country)) ??
+      (format ? LEGACY_FORMAT_COUNTRY[format] : undefined),
     year:
       Number.isInteger(year) && year >= 1000 && year <= 9999 ? year : undefined,
+    years: parseRange("years", first(raw.years)),
+    chapters: parseRange("chapters", first(raw.chapters)),
+    volumes: parseRange("volumes", first(raw.volumes)),
     recommended: first(raw.recommended) === "true" || undefined,
   };
   return Object.fromEntries(
@@ -75,42 +143,58 @@ export function parseSearchParams(raw: RawParams): SearchParams {
 
 export const hasSearch = (p: SearchParams) => Object.keys(p).length > 0;
 
-/**
- * The sort AniList gets: the picked one, else by match for a query. For the
- * recommendations, relevance is their own ranking.
- */
-export const sortOf = (p: SearchParams): SearchSort =>
-  p.sort ?? (p.q || p.recommended ? "relevance" : "popularity");
+/** Whether results have a relevance: a query's match, or For you's own rank. */
+export const hasRelevance = (p: SearchParams) => !!(p.q || p.recommended);
 
-/** Whether the recommendations need AniList: a filter, or a sort of its own. */
-export function narrowsRecommended(p: SearchParams) {
-  const { recommended: _, sort: __, ...filters } = p;
-  return (
-    Object.values(filters).some((v) => v !== undefined) ||
-    sortOf(p) !== "relevance"
-  );
+/** The sort in effect: the picked one, else relevance where there is one. */
+export function sortOf(p: SearchParams): SearchSort {
+  if (p.sort === "relevance" && !hasRelevance(p)) return "popularity";
+  return p.sort ?? (hasRelevance(p) ? "relevance" : "popularity");
 }
 
-/** `ids` narrows the search to those manga, in one page: 50 at most. */
+/** Whether text or a filter narrows the recommendations; a sort only orders. */
+export function narrowsRecommended(p: SearchParams) {
+  const { recommended: _, sort: __, ...narrowing } = p;
+  return Object.values(narrowing).some((v) => v !== undefined);
+}
+
+/** How many of the Filters panel's are set (status to volumes). */
+export const filterCount = (p: SearchParams) =>
+  [p.status, p.country, p.year, p.years, p.chapters, p.volumes].filter(
+    (v) => v !== undefined,
+  ).length;
+
+// AniList's `_greater` and `_lesser` leave the bound out: one past each end.
+const above = (n: number | undefined) => (n == null ? undefined : n - 1);
+const below = (n: number | undefined) => (n == null ? undefined : n + 1);
+// Dates are FuzzyDateInt, YYYYMMDD, with 00 for an unknown month or day.
+const yearStart = (y: number | undefined) =>
+  y == null ? undefined : y * 10000 - 1;
+const yearEnd = (y: number | undefined) =>
+  y == null ? undefined : (y + 1) * 10000;
+
 export function toSearchVariables(
   p: SearchParams,
   page: number,
-  ids?: number[],
 ): MangaSearchQueryVariables {
-  const format = p.format && FORMAT_KEYS[p.format];
   return {
     page,
-    ...(ids && { ids, perPage: ids.length }),
     search: p.q,
     genre: p.genre,
-    format: format?.format,
-    country: format ? format.country : p.country,
+    format: p.format && FORMAT_KEYS[p.format],
+    country: p.country,
     status: p.status && STATUS_KEYS[p.status],
-    // AniList matches against the text: with none, it can't rank by it.
+    // AniList matches against the text: For you ranks in memory instead.
     sort: [
       SORT_KEYS[sortOf(p) === "relevance" && !p.q ? "popularity" : sortOf(p)],
     ],
-    startDateGreater: p.year && p.year * 10000,
+    startDateLike: p.year ? `${p.year}%` : undefined,
+    startDateGreater: yearStart(p.years?.min),
+    startDateLesser: yearEnd(p.years?.max),
+    chaptersGreater: above(p.chapters?.min),
+    chaptersLesser: below(p.chapters?.max),
+    volumesGreater: above(p.volumes?.min),
+    volumesLesser: below(p.volumes?.max),
   };
 }
 
@@ -118,7 +202,9 @@ export function toSearchVariables(
 export const toRouteParams = (p: SearchParams): Record<string, string> =>
   Object.fromEntries(
     Object.entries(p).flatMap(([k, v]) =>
-      v === undefined ? [] : [[k, String(v)]],
+      v === undefined
+        ? []
+        : [[k, typeof v === "object" ? formatRange(v) : String(v)]],
     ),
   );
 
@@ -133,6 +219,9 @@ export const toSetParams = (
   status: undefined,
   country: undefined,
   year: undefined,
+  years: undefined,
+  chapters: undefined,
+  volumes: undefined,
   recommended: undefined,
   ...toRouteParams(p),
 });
@@ -145,3 +234,14 @@ export const withRecommended = (
   ...p,
   recommended: on || undefined,
 });
+
+/** The Filters panel's values cleared; text, format, genre and sort stay. */
+export const withoutFilters = ({
+  status: _s,
+  country: _c,
+  year: _y,
+  years: _ys,
+  chapters: _ch,
+  volumes: _v,
+  ...rest
+}: SearchParams): SearchParams => rest;

@@ -43,6 +43,7 @@ query HomeSections(
       sort: POPULARITY_DESC
     ) {
       id
+      ...MangaStats
       ...MangaMedia @nonreactive
     }
   }
@@ -54,12 +55,14 @@ query HomeSections(
       sort: POPULARITY_DESC
     ) {
       id
+      ...MangaStats
       ...MangaMedia @nonreactive
     }
   }
   top: Page(perPage: 10) @include(if: $top) {
     media(type: MANGA, isAdult: false, sort: SCORE_DESC) {
       id
+      ...MangaStats
       ...MangaMedia @nonreactive
     }
   }
@@ -71,6 +74,7 @@ query HomeSections(
       sort: POPULARITY_DESC
     ) {
       id
+      ...MangaStats
       ...MangaMedia @nonreactive
     }
   }

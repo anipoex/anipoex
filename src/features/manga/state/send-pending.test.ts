@@ -74,6 +74,10 @@ const detail = (status: MediaListStatus, chapters: number | null = null) => ({
     endDate: { __typename: "FuzzyDate" as const, year: null },
     mediaListEntry: tracking(status),
     staff: { __typename: "StaffConnection" as const, edges: [] },
+    recommendations: {
+      __typename: "RecommendationConnection" as const,
+      nodes: [],
+    },
   },
 });
 

@@ -1,13 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { MediaFormat, MediaSort, MediaStatus } from "@/graphql/types.generated";
 import {
+  filterCount,
   hasSearch,
   narrowsRecommended,
+  normalizeRange,
+  parseRange,
   parseSearchParams,
+  RANGE_LIMITS,
   sortOf,
   toRouteParams,
   toSearchVariables,
   toSetParams,
+  withoutFilters,
   withRecommended,
 } from "./search-params";
 
@@ -41,6 +46,46 @@ describe("parseSearchParams", () => {
 
   test("reads the year as a number", () => {
     expect(parseSearchParams({ year: "2025" })).toEqual({ year: 2025 });
+  });
+
+  test("reads an old manhwa or manhua link as its country", () => {
+    expect(parseSearchParams({ format: "manhwa" })).toEqual({ country: "KR" });
+    expect(parseSearchParams({ format: "manhua" })).toEqual({ country: "CN" });
+    expect(parseSearchParams({ format: "manhwa", country: "JP" })).toEqual({
+      country: "JP",
+    });
+  });
+
+  test("reads the ranges", () => {
+    expect(
+      parseSearchParams({ years: "2012-2020", chapters: "85-", volumes: "-9" }),
+    ).toEqual({
+      years: { min: 2012, max: 2020 },
+      chapters: { min: 85, max: undefined },
+      volumes: { min: undefined, max: 9 },
+    });
+  });
+});
+
+describe("parseRange", () => {
+  test("swaps reversed ends", () => {
+    expect(parseRange("chapters", "196-85")).toEqual({ min: 85, max: 196 });
+  });
+
+  test("drops an end at the control's limit, and the range with both", () => {
+    const { min, max } = RANGE_LIMITS.chapters;
+    expect(parseRange("chapters", `${min}-196`)).toEqual({
+      min: undefined,
+      max: 196,
+    });
+    expect(parseRange("chapters", `${min}-${max}`)).toBeUndefined();
+    expect(normalizeRange("volumes", { min: 0, max: 50 })).toBeUndefined();
+  });
+
+  test("ignores anything else", () => {
+    expect(parseRange("years", "abc")).toBeUndefined();
+    expect(parseRange("years", "-")).toBeUndefined();
+    expect(parseRange("years", undefined)).toBeUndefined();
   });
 });
 
@@ -80,21 +125,74 @@ describe("toSearchVariables", () => {
     ]);
   });
 
-  test("a format's country wins over the country param", () => {
-    const v = toSearchVariables({ format: "manhwa", country: "JP" }, 1);
+  test("maps the formats; novels are left out by the query itself", () => {
+    expect(toSearchVariables({ format: "manga" }, 1).format).toBe(
+      MediaFormat.Manga,
+    );
+    expect(toSearchVariables({ format: "one-shot" }, 1).format).toBe(
+      MediaFormat.OneShot,
+    );
+    expect(toSearchVariables({}, 1).format).toBeUndefined();
+  });
+
+  test("passes the country on its own", () => {
+    const v = toSearchVariables({ format: "manga", country: "TW" }, 1);
     expect(v.format).toBe(MediaFormat.Manga);
-    expect(v.country).toBe("KR");
+    expect(v.country).toBe("TW");
   });
 
-  test("one-shot is a format with no country", () => {
-    const v = toSearchVariables({ format: "one-shot" }, 1);
-    expect(v.format).toBe(MediaFormat.OneShot);
-    expect(v.country).toBeUndefined();
+  test("a year matches the dates that start with it", () => {
+    expect(toSearchVariables({ year: 2025 }, 1).startDateLike).toBe("2025%");
   });
 
-  test("the year starts the date filter", () => {
-    expect(toSearchVariables({ year: 2025 }, 1).startDateGreater).toBe(
-      20250000,
+  test("puts each range's bounds one past its ends", () => {
+    const v = toSearchVariables(
+      {
+        years: { min: 2012, max: 2027 },
+        chapters: { min: 85, max: 196 },
+        volumes: { min: 39, max: 50 },
+      },
+      1,
+    );
+    expect(v).toMatchObject({
+      startDateGreater: 20119999,
+      startDateLesser: 20280000,
+      chaptersGreater: 84,
+      chaptersLesser: 197,
+      volumesGreater: 38,
+      volumesLesser: 51,
+    });
+  });
+
+  test("an open side sends no bound", () => {
+    const v = toSearchVariables({ chapters: { min: 1 } }, 1);
+    expect(v.chaptersGreater).toBe(0);
+    expect(v.chaptersLesser).toBeUndefined();
+    expect(v.startDateGreater).toBeUndefined();
+  });
+
+  test("maps every sort", () => {
+    const sorts = {
+      title: MediaSort.TitleRomaji,
+      popularity: MediaSort.PopularityDesc,
+      score: MediaSort.ScoreDesc,
+      trending: MediaSort.TrendingDesc,
+      favorites: MediaSort.FavouritesDesc,
+      added: MediaSort.IdDesc,
+      released: MediaSort.StartDateDesc,
+    } as const;
+    for (const [sort, key] of Object.entries(sorts))
+      expect(
+        toSearchVariables({ sort: sort as keyof typeof sorts }, 1).sort,
+      ).toEqual([key]);
+  });
+
+  test("maps the statuses AniList has", () => {
+    expect(toSearchVariables({ status: "not-yet-released" }, 1).status).toBe(
+      MediaStatus.NotYetReleased,
+    );
+    expect(toSearchVariables({ status: "cancelled" }, 1).status).toBe(
+      MediaStatus.Cancelled,
     );
   });
 
@@ -110,11 +208,14 @@ describe("toRouteParams", () => {
     const raw = {
       q: "solo",
       genre: "Action",
-      format: "manhwa",
-      sort: "score",
-      status: "finished",
+      format: "one-shot",
+      sort: "favorites",
+      status: "not-yet-released",
       country: "KR",
       year: "2024",
+      years: "2012-2020",
+      chapters: "85-",
+      volumes: "-40",
       recommended: "true",
     };
     expect(toRouteParams(parseSearchParams(raw))).toEqual(raw);
@@ -137,6 +238,11 @@ describe("sortOf", () => {
   test("defaults to relevance, their own rank, for the recommendations", () => {
     expect(sortOf({ recommended: true })).toBe("relevance");
   });
+
+  test("reads relevance as popularity where results have none", () => {
+    expect(sortOf({ sort: "relevance" })).toBe("popularity");
+    expect(sortOf({ sort: "relevance", recommended: true })).toBe("relevance");
+  });
 });
 
 describe("recommended", () => {
@@ -157,29 +263,19 @@ describe("recommended", () => {
 
   test("turning it off keeps the filters", () => {
     expect(
-      withRecommended({ recommended: true, format: "manhwa" }, false),
-    ).toEqual({ recommended: undefined, format: "manhwa" });
+      withRecommended({ recommended: true, format: "manga" }, false),
+    ).toEqual({ recommended: undefined, format: "manga" });
   });
 
-  test("needs AniList only for a filter or a sort of its own", () => {
+  test("is narrowed by text or a filter, not by a sort", () => {
     expect(narrowsRecommended({ recommended: true })).toBe(false);
-    expect(narrowsRecommended({ recommended: true, sort: "relevance" })).toBe(
+    expect(narrowsRecommended({ recommended: true, sort: "score" })).toBe(
       false,
     );
-    expect(narrowsRecommended({ recommended: true, q: undefined })).toBe(false);
-    expect(narrowsRecommended({ recommended: true, sort: "score" })).toBe(true);
+    expect(narrowsRecommended({ recommended: true, q: "shen" })).toBe(true);
     expect(narrowsRecommended({ recommended: true, genre: "Drama" })).toBe(
       true,
     );
-  });
-
-  test("sends the ids as one page", () => {
-    const v = toSearchVariables(
-      { recommended: true, genre: "Drama" },
-      1,
-      [5, 6],
-    );
-    expect(v).toMatchObject({ ids: [5, 6], perPage: 2, genre: "Drama" });
   });
 });
 
@@ -193,7 +289,39 @@ describe("toSetParams", () => {
       status: undefined,
       country: undefined,
       year: undefined,
+      years: undefined,
+      chapters: undefined,
+      volumes: undefined,
       recommended: undefined,
+    });
+  });
+});
+
+describe("the Filters panel", () => {
+  const full = {
+    q: "solo",
+    format: "manga",
+    genre: "Action",
+    sort: "score",
+    status: "releasing",
+    country: "JP",
+    year: 2026,
+    years: { min: 2012 },
+    chapters: { max: 9 },
+    volumes: { min: 2 },
+  } as const;
+
+  test("counts the filters it holds", () => {
+    expect(filterCount(full)).toBe(6);
+    expect(filterCount({ q: "x", format: "manga" })).toBe(0);
+  });
+
+  test("clearing them keeps text, format, genre and sort", () => {
+    expect(withoutFilters(full)).toEqual({
+      q: "solo",
+      format: "manga",
+      genre: "Action",
+      sort: "score",
     });
   });
 });

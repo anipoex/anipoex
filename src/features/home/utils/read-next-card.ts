@@ -1,27 +1,6 @@
 import { scoreScale } from "@/features/manga/utils/score-scale";
-import { MediaRankType, type ScoreFormat } from "@/graphql/types.generated";
+import type { ScoreFormat } from "@/graphql/types.generated";
 import type { Pick } from "./read-next";
-
-/** AniList's own cut-offs, where its score faces change. */
-export type ScoreBand = "success" | "warning" | "destructive";
-
-export const scoreBand = (weighted: number): ScoreBand =>
-  weighted >= 75 ? "success" : weighted >= 60 ? "warning" : "destructive";
-
-/** "950", "12k", "120k", "1.2M": `Intl`'s compact notation isn't in Hermes. */
-export function compactCount(n: number) {
-  const short = (value: number, unit: string) =>
-    `${value < 10 ? Math.floor(value * 10) / 10 : Math.floor(value)}${unit}`;
-  if (n >= 1_000_000) return short(n / 1_000_000, "M");
-  if (n >= 1_000) return short(n / 1_000, "k");
-  return String(n);
-}
-
-/** Only the top 100: further down a rank doesn't help pick. */
-export function rankLabel(best: { rank: number; type: MediaRankType } | null) {
-  if (!best || best.rank > 100) return undefined;
-  return `#${best.rank} ${best.type === MediaRankType.Rated ? "top rated" : "most popular"}`;
-}
 
 /** Why it's suggested: the user's score of the pick when it has one. */
 export function becauseLabel(

@@ -23,11 +23,12 @@ import type { RailSectionProps } from "./rail-section";
 
 const CARD = 106;
 
-const renderCard = ({ item }: { item: MangaEntry }) => (
-  <GridItem item={item} width={CARD} />
-);
-
-export function RailSection({ title, media, params }: RailSectionProps) {
+export function RailSection({
+  title,
+  media,
+  params,
+  community,
+}: RailSectionProps) {
   const router = useRouter();
   const seeAllFont = useFont("body");
 
@@ -69,7 +70,9 @@ export function RailSection({ title, media, params }: RailSectionProps) {
             keyExtractor={(item) => String(item.id)}
             estimatedItemSize={CARD}
           >
-            {renderCard}
+            {({ item }: { item: MangaEntry }) => (
+              <GridItem item={item} width={CARD} community={community} />
+            )}
           </LazyHStack.ForEach>
         </LazyHStack>
       </ScrollView>

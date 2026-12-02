@@ -1,5 +1,6 @@
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
 import { MangaGrid } from "@/features/manga/components/manga-grid";
+import { withRecommended } from "@/features/manga/utils/search-params";
 import { SearchEmpty } from "./components/search-empty";
 import { SearchFilters } from "./components/search-filters";
 import { SearchHeader } from "./components/search-header";
@@ -12,7 +13,7 @@ export function MangaSearch() {
   return (
     <>
       <SearchHeader
-        title={params.recommended ? "Recommended for you" : undefined}
+        title={params.recommended ? "For you" : undefined}
         placeholder={params.recommended ? "Search recommendations" : undefined}
         query={params.q}
         onSubmit={submit}
@@ -21,12 +22,14 @@ export function MangaSearch() {
       <MangaGrid
         className="gutters px-gx pb-gb"
         manga$={search.manga$}
+        community
         loading={search.loading}
         empty={
           <SearchEmpty
             params={params}
             error={search.error}
             onRetry={search.refetch}
+            onSearchAll={() => update(withRecommended(params, false))}
           />
         }
         header={

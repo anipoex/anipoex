@@ -57,6 +57,8 @@ export const SECTIONS: Record<
     title: string;
     kind: "continue" | "hero" | "rail" | "read-next" | "genres" | "activity";
     params?: SearchParams;
+    /** Its cards show AniList's score, rank and members, not the viewer's. */
+    community?: boolean;
   }
 > = {
   continue: { title: "Continue reading", kind: "continue" },
@@ -72,17 +74,25 @@ export const SECTIONS: Record<
     title: "Popular releasing",
     kind: "rail",
     params: { status: "releasing", sort: "popularity" },
+    community: true,
   },
   new: {
     title: "New this year",
     kind: "rail",
     params: { year: new Date().getFullYear(), sort: "popularity" },
+    community: true,
   },
-  top: { title: "Top rated", kind: "rail", params: { sort: "score" } },
+  top: {
+    title: "Top rated",
+    kind: "rail",
+    params: { sort: "score" },
+    community: true,
+  },
   manhwa: {
     title: "Manhwa",
     kind: "rail",
     params: { country: "KR", sort: "popularity" },
+    community: true,
   },
   planning: { title: "From your Planning", kind: "rail" },
   global: { title: "Reading now on AniList", kind: "activity" },

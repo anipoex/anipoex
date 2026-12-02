@@ -9,8 +9,10 @@ import { toCounts, toCustomLists, toMembership } from "../utils/to-counts";
  * Cached first, then AniList's: the persisted cache would otherwise keep
  * showing what the last session saw. Silent, since the counts are secondary.
  * `send-pending` refetches it on return, once the queued changes are sent.
+ * `cacheFirst` asks only when nothing is cached, for a screen opened often (the
+ * detail): the lists keep it fresh, and saves rewrite the cached counts.
  */
-function useCountsQuery() {
+function useCountsQuery(cacheFirst = false) {
   const userId = useValue(session$.user)?.id;
   return useQuery(
     MangaListCountsDocument,
@@ -18,7 +20,7 @@ function useCountsQuery() {
       ? skipToken
       : {
           variables: { userId },
-          fetchPolicy: "cache-and-network",
+          fetchPolicy: cacheFirst ? "cache-first" : "cache-and-network",
           nextFetchPolicy: "cache-first",
           context: { silent: true },
         },
@@ -32,8 +34,8 @@ export function useMangaListCounts() {
 }
 
 /** The account's custom lists with their totals, null until loaded. */
-export function useCustomLists() {
-  const data = useCountsQuery();
+export function useCustomLists({ cacheFirst = false } = {}) {
+  const data = useCountsQuery(cacheFirst);
   return useMemo(() => toCustomLists(data), [data]);
 }
 

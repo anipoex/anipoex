@@ -19,7 +19,7 @@ query HomeSections($userId: Int!, $year: FuzzyDateInt!, $trending: Boolean!, …
   `@include` flag, and a flag is on exactly when the section is visible in the
   [Home layout](../stores/home-layout.md); hidden sections cost nothing. *Continue
   reading* has no flag: it comes from what the device read, not from this query; nor
-  has *Read next* (`because`), which is [ReadNext](read-next.md).
+  has *Read next* (`because`), worked out from cached details ([Read next](../metrics/read-next.md)).
 - **Variables**: the [viewer](../concepts/viewer.md)'s `id`, `year` as the
   [fuzzy date](../concepts/fuzzy-date.md) int of January 1st of the current year
   (`20260000`), and one flag per section. Skipped until the viewer is known.
@@ -40,5 +40,6 @@ query HomeSections($userId: Int!, $year: FuzzyDateInt!, $trending: Boolean!, …
 | `genres` | `GenreCollection` |
 
 - Every manga comes in the card shape of [manga](../concepts/manga.md), so a tap opens
-  its detail from the cache.
+  its detail from the cache. `releasing`, `new`, `top` and `manhwa` also ask for their
+  [community stats](../concepts/community-stats.md), which their cards show.
 - Error toast: "Couldn't load Home".

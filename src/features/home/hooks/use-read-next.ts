@@ -1,31 +1,27 @@
-import { skipToken, useQuery } from "@apollo/client/react";
+import { skipToken, useFragment, useQuery } from "@apollo/client/react";
 import { useValue } from "@legendapp/state/react";
 import { useMemo } from "react";
+import { MangaRecommendationsFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
 import { MangaListDocument } from "@/features/manga/graphql/manga-list.generated";
 import { wholeCollection } from "@/features/manga/utils/file-entry";
 import { session$ } from "@/state/session";
-import { ReadNextDocument } from "../graphql/read-next.generated";
 import {
+  type CachedRecommendations,
+  pickCandidates,
   picksKey,
   type ReadNextItem,
   rankSuggestions,
-  readNextPicks,
-  readNextVariables,
 } from "../utils/read-next";
 
 /**
- * Suggestions from the manga the user read last, in one request that is sent
- * again only when those manga change. It reads the whole cached list, so call
- * it in the section that shows the result: each progress save re-renders it,
- * though `items` stays the same array while the picks do.
+ * Suggestions from the manga the user read, out of the recommendations their
+ * cached details hold: no request of its own. A manga counts once its detail
+ * is opened on this device, by the detail screen or the reader. It reads the
+ * whole cached list, so call it in the section that shows the result.
  */
 export function useReadNext({ skip = false } = {}): {
   items: ReadNextItem[];
-  /** Ranked ids, kept as a suggestion is filed: they key a query by value. */
-  ids: string;
   loading: boolean;
-  error: boolean;
-  refetch: () => void;
 } {
   const userId = useValue(() => session$.user.get()?.id);
   const format = useValue(() => session$.user.get()?.scoreFormat);
@@ -41,7 +37,7 @@ export function useReadNext({ skip = false } = {}): {
   );
   const fresh = useMemo(
     () =>
-      readNextPicks(
+      pickCandidates(
         list.data?.MediaListCollection?.lists?.flatMap(
           (group) => group?.entries ?? [],
         ) ?? [],
@@ -52,37 +48,21 @@ export function useReadNext({ skip = false } = {}): {
   // A progress save rebuilds the list, and so the picks, mostly unchanged.
   const pickKey = picksKey(fresh);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `pickKey` is `fresh`, by value.
-  const picks = useMemo(() => fresh, [pickKey]);
-
-  // Keyed on the ids: the same picks are the same query, served from the cache.
-  const key = picks.map((pick) => pick.id).join();
-  const variables = useMemo(
-    () => readNextVariables(key ? key.split(",").map(Number) : []),
-    [key],
+  const candidates = useMemo(() => fresh, [pickKey]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `pickKey` is `candidates`' ids.
+  const from = useMemo(
+    () => candidates.map(({ id }) => ({ __typename: "Media" as const, id })),
+    [pickKey],
   );
-  const { data, loading, error, refetch } = useQuery(
-    ReadNextDocument,
-    key
-      ? {
-          variables,
-          fetchPolicy: "cache-first",
-          context: { errorMessage: "Couldn't load Read next" },
-        }
-      : skipToken,
-  );
+  const cached = useFragment({
+    fragment: MangaRecommendationsFragmentDoc,
+    fragmentName: "MangaRecommendations",
+    from,
+  });
+  const data = cached.data as CachedRecommendations[];
 
   return {
-    items: useMemo(() => rankSuggestions(picks, data), [picks, data]),
-    ids: useMemo(
-      () =>
-        rankSuggestions(picks, data, true)
-          .map((item) => item.media.id)
-          .join(),
-      [picks, data],
-    ),
-    loading: list.loading || loading,
-    error: error != null,
-    // Apollo takes any argument as variables, and a button passes its event.
-    refetch: () => void refetch().catch(() => {}),
+    items: useMemo(() => rankSuggestions(candidates, data), [candidates, data]),
+    loading: list.loading,
   };
 }

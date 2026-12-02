@@ -26,16 +26,15 @@ export function useMangaEntry(id: string) {
     from: { __typename: "Media", id: mediaId },
   });
 
+  // Cache-first even once the detail is cached: a detail from before Read
+  // next's recommendations joined the query fetches once more to fill them.
   const { data, loading } = useQuery(
     MangaDetailDocument,
-    !valid || cached.complete
-      ? skipToken
-      : { variables: { id: mediaId }, context: CONTEXT },
+    valid ? { variables: { id: mediaId }, context: CONTEXT } : skipToken,
   );
 
   const priorId = cached.data?.mediaListEntry?.id;
-  // Skipped once the cache is complete, the query has no `refetch`; the
-  // client hits the network and the fragment above picks the data up.
+  // The client hits the network and the fragment above picks the data up.
   const refresh = useCallback(() => {
     if (!valid) return;
 
@@ -67,5 +66,10 @@ export function useMangaEntry(id: string) {
   // fragment `@nonreactive`, so its data never sees a later save.
   const media = cached.complete ? cached.data : (data?.Media ?? cached.data);
 
-  return { manga: toDetail(mediaId, media), loading, refreshing, refresh };
+  return {
+    manga: toDetail(mediaId, media),
+    loading: loading && !cached.complete,
+    refreshing,
+    refresh,
+  };
 }
