@@ -7,6 +7,8 @@ tags: [sources, persistence, reading]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
 ---
 
+A diagram of this flow, with worked examples: [season-offset.md](../../docs/season-offset.md).
+
 Some sources carry a sequel on its prequel's page and keep counting: a third season that
 AniList numbers from 1 lists as Chapter 82 onwards after a prequel of 81. Two stores turn
 those numbers into AniList's.
