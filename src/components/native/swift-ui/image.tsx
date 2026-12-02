@@ -11,10 +11,8 @@ import type {
 } from "expo-image";
 
 /**
- * The expo-image props the native images take, with expo-image's names and
- * events, so a screen moves to them by its import. The Compose Image takes the
- * same. `onLoad`'s width and height are the decoded image's, which keeps the
- * aspect ratio but can be smaller: both decode at the drawn size.
+ * expo-image's props and events, so a screen moves to the native images by its
+ * import. `onLoad`'s size is the decoded one: same aspect, maybe smaller.
  */
 export interface NativeImageProps
   extends Pick<ExpoImageProps, "blurRadius" | "onLoad" | "onError"> {
@@ -44,10 +42,8 @@ type NativeProps = Omit<ImageProps, "onLoad" | "onError"> & {
 const ImageView = requireNativeView<NativeProps>("Image", "ImageView");
 
 /**
- * A SwiftUI image that fills its frame, loaded and cached by SDWebImage
- * (expo-image's engine) from the local `modules/image`, and fades in.
- * Must sit inside a Host. Use it over an `RNHostView` image: `List.ForEach`
- * recycling can leave a hosted React Native view in a removed row.
+ * A SwiftUI image loaded by SDWebImage (`modules/image`). Not an `RNHostView`
+ * image: `List.ForEach` recycling can leave a hosted view in a removed row.
  */
 export function Image({ modifiers, onLoad, onError, ...props }: ImageProps) {
   return (

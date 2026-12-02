@@ -11,10 +11,8 @@ import { sendPending } from "./send-pending";
 let running = false;
 
 /**
- * The list is cache-first, so progress read on another device stays old
- * until it's fetched: on open and on return, a list older than the chosen
- * interval is fetched whole, quietly. Every entry's progress lands in the
- * cache, whichever list shows it.
+ * The list is cache-first, so progress read on another device stays old until
+ * it's fetched: a stale list is fetched whole on open and on return.
  */
 async function refreshListIfStale() {
   const { onOpen, minutes } = settings$.mangaList.refresh.peek();

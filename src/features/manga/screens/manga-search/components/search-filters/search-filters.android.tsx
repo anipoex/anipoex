@@ -20,11 +20,7 @@ import { useSortMenuItems } from "./hooks/use-sort-menu-items";
 import type { SearchFiltersProps } from "./search-filters";
 import { activeFilters, openFilters, sortLabel } from "./utils";
 
-/**
- * M3 filter chips for For you and the formats, assist chips for Filters and
- * the sort menu; below, a chip for the genre and each filter set, which
- * clears it. Renders in a `Host`; the Filters sheet sits beside the grid.
- */
+/** Renders in a `Host`; the Filters sheet sits beside the grid. */
 export function SearchFilters({ params, onChange }: SearchFiltersProps) {
   const m3 = useThemeM3Colors();
   const insets = useSafeAreaInsets();

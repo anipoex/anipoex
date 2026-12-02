@@ -7,10 +7,8 @@ import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Gives extensions `Dispatchers.Main` (the WebView helper runs on it),
- * which kotlinx-coroutines only has on Android: the main Looper's thread,
- * so it and `Looper.myLooper() == Looper.getMainLooper()` agree.
- * Registered in META-INF/services.
+ * `Dispatchers.Main` for extensions (the WebView helper runs on it), which
+ * kotlinx-coroutines only has on Android. Registered in META-INF/services.
  */
 @OptIn(InternalCoroutinesApi::class)
 class MainDispatcherFactory : kotlinx.coroutines.internal.MainDispatcherFactory {

@@ -62,9 +62,8 @@ export function clearNewChapters(mangaId: number) {
 export type NewChapterPosts = () => Promise<void>;
 
 /**
- * One notification per manga, the newest upload on top and only that one
- * making a sound. Resolves at once to what posts them, or to nothing when
- * none will show; `offScreen` posts only while the app is in the background.
+ * One per manga, only the newest upload making a sound; resolves to nothing
+ * when none will show. `offScreen`: only while the app is in the background.
  */
 export async function prepareNewChapterPosts(
   list: NewChapters[],

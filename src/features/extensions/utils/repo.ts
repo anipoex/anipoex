@@ -169,9 +169,8 @@ const resolve = async (url: string, hops: number): Promise<Repo> => {
 };
 
 /**
- * Reads a repo from any pasted url by the body's first byte: `[` v1 list,
- * `{` legacy repo.json (following `index_v2`) or JSON store, else protobuf
- * store.
+ * Reads a repo by the body's first byte: `[` v1 list, `{` legacy repo.json
+ * (following `index_v2`) or JSON store, else protobuf store.
  * @see https://github.com/mihonapp/mihon/blob/main/data/src/main/java/mihon/data/extension/service/ExtensionStoreService.kt
  */
 export const fetchRepo = (url: string): Promise<Repo> =>

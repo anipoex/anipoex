@@ -3,10 +3,8 @@ import { createModifierWithEventListener } from "@expo/ui/jetpack-compose/modifi
 type RepeatEvent = "start" | "repeat";
 
 /**
- * SwiftUI's `buttonRepeatBehavior` for a Compose button, registered by the
- * local `modules/modifiers`. Compose has none and can't run the button's
- * `onClick` again, so it reports the hold: `start` when a press begins, then
- * `repeat` every 80ms once held 400ms.
+ * SwiftUI's `buttonRepeatBehavior` for Compose (`modules/modifiers`), which
+ * can't rerun `onClick`: `start` on press, then `repeat` every 80ms after 400ms.
  */
 export const buttonRepeatBehavior = (onEvent: (type: RepeatEvent) => void) =>
   createModifierWithEventListener(

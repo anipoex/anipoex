@@ -47,12 +47,8 @@ const unchanged = (a: TrackingForm, b: TrackingForm) =>
   sameSet(a.customLists, b.customLists);
 
 /**
- * What to write for one pending entry, over AniList's current entry: edited
- * fields win and the rest keep AniList's, so a change made elsewhere stays.
- * The reader's progress goes out only past AniList's, with the tracking rules.
- * Null when there is nothing to send: AniList already has it, or the entry
- * left the list elsewhere. `names` is the account's lists, needed only when
- * the edit holds lists.
+ * Edited fields win and the rest keep AniList's, so a change made elsewhere
+ * stays; the reader's progress goes out only past AniList's.
  */
 export function pendingWrite(
   mediaId: number,

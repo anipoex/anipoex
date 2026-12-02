@@ -31,10 +31,8 @@ const languageRank = ({ lang }: Ranked, languages: string[]) => {
 };
 
 /**
- * Most new chapters readable in order first; on a tie, a source with no gap,
- * then the newest chapter (a number the series itself skips leaves a gap in
- * every source), then one with no Cloudflare check, then the preferred
- * language, then the name.
+ * On a tie, a source with no gap wins; a number the series itself skips leaves
+ * a gap in every source, so the newest chapter decides next.
  */
 export const compareSources = (
   a: Ranked,

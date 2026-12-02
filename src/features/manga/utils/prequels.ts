@@ -28,9 +28,8 @@ export const dayOf = (
     : undefined;
 
 /**
- * The manga's prequel in print that a source could number on from: not a
- * novel's or a one-shot's chapters, nor a spin-off that started after the
- * manga (`start`) did.
+ * The prequel in print a source could number on from: a spin-off set earlier
+ * but started after the manga (`start`) is none.
  */
 export const prequelOf = (media: Relations, start?: number) =>
   media?.relations?.edges?.find((edge) => {

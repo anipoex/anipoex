@@ -8,9 +8,8 @@ import { searchTitles } from "../utils/source-match";
 import type { MangaDetail } from "../utils/to-detail";
 
 /**
- * Searches an installed source for the manga: `select` stores a new pick,
- * `resume` finishes one that has no manga yet, `pick` takes the best source
- * by its stored probes when nothing is chosen.
+ * `select` stores a new pick, `resume` finishes one that has no manga yet,
+ * `pick` takes the best source by its stored probes when nothing is chosen.
  */
 export function useSourceSearch(
   manga: Pick<MangaDetail, "id" | "title" | "synonyms"> | undefined,

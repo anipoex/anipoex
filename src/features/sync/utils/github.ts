@@ -61,9 +61,8 @@ async function send(url: string, init: RequestInit, fetchFn: Fetch) {
 }
 
 /**
- * When a 403 or 429 is GitHub limiting the token, until when: its
- * `retry-after`, its reset time once nothing remains, or a few minutes when
- * only its message says so (the limit on writes sends neither header).
+ * Until when GitHub limits the token: `retry-after`, the reset time once
+ * nothing remains, or a few minutes (the write limit sends neither header).
  * @see https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api#exceeding-the-rate-limit
  */
 async function limitedUntil(res: Response) {
@@ -162,9 +161,8 @@ export function createGistTarget({
   fetchFn?: Fetch;
 }): SyncTarget {
   let files: Record<string, GistFile | null> = {};
-  // Each sync would download every device's files again (megabytes once a
-  // scan's probes are in): the gist answers 304 to its ETag when nothing
-  // changed, and a file's raw URL changes with its content.
+  // Downloading every device's files each sync costs megabytes: the gist
+  // answers 304 to its ETag, and a file's raw URL changes with its content.
   let cached: { id: string; etag: string | null; gist: Gist } | undefined;
   const raws = new Map<string, string>();
 

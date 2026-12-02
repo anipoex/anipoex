@@ -21,9 +21,8 @@ const abortError = () =>
   Object.assign(new Error("Download stopped"), { name: "AbortError" });
 
 /**
- * pages → stagePage each → pack → store().put → dropStage. A page error
- * reloads the page list once and resumes at that page; a second error throws.
- * A pause keeps the stage, so the next run starts after its pages.
+ * A page error reloads the page list once and resumes at that page. A pause
+ * keeps the stage, so the next run starts after its pages.
  */
 export async function downloadChapter(
   item: QueuedDownload,

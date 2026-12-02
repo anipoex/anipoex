@@ -38,9 +38,8 @@ const isRecord = (value: unknown): value is SyncRecord => {
 };
 
 /**
- * The file in `text`, or undefined when it isn't one this build can read: a
- * newer format, another table, or anything edited into a broken shape. Bad
- * records are dropped one by one, so one hand edit doesn't lose the file.
+ * Undefined for a newer format, another table or a broken shape. Bad records
+ * are dropped one by one, so one hand edit doesn't lose the file.
  */
 export function parseSyncFile(
   text: string,

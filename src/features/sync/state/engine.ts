@@ -204,9 +204,8 @@ async function syncAll() {
 }
 
 /**
- * Syncs with `next` as `key` from now on, starting at once; undefined stops
- * and forgets that target's state. Files the target lacks (a new gist, an
- * empty folder) are written whole on its first sync.
+ * Undefined stops the target and forgets its state. Files the target lacks (a
+ * new gist, an empty folder) are written whole on its first sync.
  */
 export function setSyncTarget(key: TargetKey, next: SyncTarget | undefined) {
   paused.delete(key);
@@ -221,9 +220,8 @@ export function setSyncTarget(key: TargetKey, next: SyncTarget | undefined) {
 }
 
 /**
- * Stops syncing with `key` after one last sync, and takes this device's files
- * off it when every record in them is in another device's file too: removing
- * them then loses nothing, and the other devices stop listing this one.
+ * Takes this device's files off, so others stop listing it, only when another
+ * device's file holds every record in them: removing them then loses nothing.
  */
 export async function leaveTarget(key: TargetKey) {
   const target = targets.get(key);
@@ -241,10 +239,8 @@ export async function leaveTarget(key: TargetKey) {
 }
 
 /**
- * Takes another device's files off every target, once a sync has carried all
- * its records into this device's, so it leaves the list (a reinstall's old
- * id). A device still in use writes them again on its next sync, losing
- * nothing. Resolves to whether every target let them go.
+ * Runs once a sync has carried all its records into this device's files, so
+ * nothing is lost; a device still in use writes its files again.
  */
 export async function forgetDevice(id: string) {
   await requestSync();
@@ -271,8 +267,7 @@ syncMeta$.onChange(({ isFromPersist }) => {
   clearTimeout(debounce);
   const gap = targets.has("gist") ? lastRun + MIN_GAP_MS - Date.now() : 0;
   // A change made as the app leaves (the reader saving its page) comes after
-  // the background listener below, and off screen a timer never fires. A
-  // scan running off screen still keeps the gist's gap.
+  // the background listener below, and off screen a timer never fires.
   if (AppState.currentState === "background" && gap <= 0) {
     void finishOffScreen("Sync", requestSync);
     return;

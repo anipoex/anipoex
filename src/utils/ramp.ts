@@ -26,13 +26,8 @@ export interface RampOptions {
 }
 
 /**
- * Color stops for a gradient that fades without banding, top to bottom.
- * Defaults to a wash; one that has to *arrive* at its color wants `peak: 1`
- * and `smootherstep`.
- *
- * The clear end is `color` at alpha 0, never `transparent` — that is
- * transparent *black*, and both platforms interpolate unpremultiplied, so a
- * ramp to a light color grays out on the way.
+ * Gradient stops that fade without banding. The clear end is `color` at alpha
+ * 0, not `transparent`: that's transparent black, and a light ramp grays out.
  */
 export function ramp(
   color: string,
@@ -48,8 +43,7 @@ export function ramp(
         .padStart(2, "0"),
   );
 
-  // `locations` stays ascending either way — LinearGradient requires it — so a
-  // flip reverses which end carries the alpha, not the direction of travel.
+  // `locations` stays ascending (LinearGradient requires it): a flip moves the alpha.
   // Non-empty tuples for LinearGradient, mutable for SwiftUI's foregroundStyle.
   return {
     colors: flip ? colors.toReversed() : colors,

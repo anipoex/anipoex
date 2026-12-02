@@ -1,9 +1,6 @@
 /**
- * Prints the source (`source.json`) for a release's IPA, which SideStore and
- * AltStore read to install and update the app. The format is AltStore's, and
- * SideStore, its fork, reads the same one.
- * Usage: bun scripts/ipa/source.ts <app> <ipa> <release.json>, where
- * release.json is `gh release view <tag> --json tagName,body,publishedAt`.
+ * Prints the AltStore source (`source.json`) of a release's IPA, which SideStore
+ * reads too; .github/workflows/release.yml shows its arguments.
  * @see https://faq.altstore.io/developers/make-a-source
  */
 import { readFileSync } from "node:fs";

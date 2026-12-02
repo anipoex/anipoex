@@ -5,11 +5,8 @@ import anipoex.server.Png
 import java.io.OutputStream
 
 /**
- * Android's Bitmap without pixels: the image it was decoded from plus what
- * was drawn on it, which the app's own engine renders on [compress] (see
- * [ImageEngine]). Enough for sources that cut a page into tiles and put
- * them back in order. Reading or writing pixels has the engine draw it
- * once, as a PNG, and keeps them until something is drawn on it.
+ * Android's Bitmap without pixels: its image plus the draws on it, rendered
+ * by [ImageEngine] on [compress]; pixel access renders it once, as a PNG.
  */
 class Bitmap internal constructor(private val width: Int, private val height: Int, private var image: ByteArray?) {
     enum class Config { ALPHA_8, RGB_565, ARGB_4444, ARGB_8888, RGBA_F16, HARDWARE, RGBA_1010102 }

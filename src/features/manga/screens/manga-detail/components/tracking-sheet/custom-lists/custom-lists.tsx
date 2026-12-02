@@ -14,7 +14,6 @@ export interface CustomListsProps {
   onConfirm: (next: TrackingForm) => void;
 }
 
-/** The custom lists holding the manga, any number of them. */
 export function CustomLists({ form, onCancel, onConfirm }: CustomListsProps) {
   const { names, selected, toggle, next, dirty, create } = useCustomLists(form);
 
@@ -30,7 +29,7 @@ export function CustomLists({ form, onCancel, onConfirm }: CustomListsProps) {
                 {names.map((name) => (
                   <Frame.Row
                     key={name}
-                    // biome-ignore lint/a11y/noLabelWithoutControl: the Checkbox below is its control.
+                    // biome-ignore lint/a11y/noLabelWithoutControl: its Checkbox.
                     render={<label />}
                   >
                     <Frame.Media>

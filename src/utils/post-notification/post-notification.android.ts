@@ -13,9 +13,8 @@ const ENDED = { ongoing: false, autoCancel: true };
 const defined = <P>(props: P): P => JSON.parse(JSON.stringify(props));
 
 /**
- * Posts an Android custom notification through the shared limiter, also over
- * an ended one, which the user may have dismissed. Denied or dismissed, it
- * resolves to nothing. Queued now, so the notification's updates come after.
+ * Posts through the shared limiter, also over an ended, maybe dismissed one;
+ * denied or dismissed, it resolves to nothing. Queued now, so updates follow.
  */
 export const postNotification = <P extends object>(
   factory: CustomNotificationFactory<P>,

@@ -6,11 +6,8 @@ import { MangaListCountsDocument } from "../graphql/manga-list.generated";
 import { toCounts, toCustomLists, toMembership } from "../utils/to-counts";
 
 /**
- * Cached first, then AniList's: the persisted cache would otherwise keep
- * showing what the last session saw. Silent, since the counts are secondary.
- * `send-pending` refetches it on return, once the queued changes are sent.
- * `cacheFirst` asks only when nothing is cached, for a screen opened often (the
- * detail): the lists keep it fresh, and saves rewrite the cached counts.
+ * Cached, then AniList's: the persisted cache would show the last session's.
+ * `cacheFirst` suits a screen opened often: saves rewrite the cached counts.
  */
 function useCountsQuery(cacheFirst = false) {
   const userId = useValue(session$.user)?.id;

@@ -7,10 +7,8 @@ type StackState = {
 };
 
 /**
- * A link straight to a sheet (or a web reload) has nothing under it: the
- * sheet replaces itself with `base` and pushes itself back. Not the stack's
- * `unstable_settings.anchor`, which on iOS made its later pushes (the reader)
- * open as sheets, and takes only a static first screen.
+ * A linked sheet has nothing under it: it swaps itself for `base` and pushes
+ * itself back. `unstable_settings.anchor` made later iOS pushes open as sheets.
  */
 export function useSheetOver(
   isOver: (state: StackState) => boolean,

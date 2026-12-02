@@ -1,9 +1,8 @@
 import UIKit
 import WebKit
 
-/// The runtime's `android.webkit.WebView` (`wv*` calls via `IosHost.call`):
-/// a WKWebView per WebView, off screen in the key window. What the page does
-/// reaches the runtime as events it long-polls with `wvEvents`.
+/// The runtime's `android.webkit.WebView`: a WKWebView each, off screen in the
+/// key window, whose events the runtime long-polls with `wvEvents`.
 @MainActor
 final class WebViewHost {
   static let shared = WebViewHost()
@@ -130,9 +129,8 @@ final class WebViewHost {
     return HTTPCookie(properties: properties)
   }
 
-  /// The store's cookies in the runtime's shape, plus those gone since the
-  /// last report as expired, so the runtime's CookieManager drops them too
-  /// (a logout, a rotated session).
+  /// Cookies gone since the last report come back expired, so the runtime's
+  /// CookieManager drops them too (a logout, a rotated session).
   func cookieReport() async -> [[String: Any]] {
     let cookies = await store.httpCookieStore.allCookies().map(Self.fields)
     let now = Dictionary(cookies.map { (Self.key($0), $0) }, uniquingKeysWith: { _, last in last })
@@ -141,7 +139,6 @@ final class WebViewHost {
     return cookies + deleted
   }
 
-  /// What the store holds for `url`, in the runtime's cookie shape.
   static func cookies(in store: WKWebsiteDataStore, for url: URL?) async -> [[String: Any]] {
     guard let url, let host = url.host?.lowercased() else { return [] }
     let path = url.path.isEmpty ? "/" : url.path
@@ -170,8 +167,7 @@ final class WebViewHost {
   }
 }
 
-/// One WebView: its WKWebView and the events queued for the runtime's next
-/// poll. Popups are refused by having no WKUIDelegate, which opens no window.
+/// Popups are refused by having no WKUIDelegate, which opens no window.
 @MainActor
 private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
   let view: WKWebView
@@ -236,7 +232,6 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
     }
   }
 
-  /// The queued events, waiting up to `pollSeconds` for one.
   func poll() async -> [String: Any] {
     if queue.isEmpty, !closed {
       // A poll already waiting answers empty; the newer one gets what's next.
@@ -347,10 +342,8 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
     }
   }
 
-  // shortcut: WebKit can't hold http(s) requests itself, so only the page's
-  // fetch and XHR are held (its script waits for the answer) and navigations
-  // are only reported; images, scripts and frames go out unseen. Enough for
-  // sources that read or answer an API call.
+  // shortcut: WebKit can't hold http(s) requests, so only fetch and XHR wait;
+  // navigations are only reported, enough for sources that use an API call.
   private func report(_ url: String, method: String, headers: [String: String], mainFrame: Bool, held: (frame: WKFrameInfo, id: Int)? = nil) {
     nextRequest += 1
     if let held { holding[nextRequest] = held }
@@ -365,10 +358,8 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
     view.evaluateJavaScript("window.\(Self.answerName)(\(held.id), \(json))", in: held.frame, in: .page) { _ in }
   }
 
-  // The store's cookies go first: WebKit's cookie observer doesn't fire for
-  // this store, and the extension's own requests need them by the page's
-  // next step (a call to the extension, a request after the one that set its
-  // session). Chained, so events keep their order.
+  // Cookies first: WebKit's cookie observer doesn't fire for this store, and
+  // the extension's next request needs them. Chained, so events keep order.
   private func withCookies(_ event: [String: Any]) {
     let previous = queued
     queued = Task { @MainActor in
@@ -392,9 +383,8 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
 
   private static let answerName = "__anipoexAnswer"
 
-  // The page's fetch and XHR calls wait for the runtime's answer (its
-  // interceptor's response, or null to send them); one unanswered in 15 s
-  // goes out. A WeakMap keeps nothing on the page's own objects.
+  // The page's fetch and XHR wait for the runtime's interceptor (null sends
+  // them), up to 15 s. A WeakMap keeps nothing on the page's own objects.
   private static let requests = """
     (() => {
       const handler = webkit.messageHandlers.\(requestHandler);

@@ -28,7 +28,6 @@ export interface SyncTarget {
   read(name: string): Promise<string | undefined>;
   /** Writes these files, each whole, in one go when the target can. */
   write(files: Record<string, string>): Promise<void>;
-  /** Deletes these files. */
   remove(names: string[]): Promise<void>;
 }
 
@@ -103,8 +102,6 @@ function apply(
 }
 
 /**
- * One sync: reads every device's files, merges them with this device's
- * records, applies what won, and writes this device's files that changed.
  * Resolves to how many records it changed in this device's stores, and the
  * devices whose files it read.
  */
@@ -212,9 +209,8 @@ export async function syncTables({
 }
 
 /**
- * A device leaving a target takes its files with it, when nothing is lost:
- * every record in them is already, as new or newer, in another device's file.
- * Resolves to whether they were removed.
+ * Takes a leaving device's files only when nothing is lost: every record in
+ * them is already, as new or newer, in another device's file.
  */
 export async function retireDevice({
   tables,

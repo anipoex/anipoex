@@ -79,9 +79,8 @@ fun FunctionalComposableScope.HorizontalMultiBrowseCarouselContent(props: Horizo
   val minSmallItemWidth = props.minSmallItemWidth?.dp ?: CarouselDefaults.MinSmallItemSize
   val maxSmallItemWidth = (props.maxSmallItemWidth?.dp ?: CarouselDefaults.MaxSmallItemSize).coerceAtLeast(minSmallItemWidth)
 
-  // Compose stops watching layout state while its view is detached (a screen
-  // pushed over Home), so a scroll then leaves each item's mask and offset
-  // stale on return: a fresh carousel re-places them from the kept state.
+  // Compose stops watching layout state while its view is detached, so a scroll
+  // then left items stale on return: a fresh carousel re-places them.
   val hostView = LocalView.current
   var attaches by remember { mutableIntStateOf(0) }
   DisposableEffect(hostView) {

@@ -74,9 +74,8 @@ interface RecognizedNumber {
 }
 
 /**
- * The chapter number, Mihon's way: the source's when it gave one, else read
- * from the name without the manga title ("Capítulo 51" -> 51,
- * "Vol.2 Ch.10" -> 10, "19a" -> 19.1, "12 extra" -> 12.99), else -1.
+ * Mihon's way: the source's number when it gave one, else read from the name
+ * ("Vol.2 Ch.10" -> 10, "19a" -> 19.1, "12 extra" -> 12.99), else -1.
  * @see https://github.com/mihonapp/mihon/blob/main/domain/src/main/java/tachiyomi/domain/chapter/service/ChapterRecognition.kt
  */
 export function parseChapterNumber(
@@ -91,9 +90,8 @@ export function parseChapterNumber(
 }
 
 /**
- * The numbers of `chapters`, newest first, Mihon's way over the whole list:
- * numbers every similar name shares aren't the chapter number, and chapters
- * without one are numbered after their neighbours. Source numbers are kept.
+ * Mihon's way over the whole list: numbers every similar name shares aren't
+ * the chapter number, and chapters without one take their neighbours'.
  * @see https://github.com/mihonapp/mihon/blob/main/domain/src/main/java/tachiyomi/domain/chapter/service/ChapterRecognition.kt
  */
 export function parseChapterNumbers(
@@ -211,13 +209,8 @@ function findSharedNumbers(
 }
 
 /**
- * Numbers runs of chapters without a number after their neighbours, only
- * within a volume since numbers may start over in the next one:
- * - between two chapters, the missing whole numbers when they fit
- *   (2, ?, 4 -> 3), else 10, ?, 11 -> 10.5
- * - after the newest, only bonus chapters: 100, Afterword -> 100.5
- * - before the oldest, only a prologue: 0, and volume 0 when the chapter
- *   after it has a volume
+ * Within a volume only, since numbers may start over in the next one:
+ * 2, ?, 4 -> 3; 10, ?, 11 -> 10.5; 100, Afterword -> 100.5; a prologue -> 0.
  */
 function fillChapterNumbers(
   names: string[],

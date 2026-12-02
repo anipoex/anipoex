@@ -34,9 +34,8 @@ import { finalValue, typedValue } from "./utils";
 const HEIGHT = 44;
 
 /**
- * Typing sends each number from `min` up, capped at `max`; the field clamps
- * what it holds once done. The keyboard is the punctuation one: the number pad
- * has no return key to dismiss it. `label` names it for VoiceOver.
+ * Typing sends each number from `min` up, capped at `max`; the field clamps on
+ * done. The punctuation keyboard, since the number pad has no return key.
  */
 export function NumberInput({
   value = 0,

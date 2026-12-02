@@ -38,9 +38,8 @@ export function dayLabel(date: Date, now: Date) {
 }
 
 /**
- * A day row before each local day's activities, newest first. Rows equal to
- * one of `previous` come back as that same object, so a new page doesn't
- * re-render the rows already shown.
+ * Rows equal to one of `previous` come back as that same object, so a new
+ * page doesn't re-render the rows already shown.
  */
 export function historyRows(
   activities: HistoryActivityFragment[],

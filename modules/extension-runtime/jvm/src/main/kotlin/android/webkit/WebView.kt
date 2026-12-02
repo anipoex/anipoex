@@ -35,14 +35,8 @@ import kotlin.concurrent.thread
 private const val TAG = "WebView"
 
 /**
- * Android's WebView over the app's browser (desktop: a hidden window; iOS:
- * an offscreen WKWebView), driven through [Host] with the `wv*` calls:
- * `wvCreate`, `wvLoad`/`wvLoadData` (each with the settings and every
- * CookieManager cookie), `wvEvaluate`, `wvStop`, `wvDestroy`, and
- * `wvRespond` for an intercepted request. The page's side comes back
- * through `wvEvents`, which one daemon thread per view long-polls until the
- * page is closed; cookies the browser gains come with `pageFinished` and in
- * `cookies` events, into the CookieManager every source shares.
+ * Android's WebView over the app's browser (a hidden window on desktop, a
+ * WKWebView on iOS) through [Host]'s `wv*` calls, its events long-polled.
  */
 open class WebView(context: Context?) : ViewGroup(context) {
     private val id: JsonElement
@@ -71,9 +65,8 @@ open class WebView(context: Context?) : ViewGroup(context) {
         ranAs(url, call("wvLoad", page { put("url", url); put("headers", strings(additionalHttpHeaders)) }))
     }
 
-    // The page runs as another browser than asked (iOS can't pass for
-    // Chrome): the site's session will be that browser's, so the extension's
-    // own requests to it go out as that browser too, from before it loads.
+    // iOS can't pass for Chrome: the site's session will be the browser it ran
+    // as, so the extension's own requests to it go out as that browser too.
     private fun ranAs(url: String?, reply: JsonElement) {
         val userAgent = (reply as? JsonObject)?.get("userAgent")?.jsonPrimitive?.contentOrNull ?: return
         val host = url?.let { Uri.parse(it).getHost() } ?: return
@@ -158,9 +151,8 @@ open class WebView(context: Context?) : ViewGroup(context) {
                 event["cookies"]?.jsonArray?.forEach { cookie(it.jsonObject)?.let(CookieManager.getInstance()::put) }
                 onMain { webViewClient.onPageFinished(this, string("url")) }
             }
-            // The browser's store gained or changed cookies (a request after
-            // the page finished can set the session one): on Android the
-            // app-wide CookieManager has them at once.
+            // A request after the page finished can set the session cookie: on
+            // Android the app-wide CookieManager has it at once.
             "cookies" -> event["cookies"]?.jsonArray?.forEach { cookie(it.jsonObject)?.let(CookieManager.getInstance()::put) }
             "error" -> {
                 val request = Request(Uri.parse(string("url")), flag("mainFrame"), "GET", emptyMap())

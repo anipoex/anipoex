@@ -4,9 +4,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { EnsureRNHostView } from "../host";
 
 /**
- * PanelUI's Rating as an RN island, track only: the caption props are dropped
- * so PanelUI doesn't draw its own row, and the gesture-handler root is the one
- * the island otherwise lands outside of.
+ * PanelUI's Rating as an RN island, track only (no caption props, so no row of
+ * its own), in the gesture-handler root the island would land outside of.
  */
 export function Rating({
   label: _label,

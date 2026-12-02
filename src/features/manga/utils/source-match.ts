@@ -35,9 +35,8 @@ export function readMatch(value: unknown): SourceMatch | undefined {
 }
 
 /**
- * Drops case, Latin diacritics and punctuation (apostrophes join their word:
- * "Ren'ai" is "renai"); kana marks like dakuten stay, so letters and digits
- * of any script compare.
+ * Apostrophes join their word ("Ren'ai" is "renai"); kana marks like dakuten
+ * stay, so letters and digits of any script compare.
  */
 export function normalizeTitle(title: string): string {
   return title
@@ -75,10 +74,8 @@ const dropEditionTags = (title: string) =>
   );
 
 /**
- * An equal title first, then one equal without an edition tag like
- * "(Official Colored)". Never a near match: a fuzzy score accepts "Monsters"
- * for "Monster" or a sequel's "2", and lists the wrong manga's chapters. Nor a
- * tag that equals a title: fan comics read "odio amarte (one punch man)".
+ * Never a near match: a fuzzy score takes "Monsters" for "Monster" or a
+ * sequel's "2". Nor a tag equal to a title: a fan comic carries its work's name.
  */
 export function pickMatch<T extends Pick<SourceManga, "title">>(
   results: T[],
@@ -142,9 +139,8 @@ export function bestSimilar(
 }
 
 /**
- * `search`: titles to search by, in order; `all`: titles to match against.
- * `prequel`: searched last and matched apart, since a source may carry the
- * manga on its prequel's page.
+ * `all`: titles to match against. `prequel`: searched last and matched apart,
+ * since a source may carry the manga on its prequel's page.
  */
 export interface Titles {
   search: (string | null | undefined)[];
@@ -167,10 +163,8 @@ export function uniqueTitles(titles: (string | null | undefined)[]) {
 }
 
 /**
- * What follows a title's first colon ("Mookhyang: Dark Lady" → "Dark Lady"),
- * a name some sources list it under. Only of two words or more: a one-word
- * subtitle is often a sequel's ("Solo Leveling: Ragnarok") and names another
- * work on its own.
+ * Some sources list a manga under its subtitle; one of a single word is often
+ * a sequel's ("Solo Leveling: Ragnarok") and names another work.
  */
 const subtitlesOf = (titles: (string | null | undefined)[]) =>
   titles.flatMap((title) => {
@@ -185,9 +179,8 @@ const queries = (titles: (string | null | undefined)[]) =>
 const PREQUEL_QUERIES = 2;
 
 /**
- * `aliases`: titles the manga's manual matches gave it on other sources, which
- * sources often list under a translated name AniList doesn't have.
- * `prequels`: its prequels' titles, when their chapters are known.
+ * `aliases`: titles the manga's manual matches gave it on other sources, often
+ * a translated name AniList doesn't have.
  */
 export function searchTitles(
   { title, synonyms }: Pick<MangaDetail, "title" | "synonyms">,

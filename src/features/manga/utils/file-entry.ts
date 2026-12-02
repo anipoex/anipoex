@@ -57,11 +57,7 @@ type Group = {
   entries: ({ id: number } | null)[] | null;
 };
 
-/**
- * Puts `item` in the custom groups named in `names` and takes it out of the
- * others; a named list with no group yet (empty) gets one. Undefined when
- * nothing changes.
- */
+/** A named list with no group yet (an empty one) gets one. */
 function fileCustom<G extends Group>(
   lists: (G | null)[],
   item: NonNullable<NonNullable<G["entries"]>[number]>,
@@ -88,11 +84,8 @@ function fileCustom<G extends Group>(
 }
 
 /**
- * Files an entry under `status` in the cached lists and counts and takes it out
- * of the others, so a save shows everywhere without a refetch. `null` removes
- * it, and `undefined` leaves its status lists alone. A list not cached yet
- * loads with it when opened. An entry that carries `customLists` also moves
- * between the custom lists it names.
+ * So a save shows everywhere without a refetch. `null` removes the entry,
+ * `undefined` leaves its status lists alone.
  */
 export function fileEntry(
   cache: ApolloCache,
@@ -212,7 +205,6 @@ export function fileEntry(
   );
 }
 
-/** Edits the groups of the cached collection and counts, as a list changes. */
 function editGroups(
   cache: ApolloCache,
   userId: number,
@@ -240,7 +232,6 @@ function editGroups(
   );
 }
 
-/** Takes a deleted custom list's group out of the cached collection and counts. */
 export function dropCustomList(
   cache: ApolloCache,
   userId: number,
@@ -280,8 +271,7 @@ export function renameCustomList(
 }
 
 /**
- * A save's cache update. Apollo merges the returned entry and its media by id
- * on its own; what it can't infer is which lists hold the entry, nor the
+ * Apollo merges the returned entry by id, but not which lists hold it, nor the
  * media's link to it, which AniList returns as null even on an edit.
  */
 export function fileSaved(
@@ -423,11 +413,8 @@ export function fileEdited(
 }
 
 /**
- * Files a refetched media's entry where its status says, as a save does: a
- * change made outside the app only rewrites the entry, not the lists that hold
- * it. `priorId` is the entry the app had, dropped if it's gone or replaced.
- * With `writing`, a write of ours follows and its answer files the entry:
- * filed now, AniList's older lists showed again until then.
+ * A change made outside the app rewrites only the entry, not its lists. With
+ * `writing`, our write's answer files it: filed now, older lists showed again.
  */
 export function refileEntry(
   cache: ApolloCache,

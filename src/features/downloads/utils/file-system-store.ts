@@ -8,19 +8,15 @@ import { type FolderEntry, saf } from "./saf";
 const MIME = "application/octet-stream";
 const CHUNK = 1024 * 1024;
 
-/** A file:// entry's name: its URI's last segment, decoded. */
 const nameOf = (uri: string) =>
   decodeURIComponent(uri).split(/[/:]/).filter(Boolean).pop() ?? uri;
 
 /**
- * A store over a `Directory`: the app's storage, or a SAF folder on Android.
- * It remembers each folder's listing until it changes that folder, so one
- * operation (a delete, then its refresh) walks the tree once.
+ * Keeps each folder's listing until it changes that folder, so one operation
+ * (a delete, then its refresh) walks the tree once.
  */
 export function fileSystemStore(root: Directory): DownloadStore {
-  // SAF lists and deletes off the JS thread: Directory.list() runs on it and
-  // looks up each entry's type, ~10 ms an entry (300 ms for 31 manga on an
-  // emulator), and a delete took 300 ms there too.
+  // Directory's list() and delete() block the JS thread on SAF, ~300 ms each.
   const native = root.uri.startsWith("content://") ? saf : undefined;
   const listings = new Map<string, FolderEntry[]>();
   const ls = async (dir: Directory) => {
@@ -46,7 +42,6 @@ export function fileSystemStore(root: Directory): DownloadStore {
     const found = dir && (await child(dir, match));
     return found?.dir ? new Directory(found.uri) : undefined;
   };
-  /** Deletes an entry of `dir` and forgets both listings. */
   const drop = async (dir: Directory, entry: FolderEntry) => {
     if (native) await native.delete(entry.uri);
     else (entry.dir ? new Directory(entry.uri) : new File(entry.uri)).delete();

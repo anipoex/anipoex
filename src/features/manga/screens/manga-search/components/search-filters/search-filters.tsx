@@ -27,11 +27,6 @@ export interface SearchFiltersProps {
 
 const ALL = "all";
 
-/**
- * Format chips, Filters, the sort and the genre, in a row that scrolls when
- * narrow; the Filters panel folds out under it, and what it set shows as
- * chips that clear one each.
- */
 export function SearchFilters({ params, onChange }: SearchFiltersProps) {
   const open = useValue(filtersOpen$);
   const count = filterCount(params);

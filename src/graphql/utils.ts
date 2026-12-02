@@ -20,10 +20,8 @@ export class NetworkError extends Error {
 const REQUEST_TIMEOUT_MS = 30_000;
 
 /**
- * fetch for Apollo's HttpLink. An HTTP error resolves, so a rejection means no
- * server answered; expo/fetch rejects with its own FetchError ("fetch failed:
- * …UnknownHostException") that names nothing a check could rely on. No
- * response within `timeoutMs` counts as no answer too.
+ * An HTTP error resolves, so a rejection means no server answered: expo/fetch's
+ * `FetchError` names nothing a check could rely on. A timeout counts as no answer.
  */
 function fetchWithin(
   input: RequestInfo | URL,
@@ -90,10 +88,8 @@ export function rateLimitWait(error: unknown): number | undefined {
 }
 
 /**
- * Whether the error link toasts a failure: not when the operation asks for
- * silence, nor when only the connection dropped and a query can wait, nor
- * when a mutation keeps its work for later (`queueOffline`) and the failure
- * is one a later send can get past.
+ * Toasts unless the operation asks for silence, a query only lost the
+ * connection, or a `queueOffline` mutation failed in a way a later send passes.
  */
 export function shouldToast(
   context: Readonly<Record<string, unknown>>,

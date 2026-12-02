@@ -48,11 +48,8 @@ export async function findManga(
 }
 
 /**
- * Stores the pick at once, then searches the source for the manga unless a
- * page was set by hand or its chapters are stored. The last pick per manga
- * wins; a failed search leaves the pick unmatched. Resolves to the stored
- * match (null for none), `{ error }` when the search failed, or undefined
- * when a later pick took over. `auto` marks a pick a scan made.
+ * Stores the pick at once; the last pick per manga wins. Resolves to the match
+ * (null for none), `{ error }`, or undefined when a later pick took over.
  */
 export async function selectSource(
   mangaId: number,

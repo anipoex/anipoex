@@ -57,10 +57,8 @@ const partition = () => {
     callback(false),
   );
   shared.on("will-download", (_event, item) => item.cancel());
-  // Android's CookieManager is the WebView's own store, so a cookie a page
-  // sets after it finished loading (a captcha's answer) is the runtime's at
-  // once; here it learns it from this event. A deleted one goes as already
-  // expired, which drops it there too.
+  // Android's CookieManager is the WebView's own store, so a cookie set after
+  // load (a captcha's answer) is the runtime's at once: this event sends it.
   shared.cookies.on("changed", (_event, cookie, cause, removed) => {
     if (removed && !DELETED.has(cause)) return;
     const sent = removed
@@ -94,17 +92,13 @@ const partition = () => {
   return shared;
 };
 
-// Interception goes through the DevTools Fetch domain, not protocol.handle:
-// a request the runtime lets through then leaves from Chromium's own network
-// stack (its Sec-Fetch-*, SameSite and partitioned cookies), where one
-// forwarded from a handler reads as Sec-Fetch-Site "none" and fails
-// Turnstile. The page, its out-of-process frames and its workers are each a
-// debugger target, set up alike; the page's own messages come with an empty
-// session id, which a command refuses.
+// Intercepts through the DevTools Fetch domain, not protocol.handle: a request
+// forwarded from a handler reads as Sec-Fetch-Site "none" and fails Turnstile.
 const cdp = async (view, method, params, sessionId) =>
   view.window.webContents.debugger.sendCommand(
     method,
     params,
+    // The page's own messages come with an empty session id, which it refuses.
     sessionId || undefined,
   );
 
@@ -291,7 +285,6 @@ const watch = (view) => {
   });
 };
 
-/** `wvCreate`: a hidden page for an extension's WebView. */
 export async function wvCreate() {
   const id = ++nextId;
   const window = new BrowserWindow({
@@ -380,11 +373,8 @@ export async function wvLoadData({
 }
 
 /**
- * `wvEvaluate`, as Android's `evaluateJavascript`: the completion value
- * JSON-encoded, never awaiting a promise ("{}", as a DOM node gives); "null"
- * for undefined, what JSON can't hold or a thrown error. Through the
- * debugger, since executeJavaScript awaits promises, and in the page a site's
- * CSP may refuse the eval that encoding needs.
+ * As Android's `evaluateJavascript`, never awaiting a promise: through the
+ * debugger, since executeJavaScript awaits them.
  */
 export async function wvEvaluate({ id, script }) {
   const view = live(id);
@@ -409,7 +399,6 @@ export async function wvStop({ id }) {
   return null;
 }
 
-/** `wvDestroy`: a later `wvEvents` answers closed, as for any unknown id. */
 export async function wvDestroy({ id }) {
   const view = views.get(id);
   if (!view || view.closed) return null;
@@ -450,7 +439,6 @@ export async function wvEvents({ id }) {
   return { events, closed: view.closed };
 }
 
-/** `wvRespond`: releases a held `request`. */
 export async function wvRespond({ id, requestId, response }) {
   const requests = views.get(id)?.requests;
   requests?.get(requestId)?.(response ?? null);

@@ -7,9 +7,8 @@ import { watchTable } from "../utils/watch-table";
 import { TABLES } from "./tables";
 
 /**
- * Per synced table, when each record last changed. Kept apart from the
- * stores so none of them changes shape, and filled from the first launch so
- * edits made before connecting already carry their time.
+ * Kept apart from the stores so none changes shape, and filled from the first
+ * launch so edits made before connecting already carry their time.
  */
 export const syncMeta$ = observable<Record<string, Record<string, Stamp>>>({});
 

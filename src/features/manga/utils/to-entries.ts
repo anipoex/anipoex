@@ -2,9 +2,8 @@ import type { MangaListQuery } from "../graphql/manga-list.generated";
 import { sameList } from "./custom-lists";
 
 /**
- * The status groups' media, or with `customList` that custom group's. AniList
- * also returns the custom groups holding a status's entries, which would
- * repeat them.
+ * AniList also returns the custom groups holding a status's entries, which
+ * would repeat them.
  */
 export function toEntries(
   data: MangaListQuery | undefined,

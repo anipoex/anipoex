@@ -11,11 +11,8 @@ import kotlinx.serialization.json.double
 import java.io.Closeable
 
 /**
- * Mihon's QuickJS API, run by the app's own engine through [Host] (V8 on
- * desktop, JavaScriptCore on iOS): QuickJS's native library can't load on
- * this runtime, and the pure-Java engines don't parse modern scripts.
- * Results come back as QuickJS gives them: String, Integer, Double,
- * Boolean, Object[] for arrays, null otherwise.
+ * Mihon's QuickJS API on the app's engine through [Host]: QuickJS's native
+ * library can't load here, and pure-Java engines don't parse modern scripts.
  * @see https://github.com/zhanghai/quickjs-java
  */
 class QuickJs private constructor(private val id: JsonElement) : Closeable {

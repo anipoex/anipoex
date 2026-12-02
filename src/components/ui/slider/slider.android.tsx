@@ -3,9 +3,8 @@ import { EnsureHost } from "../host";
 import type { SliderProps } from "./slider";
 
 /**
- * Compose takes `steps` as the count of stops *between* the ends, not an
- * increment, and reports the raw drag position: hence both maths. It can't
- * name the control for a screen reader, so `label` has nowhere to go.
+ * Compose's `steps` counts stops *between* the ends and it reports the raw drag
+ * position: hence both maths. It can't name the control, so `label` is unused.
  * @see https://docs.expo.dev/versions/latest/sdk/ui/jetpack-compose/slider/
  */
 export function Slider({

@@ -7,9 +7,8 @@ import { MediaListStatus } from "@/graphql/types.generated";
 import { session$ } from "@/state/session";
 
 /**
- * When the entry's reading began and ended, from the viewer's list activity,
- * for a Completed set in the sheet. Asked only when the entry lacks a date it
- * could fill.
+ * Start and end dates from the viewer's list activity, for a Completed set in
+ * the sheet; asked only when the entry lacks a date it could fill.
  */
 export function useReadDates(form: TrackingForm, mediaId: number) {
   const userId = useValue(() => session$.user.get()?.id);

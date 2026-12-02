@@ -5,9 +5,8 @@ import { startAt } from "@/features/manga/state/reading-positions";
 type Start = ReturnType<typeof startAt>;
 
 /**
- * Opens the chapter at its saved page. The list takes the page at mount and
- * only knows the page's height once it loads, so the offset into it is
- * applied as its size arrives, until the user drags.
+ * The list only knows the page's height once it loads, so the offset into it
+ * is applied as its size arrives, until the user drags.
  */
 export function useStartPosition({
   mangaId,

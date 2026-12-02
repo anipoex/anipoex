@@ -14,10 +14,7 @@ import { downloadQueue$ } from "@/features/downloads";
 import { activeScans$ } from "@/features/manga/state/active-scans";
 import { readingRun$ } from "@/features/manga/state/reading-queue";
 
-/**
- * The rows that show what's under them: a running manga's sources by manga
- * id, a download group's chapters by group id; not persisted.
- */
+/** Open rows: a running manga's sources by manga id, a download group's by group id. */
 export const expanded$ = observable<Record<string, boolean>>({});
 
 export const toggleExpanded = (id: number | string) =>
@@ -29,9 +26,8 @@ const sourceIds = (mangaId: string) =>
     .join();
 
 /**
- * Each open group and its child ids, `id:child,child`, joined by `;`: a
- * download group's chapter keys, a running manga's `mangaId/sourceId`s. The
- * list's rows change only when a group opens, closes or changes.
+ * Each open group and its child ids as one string (`id:child,child;…`), so
+ * the list's rows change only when a group opens, closes or changes.
  */
 export const openGroupIds = (section?: GroupSection) =>
   [
@@ -69,7 +65,6 @@ export const hasScans = () =>
 export const downloadsFailed = () =>
   downloads().some((d) => d.state === "failed");
 
-/** Whether a queued download comes before this queued one. */
 export const canMoveUp = (key: string) =>
   downloadQueue$[key].state.get() === "queued" &&
   downloadsView$.firstQueued.get() !== key;

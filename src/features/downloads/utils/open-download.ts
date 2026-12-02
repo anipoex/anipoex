@@ -24,9 +24,8 @@ function defaultStores() {
 }
 
 /**
- * Downloaded pages, else undefined; the current root first, then the device's.
- * A cloud placeholder moves on to the next store; it only throws
- * NotDownloadedError when no store could open the chapter.
+ * A cloud placeholder moves on to the next store: NotDownloadedError comes
+ * only when no store could open the chapter.
  */
 export async function openDownload(
   mangaId: number,
@@ -59,10 +58,7 @@ export async function openDownload(
   return undefined;
 }
 
-/**
- * openDownload, falling back to runtime.pages when it isn't downloaded or
- * can't be opened.
- */
+/** openDownload, else the source's pages. */
 export async function chapterPages(
   mangaId: number,
   sourceId: string,

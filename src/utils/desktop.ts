@@ -28,8 +28,7 @@ export interface DesktopBridge {
   folder(method: "watch", dir: string | null): Promise<boolean>;
   folder(method: "remove", dir: string, names: string[]): Promise<boolean>;
   /**
-   * Downloaded chapters under a root (an absolute folder, or "app" for the
-   * app's own data); paths are relative to it and start with `downloads/`.
+   * Chapters under a root (a folder, or "app"), at paths from `downloads/`.
    * `get` rejects with "NOT_DOWNLOADED" for a cloud file that never arrived.
    */
   downloads(

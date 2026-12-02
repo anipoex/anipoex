@@ -6,9 +6,8 @@ import { View, type ViewProps } from "react-native";
 let lastHeight = 0;
 
 /**
- * A View padded by the header's height, so its content starts below the
- * transparent header. On web that height lands a frame late, so the padding
- * starts from the last one seen.
+ * Pads its content below the transparent header. On web the header's height
+ * lands a frame late, so it starts from the last one seen.
  */
 export function HeaderInsetView({ style, ...props }: ViewProps) {
   const measured = useHeaderHeight();

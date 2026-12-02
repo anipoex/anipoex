@@ -83,10 +83,8 @@ export interface IconSelectSpec extends IconBaseSelectSpec {
 }
 
 /**
- * Picks `spec.web` at runtime, but types the result like the native
- * `Icon.select` so it stays assignable to native-typed props such as
- * `Stack.Toolbar.Button`'s `icon`. `web-toolbar.web.tsx` casts it back to
- * a Lucide name when it actually renders the icon on web.
+ * Returns `spec.web` typed like the native `Icon.select`, so it fits props like
+ * `Stack.Toolbar.Button`'s `icon`; the web toolbar casts it back.
  */
 const select = (spec: IconSelectSpec) =>
   spec.web as unknown as ReturnType<typeof IconBase.select>;

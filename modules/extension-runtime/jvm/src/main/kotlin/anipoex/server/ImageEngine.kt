@@ -11,20 +11,13 @@ import java.util.Base64
 import java.util.IdentityHashMap
 
 /**
- * What android.graphics can't do on a java.base runtime: decode, draw and
- * encode. The app does it through [Host] (desktop: a hidden page's canvas;
- * iOS: ImageIO and Core Graphics), in one `renderImage` call per
- * compressed bitmap.
+ * What android.graphics can't do on a java.base runtime: the app decodes, draws
+ * and encodes through [Host], in one `renderImage` call per compressed bitmap.
  */
 internal object ImageEngine {
     /**
-     * Sends `{images, bitmaps, type, quality}`: `images` are base64 encoded
-     * files; `bitmaps` are drawn in order, each `{width, height, image?,
-     * ops}` with ops `{bitmap, src, dst, matrix}` (an earlier bitmap's
-     * index), `{fill}`, or `{text, x, y, size, bold, color, align, style,
-     * strokeWidth, maxWidth?, matrix}` drawn in Helvetica at baseline y. The
-     * last one is encoded as `type` (jpeg, png, webp) and comes back base64
-     * encoded.
+     * The hosts draw `bitmaps` in order and encode the last as `type`; text is
+     * Helvetica at baseline y.
      */
     fun render(root: Layer, format: Bitmap.CompressFormat, quality: Int): ByteArray {
         val images = mutableListOf<ByteArray>()
@@ -134,10 +127,8 @@ internal object ImageEngine {
     }
 
     /**
-     * An AVIF (HEIF) file's size is its primary item's `ispe` property:
-     * `meta` holds `pitm` (that item), `iprp`'s `ipco` (the properties,
-     * numbered from 1) and `ipma` (which of them each item has). A grid's
-     * tiles have their own, smaller `ispe`, so the first one isn't enough.
+     * The primary item's `ispe` (`pitm` names it, `ipma` maps it into `ipco`):
+     * a grid's tiles have their own, smaller `ispe`, so the first won't do.
      */
     private fun heifSize(bytes: ByteArray, be16: (Int) -> Int, be32: (Int) -> Int): Pair<Int, Int>? {
         // Each box: a 32-bit size (header included) and a four-letter type;

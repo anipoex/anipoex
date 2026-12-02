@@ -50,10 +50,8 @@ interface StickyPositionViewProps extends PositionViewProps {
 }
 
 /**
- * The browser build of LegendList whose cells take a Reanimated layout
- * transition. The package's AnimatedLegendList would also swap the list's
- * scroller for react-native-web's ScrollView, which leaves rows blank on a
- * fast scroll.
+ * Not the package's AnimatedLegendList: its react-native-web scroller leaves
+ * rows blank on a fast scroll.
  */
 export function AnimatedLegendList<T>({
   itemLayoutAnimation,
@@ -72,7 +70,6 @@ export function AnimatedLegendList<T>({
   );
 }
 
-/** The browser build's cell, as a Reanimated view taking the transition. */
 function PositionView({
   id,
   horizontal,
@@ -118,9 +115,8 @@ function PositionView({
 }
 
 /**
- * The package pins a header only at the scroller's edge, then jumps it to
- * `offset`. Here it sits in a track that ends at the next header, so the
- * browser pins it at `offset` and the next one pushes it out.
+ * The package pins a header only at the scroller's edge; in a track ending at
+ * the next header, the browser pins it at `offset` and the next pushes it out.
  */
 function StickyPositionView({
   id,

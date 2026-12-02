@@ -4,11 +4,8 @@ import { buttonRepeatBehavior as composeRepeat } from "@/components/native/jetpa
 import { buttonRepeatBehavior as swiftUIRepeat } from "@/components/native/swift-ui/button-repeat-behavior";
 
 /**
- * Step buttons that repeat while held, through `buttonRepeatBehavior`. On iOS
- * SwiftUI runs the button's `onPress` again on each repeat. On Android it
- * sends events instead: a tap steps through `onPress`, holding repeats through
- * the events, and the `onPress` that ends a hold is skipped so the release
- * doesn't add one more step.
+ * Step buttons that repeat while held. Android sends hold events instead of
+ * rerunning `onPress`, so the `onPress` ending a hold is skipped: no extra step.
  */
 export function useStepRepeat(
   value: number,

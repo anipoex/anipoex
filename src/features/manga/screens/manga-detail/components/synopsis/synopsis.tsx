@@ -7,9 +7,8 @@ import { PRESS } from "@/components/ui/press";
 const COLLAPSED_LINES = 3;
 
 /**
- * One text, clipped to its first lines by a box whose height transitions. CSS
- * can't transition to `height: auto`, so both heights are measured. "more" sits
- * on the last line, as on iOS.
+ * CSS can't transition to `height: auto`, so both heights are measured. "more"
+ * sits on the last line, as on iOS.
  */
 export function Synopsis({ text }: { text: string | undefined }) {
   const [expanded, setExpanded] = useState(false);

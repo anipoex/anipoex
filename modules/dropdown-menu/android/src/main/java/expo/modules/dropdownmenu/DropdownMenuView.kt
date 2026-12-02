@@ -92,9 +92,8 @@ fun FunctionalComposableScope.DropdownMenuContent(props: DropdownMenuProps, onDi
   Box(ModifierRegistry.applyModifiers(props.modifiers, appContext, composableScope, globalEventDispatcher)) {
     Children(UIComposableScope(), filter = { isSlotWithName(it, "trigger") })
     DropdownMenuPopup(expanded = props.expanded, onDismissRequest = { onDismissRequest(DropdownMenuEvent()) }) {
-      // Unlike DropdownMenu, the Expressive popup's column doesn't scroll itself.
-      // The scroll clips along its axis, which cut the groups' shadows: its
-      // viewport reaches SHADOW_ROOM past its slot and pads the content back.
+      // The scroll clipped the groups' shadows: its viewport reaches SHADOW_ROOM
+      // past its slot and pads the content back.
       Column(
         Modifier
           .layout { measurable, constraints ->
@@ -102,6 +101,7 @@ fun FunctionalComposableScope.DropdownMenuContent(props: DropdownMenuProps, onDi
             val placeable = measurable.measure(constraints.offset(vertical = 2 * room))
             layout(placeable.width, placeable.height - 2 * room) { placeable.place(0, -room) }
           }
+          // Unlike DropdownMenu's, the Expressive popup's column doesn't scroll.
           .verticalScroll(rememberScrollState())
           .padding(vertical = SHADOW_ROOM),
         verticalArrangement = Arrangement.spacedBy(MenuDefaults.GroupSpacing)

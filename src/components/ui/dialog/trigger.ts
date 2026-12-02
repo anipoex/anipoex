@@ -11,15 +11,13 @@ export interface TriggerProps {
 }
 
 /**
- * Marks the element that opens the dialog. Neither Jetpack Compose's
- * `AlertDialog` nor `@expo/ui`'s Trigger slot manage this themselves, so
- * `extractTrigger` below reads back what it wraps.
+ * Marks the element that opens the dialog: neither Compose's `AlertDialog` nor
+ * `@expo/ui`'s Trigger slot do, so `extractTrigger` reads back what it wraps.
  */
 export function Trigger({ children }: TriggerProps) {
   return children;
 }
 
-/** Clones the `<Dialog.Trigger>` child so pressing it opens the dialog. */
 export function extractTrigger(
   children: ReactNode,
   onOpen: () => void,

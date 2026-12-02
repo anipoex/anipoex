@@ -104,9 +104,8 @@ const queued = new Map<string, Set<() => void>>();
 export const turns = new Map<string, Promise<unknown>>();
 
 /**
- * Runs `read` once the source's reads for other manga end: one at a time per
- * source, so overlapping scans never queue in an extension's rate limit,
- * whose wait would count against the read's timeout.
+ * One read at a time per source, so overlapping scans never queue in an
+ * extension's rate limit, whose wait would count against the read's timeout.
  */
 function inTurn<T>(sourceId: string, read: () => Promise<T>): Promise<T> {
   const last = turns.get(sourceId);
@@ -125,7 +124,6 @@ function inTurn<T>(sourceId: string, read: () => Promise<T>): Promise<T> {
  */
 export const stopScan = (key: string, id: string) => stops[`${key}/${id}`]?.();
 
-/** Stops every source a running scan of the manga holds. */
 export function stopScanAll(key: string) {
   for (const id of Object.keys(stops))
     if (id.startsWith(`${key}/`)) stops[id]();
@@ -146,9 +144,8 @@ export interface ScanResult {
 }
 
 /**
- * Whether a scan's pick over `previous` is marked `auto`. Over a pick by hand
- * it isn't, so it syncs like one: a local pick would lose to the hand pick
- * the other devices still hold.
+ * Over a pick by hand a scan's pick isn't `auto`, so it syncs like one: a local
+ * pick would lose to the hand pick the other devices still hold.
  */
 const picksAuto = (previous: unknown) => {
   const match = readMatch(previous);
@@ -156,9 +153,8 @@ const picksAuto = (previous: unknown) => {
 };
 
 /**
- * Picks the best readable source by the stored probes, when nothing is chosen,
- * a scan chose another, or one runs past the pick made by hand: what a scan
- * does once it lands, and the detail does with probes another device synced.
+ * Picks by the stored probes: what a scan does once it lands, and the detail
+ * does with probes another device synced.
  */
 export function autoPick(
   mangaId: number,
@@ -205,11 +201,8 @@ syncObservable(probes$, {
 });
 
 /**
- * Each matched probe of the manga (`unmarked`: those with no offset stored,
- * from before probes kept one) again from its stored list, numbered as its
- * offset says now: no read, and its time kept. Only a probe that list made:
- * one another device counted from a list this one lacks or holds older keeps
- * its numbers until a scan here.
+ * Recounts matched probes from their stored lists by today's offset, no read.
+ * One the stored list didn't make (another device's) waits for a scan here.
  */
 export async function renumberProbes(mangaId: number, unmarked = false) {
   const key = mediaKey(mangaId);
@@ -267,9 +260,8 @@ export async function probeSource(
     const stored = manual
       ? undefined
       : (await readChapters(mangaId, source.id))?.manga;
-    // The page an earlier read matched skips the search; one that fails or
-    // comes back empty (moved, removed) is searched for again. A hung one
-    // isn't: a search and a second read would only double the wait.
+    // The page an earlier read matched skips the search; a hung read isn't
+    // searched again: a search and a second read would only double the wait.
     let read =
       stored &&
       (await fetchChapters(source.id, stored, chaptersTimeoutMs).catch(
@@ -323,9 +315,8 @@ const pickedByHand = (mangaId: number, sourceId: string, url: string) => {
 };
 
 /**
- * Whether the page holds only the prequel's chapters, unless the user picked
- * it or set its offset: or a too-high offset would hide the menu that undoes
- * it.
+ * Never a page the user picked or offset: a too-high offset would make it look
+ * like the prequel's and hide the menu that undoes it.
  */
 const isPrequelPage = (
   mangaId: number,
@@ -337,11 +328,7 @@ const isPrequelPage = (
   !hasOwnOffset(mangaId, sourceId) &&
   onlyPrequel(rows);
 
-/**
- * A read outside a scan, stored or fetched, judged as a scan judges it: the
- * prequel's page alone is no match, and its stored list goes. Returns whether
- * it was.
- */
+/** Judges a read outside a scan as a scan would; true when it was rejected. */
 export function rejectPrequelPage(
   mangaId: number,
   source: { id: string; name: string },
@@ -373,9 +360,8 @@ export function recordProbe(
 }
 
 /**
- * Probes the manga's sources (all not excluded, or `only`), writing each probe
- * as it lands. Rescans of different sources run together, a Scan all beside
- * them.
+ * Rescans of different sources run together, a Scan all beside them; each
+ * probe is written as it lands.
  */
 export async function scanSources(args: {
   mangaId: number;
@@ -397,9 +383,8 @@ export async function scanSources(args: {
   /** Leaves out sources that found no match within these ms. */
   missFor?: number;
   /**
-   * Stops a source whose read runs past `after` ms and adds it to `skipped`
-   * (id to name), which leaves it out of every scan sharing the map.
-   * `missed` hears once of each skipped source this scan left out.
+   * Stops a read past `after` ms and adds it to `skipped` (id to name), which
+   * every scan sharing the map leaves out; `missed` hears once of each one.
    */
   slow?: {
     after: number;
@@ -651,8 +636,7 @@ export async function scanSources(args: {
     const before = reach(prev);
     const since = Math.max(progress, before);
     // A lowered offset raises every number without a new chapter: one set
-    // meanwhile mutes the scan, one a source's page now gets (AniList's
-    // count moved) only that source.
+    // meanwhile mutes the scan, one a page gets (AniList's count moved) its source.
     const after = { ...probes$[key].peek() };
     for (const [id, probe] of Object.entries(landed))
       if (

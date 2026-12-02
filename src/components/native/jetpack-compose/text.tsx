@@ -24,9 +24,8 @@ const MEDIUM = new Set<Typography>([
 ]);
 
 /**
- * Compose's `Text` in the app's font, and nothing else: color stays
- * `LocalContentColor` or the caller's. `typography` defaults to `bodyLarge`,
- * which the Host doesn't provide. Nested spans are `@expo/ui`'s own `Text`.
+ * Compose's `Text` in the app's font; nested spans are `@expo/ui`'s own `Text`.
+ * `typography` defaults to `bodyLarge`, which the Host doesn't provide.
  *
  * @see https://docs.expo.dev/versions/v58.0.0/sdk/ui/jetpack-compose/text/
  */

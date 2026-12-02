@@ -88,16 +88,14 @@ class ModifiersModule : Module() {
         Modifier.nestedScroll(behavior.nestedScrollConnection)
       }
 
-      // A Compose list in a native form sheet: hands the sheet's behavior the
-      // scroll the list leaves, or both take the same drag.
+      // A Compose list in a native form sheet hands the sheet the scroll it
+      // leaves, or both take the same drag.
       // https://developer.android.com/develop/ui/compose/touch-input/pointer-input/scroll#compose-in-view
       ModifierRegistry.register("nestedScrollInteropConnection") { _, _, _, _ ->
         Modifier.nestedScroll(rememberNestedScrollInteropConnection())
       }
 
-      // Compose has no SwiftUI `buttonRepeatBehavior`: this sends `start` when a
-      // press begins, then `repeat` every 80ms once held 400ms, and nothing
-      // after release.
+      // SwiftUI's `buttonRepeatBehavior`, which Compose lacks.
       ModifierRegistry.register("buttonRepeatBehavior") { _, _, _, eventDispatcher ->
         val dispatch by rememberUpdatedState(eventDispatcher)
         Modifier.pointerInput(Unit) {

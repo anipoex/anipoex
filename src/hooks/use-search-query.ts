@@ -2,10 +2,8 @@ import { useObservable } from "@legendapp/state/react";
 import { useDebouncedCallback } from "./use-debounced-callback";
 
 /**
- * The text of a `Stack.SearchBar`, debounced, as an observable: only the
- * component that renders the results reads it, so the screen doesn't rerender
- * while typing. An in-content `SearchBar` passes `debounce` and
- * `onDebouncedChange` instead.
+ * A `Stack.SearchBar`'s text, debounced, as an observable: only the results
+ * read it, so the screen doesn't rerender while typing.
  */
 export function useSearchQuery() {
   const query$ = useObservable("");

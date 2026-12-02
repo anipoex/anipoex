@@ -36,9 +36,8 @@ export async function refreshDownloaded(
 }
 
 /**
- * Lists every manga and source with files into downloaded$, at startup and on
- * a list's refresh: the cards and source rows count them before any detail
- * opens. The ones already shown are listed too, so a folder gone since clears.
+ * Cards and source rows count downloads before any detail opens. The ones
+ * already shown are listed too, so a folder gone since clears.
  */
 export async function loadDownloaded(
   store: DownloadStore | undefined = currentStore(),

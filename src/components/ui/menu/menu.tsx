@@ -40,9 +40,7 @@ interface MenuItemBase {
    * can't color menu text: they're the subtitle there, with no row icon.
    */
   trailing?: { label: string; color: SemanticColor }[];
-  /**
-   * A remote image for the icon; none on iOS, whose menus draw only symbols.
-   */
+  /** A remote image for the icon; none on iOS, whose menus draw only symbols. */
   image?: string;
 }
 
@@ -76,9 +74,8 @@ export interface MenuSubmenu {
 export type MenuSelection = "radio" | "checkbox";
 
 /**
- * Rows that belong together, under an optional heading: `Menu.Group` and
- * `Menu.GroupLabel` on web, a `Section` on iOS. Android lists the heading as a
- * disabled row.
+ * Rows under an optional heading: a `Section` on iOS, `Menu.Group` on web.
+ * Android lists the heading as a disabled row.
  */
 export interface MenuGroup {
   heading?: string;
@@ -90,9 +87,8 @@ export type MenuItem = MenuAction | MenuSubmenu | MenuGroup;
 export interface MenuProps {
   items: MenuItem[];
   /**
-   * The element the menu hangs off. Native: it takes `onPress`. Web: a DOM
-   * button (panelui-web's `Button`), or a Pressable passed with an `onPress`
-   * prop, which gets click as press.
+   * Native: it takes `onPress`. Web: a DOM button, or a Pressable passed with
+   * an `onPress` prop, which gets the click as its press.
    */
   children: ReactElement<{
     onPress?: (event?: PressEvent) => void;
@@ -256,7 +252,6 @@ function RowItem({
   );
 }
 
-/** A confirming row's dialog, open once the row is pressed. */
 function PendingDialog({
   pending,
   close,
@@ -285,8 +280,7 @@ type TriggerChild = ReactElement<
 
 /**
  * Rows are data, not children: the native menus take only action rows, so a
- * `ReactNode` label or icon, `description`, `shortcut` or `trailing` has
- * nowhere to go.
+ * `ReactNode` label, `description` or `shortcut` has nowhere to go.
  *
  * @see https://panelui.dev/docs/web/components/menu
  */

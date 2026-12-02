@@ -14,9 +14,8 @@ const SETTLE_MS = 800;
 type Pending = { mangaId: number } & Omit<ReadingPosition, "readAt">;
 
 /**
- * Saves the page on screen once scrolling settles, when the reader closes
- * and when the app goes to the background. A finished chapter isn't saved
- * again: that would bring back the position reaching its end removed.
+ * A finished chapter isn't saved again: that would bring back the position
+ * reaching its end removed.
  */
 export function useSavePosition({
   mangaId,

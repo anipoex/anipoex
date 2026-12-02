@@ -116,10 +116,8 @@ data class TopAppBarProps(
 ) : ComposeProps
 
 /**
- * M3 app bar: a small one with a title, or a search app bar. Tabs and content
- * are optional; with both, each content child is a page. The bar sits in the
- * content's own tree, so with `enterAlways` the bar and tabs leave together
- * as the content scrolls down and come back on the way up.
+ * M3 app bar, in the content's own tree so that with `enterAlways` the bar and
+ * tabs leave together as the content scrolls down.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -220,7 +218,7 @@ fun FunctionalComposableScope.TopAppBarContent(
                     ) {
                       Text(tab.title, fontFamily = tabFont)
                       tab.count?.let {
-                        // A tally, not an alert: secondary tones instead of Badge's default error red.
+                        // A tally, not an alert: secondary tones, not Badge's error red.
                         Badge(
                           containerColor = MaterialTheme.colorScheme.secondaryContainer,
                           contentColor = MaterialTheme.colorScheme.onSecondaryContainer

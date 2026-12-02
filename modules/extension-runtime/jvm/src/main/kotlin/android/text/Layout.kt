@@ -8,10 +8,8 @@ open class TextPaint @JvmOverloads constructor(flags: Int = 0) : Paint(flags) {
 }
 
 /**
- * Android's text Layout, for sources that turn text into a page image
- * (author notes, alt text). Lines break after spaces and hyphens and around
- * wide (CJK) characters, measured by [Paint.measureText]; spans and padding
- * are ignored.
+ * For sources that turn text into a page image (author notes, alt text).
+ * Spans and padding are ignored.
  */
 abstract class Layout internal constructor(
     private val text: CharSequence,

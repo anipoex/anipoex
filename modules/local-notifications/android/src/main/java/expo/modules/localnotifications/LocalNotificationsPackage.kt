@@ -14,10 +14,9 @@ class LocalNotificationsPackage : Package {
 }
 
 /**
- * Catches a tap's deep link, as expo-linking's listener does:
- * https://github.com/expo/expo/blob/main/packages/expo-linking/android/src/main/java/expo/modules/linking/LinkingReactActivityLifecycleListener.kt
- * React Native drops a new intent that comes before its context is ready (the
- * task kept, its process killed), and reads only the activity's first intent.
+ * Catches a tap's deep link: React Native drops an intent that comes before its
+ * context is ready, and reads only the activity's first intent.
+ * @see https://github.com/expo/expo/blob/main/packages/expo-linking/android/src/main/java/expo/modules/linking/LinkingReactActivityLifecycleListener.kt
  */
 private class OpenListener(context: Context) : ReactActivityLifecycleListener {
   // The activity is still being built here and has no base context yet.

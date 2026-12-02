@@ -68,11 +68,7 @@ function ToolbarItemView({ item }: { item: ToolbarItem }) {
   );
 }
 
-/**
- * Puts a `Stack.Toolbar`'s buttons and menus in the header's actions: the
- * Android header is an M3 app bar in Compose (`header.android.tsx`), so the
- * items are M3's `IconButton` and our `Menu`, themed like the rest of the screen.
- */
+/** Redraws a `Stack.Toolbar`'s items in the Compose header (`header.android.tsx`). */
 export function Toolbar({ children: toolbar }: ToolbarProps) {
   const parsed = readToolbar(toolbar);
 

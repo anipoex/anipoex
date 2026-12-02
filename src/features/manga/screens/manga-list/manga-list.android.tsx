@@ -156,9 +156,8 @@ function OptionsAction() {
 }
 
 /**
- * Android: a search app bar over M3 tabs and a pager, drawn in the screen's own
- * Host instead of the stack header, so the bar and tabs can leave together as
- * a page scrolls. A page loads the first time it's shown.
+ * The bar and tabs sit in the screen's own Host, not the stack header, so they
+ * leave together as a page scrolls. A page loads the first time it's shown.
  */
 export function MangaList() {
   const router = useRouter();

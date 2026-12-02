@@ -17,10 +17,8 @@ export interface LinearGradientOptions {
 }
 
 /**
- * A gradient behind any Compose component, registered by the local
- * `modules/modifiers`. Takes `ramp()`'s stops as they come. Inside a
- * Host it's drawn by Compose, where an RN `LinearGradient` needs an
- * `RNHostView`.
+ * A gradient behind any Compose component (`modules/modifiers`), taking
+ * `ramp()`'s stops; an RN `LinearGradient` there would need an `RNHostView`.
  */
 export const linearGradient = (options: LinearGradientOptions) =>
   createModifier("linearGradient", { ...options });

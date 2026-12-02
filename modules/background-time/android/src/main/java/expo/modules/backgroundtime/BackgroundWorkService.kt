@@ -13,13 +13,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 
 /**
- * Keeps the app running off screen, the phone locked included, while work the
- * user started runs: the cached-app freezer and Doze leave a foreground service
- * alone, and the wake lock keeps the CPU up. The notification only satisfies
- * Android: each kind of work shows its own.
- *
- * Mihon keeps its downloads in a dataSync foreground the same way:
- * https://github.com/mihonapp/mihon/blob/main/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadWorker.kt
+ * Keeps work the user started running off screen: the cached-app freezer and
+ * Doze leave a foreground service alone, as with Mihon's downloads.
+ * @see https://github.com/mihonapp/mihon/blob/main/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadWorker.kt
  */
 class BackgroundWorkService : Service() {
   private var wakeLock: PowerManager.WakeLock? = null

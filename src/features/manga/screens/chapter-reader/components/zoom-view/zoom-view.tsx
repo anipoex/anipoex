@@ -39,10 +39,8 @@ import {
   type Zoom,
 } from "./utils/zoom";
 
-// Android: a plain ScrollView claims two moving fingers before the pinch
-// activates, and the system cancels the pinch. In the gesture handler's
-// ScrollView, made interruptible, the pinch takes the touch over instead.
-// The web list is plain divs.
+// Android cancels a pinch a plain ScrollView claims first; the gesture
+// handler's interruptible one lets it take over. Web's list is plain divs.
 const renderScrollComponent =
   Platform.OS === "web"
     ? undefined
@@ -63,17 +61,14 @@ export interface ZoomViewProps {
 }
 
 /**
- * Pinch (touch or trackpad) zooms the list from 1x to 3x, as a transform only:
- * nothing is laid out again, so letting go changes nothing on screen. Zoomed,
- * one finger (or a two-finger scroll) slides it sideways; down, the list
- * keeps scrolling natively.
+ * Zooms by transform only, 1x to 3x: nothing is laid out again, so letting go
+ * changes nothing on screen.
  */
 export function ZoomView({ listRef, children }: ZoomViewProps) {
   const node = useRef<View>(null);
   const scrollRef = useAnimatedRef<ScrollView>();
   const scroll = useScrollOffset(scrollRef);
-  // Shared values go through get/set: the React Compiler takes a `.value`
-  // in a closure for a render dependency and reads it while rendering.
+  // get/set, not `.value`: the Compiler reads a `.value` while rendering.
   const size = useSharedValue({ width: 0, height: 0 });
   const maxScroll = useSharedValue(0);
   const scale = useSharedValue(1);

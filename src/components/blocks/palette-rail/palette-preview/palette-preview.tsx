@@ -11,9 +11,8 @@ export type PalettePreviewProps = {
 const TAGS = [26, 32, 22];
 
 /**
- * A manga detail page in miniature, in the colors of the theme it renders in
- * (a `ScopedTheme`): Uniwind classes only, since the bare `var(--primary)`
- * panelui-web reads resolves at `:root`.
+ * A manga detail page in miniature, in its `ScopedTheme`'s colors: Uniwind
+ * classes only, since panelui-web's bare `var(--primary)` resolves at `:root`.
  */
 export function PalettePreview(_: PalettePreviewProps) {
   return (

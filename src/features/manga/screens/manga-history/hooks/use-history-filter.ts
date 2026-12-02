@@ -10,11 +10,7 @@ import { useSearchQuery } from "@/hooks/use-search-query";
 import { session$ } from "@/state/session";
 import { filterBy } from "../utils/row-menu";
 
-/**
- * The manga History shows (the route's `mediaId`) and the search that picks
- * it. The library the search suggests from loads with the screen, not on the
- * first key.
- */
+/** The library the search suggests from loads with the screen, not on the first key. */
 export function useHistoryFilter() {
   const client = useApolloClient();
   const userId = useValue(session$.user)?.id;

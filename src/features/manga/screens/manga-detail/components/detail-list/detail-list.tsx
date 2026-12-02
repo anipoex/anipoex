@@ -29,7 +29,6 @@ import { useDownloadTarget } from "./hooks/use-download-target";
 
 export interface DetailListProps {
   manga: MangaDetail;
-  /** This manga's chapters. */
   chapters: Chapter[];
   /** The prequel's chapters on its page, under one closed group. */
   earlier: Chapter[];
@@ -42,7 +41,6 @@ export interface DetailListProps {
   maxHeaderHeight: number;
   /** Shown instead of `empty` while chapters load and none are listed. */
   loading?: boolean;
-  /** What an empty list says. */
   empty: { title: string; description?: string };
   /** Pull to refresh, iOS and Android only. */
   refreshing: boolean;
@@ -61,10 +59,7 @@ const EARLIER = "earlier" as const;
 type Row = Chapter | typeof HEADER | typeof EARLIER;
 const STICKY = [0];
 
-/**
- * Web: the chapters as Frame rows, each a slice of one card. No shadow: one
- * per row would draw a seam over the row above.
- */
+/** Rows are slices of one card. No shadow: one per row would seam the row above. */
 export function DetailList({
   manga,
   chapters,
@@ -163,9 +158,8 @@ export function DetailList({
             data={rows}
             keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
             getItemType={(row) => (typeof row === "string" ? row : "chapter")}
-            // Rows only redraw when this changes: a first save gives the
-            // entry an id, the last row's rounding follows the count, and a
-            // known source brings the download buttons.
+            // Rows redraw only when this changes: a first save gives the entry
+            // an id, the last row's rounding follows the count.
             extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}`}
             itemLayoutAnimation={LinearTransition}
             stickyHeaderIndices={STICKY}

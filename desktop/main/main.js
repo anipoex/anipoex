@@ -65,7 +65,6 @@ const BUNDLED_JAVA = path.join(
   process.platform === "win32" ? "bin/java.exe" : "bin/java",
 );
 const JAVA = existsSync(BUNDLED_JAVA) ? BUNDLED_JAVA : "java";
-// The only site the sign-in window opens.
 const AUTH_ORIGIN = "https://anilist.co";
 // The renderer may only reach RuntimeApi through these.
 const METHODS = new Set([
@@ -99,9 +98,8 @@ const openInBrowser = (url) => {
     shell.openExternal(url);
 };
 
-// On macOS the page draws under a hidden title bar, so the bar takes the app's
-// background: this keeps the content below it and lets that strip move the
-// window. The overlay's env() height drops to 0 in full screen.
+// macOS draws the page under the hidden title bar: this pads the content below
+// it and lets that strip drag the window.
 const TITLE_BAR_CSS = `
   body { box-sizing: border-box; padding-top: env(titlebar-area-height, 0px); }
   body::before {
@@ -160,9 +158,7 @@ app.whenReady().then(() => {
       extensions,
     ],
     logFile: path.join(extensions, "server.log"),
-    // What the JVM lacks, our pages lend: a browser for Cloudflare (and the
-    // site's fetches), a modern JS engine, a canvas for descrambled pages, and
-    // a hidden page per extension WebView.
+    // What the JVM lacks, our pages lend: a browser, a modern JS engine, a canvas.
     host: {
       solveChallenge,
       fetch: fetchThrough,
@@ -273,7 +269,6 @@ app.whenReady().then(() => {
       originOf(url) !== AUTH_ORIGIN
     )
       return null;
-    // One at a time: a second request focuses it and returns as cancelled.
     if (signInWindow) {
       signInWindow.focus();
       return null;

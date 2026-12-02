@@ -28,11 +28,8 @@ export function useOpenedLinks(native: Opener) {
       const top = focusedRoutes(navigation.getRootState()).at(sheet ? -2 : -1);
       const href = url.replace(/^[\w+.-]+:\/\//, "/");
       const [path, query] = href.split("?");
-      // Routed here, not by Linking: dev and release builds share the scheme,
-      // so Android asked which app should open it.
-      // The screen on top takes the link's params instead of a second copy. Not
-      // `dangerouslySingular`: it also drops every deeper copy of the route.
-      // `setParams` isn't queued, so over a sheet it would land on the sheet.
+      // Reuses the screen on top, unless over a sheet: `setParams` isn't
+      // queued behind the dismiss, so it would land on the sheet.
       if (top && path === routePath(top) && !(sheet && query)) {
         if (query)
           router.setParams(Object.fromEntries(new URLSearchParams(query)));

@@ -31,9 +31,8 @@ const SlotView = requireNativeView<{ slotName: string; children: ReactNode }>(
 );
 
 /**
- * M3 Expressive dropdown menu from the local `modules/dropdown-menu`: groups of rounded rows in a
- * popup anchored to the trigger. Must sit inside a Host. The house `Menu`
- * (`@/components/ui/menu`) builds it; use that.
+ * M3 Expressive dropdown menu (`modules/dropdown-menu`), inside a Host. Build
+ * it through the house `Menu` (`@/components/ui/menu`).
  */
 export function DropdownMenu({
   expanded,

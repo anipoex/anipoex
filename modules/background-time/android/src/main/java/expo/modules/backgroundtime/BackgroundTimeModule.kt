@@ -16,19 +16,16 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * One foreground service while any named work holds it, with a headless JS
- * task beside it: React Native stops JS timers off screen unless one runs
- * (`JavaTimerManager.onHostPause`).
+ * A foreground service with a headless JS task beside it: React Native stops
+ * JS timers off screen unless one runs (`JavaTimerManager.onHostPause`).
  */
 class BackgroundTimeModule : Module() {
   private val holds = mutableSetOf<String>()
   private var headlessTask: Int? = null
   private val main = Handler(Looper.getMainLooper())
 
-  // JS timers fire only on vsync frames, which stop off screen (a Samsung on
-  // Android 16 got none from 40 s after locking), so the held work runs a frame.
   // shortcut: reads ReactChoreographer's private frame callback (kept by
-  // proguard-rules.pro); if React Native renames it, timers stall off screen again.
+  // proguard-rules.pro); if React Native renames it, timers stall off screen.
   private val frame: Choreographer.FrameCallback? by lazy {
     runCatching {
       ReactChoreographer::class.java.getDeclaredField("frameCallback")
@@ -36,6 +33,8 @@ class BackgroundTimeModule : Module() {
         .get(ReactChoreographer.getInstance()) as Choreographer.FrameCallback
     }.getOrNull()
   }
+  // JS timers fire only on vsync frames, which stop off screen (a Samsung got
+  // none from 40 s after locking), so held work runs a frame each second.
   private val pump = object : Runnable {
     override fun run() {
       frame?.let {

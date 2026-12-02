@@ -21,7 +21,8 @@ import { PalettePreview } from "./palette-preview";
 /** Every palette as a card painted in it; picking one sets the app's. */
 export function PaletteRail() {
   return (
-    // shortcut: on a phone the third card already starts partly off-screen; scroll the chosen one into view when there are more families.
+    // shortcut: the third card already starts partly off-screen on a phone;
+    // scroll the chosen one into view when there are more families.
     <Row
       horizontalArrangement={{ spacedBy: 12 }}
       modifiers={[selectableGroup(), horizontalScroll(), paddingAll(16)]}

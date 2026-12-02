@@ -9,10 +9,8 @@ import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 
 /**
- * The Download submenu and its delete row; undefined until the manga is
- * matched in a source, or with no runtime. It reads
- * the downloaded hashes as one joined string, so a progress tick of a running
- * download never re-renders the screen: only a chapter finishing or deleted.
+ * Reads the downloaded hashes as one string, so a running download's progress
+ * tick never re-renders the screen. Undefined until matched or with no runtime.
  */
 export function useDownloadMenu(
   manga: MangaDetail,

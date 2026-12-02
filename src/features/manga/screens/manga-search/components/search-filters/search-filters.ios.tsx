@@ -12,9 +12,8 @@ import type { SearchFiltersProps } from "./search-filters";
 import { openFilters, sortLabel, sortOptions } from "./utils";
 
 /**
- * One toolbar menu, as the manga list's. Its sections sit inline, Sort is a
- * submenu (eight in line run off the screen) and Filters opens the sheet:
- * `Stack.Toolbar` only reads its direct children.
+ * Sections sit inline, since `Stack.Toolbar` only reads its direct children;
+ * Sort is a submenu, since eight in line run off the screen.
  */
 export function SearchFilters({ params, onChange }: SearchFiltersProps) {
   const primary = useThemeColor("primary");

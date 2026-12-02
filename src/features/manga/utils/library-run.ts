@@ -96,9 +96,8 @@ function finishingLine(behind: { name: string; left: number }[]) {
 }
 
 /**
- * Scans the queue in order, taking each manga as it starts, each starting once the one before is down to
- * its last `TAIL_SOURCES` sources, up to `OVERLAP` at once: the slowest
- * sources no longer hold up the list.
+ * Each manga starts once the one before is down to its last `TAIL_SOURCES`
+ * sources, up to `OVERLAP` at once, so the slowest don't hold up the list.
  */
 export async function runLibrary<E extends LibraryEntry>(args: {
   queue: LibraryQueue<E>;

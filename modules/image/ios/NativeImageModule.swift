@@ -33,10 +33,8 @@ public final class ImageViewProps: UIBaseViewProps {
 
 private let cacheTypes: [SDImageCacheType: String] = [.memory: "memory", .disk: "disk", .all: "disk"]
 
-/// An image from an https or data URL, loaded and cached by SDWebImage
-/// (expo-image's engine) and drawn by SwiftUI itself: a React Native view
-/// hosted in a recycled `List` row can be taken by a row SwiftUI is
-/// removing. Decoded at the size it's drawn, so it waits for a size.
+/// An image loaded by SDWebImage and drawn by SwiftUI itself: a React Native view
+/// in a recycled `List` row can be taken by a row SwiftUI is removing.
 public struct ImageView: ExpoSwiftUI.View {
   @ObservedObject public var props: ImageViewProps
   @Environment(\.displayScale) private var displayScale
@@ -120,9 +118,8 @@ public struct ImageView: ExpoSwiftUI.View {
   }
 }
 
-/// Decodes at the smallest size that covers the thumbnail size, as Glide does
-/// on Android: SDWebImage only fits the image inside it, which left a portrait
-/// cover in a wide card half as sharp.
+/// Decodes at the smallest size that covers the thumbnail, as Glide does: fit
+/// inside it, a portrait cover in a wide card was half as sharp.
 private final class CoverCoder: NSObject, SDImageCoder {
   static let shared = CoverCoder()
 

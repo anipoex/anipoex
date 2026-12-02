@@ -16,9 +16,8 @@ export interface Prequel {
 }
 
 /**
- * A manga's own start (ms) and chapter total once finished, and its prequels
- * nearest first, up to the first with no chapter total: a page numbering on
- * from that one can't be counted.
+ * Its own start (ms) and total once finished; prequels nearest first, up to the
+ * first with no total: a page numbering on from that one can't be counted.
  */
 export interface Season {
   start?: number;
@@ -65,9 +64,8 @@ export const offsetsVersion = (mangaId: number) =>
   versions.get(mediaKey(mangaId)) ?? 0;
 
 /**
- * Stores the manga's season when it changed; no prequels removes it.
- * `stoppedAt`: the prequel the chain stopped at for lacking a total, which a
- * stored chain that knows it keeps (another device's fresher detail).
+ * `stoppedAt`: the prequel the chain stopped at for lacking a total; a stored
+ * chain that knows it (another device's fresher detail) is kept.
  */
 export function setPrequels(
   mangaId: number,
@@ -162,9 +160,8 @@ export const onlyEarlier = (
 };
 
 /**
- * The chapters this season should have by now: its total once finished,
- * else the time since it started at the pace of the nearest prequel's own run
- * (not the gap between them). None without those dates.
+ * A running season's guess goes at the nearest prequel's own pace: the gap
+ * between seasons (a hiatus) doesn't count.
  */
 function expectedChapters({ start, chapters, prequels }: Season) {
   if (chapters) return chapters;
@@ -204,14 +201,8 @@ export interface AutoOffset {
 }
 
 /**
- * The prequels' chapters a page numbers on from, from AniList's count and the
- * page's own numbers, whatever the page is called. With a count, the total
- * that leaves this season's chapters on the page nearest it, by a clear
- * margin over 0, or the prequel's page alone when the page ends at that
- * prequel's total and the count says so, or can't and the page carries that
- * prequel's title (an exact count still keeps a page nearer its own). With none, or a guessed one that fits nothing, a page that
- * starts past a total counts on from it, else its title may name the prequel
- * (not on a page short of the guess), else 0. Tracked.
+ * The prequels' chapters a page numbers on from; the rules are in
+ * `okf/stores/season-offsets.md`. Tracked.
  */
 export function autoOffset(
   mangaId: number,
@@ -300,10 +291,8 @@ export function countWith(
 }
 
 /**
- * Whether a probe's numbers are this season's as offsets stand. On a manga
- * with prequels, one counted by another build (no offset stored) or with
- * another offset than the user's own waits for a scan, as not checked yet.
- * Tracked.
+ * One counted by another build (no offset stored) or with another offset than
+ * the user's waits for a scan, as not checked yet. Tracked.
  */
 export function isCounted(
   key: string,
@@ -315,10 +304,7 @@ export function isCounted(
   return probe.offset !== undefined && (own ?? probe.offset) === probe.offset;
 }
 
-/**
- * The manga's probes that count (`isCounted`); the same map when all do.
- * Tracked.
- */
+/** The probes that count (`isCounted`); the same map when all do. Tracked. */
 export function countedProbes(key: string, probes: ProbeMap) {
   const counted = Object.entries(probes).filter(([id, probe]) =>
     isCounted(key, id, probe),

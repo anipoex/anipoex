@@ -22,9 +22,8 @@ const SECONDARY = [foregroundStyle("secondary")];
 const close = () => updates$.open.set(false);
 
 /**
- * The store installs the IPA over the app, keeping its data; without one,
- * the release page offers the file. The browser opens over the sheet:
- * started while the sheet closes, it never showed.
+ * The store installs the IPA over the app, keeping its data. The browser opens
+ * over the sheet: started while the sheet closes, it never showed.
  * @see https://github.com/SideStore/SideStore/blob/develop/SideStore/DeepLinks/URLHandler.swift
  * @see https://github.com/altstoreio/AltStore/blob/master/AltStore/AppDelegate.swift
  */

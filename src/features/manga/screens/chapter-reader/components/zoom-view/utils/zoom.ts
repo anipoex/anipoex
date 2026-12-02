@@ -6,10 +6,8 @@ export const clamp = (value: number, min: number, max: number) => {
 };
 
 /**
- * The zoom scales the list's viewport from its top-left corner and slides it
- * sideways, so a point at `local` in the viewport shows at
- * `scale × local + translateX` across and `scale × local` down. Down, the list
- * itself scrolls: that keeps its native momentum and reaches both ends.
+ * A point at `local` shows at `scale × local + translateX` across and
+ * `scale × local` down; vertically the list scrolls, keeping native momentum.
  */
 export interface Zoom {
   scale: number;

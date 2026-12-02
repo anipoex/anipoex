@@ -25,9 +25,8 @@ const TAGS = [26, 32, 22];
 const pill = Shapes.RoundedCorner(3);
 
 /**
- * A manga detail page in miniature, in the M3 colors of its `ScopedTheme`.
- * The chosen card's corners switch from 18 to 28 at once: `@expo/ui` can't
- * animate a shape.
+ * A manga detail page in miniature, in its `ScopedTheme`'s M3 colors. The
+ * chosen card's corners jump from 18 to 28: `@expo/ui` can't animate a shape.
  */
 export function PalettePreview({
   selected = false,

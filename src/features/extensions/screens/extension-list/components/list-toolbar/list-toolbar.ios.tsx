@@ -10,9 +10,8 @@ import { FILTER_ICONS } from "./constants";
 import type { ListToolbarProps } from "./list-toolbar";
 
 /**
- * Like the iOS manga list: one menu picks the filter and, in a submenu, the
- * language. The menus sit inline: `Stack.Toolbar` only reads its direct
- * children, so a wrapper component would be dropped.
+ * The menus sit inline: `Stack.Toolbar` only reads its direct children, so a
+ * wrapper component would be dropped.
  */
 export function ListToolbar({
   counts,

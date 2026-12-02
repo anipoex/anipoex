@@ -14,11 +14,8 @@ import { readMatch } from "@/features/manga/utils/source-match";
 import { listRun } from "@/features/manga/utils/to-chapters";
 
 /**
- * The chosen source's latest chapter number; with nothing chosen, the best
- * readable source's (a scan's picks stay on its device, its probes sync).
- * With `read`, only as far as it can be read in order from it (`reachOf`), as
- * the +N counts. Undefined with no match. Reads with `get()`, so it tracks
- * inside a computed.
+ * With nothing chosen, the best readable source's: a scan's picks stay on its
+ * device, its probes sync. Tracked.
  */
 export function latestChapterOf(
   mangaId: number,

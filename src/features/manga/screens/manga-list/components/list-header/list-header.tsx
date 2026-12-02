@@ -34,9 +34,8 @@ export interface ListHeaderProps {
 }
 
 /**
- * Web, like the extensions list: from `md` a genre dropdown and the total;
- * below it the genre sits in the toolbar and shows here as a chip. Each active
- * filter is a chip that clears it.
+ * Web: from `md` a genre dropdown and the total; below it the genre sits in
+ * the toolbar and shows here as a chip, like each active filter.
  */
 export const ListHeader = memo(function ListHeader({
   genre$,

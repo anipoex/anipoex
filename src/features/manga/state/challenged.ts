@@ -17,9 +17,8 @@ syncObservable(challenged$, {
 });
 
 /**
- * Marks the sources whose homepage is on a host the runtime saw challenge.
- * shortcut: a source whose API lives on an unrelated host is missed; read the
- * host per source from the runtime when that matters.
+ * shortcut: matched by homepage host, so a source whose API lives elsewhere is
+ * missed; read the host per source from the runtime when that matters.
  */
 export async function recordChallenges(sources: Source[]): Promise<void> {
   const hosts = await withTimeout(

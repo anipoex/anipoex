@@ -6,9 +6,8 @@ export function unreadChapters(read: number, latest: number): number {
 }
 
 /**
- * The newest whole chapter a source can be read to in order from `read`: its
- * first gap past `read` stops it. Progress is a whole chapter, so 42 and 42.5
- * reach the same.
+ * Its first gap past `read` stops it. Progress is a whole chapter, so 42 and
+ * 42.5 reach the same.
  */
 export function reachOf(
   probe: Pick<ProviderProbe, "latest" | "gaps">,

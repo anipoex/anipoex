@@ -1,10 +1,8 @@
 import type { ThemeColor } from "@/hooks/use-theme-color";
 
 /**
- * The app's semantic colors: a fill, and the text that stays readable on it.
- *
- * In both forms: the native components need a color value, and Tailwind only
- * emits a class it can read literally, so `bg-${token}` would never exist.
+ * The app's semantic colors in both forms: native needs a value, and Tailwind
+ * only emits classes it reads literally (`bg-${token}` would never exist).
  */
 export const SEMANTIC_COLOR = {
   primary: {

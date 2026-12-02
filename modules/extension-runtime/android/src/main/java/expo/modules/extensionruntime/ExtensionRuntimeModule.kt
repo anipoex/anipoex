@@ -78,9 +78,8 @@ class ExtensionRuntimeModule : Module() {
       Injekt.addSingleton<Application>(app)
       val network = NetworkHelper(app)
       Injekt.addSingleton(network)
-      // Covers (modules/image) load through the runtime's client, as
-      // Mihon's do: DNS over HTTPS, cookies, Cloudflare. expo-image's own views
-      // keep their own model and loader.
+      // Covers (modules/image) load through the runtime's client, as Mihon's do:
+      // DNS over HTTPS, cookies, Cloudflare.
       Glide.get(app).registry.replace(GlideUrl::class.java, InputStream::class.java, OkHttpUrlLoader.Factory(network.client))
       Injekt.addSingleton<Json>(Json { ignoreUnknownKeys = true; explicitNulls = false })
       Injekt.addSingleton<ProtoBuf>(ProtoBuf)
@@ -133,7 +132,6 @@ class ExtensionRuntimeModule : Module() {
 
     AsyncFunction("mangaWebUrl") Coroutine { sourceId: String, mangaUrl: String ->
       withContext(Dispatchers.IO) {
-        // Null when the source isn't an HttpSource or can't build the url.
         try {
           val manga = SManga.create().apply {
             url = mangaUrl
@@ -212,9 +210,8 @@ class ExtensionRuntimeModule : Module() {
       }
     }
 
-    // One query for a folder's children, names and types included, off the JS
-    // thread: expo-file-system's Directory.list() runs on it and looks up each
-    // child's type on its own (~10 ms each on SAF).
+    // Off the JS thread: expo-file-system's Directory.list() runs on it and
+    // looks up each child's type on its own (~10 ms each on SAF).
     AsyncFunction("listFolder") Coroutine { uri: String ->
       withContext(Dispatchers.IO) { listFolder(Uri.parse(uri)) }
     }

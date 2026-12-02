@@ -38,9 +38,8 @@ type ActionButtonProps = Omit<ComponentProps<typeof Button>, "size"> & {
 };
 
 /**
- * Reads the operation itself so only this button re-renders; every action
- * is off while one runs, which the tile shows. Spreads the rest so a menu
- * trigger keeps its props and ref.
+ * Reads its operation itself, so only this button re-renders. Spreads the
+ * rest so a menu trigger keeps its props and ref.
  */
 function ActionButton({ id, icon, variant, ...props }: ActionButtonProps) {
   const running = useValue(() => !!extensionOperations$[id].get());

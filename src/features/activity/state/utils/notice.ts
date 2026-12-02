@@ -15,11 +15,8 @@ export function noticeText(
 }
 
 /**
- * Returns the handler for each connection value and the count of pending
- * changes at that moment (a reconnect flush empties the queue before the
- * delay ends). The first value is the starting state, and a value shows its
- * notice after `delay` only if it still differs from the last settled one. A
- * repeated value keeps the scheduled notice and its count.
+ * The handler takes the pending count at the change, not at the notice: a
+ * reconnect flush empties the queue before `delay` ends.
  */
 export function debounceNotice(
   takeAnnounced: () => boolean,

@@ -29,10 +29,8 @@ export interface ReadNextCardValues {
 }
 
 /**
- * The rail's cards, without the ones being added to Planning or queued
- * offline. With no suggestions yet it shows the year's top rated instead,
- * and See all goes to that search. Title and cover come from the cache in
- * each card.
+ * With no suggestions yet it shows the year's top rated, and See all goes to
+ * that search. Title and cover come from the cache in each card.
  */
 export function useReadNextCards() {
   const { items, loading } = useReadNext();

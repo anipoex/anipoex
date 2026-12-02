@@ -87,16 +87,9 @@ export function preferredScanlator(
   return best?.scanlator ?? null;
 }
 
-/**
- * Whether any pick past `progress` has a chapter left (`unread`) and whether
- * All has (`missing`), from a source's stored list as it came: only unread
- * chapters are hashed, so a grid card can afford it. Numbers are read as the
- * detail reads them: a source that gives none (-1) leaves them in the names.
- */
 type StoredChapter = { url: string; number: number; name: string };
 
-// A card re-reads these on every render: a stored list is replaced, never
-// edited, so its group count and each chapter's hash are worked out once.
+// A stored list is replaced, never edited: work out a card's reads once per list.
 // Per list, the offset it was counted with and its count.
 const groupCounts = new WeakMap<StoredChapter[], [number, number]>();
 const numberings = new WeakMap<StoredChapter[], number[]>();
@@ -125,6 +118,10 @@ const storedHashOf = (chapter: StoredChapter) => {
   return hash;
 };
 
+/**
+ * `unread`: a pick past `progress` has a chapter left; `missing`: All has.
+ * Only unread chapters are hashed, so a grid card can afford it.
+ */
 export function pickFlags(
   chapters: StoredChapter[],
   mangaTitle: string,

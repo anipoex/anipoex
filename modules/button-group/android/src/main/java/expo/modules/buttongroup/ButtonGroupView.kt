@@ -36,9 +36,8 @@ data class ButtonGroupProps(
 ) : ComposeProps
 
 /**
- * M3 Expressive connected button group: toggle buttons that share the row,
- * with round outer corners and a shape morph on press and selection.
- * Selection stays in JS; each press only reports which button and its new state.
+ * M3 Expressive connected button group. Selection stays in JS: a press only
+ * reports which button and its new state.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

@@ -36,9 +36,8 @@ export const counted = (scans: Scan[]) =>
   scans.find((s) => !s.source && s.found === null);
 
 /**
- * A manga's scans show as one: a scan joins its manga's group while that one
- * runs or for a while after it ends, else starts a new one. `running`: the
- * group was already running, so it only needs an update.
+ * A scan joins its manga's group while that one runs or for a while after it
+ * ends. `running`: the group was already running, so it only needs an update.
  */
 export function joinGroup<G extends { scans: Scan[] }>(
   groups: Map<number, G>,

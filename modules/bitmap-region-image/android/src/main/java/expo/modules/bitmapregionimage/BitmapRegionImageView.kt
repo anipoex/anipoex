@@ -34,10 +34,6 @@ private fun decoder(uri: String): BitmapRegionDecoder {
   return decoder
 }
 
-/**
- * Rows `top` to `top + height` of the image, halved while it stays at least
- * `targetWidth` wide.
- */
 private fun decode(uri: String, top: Int, height: Int, targetWidth: Int): Bitmap {
   val decoder = decoder(uri)
   var sample = 1
@@ -48,10 +44,9 @@ private fun decode(uri: String, top: Int, height: Int, targetWidth: Int): Bitmap
 }
 
 /**
- * One horizontal band of a local image, stretched to the view. A tall page
- * shown as several bands never holds the whole image in memory, nor uploads it
- * to the GPU as one texture. Mihon's reader decodes tall pages by region too:
- * https://github.com/mihonapp/mihon/blob/main/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/ReaderPageImageView.kt
+ * One horizontal band of a local image: a tall page in bands is never whole in
+ * memory nor one GPU texture, as in Mihon's reader.
+ * @see https://github.com/mihonapp/mihon/blob/main/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/ReaderPageImageView.kt
  */
 class BitmapRegionImageView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   private val onError by EventDispatcher()
@@ -59,8 +54,6 @@ class BitmapRegionImageView(context: Context, appContext: AppContext) : ExpoView
   var regionTop = 0
   var regionHeight = 0
   private var bitmap: Bitmap? = null
-  // The band drawn or being decoded, so a prop update with the same band
-  // doesn't decode it again.
   private var shown: String? = null
   private var task: Future<*>? = null
   private val bounds = Rect()

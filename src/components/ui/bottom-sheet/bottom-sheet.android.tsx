@@ -48,7 +48,6 @@ function shouldFillMaxHeight(snapPoints: SnapPoint[] | undefined): boolean {
   );
 }
 
-/** While any `LockDrag` is mounted, the sheet can't be dragged. */
 const LockDragContext = createContext<(delta: 1 | -1) => void>(() => {});
 
 /** @see `node_modules/@expo/ui/src/universal/BottomSheet/index.android.tsx` */
@@ -128,13 +127,9 @@ function BottomSheetRoot({
             ...(testID ? [testIDModifier(testID)] : []),
             clickable(dismissFocus, { indication: false }),
             fillMaxWidth(),
-            // A filled sheet only changes size with the keyboard, and animating
-            // that fights M3's own resettle. In landscape, views weight their
-            // scroll area, so they fill the sheet too.
-            // shortcut: landscape stands in for "the content fills the expanded
-            // sheet", which a tall portrait view misses. Key off that once
-            // @expo/ui exposes the sheet's expanded state, or with a local
-            // Compose modifier that skips the animation at max height.
+            // Animating a filled sheet's size fights M3's own resettle.
+            // shortcut: landscape stands in for "the content fills the sheet";
+            // key off the sheet's expanded state once @expo/ui exposes it.
             ...(shouldFillMaxHeight(snapPoints)
               ? [fillMaxHeight()]
               : isLandscape
@@ -152,9 +147,8 @@ function BottomSheetRoot({
 }
 
 /**
- * Wraps a control the sheet must not drag from, like a slider thumb: M3 drags
- * from anywhere inside it. Turns the sheet's drag off while mounted — the scrim
- * and back still dismiss it. Inert outside a sheet.
+ * Turns the sheet's drag off while mounted, for a control it must not drag
+ * from (a slider thumb): M3 drags from anywhere. Scrim and back still dismiss.
  */
 function LockDrag({ children }: ViewProps) {
   const trackLock = useContext(LockDragContext);

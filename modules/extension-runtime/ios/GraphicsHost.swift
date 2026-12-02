@@ -4,10 +4,8 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// android.graphics' renderer (`renderImage`, see ImageEngine.kt): ImageIO
-/// decodes, Core Graphics draws the bitmaps in order, each from the ones
-/// before it, and the last is encoded. ImageIO can't write WebP here, so
-/// that comes out as JPEG. Text is Helvetica, as the runtime measured it.
+/// android.graphics' renderer (`renderImage`, ImageEngine.kt). ImageIO can't
+/// write WebP here: it comes out as JPEG. Text is Helvetica, as the JVM measured.
 enum GraphicsHost {
   static func answer(_ argsJson: String) -> String {
     do {

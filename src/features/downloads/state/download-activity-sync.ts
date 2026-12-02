@@ -25,11 +25,7 @@ const isDownloaded = (key: string) => {
   return !!downloaded$.peek()[key.slice(0, at)]?.[key.slice(at + 1)];
 };
 
-/**
- * Keeps one activity outside the app while a chapter runs or waits and the
- * queue isn't paused (by hand, by iOS or offline); a pause ends it but keeps
- * the count for the resume.
- */
+/** A pause ends the activity outside the app but keeps its count for the resume. */
 export function syncDownloadActivity() {
   let activity: DownloadActivity | undefined;
   let tally: Tally | undefined;

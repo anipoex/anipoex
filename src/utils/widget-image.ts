@@ -57,8 +57,7 @@ async function save(url: string, name: string) {
     // Android streams into the destination: a cut-off file must not take its name.
     const part = new File(dir, `${name}.part`);
     try {
-      // Extension icons aren't urls: the runtime's own files on Android, base64
-      // data on iOS.
+      // Extension icons are the runtime's files on Android, base64 data on iOS.
       // shortcut: a copy isn't refreshed when an extension update redraws its
       // icon; key the name on the file's mtime if that shows.
       if (url.startsWith("file:")) new File(url).copySync(part);

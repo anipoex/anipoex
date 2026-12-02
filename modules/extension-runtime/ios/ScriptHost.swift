@@ -1,10 +1,8 @@
 import Foundation
 import JavaScriptCore
 
-/// The runtime's JavaScript engine (QuickJs on the JVM): one JSContext per
-/// engine, which keeps a script's `class` or `let` for the next one, as
-/// QuickJS does, and has no network or DOM. Results come back as QuickJS
-/// gives them: strings, numbers, booleans and arrays of them, else null.
+/// The JVM's QuickJs on iOS: one JSContext per engine, which keeps a script's
+/// `class` or `let` for the next one, as QuickJS does.
 enum ScriptHost {
   private static let lock = NSLock()
   private static var contexts: [Int: JSContext] = [:]

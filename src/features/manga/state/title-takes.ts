@@ -19,12 +19,7 @@ const declined = new Set<string>();
 const declineKey = (mangaId: number, sourceId: string, url: string) =>
   `${mangaId}\n${sourceId}\n${url}`;
 
-/**
- * Takes, in the sources with title results loaded (or `ids`), a page equal to
- * a known title, kept as a manual match `by: "title"`; returns the sources
- * taken. A source keeps what it has: its own match, a probe in flight, a scan
- * match, an exclusion set by hand, or a page the user undid.
- */
+/** Returns the sources taken; a source never loses a match it already has. */
 export function takeByTitle(
   mangaId: number,
   titles: Titles,
@@ -60,9 +55,8 @@ export function takeByTitle(
 }
 
 /**
- * Undoes a page taken by title, for good this session, without searching
- * again: a search would take it back through the title that taught it. A
- * match the user picked is left alone.
+ * For good this session, without searching again: a search would take it back
+ * through the title that taught it.
  */
 export function forgetByTitle(
   mangaId: number,

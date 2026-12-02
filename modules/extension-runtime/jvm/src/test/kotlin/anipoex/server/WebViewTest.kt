@@ -281,9 +281,8 @@ class WebViewTest {
         view.destroy()
     }
 
-    // iOS keeps Safari's user agent where an extension asks for Chrome's: the
-    // site's session is Safari's then, so the extension's own requests to that
-    // site and its subdomains must go out as Safari too.
+    // iOS keeps Safari's user agent where an extension asks for Chrome's, so the
+    // extension's requests to that site and its subdomains must go out as Safari.
     @Test
     fun aPageRunAsAnotherBrowserLendsItsUserAgentToTheSite() {
         // The browser answers a load with the user agent it runs as: as asked

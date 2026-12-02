@@ -84,10 +84,8 @@ const SORT_FIELD: Record<
 };
 
 /**
- * Read next's suggestions, `ranked` in its order, narrowed and sorted as
- * `params` would narrow and sort AniList's search, on the device. Relevance
- * keeps the ranking; a tie in a sort too. Title goes A to Z, the rest
- * highest first, a missing value last.
+ * Narrows and sorts `ranked` on the device as `params` would AniList's search.
+ * Relevance and ties keep the ranking; a missing value goes last.
  */
 export function recommendedList<T extends Suggestion>(
   ranked: T[],

@@ -28,14 +28,13 @@ export interface ProviderProbe extends TimestampMeta {
   /** anipoex-only, not in MSU: what the failed read said. */
   error?: string;
   /**
-   * anipoex-only, not in MSU: whole numbers from 1 to `latest` no chapter
-   * covers, newest first, at most `MAX_GAPS`; absent when none.
+   * anipoex-only, not in MSU: whole numbers 1 to `latest` no chapter covers,
+   * newest first, at most `MAX_GAPS`.
    */
   gaps?: number[];
   /**
    * anipoex-only, not in MSU: the chapters taken off the source's numbers
-   * when this probe was counted (a sequel's season offset); absent from
-   * other builds' probes.
+   * when counted (a sequel's season offset); absent from other builds' probes.
    */
   offset?: number;
   /** Counted from 1 because neither AniList nor the page title could tell. */

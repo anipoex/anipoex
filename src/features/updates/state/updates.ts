@@ -21,9 +21,8 @@ export const APP_COMMIT: string | undefined =
   Constants.expoConfig?.extra?.commit;
 
 /**
- * The release file this app updates from: Android installs the APK itself,
- * iOS hands the IPA to SideStore, the desktop app installs the DMG or the
- * Windows setup over itself. None in a browser, which always loads the latest.
+ * iOS hands the IPA to SideStore; the others install their file themselves.
+ * None in a browser, which always loads the latest.
  */
 const UPDATE_FILE = Platform.select({
   android: ".apk",

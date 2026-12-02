@@ -49,7 +49,6 @@ const chapterName = (chapter: Chapter | undefined) =>
       ? `Chapter ${chapter.number}`
       : chapter.title;
 
-/** A chapter's pages in one vertical scroll, the end block after them. */
 export function ChapterReader() {
   const { id: mediaId, chapter: chapterUrl } = useLocalSearchParams<{
     id: string;
@@ -145,8 +144,6 @@ export function ChapterReader() {
     },
     [page$.set],
   );
-  // Only this chapter's own pages, with the manga's entry loaded, count as
-  // reading it.
   // shortcut: an end reached before the chapter list or manga loads is not
   // retried until the user scrolls back to it; retry on load if that shows up.
   const onEndReached = () => {

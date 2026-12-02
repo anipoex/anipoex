@@ -19,11 +19,8 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.system.exitProcess
 
 /**
- * Desktop sidecar (`extension-runtime <dataDir>`): one JSON request per
- * stdin line `{"id","method","args"}`, one response per stdout line
- * `{"id","result"|"error"}`. The other way, the runtime asks the app with a
- * stdout line `{"host","id","args"}` and the app answers on stdin
- * `{"hostReply","result"|"error"}`.
+ * Desktop sidecar: one JSON request per stdin line, one response per stdout
+ * line; the runtime's own host calls go out on stdout too (`{"host",…}`).
  */
 fun main(args: Array<String>) {
     // stdout carries the protocol only, so a println from an extension or

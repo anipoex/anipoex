@@ -92,9 +92,8 @@ export interface RuntimeApi {
     memo?: string,
   ): Promise<SourcePage[]>;
   /**
-   * The URI the reader shows for a page: fetched through the source's own
-   * client, as Mihon's reader does, so its interceptors run (some rewrite the
-   * image, e.g. to put a scrambled page back in order).
+   * Fetched through the source's own client, as Mihon's reader does, so its
+   * interceptors run (some put a scrambled page back in order).
    */
   pageImage(sourceId: string, page: SourcePage): Promise<string>;
   /** Puts a page, fetched through the source's client, in a chapter's staging. */

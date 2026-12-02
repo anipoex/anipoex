@@ -31,9 +31,8 @@ const failed = new Set<string>();
 const plural = (n: number) => `${n} extension${n === 1 ? "" : "s"}`;
 
 /**
- * Adds what this device has installed and the list doesn't name, unstamped:
- * a removal another device made since still wins over it. An entry from
- * before keys were kept takes this device's key, as a change of its own.
+ * Unstamped, so a removal another device made since still wins over it. An
+ * entry from before keys were kept takes this device's key.
  */
 function seed(installed: InstalledExtension[]) {
   const stamps = syncMeta$[TABLE].peek() ?? {};

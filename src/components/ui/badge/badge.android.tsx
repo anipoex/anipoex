@@ -8,10 +8,8 @@ import { Icon } from "../icon";
 import type { BadgeProps } from "./badge";
 
 /**
- * The app scheme's roles where M3 has one (`primary`, `error`, the neutral
- * surface); `success`, `warning` and `info` have none, so those seed a
- * scheme of their own, harmonized with the theme the way M3 builds custom
- * colors.
+ * The scheme's roles where M3 has one; `success`, `warning` and `info` seed
+ * their own scheme, harmonized with the theme as M3 builds custom colors.
  */
 export function useColors(color: SemanticColor | "inherit") {
   const custom = color === "success" || color === "warning" || color === "info";

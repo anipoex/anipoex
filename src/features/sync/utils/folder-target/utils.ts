@@ -6,9 +6,8 @@ export interface ListedFile {
 }
 
 /**
- * Keeps each file's text by its version, so a sync reads again only the
- * files another device rewrote: reading every device's files from a SAF or
- * iCloud folder took ~900 KB per device on each sync.
+ * A sync reads again only the files another device rewrote: reading them all
+ * from a SAF or iCloud folder took ~900 KB per device on each sync.
  *
  * shortcut: a rewrite that keeps both the modified time and the size is
  * missed until the file changes again; hash the text if that ever shows up.

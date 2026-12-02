@@ -5,9 +5,8 @@ import { type Chapter, isRead } from "./to-chapters";
 const END_OFFSET = 0.9;
 
 /**
- * The position while its chapter is unread. `progress` is null when the
- * manga isn't on the list: then only the end of its last page reads it (a
- * one-page strip is on its last page from the first scroll).
+ * Off the list (`progress` null) only the end of its last page reads it: a
+ * one-page strip is on its last page from the first scroll.
  */
 export function livePosition(
   position: ReadingPosition | undefined,

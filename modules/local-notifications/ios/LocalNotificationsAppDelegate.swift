@@ -1,10 +1,8 @@
 import ExpoModulesCore
 import UserNotifications
 
-/// The notification center's delegate, set before launch ends so a tap that
-/// started the app still arrives. Its deep link waits in `pending` until JS
-/// listens: React Native's Linking only knows a launch URL from launchOptions.
-/// Notifications that aren't ours go to the delegate it replaced.
+/// Set before launch ends so a tap that started the app still arrives; its link
+/// waits in `pending` since Linking only knows a launch URL from launchOptions.
 public final class LocalNotificationsAppDelegate: ExpoAppDelegateSubscriber, UNUserNotificationCenterDelegate {
   static let urlKey = "localNotificationsURL"
   // Both only on the main queue.

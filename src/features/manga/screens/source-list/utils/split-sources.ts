@@ -37,9 +37,8 @@ const REASON_ORDER: Record<ExcludeReason, number> = {
 };
 
 /**
- * Installed sources split into available (best first, as the auto-pick ranks
- * them) and excluded (by reason, then name),
- * both filtered by the query.
+ * Available rows come best first, as the auto-pick ranks them; excluded ones
+ * by reason, then name.
  */
 export function splitSources(
   sources: Source[],
@@ -82,10 +81,7 @@ export function splitSources(
   return { available, excluded: out };
 }
 
-/**
- * Rows named in `order` come first, in that order; the rest keep their place
- * after them.
- */
+/** Rows named in `order` come first, in that order; the rest keep their place. */
 export function applyOrder<T extends { source: Source }>(
   rows: T[],
   order: readonly string[],

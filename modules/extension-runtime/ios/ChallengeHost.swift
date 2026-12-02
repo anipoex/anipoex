@@ -1,10 +1,8 @@
 import UIKit
 import WebKit
 
-/// Solves a Cloudflare challenge in a WKWebView for the runtime
-/// (`IosHost.call`), then sends that site's requests from the solved page:
-/// some sites tie the clearance to the browser's TLS fingerprint, so a
-/// cookie alone doesn't get the JVM through.
+/// Solves a Cloudflare challenge in a WKWebView, then sends that site's
+/// requests from it: some sites bind the clearance to its TLS fingerprint.
 @MainActor
 final class ChallengeHost {
   static let shared = ChallengeHost()
@@ -13,9 +11,8 @@ final class ChallengeHost {
   private static let solveSeconds: Double = 60
   // A challenge that wants a tap shows itself; most solve on their own before.
   private static let showAfterSeconds: Double = 8
-  // shortcut: no signal tells a check that wants a tap from one still
-  // running, so the banner asks after this long (unaided ones pass in ~4 s);
-  // read the widget if Cloudflare ever exposes one.
+  // shortcut: no signal tells a check that wants a tap from one still running
+  // (unaided ones pass in ~4 s); read the widget if Cloudflare exposes one.
   private static let askAfterSeconds: Double = 15
   // How long the banner says it passed before the sheet closes.
   private static let doneSeconds: Double = 1
@@ -130,9 +127,8 @@ final class ChallengeHost {
     throw HostError(sheet?.sheet.presentingViewController == nil && sheet != nil ? "Cloudflare check closed" : "Cloudflare check timed out")
   }
 
-  /// Waits for the reload Cloudflare does once cleared, since it kills the
-  /// page's JavaScript: the page is used once it's the site's. Not by its
-  /// title, which Cloudflare translates to the device's language.
+  /// Waits out the reload Cloudflare does once cleared, which kills the page's
+  /// JavaScript. By status, not title: Cloudflare translates the title.
   private func settle(_ view: WKWebView, _ watcher: StatusWatcher, until deadline: Date) async {
     while Date() < deadline, !watcher.passed(view) {
       try? await Task.sleep(for: .milliseconds(250))
@@ -280,9 +276,8 @@ final class ChallengeHost {
   }
 }
 
-/// The main frame's last HTTP status: a challenge answers with an error,
-/// the site itself doesn't, whether it cleared this browser or never
-/// challenged it.
+/// A challenge answers with an error status; the site itself doesn't, whether
+/// it cleared this browser or never challenged it.
 @MainActor
 private final class StatusWatcher: NSObject, WKNavigationDelegate {
   private var status: Int?

@@ -4,9 +4,8 @@ import type { View } from "react-native";
 const noop = () => {};
 
 /**
- * Marks a pinned sticky header with `data-stuck`, for `stuck:` in global.css:
- * CSS can't tell (Uniwind rejects scroll-state queries). It is set on the DOM,
- * so nothing re-renders. The ref goes on the view whose first child sticks.
+ * Sets `data-stuck` on the ref'd view's pinned first child, for `stuck:`
+ * (Uniwind rejects scroll-state queries). On the DOM, so nothing re-renders.
  */
 export function useStuck() {
   const track = useRef<View>(null);

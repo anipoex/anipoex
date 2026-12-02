@@ -6,10 +6,6 @@ import { isSuspicious } from "./suspicious";
 
 type PickSource = { id: string; name: string; lang?: string };
 
-/**
- * The sources a manga can be read from: matched, not excluded, not failing,
- * numbering not suspicious.
- */
 export function readableSources<S extends PickSource>(
   sources: S[],
   excluded: Excluded,
@@ -26,10 +22,6 @@ export function readableSources<S extends PickSource>(
   });
 }
 
-/**
- * The source to read a manga from when none is chosen: the first readable one
- * by `compareSources`.
- */
 export function bestSource(
   sources: PickSource[],
   excluded: Excluded,
@@ -42,9 +34,8 @@ export function bestSource(
 }
 
 /**
- * The newest chapter in a readable source, by the probes alone: the +N a
- * manga shows when nothing is chosen. With `read`, as far as each source can
- * be read in order from it (`reachOf`).
+ * The +N a manga shows when nothing is chosen. With `read`, as far as each
+ * source can be read in order from it.
  */
 export function bestLatest(
   excluded: Excluded,
@@ -58,10 +49,6 @@ export function bestLatest(
   return latest.length ? Math.max(...latest) : undefined;
 }
 
-/**
- * The readable sources but the selected one, furthest in order from `read`
- * first, then newest.
- */
 export function otherSources<S extends PickSource>(
   sources: S[],
   selectedId: string,
@@ -79,9 +66,8 @@ export function otherSources<S extends PickSource>(
 }
 
 /**
- * Whole chapters the furthest other readable source can be read to in order
- * past `latest` and `read`; 0 under one, as sources number differently (140.5
- * against 140).
+ * Read in order past `latest` and `read`; 0 under one whole chapter, as sources
+ * number differently (140.5 against 140).
  */
 export function chaptersAhead(
   sources: PickSource[],
@@ -99,9 +85,8 @@ export function chaptersAhead(
 }
 
 /**
- * What a scan should pick: `best` when nothing is chosen or a scan chose
- * another; over a pick made by hand, only when `best` reaches further past
- * `read` than its last good read, never on a tie-break.
+ * Over a pick made by hand, only when `best` reaches further past `read`, never
+ * on a tie-break.
  */
 export function nextAutoPick(
   match: SourceMatch | undefined,

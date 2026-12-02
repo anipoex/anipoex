@@ -4,9 +4,8 @@ import { BrowserWindow } from "electron";
 const PAGE = `data:text/html;charset=utf-8,${encodeURIComponent(
   `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-eval'">`,
 )}`;
-// Each engine is an isolated world of the page: its own globals, kept
-// between scripts as QuickJS keeps them (a `class` or `let` stays for the
-// next one). 999 and below are Electron's.
+// Each engine is an isolated world of the page, whose globals stay between
+// scripts as in QuickJS. 999 and below are Electron's.
 const FIRST_WORLD = 1000;
 // executeJavaScript only says a script failed; the world's own handler keeps
 // what it threw.
@@ -23,8 +22,6 @@ const page = () => {
       show: false,
       webPreferences: { sandbox: true, contextIsolation: true },
     });
-    // A script stays in the page: no windows, no navigating to a site that
-    // makes requests.
     window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     window.webContents.on("will-navigate", (event) => event.preventDefault());
     engine = { window, loaded: window.loadURL(PAGE) };

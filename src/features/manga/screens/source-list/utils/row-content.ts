@@ -93,11 +93,8 @@ export const errorDialog = (
 });
 
 /**
- * What follows the badge on an available row: `c.{chapter}` (`?` when
- * suspicious), as a neutral badge, empty when missing; then the age and, for
- * a counted probe (`counted`), where its offset starts this manga's chapters
- * or that the page has none. `pieces` are those parts as drawn, each with the
- * `·` before it and no-break spaces, so a line breaks only between them.
+ * `pieces` are the parts as drawn, each with the `·` before it and no-break
+ * spaces, so a line breaks only between them.
  */
 export const statusDetail = (
   { chapter, suspicious, age }: SourceStatus,
@@ -147,10 +144,6 @@ export const rowLabel = (
     .filter(Boolean)
     .join(", ");
 
-/**
- * The reasons a row's menu offers, `bad-numbering` first when its numbering
- * looks wrong.
- */
 export const excludeReasons = (suspicious: boolean): ExcludeReason[] =>
   suspicious
     ? ["bad-numbering", ...ORDER.filter((r) => r !== "bad-numbering")]

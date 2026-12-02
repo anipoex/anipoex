@@ -1,10 +1,8 @@
 import type { NativeScrollEvent } from "react-native";
 
 /**
- * Whether the header belongs in its scrolled state. Collapsing gives the large
- * title's row (`givesBack`) back to the scroller, so on a barely-scrollable
- * screen the offset clamps to 0, the title reopens, and it oscillates. Hence
- * UIKit's rule: the content must still overflow *once collapsed*.
+ * Collapsing gives the large title's row back to the scroller, so the content
+ * must overflow *once collapsed* (UIKit's rule), or the header oscillates.
  */
 export function collapses(
   { contentOffset, contentSize, layoutMeasurement }: NativeScrollEvent,

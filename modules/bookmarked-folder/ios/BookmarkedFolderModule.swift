@@ -2,10 +2,8 @@ import ExpoModulesCore
 import UIKit
 import UniformTypeIdentifiers
 
-/// A folder from another app (iCloud Drive, OneDrive, Google Drive) kept
-/// across launches. iOS grants it to the picker only: a security-scoped
-/// bookmark brings that access back, and every read and write goes through
-/// NSFileCoordinator so the folder's provider downloads and uploads its files.
+/// A folder from another app kept across launches: iOS grants it to the picker
+/// only, so a security-scoped bookmark brings that access back.
 public class BookmarkedFolderModule: Module {
   private var picking: (picker: UIDocumentPickerViewController, delegate: PickerDelegate)?
   /// Resolved once per launch; access stays open for the app's life.
@@ -304,7 +302,6 @@ private func notDownloaded() -> Exception {
   Exception(name: "FolderError", description: "NOT_DOWNLOADED", code: "NOT_DOWNLOADED")
 }
 
-/// A path under `downloads/`, relative and without `..`, or an error.
 private func checkedPath(_ path: String, allowRoot: Bool = false) throws -> String {
   let parts = path.split(separator: "/", omittingEmptySubsequences: false)
   guard !parts.contains(where: \.isEmpty) else { throw folderError("Not a downloads path: \(path)") }

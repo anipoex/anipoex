@@ -8,9 +8,8 @@ import java.util.zip.DeflaterOutputStream
 import java.util.zip.InflaterInputStream
 
 /**
- * The PNGs pixels travel in between the runtime and the app's image engine
- * (see [ImageEngine]): 8-bit RGB or RGBA, not interlaced, which is what the
- * engines write. Pixels are Android's ARGB ints.
+ * The PNGs pixels cross to [ImageEngine] in: 8-bit RGB or RGBA, not
+ * interlaced, which is what the engines write.
  * @see <a href="https://www.w3.org/TR/png-3/">PNG (Third Edition)</a>
  */
 internal object Png {

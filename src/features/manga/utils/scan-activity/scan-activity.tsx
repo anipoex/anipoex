@@ -90,9 +90,8 @@ const ACTIVITY = "/settings/activity";
 type ScanToast = ReturnType<typeof scanToast>;
 
 /**
- * A progress toast showing `scanViews$[key]`, with its Stop, and none while
- * `covered` says the route on screen already shows the scan. `end` closes it
- * and says whether it was showing.
+ * None while `covered` says the route on screen already shows the scan. `end`
+ * says whether it was showing.
  */
 function scanToast(
   label: string,
@@ -122,9 +121,8 @@ function scanToast(
 }
 
 /**
- * A progress toast per manga for all its scans that run together, once one is
- * a Scan all; desktop also shows a Scan all on the Dock icon, and the result
- * of one as a notification when the app is out of sight.
+ * A toast per manga for its scans that run together, once one is a Scan all;
+ * desktop also shows it on the Dock icon and notifies its result out of sight.
  */
 export function startScanActivity({
   mangaId,
@@ -191,9 +189,8 @@ export function startScanActivity({
 }
 
 /**
- * The Reading scan in one toast showing the view at `library`, replaced for
- * each manga; the list's summary toast is the caller's, so only a
- * notification ends it here.
+ * One toast, replaced for each manga; the list's summary toast is the
+ * caller's, so only a notification ends it here.
  */
 export function startLibraryActivity({
   total,

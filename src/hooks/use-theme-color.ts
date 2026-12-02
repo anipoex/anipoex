@@ -53,11 +53,8 @@ export type ThemeColor =
   | "warning-subtle";
 
 /**
- * A theme color, resolved and kept current across theme switches.
- *
- * Reach for it where a color has to be a value rather than a class: native
- * `@expo/ui` views, React Navigation's theme, an SVG fill. Everywhere else the
- * className is both shorter and cheaper.
+ * A theme color as a value, for native `@expo/ui` views, React Navigation's
+ * theme or an SVG fill. Everywhere else a className is shorter and cheaper.
  *
  * @example
  * ```ts

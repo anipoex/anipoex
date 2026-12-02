@@ -21,9 +21,8 @@ export const PAGE_ICONS: Record<SettingsPageId, IconName> = {
 };
 
 /**
- * Each page's current value for its index row. They read with `get()`, so a
- * `Memo` around one re-renders on that value only. Account and Activity draw
- * their own rows.
+ * They read with `get()`, so a `Memo` around one re-renders on that value
+ * only. Account and Activity draw their own rows.
  */
 export const PAGE_SUMMARIES: Partial<Record<SettingsPageId, () => string>> = {
   appearance: () => {

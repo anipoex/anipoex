@@ -16,9 +16,8 @@ import {
 } from "./pending-entries";
 
 /**
- * Keeps an edit made offline and shows it at once. One added offline has no
- * entry to write to: the sheet keeps its form until it's sent. `current` is
- * the form now, for a change that failed after newer ones were made.
+ * One added offline has no entry to write to: the sheet keeps its form until
+ * sent. `current`: the form now, for a change that failed after newer ones.
  */
 export function queueEdit(
   mediaId: number,
@@ -42,9 +41,8 @@ export function queueEdit(
 }
 
 /**
- * Keeps a batch's change to one manga, shown only once its save answers: shown
- * at once, the whole batch left the list while the toast still counted.
- * `rules` runs the status's tracking rules when sent, against AniList's entry.
+ * Shown only once its save answers: shown at once, the whole batch left the
+ * list while the toast still counted.
  */
 export function queueBatchEdit(
   mediaId: number,
@@ -69,7 +67,6 @@ function showProgress(mediaId: number, before: CachedFields | undefined) {
   });
 }
 
-/** Keeps the reader's progress offline and shows it at once. */
 export function queueProgress(
   mediaId: number,
   entryId: number | undefined,
@@ -84,7 +81,6 @@ export function queueProgress(
   return kept;
 }
 
-/** Undoes a keep and shows the progress it had put back. */
 export function undoKept(mediaId: number, kept: Kept) {
   if (restorePending(mediaId, kept)) showProgress(mediaId, kept.kept.before);
 }
@@ -98,7 +94,6 @@ export function queueRemoval(mediaId: number, entryId: number, show = true) {
   if (show) fileRemoved(cache, session$.user.peek()?.id, mediaId, entryId);
 }
 
-/** Drops what was queued for a manga and shows its entry as it was. */
 export function discardPending(mediaId: number) {
   const before = pendingEntries$[mediaId].peek()?.before;
   if (before) {

@@ -92,10 +92,8 @@ export function localRecords(
 }
 
 /**
- * Every record at its newest stamp. `remote` is each device's file from the
- * target; on a tie the target's record beats this device's, so a device that
- * joins adopts what is there and only adds what it alone has. Files are read
- * in device order, so every device settles a tie between two the same way.
+ * On a tie the target's record beats this device's, so a joining device adopts
+ * what is there; files go in device order, so every device settles ties alike.
  */
 export function mergeRecords(
   local: Records,

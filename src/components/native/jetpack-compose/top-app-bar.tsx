@@ -39,7 +39,7 @@ export interface TopAppBarProps {
   /** Start offset of the scrollable tabs, in dp. M3 asks for 52. */
   tabsEdgePadding?: number;
   modifiers?: ModifierConfig[];
-  /** `TopAppBar.NavigationIcon`, `TopAppBar.Title`, `TopAppBar.Actions`, then the content or pages. */
+  /** `TopAppBar.NavigationIcon`, `.Title`, `.Actions`, then the content or pages. */
   children?: ReactNode;
 }
 
@@ -67,10 +67,8 @@ const SlotView = requireNativeView<{ slotName: string; children: ReactNode }>(
 );
 
 /**
- * M3 top app bar from the local `modules/top-app-bar`: small with a title, or a search
- * app bar, with optional tabs. Must sit inside a Host. With content children,
- * it fills its Host and the content scrolls under the bar's own tree, which is
- * what lets `scrollBehavior="enterAlways"` work.
+ * M3 top app bar (`modules/top-app-bar`). With content children it fills its
+ * Host and the content scrolls under the bar's tree, so `enterAlways` works.
  */
 export function TopAppBar({
   search,

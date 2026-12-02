@@ -71,9 +71,8 @@ export function toTrackingForm(
 }
 
 /**
- * `read` holds when the reading began and ended, if known: marking Completed
- * long after the last chapter (a source that stopped short of AniList's
- * count) dates it then, not today.
+ * `read` dates a Completed marked long after the last chapter (a source that
+ * stopped short of AniList's count) then, not today.
  */
 export function setStatus(
   form: TrackingForm,
@@ -132,9 +131,8 @@ export function setProgress(
 }
 
 /**
- * Dates go out only when they changed: AniList leaves an omitted date alone,
- * while an untouched partial date (read as unset) would go out as the null
- * triple that erases it. So do custom lists, which a save replaces whole.
+ * Dates go out only when changed: an untouched partial date reads as unset and
+ * would erase it. Custom lists too, which a save replaces whole.
  */
 export function toSaveVariables(
   before: TrackingForm,
@@ -205,9 +203,8 @@ const CHANGED_FIELDS = Object.keys(
 ) as (keyof typeof CHANGE_LABELS)[];
 
 /**
- * The side effects a rule is about to apply, as lines the sheet can show
- * before the user confirms. The field being edited, if any, is left out — it
- * is the control they are already looking at.
+ * The field being edited is left out: it is the control the user is already
+ * looking at.
  */
 export function describeChanges(
   before: TrackingForm,

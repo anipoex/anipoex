@@ -37,9 +37,8 @@ export function useSources({
   const excluded = useValue(exclusions$[key]) ?? {};
   const pinned = useValue(pins$[key]) ?? {};
 
-  // Probes and reasons rank the rows live, so a scan sorts the list as each
-  // source lands. A string of ids: the sheet re-renders only when the order
-  // changes, and its rows keep their objects.
+  // Ranked live, so a scan sorts the list as each source lands. A string of
+  // ids: the sheet re-renders only when the order changes.
   const ranked = useValue(() => {
     const live = splitSources(
       all,

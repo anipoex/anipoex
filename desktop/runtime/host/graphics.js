@@ -27,10 +27,7 @@ const page = () => {
   return engine.loaded.then(() => engine.window.webContents);
 };
 
-// Runs in the page. Bitmaps draw in order, each from the ones before it;
-// the last is encoded. Android draws a bitmap without a paint unfiltered,
-// and drawColor fills the whole bitmap whatever the transform. Text is
-// Helvetica, the font the runtime measured its lines in.
+// Runs in the page. Each bitmap draws from the ones before it; the last is encoded.
 async function draw({ images, bitmaps, type, quality }) {
   const bytes = (data) => Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
   const rgba = (color) => {
@@ -48,11 +45,13 @@ async function draw({ images, bitmaps, type, quality }) {
     }
     const canvas = new OffscreenCanvas(width, height);
     const context = canvas.getContext("2d");
+    // Android draws a bitmap without a paint unfiltered.
     context.imageSmoothingEnabled = false;
     if (image != null) context.drawImage(decoded[image], 0, 0);
     for (const op of ops) {
       if (op.text != null) {
         context.setTransform(...op.matrix);
+        // Helvetica: the font the runtime measured its lines in.
         context.font = `${op.bold ? "bold " : ""}${op.size}px Helvetica, sans-serif`;
         context.textAlign = op.align;
         context.fillStyle = context.strokeStyle = rgba(op.color);
@@ -69,6 +68,7 @@ async function draw({ images, bitmaps, type, quality }) {
         continue;
       }
       if (op.fill != null) {
+        // drawColor fills the whole bitmap whatever the transform.
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.fillStyle = rgba(op.fill);
         context.fillRect(0, 0, width, height);

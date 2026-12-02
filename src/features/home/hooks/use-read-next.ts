@@ -14,10 +14,8 @@ import {
 } from "../utils/read-next";
 
 /**
- * Suggestions from the manga the user read, out of the recommendations their
- * cached details hold: no request of its own. A manga counts once its detail
- * is opened on this device, by the detail screen or the reader. It reads the
- * whole cached list, so call it in the section that shows the result.
+ * From the recommendations of details cached on this device: no request of
+ * its own. Reads the whole cached list, so call it where the result shows.
  */
 export function useReadNext({ skip = false } = {}): {
   items: ReadNextItem[];

@@ -54,13 +54,11 @@ syncObservable(pendingEntries$, {
   persist: { name: "pending-progress", plugin: ObservablePersist },
 });
 
-/** What a keep wrote, and the entry it replaced, for {@link restorePending}. */
 export interface Kept {
   previous?: PendingEntry;
   kept: PendingEntry;
 }
 
-/** Writes the entry `change` makes of the stored one, clearing its error. */
 function keep(
   mediaId: number,
   change: (previous: PendingEntry | undefined) => Omit<PendingEntry, "at">,
@@ -76,11 +74,7 @@ function keep(
   return { previous, kept: { ...kept } };
 }
 
-/**
- * The reader's progress: the higher one wins, and a progress that isn't lower
- * also brings its status. Over a progress set by hand, it only raises that one.
- * `before` is kept from the first change, as in {@link keepEdits}.
- */
+/** The reader's progress never lowers the kept one, nor one set by hand. */
 export function keepPending(
   mediaId: number,
   next: { progress: number; status?: MediaListStatus },
@@ -112,11 +106,7 @@ const FRESH: PendingEdits = {
   completedAt: toFuzzyDate(undefined),
 };
 
-/**
- * Fields edited by hand, merged over earlier ones; `before` is kept from the
- * first change. A progress set by hand replaces the reader's. After a removal
- * it's added again, so the old entry's fields don't carry over.
- */
+/** After a removal it's added afresh: the old entry's fields don't carry over. */
 export function keepEdits(
   mediaId: number,
   entryId: number | undefined,

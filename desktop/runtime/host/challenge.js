@@ -4,9 +4,8 @@ import { app, BrowserWindow, session, WebContentsView } from "electron";
 
 // Under the runtime's 2-minute call timeout, which counts the time spent here.
 const SOLVE_MS = 60_000;
-// shortcut: no signal tells a check that wants a click from one still
-// running, so the window asks after this long (unaided ones pass in ~4 s);
-// read the widget if Cloudflare ever exposes one.
+// shortcut: nothing tells a check that wants a click from one still running,
+// so the window asks after this long (unaided ones pass in ~4 s).
 const ASK_AFTER_MS = 15_000;
 const POLL_MS = 500;
 // A site's page stays loaded this long after its last request, then closes.
@@ -63,13 +62,8 @@ const BANNER = app.isPackaged
 const DONE_MS = 1_000;
 
 /**
- * Solves a Cloudflare challenge in a window of its own session; resolves to
- * `{cookies, userAgent}`: the `Set-Cookie` values it earned for `url`, and
- * the user agent it solved as. Being let through with no clearance ends the
- * wait too.
- * It solves as the Electron it is: an Android user agent, or a Chrome one
- * without Chrome's client hints, looks spoofed, and the check then fails even
- * a person's click. The page stays, hidden, for `fetchThrough`.
+ * Solves a Cloudflare check as the Electron it is: an Android user agent, or a
+ * Chrome one without its client hints, fails even a person's click.
  */
 export async function solveChallenge({ url }) {
   if (!isWebUrl(url)) throw new Error("Not a web URL");
@@ -205,12 +199,8 @@ const FORBIDDEN = new Set([
 ]);
 
 /**
- * Sends a runtime request from the page that solved its site's challenge;
- * resolves to `{status, url, headers, body}`, the body in base64 and `url`
- * where its redirects ended.
- * Some sites take the clearance only from the browser itself, not from the
- * runtime's TLS fingerprint. The runtime's other cookies join the session's
- * store first.
+ * Sends a runtime request from the page that solved its site's check: some
+ * sites take the clearance only from the browser, not the runtime's TLS.
  */
 export async function fetchThrough({ method, url, headers, body }) {
   if (!isWebUrl(url)) throw new Error("Not a web URL");

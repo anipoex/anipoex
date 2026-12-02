@@ -28,10 +28,6 @@ import { ListToolbar } from "./components/list-toolbar";
 import { OptionsSheet } from "./components/options-sheet";
 import { SelectToolbar } from "./components/select-toolbar";
 
-/**
- * Web: the open list as the title; the rail lists them from `md`, and below
- * it the lists and the genre dropdown fold into the toolbar.
- */
 export function MangaList() {
   const router = useRouter();
   const searchBarTheme = useStackSearchBarTheme();
@@ -45,8 +41,7 @@ export function MangaList() {
   const large = height > 640;
   const covered = usePathname() === "/manga/custom-lists";
 
-  // On any list change (toolbar, rail, browser back): a genre picked in one
-  // list may not exist in the next.
+  // A genre picked in one list may not exist in the next.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs per list.
   useEffect(() => {
     genre$.set(ALL);

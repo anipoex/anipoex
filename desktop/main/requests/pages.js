@@ -17,7 +17,6 @@ const isWeb = (url) => {
 export function pageStore(limit = 1000) {
   const entries = new Map();
   return {
-    /** Pages get `PAGE_SCHEME` URLs; non-web upstream URLs are dropped. */
     rewrite: (sourceId, pages) =>
       pages
         .filter((page) => isWeb(page.imageUrl))
@@ -32,7 +31,6 @@ export function pageStore(limit = 1000) {
           if (entries.size > limit) entries.delete(entries.keys().next().value);
           return { ...page, imageUrl: `${PAGE_SCHEME}://p/${id}`, headers: {} };
         }),
-    /** Files the runtime unpacked (`{index, uri}`) get `PAGE_SCHEME` URLs. */
     rewriteFiles: (items) =>
       items.map((item) => {
         const id = crypto.randomUUID();
@@ -41,7 +39,6 @@ export function pageStore(limit = 1000) {
         return { index: item.index, uri: `${PAGE_SCHEME}://p/${id}` };
       }),
     entry: (url) => entries.get(URL.parse(url ?? "")?.pathname.slice(1)),
-    /** The source page behind a rewritten URL; undefined for a file. */
     original: (url) => {
       const entry = entries.get(URL.parse(url ?? "")?.pathname.slice(1));
       return entry?.file ? undefined : entry;
@@ -61,9 +58,8 @@ const IMAGE_TYPES = {
 const empty = (status) => new Response(null, { status });
 
 /**
- * Serves a remembered page as the runtime fetched it through its source
- * (`image`: its client and interceptors, which may rewrite the image);
- * `image` resolves to the file's `{uri, type}`. Errors carry an empty body.
+ * Serves a page as the runtime fetched it, through its source's client and
+ * interceptors, which may rewrite the image.
  */
 export async function servePage(store, url, image) {
   const page = store.entry(url);
@@ -99,7 +95,6 @@ export async function servePage(store, url, image) {
   });
 }
 
-/** The args to send the sidecar for `stagePage`, or an error. */
 export function stageArgs(store, args) {
   const page = store.original(args?.imageUrl);
   if (!page || page.sourceId !== args.sourceId)
@@ -135,7 +130,6 @@ export function unpackArgs(args) {
   return { args };
 }
 
-/** The args for `unpacked`, which takes only a chapter key, or an error. */
 export function unpackedArgs(args) {
   if (!CHAPTER_KEY.test(args?.key ?? ""))
     return { error: "Not a downloaded chapter" };

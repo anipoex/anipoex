@@ -11,11 +11,7 @@ import {
 
 const notifyOn = () => settings$.device.newChapterNotifications.get() !== false;
 
-/**
- * The New chapter notifications setting, and whether the system blocks it
- * while on: checked as the screen shows, as the app comes back from system
- * settings and as it's turned on.
- */
+/** The New chapter notifications setting, and whether the system blocks it. */
 export function useNewChapterNotifications() {
   const on = useValue(notifyOn);
   // Known at mount: a change that lands as the screen mounts never showed

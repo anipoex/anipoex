@@ -4,13 +4,8 @@ import path from "node:path";
 import readline from "node:readline";
 
 /**
- * Runs the JVM extension server on demand, one JSON line per request and
- * reply: `call` resolves to `{id, result}`, `{id, error}`, or `{error}` when
- * the process stops (the next call starts a new one).
- * The server can ask back with a `{host, id, args}` line: `host[method](args)`
- * answers it as `{hostReply: id, result}` or `{hostReply: id, error}`.
- * `onStop` runs each time the process stops, so what the host lent it (its
- * pages) goes with it.
+ * Runs the JVM extension server on demand, a JSON line per request and reply;
+ * the server asks back with `{host, id, args}` lines, which `host` answers.
  */
 export function startSidecar({ java, args, logFile, host = {}, onStop }) {
   let server = null;

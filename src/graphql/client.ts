@@ -65,9 +65,8 @@ const authLink = new SetContextLink((prevContext) => {
   };
 });
 
-// One extra attempt, then surface it. A dropped request retries only if the
-// ping it started finds AniList: after a timeout, a retry would double the
-// wait before a save is kept on the device.
+// A dropped request retries only if its ping finds AniList: after a timeout, a
+// retry would double the wait before a save is kept on the device.
 const retryLink = new RetryLink({
   attempts: {
     max: 2,
@@ -191,9 +190,8 @@ const persistor = new CachePersistor({
 });
 
 /**
- * Started at import, so the read is in flight before the tree mounts. Then
- * drops what no query reaches any more (results of a removed query), which the
- * snapshot would otherwise carry forever.
+ * Started at import, so the read is in flight before the tree mounts. `gc()`
+ * drops results no query reaches, which the snapshot would carry forever.
  */
 export const cacheRestored = persistor
   .restore()

@@ -1,4 +1,4 @@
-// biome-ignore lint/style/noRestrictedImports: a nested span takes no typography, which the house Text always sets
+// biome-ignore lint/style/noRestrictedImports: a span can't take the house Text's typography
 import { Column, Row, Text as Span } from "@expo/ui/jetpack-compose";
 import { padding, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { Text } from "@/components/native/jetpack-compose/text";

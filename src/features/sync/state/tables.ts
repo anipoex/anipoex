@@ -31,9 +31,8 @@ const table = (
   >,
 ): SyncTable => ({ name, obs$, depth, ...options });
 
-// A source can fail on one device and work on another (its runtime, network
-// or DNS): what a device finds about reading it stays there, and only what
-// it finds about the source itself syncs.
+// A source can fail on one device and work on another: what a device finds
+// about reading it stays there; only what it finds about the source syncs.
 const field = (value: unknown, name: string) =>
   value && typeof value === "object"
     ? (value as Record<string, unknown>)[name]
@@ -63,9 +62,8 @@ export const TABLES: SyncTable[] = [
   }),
   table("search-history", searchHistory$, 0),
   table("extensions", installs$, 1),
-  // Not a history: a read chapter's position goes, and so does its tombstone
-  // a day later. One a late device brings back is read by the cache's
-  // progress and removed again in that sync.
+  // Not a history: a read chapter's position goes, its tombstone a day later.
+  // One a late device brings back is removed again by the cache's progress.
   table("reading-positions", readingPositions$, 1, {
     purgeAfterMs: DAY_MS,
     prune: (key, value) => deadPosition(value, cachedProgress(Number(key))),

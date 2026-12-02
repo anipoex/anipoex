@@ -7,9 +7,8 @@ import {
 } from "@/features/manga/state/season-offsets";
 
 /**
- * The source's offset for the page read last, whether it leaves that page
- * only earlier seasons, and whether its menu offers to change it: the manga
- * has a prequel, or the source an offset of its own.
+ * `earlier`: the offset leaves the page read last only earlier seasons.
+ * `editable`: the manga has a prequel, or the source an offset of its own.
  */
 export function useSourceOffset(mangaKey: string, sourceId: string) {
   const mangaId = Number(mangaKey);

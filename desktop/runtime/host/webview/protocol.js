@@ -7,7 +7,6 @@ export const CONSOLE_LEVELS = {
   debug: "debug",
 };
 
-/** An Electron cookie in the protocol's shape. */
 export const toCookie = ({
   name,
   value,
@@ -28,7 +27,6 @@ export const toCookie = ({
   hostOnly,
 });
 
-/** As `session.cookies.set`'s details: a host-only cookie names no domain. */
 export const toElectronCookie = (cookie) => {
   const domain = cookie.domain.replace(/^\./, "");
   const path = cookie.path || "/";
@@ -103,10 +101,8 @@ const brandList = (major, full) => {
 };
 
 /**
- * `Emulation.setUserAgentOverride` params for an extension's user agent:
- * client hints and `navigator.platform` told from it, as Android's helper
- * does, since a UA its client hints contradict fails bot checks. A non-Chrome
- * UA gets none, as such browsers send none.
+ * `Emulation.setUserAgentOverride` params with client hints told from the UA,
+ * as Android's helper does: a UA its hints contradict fails bot checks.
  */
 export const uaOverride = (userAgent) => {
   const chrome = /Chrome\/(\d+)(\.[\d.]+)?/.exec(userAgent);

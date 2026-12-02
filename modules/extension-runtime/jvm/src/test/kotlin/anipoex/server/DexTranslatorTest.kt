@@ -54,9 +54,8 @@ class DexTranslatorTest {
         assertEquals(child, child.getConstructor(Int::class.java).newInstance(3).javaClass)
     }
 
-    // `Base.make()` builds a Sub with Base's own constructor, then sets a field
-    // only Sub has: the call's owner is the class whose code it's in, which
-    // must still be repaired (only a constructor's `this(...)` is left as is).
+    // `Base.make()` builds a Sub with Base's constructor: a call owned by its own
+    // class that must still be repaired, unlike a constructor's `this(...)`.
     @Test
     fun subclassBuiltInsideItsParent(@TempDir dir: Path) {
         val baseInit = Method("Lfx/Base;", "<init>", emptyArray(), "V")

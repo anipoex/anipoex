@@ -58,8 +58,7 @@ export function useSourceActions({
   const openOffset = useOpenOffsetSheet(manga.id);
   const key = mediaKey(manga.id);
   // A scan outlives the sheet; it reads the latest progress when it ends.
-  // Synced in an effect: a ref written in render makes the Compiler skip
-  // this hook, and every memoized row would get new actions.
+  // Synced in an effect: a render-time write makes the Compiler skip the hook.
   const readRef = useRef(read);
   useEffect(() => {
     readRef.current = read;
@@ -129,9 +128,8 @@ export function useSourceActions({
       if (idle.length) void startTitleSearch(manga.id, idle, query());
       else for (const id of ids) stopTitleSearch(manga.id, id);
     },
-    // The sheet stays open and the source's search ends; the row's status
-    // follows the new page. Sources whose title results hold the same title
-    // follow it, undoable together.
+    // Sources whose title results hold the same title follow it, undoable
+    // together.
     setMatch: (id: string, match: ManualMatch) => {
       // A probe of this source in flight would land over the change.
       if (scanning$[key][id].peek()) return;
@@ -165,9 +163,9 @@ export function useSourceActions({
             ),
           ).then(() => rescan(id)),
     openPage: (id: string, url: string) => void openSourcePage(id, url),
-    // Without a match, the source's homepage, to look for the manga by hand.
     /** Opens the sheet that sets where the source's numbers start. */
     editOffset: openOffset,
+    // Without a match, the source's homepage, to look for the manga by hand.
     openWebsite: (source: Source, page: string | undefined) =>
       page
         ? void openSourcePage(source.id, page)

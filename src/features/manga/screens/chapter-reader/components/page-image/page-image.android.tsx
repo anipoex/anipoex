@@ -18,9 +18,8 @@ interface Size {
 }
 
 /**
- * A page drawn as bands of its file, each decoded alone: a strip 16000px tall
- * decoded whole is a 58 MB bitmap and texture, and a few of them stalled the
- * reader. A file the region decoder can't read (AVIF) is drawn whole.
+ * Drawn in bands, each decoded alone: a 16000px strip decoded whole is a 58 MB
+ * bitmap. A file the region decoder can't read (AVIF) is drawn whole.
  */
 export const PageImage = memo(function PageImage({
   sourceId,

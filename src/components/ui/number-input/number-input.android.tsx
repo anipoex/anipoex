@@ -36,10 +36,8 @@ const corners = (r: number) =>
   });
 
 /**
- * M3 has no stepper: two icon buttons that repeat while held, around a field
- * that rewrites itself only when a typed number lands outside the range, so
- * typing is never interrupted. The IME's Done key is the only way out of a
- * numeric keyboard.
+ * M3 has no stepper. The field rewrites itself only when a typed number leaves
+ * the range, so typing is never interrupted; Done is a numeric keyboard's exit.
  * @see https://docs.expo.dev/versions/latest/sdk/ui/jetpack-compose/textfield/
  */
 export function NumberInput({

@@ -19,11 +19,8 @@ type NativeProps = Omit<ImageProps, "onLoad" | "onError"> & {
 const ImageView = requireNativeView<NativeProps>("Image", "ImageView");
 
 /**
- * A Compose image that fills its frame, loaded and cached by Glide
- * (expo-image's engine) from the local `modules/image`, at the size
- * it's drawn, and fades in. Must sit inside a Host. Use it over @expo/ui's
- * `Image` for remote images: that decodes at full size and crashes on an
- * oversized one.
+ * A Compose image loaded by Glide (`modules/image`) at its drawn size. Not
+ * @expo/ui's `Image` for a URL: it decodes at full size and crashes on big ones.
  */
 export function Image({ modifiers, onLoad, onError, ...props }: ImageProps) {
   return (

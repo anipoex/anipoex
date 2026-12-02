@@ -115,7 +115,6 @@ function toMenuAction(action: ToolbarAction): MenuAction {
   };
 }
 
-/** The house `Menu`'s rows for a toolbar menu's actions. */
 export function toMenuItems(actions: ToolbarAction[]): MenuItem[] {
   return actions.map((action) =>
     action.items
@@ -130,10 +129,8 @@ export function toMenuItems(actions: ToolbarAction[]): MenuItem[] {
 }
 
 /**
- * Reads a `<Stack.Toolbar>` element into a flat list, so a platform that can't
- * use the native toolbar can draw the same items with its own components.
- * Anything but a `Button` or a `Menu` is dropped — `Spacer`, `View` and
- * `SearchBarSlot` only mean something to the platform toolbar.
+ * Flattens a `<Stack.Toolbar>` for platforms that draw it themselves. Only
+ * `Button` and `Menu` survive: `Spacer`, `View` and the rest are native-only.
  */
 export function readToolbar(toolbar: ReactNode): Toolbar | null {
   if (!isValidElement<StackToolbarProps>(toolbar)) {

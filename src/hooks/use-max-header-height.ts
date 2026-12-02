@@ -3,11 +3,8 @@ import { HeaderHeightContext } from "expo-router/react-navigation";
 import { use, useEffect, useRef, useState } from "react";
 
 /**
- * The header height at rest, fixed once the push ends; scrolling and pulling
- * don't change it.
- *
- * Call it from the screen and pass the value down: a component mounted after
- * the push never gets it.
+ * The header height at rest, fixed once the push ends. Call it from the screen
+ * and pass it down: a component mounted after the push never gets it.
  */
 export function useMaxHeaderHeight() {
   const navigation =

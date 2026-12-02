@@ -17,9 +17,8 @@ export type TextStyle = NonNullable<Font["textStyle"]>;
 export type TextWeight = NonNullable<Font["weight"]>;
 
 /**
- * Apple's point size and weight per text style, at the default Dynamic Type
- * size. A custom family can't ride a text style alone — it needs the size
- * spelled out, and `textStyle` is only the ramp it scales along.
+ * Apple's size and weight per text style at default Dynamic Type: a custom
+ * family needs the size spelled out; `textStyle` is only the ramp it scales on.
  *
  * @see https://developer.apple.com/design/human-interface-guidelines/typography#Specifications
  */
@@ -69,9 +68,7 @@ export interface TextProps extends TextBaseProps {
 }
 
 /**
- * SwiftUI's `Text` in the app's font, and nothing else: color, alignment and
- * line limits stay the environment's or the caller's modifiers. Nested spans
- * are `@expo/ui`'s own `Text`.
+ * SwiftUI's `Text` in the app's font; nested spans are `@expo/ui`'s own `Text`.
  *
  * @see https://docs.expo.dev/versions/v58.0.0/sdk/ui/swift-ui/text/
  */

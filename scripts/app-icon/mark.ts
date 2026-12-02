@@ -1,7 +1,7 @@
 /**
- * The "ap" mark: a lowercase a and a p whose stem is a bookmark ribbon,
- * drawn on a 1024 canvas. Fills only, no strokes: Icon Composer and the
- * PNG renders take outlines. See docs/app-icon.md.
+ * The "ap" mark on a 1024 canvas, fills only: Icon Composer and the PNG renders
+ * take outlines, not strokes.
+ * @see docs/app-icon.md
  */
 const R = 118;
 const CY = 452;
@@ -22,9 +22,8 @@ interface Proportions {
 export type MarkSize = keyof typeof SIZES;
 
 /**
- * `big` is the app icon. `small` (≤32 px) is thicker with a deeper notch, so
- * the ribbon still reads in a favicon. `tip` rounds the ribbon's two points,
- * `apex` the inside of its V.
+ * `small` (≤32 px) is thicker with a deeper notch, so the ribbon still reads in
+ * a favicon. `tip` rounds the ribbon's two points, `apex` the inside of its V.
  */
 const SIZES = {
   big: { w: 92, gap: 36, notch: 52, tip: 24, apex: 14 },
@@ -108,9 +107,8 @@ function centroid(k: ReturnType<typeof box>) {
 
 function geom(size: Proportions) {
   const k = box(size);
-  // Centered by the ink's centroid, not its box: the box counts the thin
-  // descender and left the bowls 88 px high. 12 px above center is the
-  // optical center.
+  // Centered by the ink's centroid, not its box, which left the bowls 88 px
+  // high; 500 is the optical center, 12 px above the middle.
   const [cx, cy] = centroid(k);
   return { ...k, tx: Math.round(512 - cx), ty: Math.round(500 - cy) };
 }

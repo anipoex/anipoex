@@ -6,11 +6,8 @@ export const sameRoot = (a: DownloadRoot, b: DownloadRoot) =>
   (a.kind === "device" || a.location === (b as typeof a).location);
 
 /**
- * Moves every download of `from` into `to`, one at a time. A file leaves
- * `from` only once `to` has it; a failure keeps it there and goes on.
- * A path `to` already has is skipped and kept: two location strings can name
- * the same folder (a new iOS bookmark, another SAF tree URI), and removing it
- * would delete the only copy.
+ * A path `to` already has stays in `from`: two locations can name one folder
+ * (a new iOS bookmark), and removing it would delete the only copy.
  */
 export async function moveDownloads(
   from: DownloadStore,

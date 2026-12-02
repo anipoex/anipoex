@@ -5,9 +5,8 @@ import { syncMeta$ } from "./sync-meta";
 import { TABLES } from "./tables";
 
 /**
- * What this device changed since the target's last sync, e.g. "2 pins · 1
- * setting". Empty when nothing waits, and also before the first sync: the
- * screen words that case itself.
+ * E.g. "2 pins · 1 setting". Empty before the first sync too: the screen
+ * words that case itself.
  */
 export function unsyncedSummary(key: TargetKey) {
   const since = syncState$.targets[key].lastSync.get();

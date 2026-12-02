@@ -89,10 +89,8 @@ private class Loaded(
 )
 
 /**
- * An image from an https or data URL, loaded and cached by Glide (expo-image's
- * engine) at the size it's drawn: @expo/ui's Image decodes at full size, and a
- * source's oversized cover is a bitmap too large to draw, which kills the app.
- * Draws nothing until it has a size.
+ * An image loaded by Glide at the size it's drawn: @expo/ui's Image decodes at
+ * full size, and a source's oversized cover is too large to draw.
  */
 @Composable
 fun FunctionalComposableScope.ImageContent(
@@ -154,9 +152,8 @@ fun FunctionalComposableScope.ImageContent(
     )
   }
 
-  // A submit()'s bitmap stays held until its target is cleared, and the app
-  // context never clears it: every cover ever drawn stayed in memory. Clear
-  // it once it's no longer drawn (replaced, or the image left).
+  // A submit()'s bitmap stays held until its target is cleared (every cover
+  // ever drawn stayed in memory): clear it once it's no longer drawn.
   DisposableEffect(loaded) {
     val shown = loaded
     onDispose { shown?.let { Glide.with(context).clear(it.target) } }

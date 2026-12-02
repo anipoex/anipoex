@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { Linking } from "react-native";
 
 /**
- * The apps that install an IPA from `<scheme>://install?url=`, in the order
- * to offer them. iOS answers `canOpenURL` only for the schemes app.json lists
- * in `LSApplicationQueriesSchemes`.
+ * Apps that install an IPA from `<scheme>://install?url=`, in offer order. iOS
+ * answers `canOpenURL` only for app.json's `LSApplicationQueriesSchemes`.
  */
 const STORES = [
   { name: "SideStore", scheme: "sidestore" },

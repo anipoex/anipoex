@@ -78,11 +78,8 @@ async function installOnWindows(url, onProgress) {
 }
 
 /**
- * Replaces the running app with the one in a release's DMG. Electron's
- * autoUpdater would do this, but on macOS it only installs into an app signed
- * with a Developer ID, and the DMG is ad-hoc signed. Downloaded by the app,
- * not a browser, the new app carries no quarantine, so Gatekeeper doesn't
- * stop it.
+ * Not Electron's autoUpdater: on macOS it installs only over an app signed
+ * with a Developer ID, and the DMG is ad-hoc signed.
  * @see https://www.electronjs.org/docs/latest/api/auto-updater#macos
  */
 async function installOnMac(url, onProgress) {

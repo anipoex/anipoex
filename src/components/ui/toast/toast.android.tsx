@@ -148,9 +148,8 @@ const show: ShowToast = (message, options) => {
       message,
       actionLabel: options?.action?.label,
       withDismissAction: true,
-      // Compose keeps a snackbar with an action until it's dismissed, and later
-      // ones queue behind it: an Undo toast hid every toast after it. `long` is
-      // ACTION_TOAST_MS, the other platforms' timeout.
+      // Compose keeps an action snackbar until dismissed, queuing later ones
+      // behind it. `long` is ACTION_TOAST_MS, the other platforms' timeout.
       duration: options?.action ? "long" : "short",
     })
     .then((result) => {

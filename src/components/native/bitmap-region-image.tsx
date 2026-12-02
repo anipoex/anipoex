@@ -30,10 +30,8 @@ export interface BitmapRegionImageProps {
 }
 
 /**
- * A local image as bands of its rows, each decoded alone by Android's
- * `BitmapRegionDecoder` (`modules/bitmap-region-image`) and stretched to fill:
- * a tall image never sits in memory, nor on the GPU, whole. Plain Android
- * views: they sit in React Native's layout, no Host.
+ * A local image in bands of rows, each decoded alone by `BitmapRegionDecoder`:
+ * a tall image never sits whole in memory or on the GPU. Plain views, no Host.
  */
 export function BitmapRegionImage({
   uri,

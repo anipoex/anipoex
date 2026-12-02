@@ -37,9 +37,8 @@ class SummaryRecord : Record {
 }
 
 /**
- * Standard notifications in one group under a summary, each with its image
- * as the large icon and a deep link on tap, as Mihon's library update does.
- * https://github.com/mihonapp/mihon/blob/main/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
+ * Notifications grouped under a summary, as Mihon's library update posts them.
+ * @see https://github.com/mihonapp/mihon/blob/main/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
  */
 class LocalNotificationsModule : Module() {
   private val context: Context get() = requireNotNull(appContext.reactContext)

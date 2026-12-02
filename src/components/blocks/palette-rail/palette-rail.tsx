@@ -20,7 +20,8 @@ export function PaletteRail() {
   const family = useValue(settings$.theme.family);
 
   return (
-    // shortcut: past five families the chosen card can start off-screen; scroll it into view when there are more.
+    // shortcut: past five families the chosen card can start off-screen;
+    // scroll it into view when there are more.
     <ScrollView
       horizontal
       style={

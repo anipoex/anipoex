@@ -2,13 +2,8 @@ import BackgroundTasks
 import ExpoModulesCore
 import UIKit
 
-/// Keeps work the user started running off screen until it ends or iOS's
-/// grace time (about 30s) runs out; on iOS 26 a continued processing task
-/// keeps it going past that, the phone locked included.
-///
-/// The continued task follows react-native-continued-task: one identifier per
-/// task under the `.*` wildcard (each registered once, or iOS kills the app),
-/// the entry kept before submit, progress reported throughout.
+/// Keeps work running past iOS's ~30s grace time with a continued processing
+/// task on iOS 26, following react-native-continued-task:
 /// https://github.com/mahdidavoodi7/react-native-continued-task/tree/main/ios
 public class BackgroundTimeModule: Module {
   /// Continued tasks by work name; main queue only.
@@ -58,6 +53,8 @@ public class BackgroundTimeModule: Module {
   @available(iOS 26.0, *)
   private func submit(name: String, title: String) -> Bool {
     let bundle = Bundle.main.bundleIdentifier ?? ""
+    // One identifier per task under the `.*` wildcard: registering one twice
+    // kills the app.
     let id = "\(bundle).work.\(UUID().uuidString)"
     let entry = Continued(id: id)
     let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: .main) {

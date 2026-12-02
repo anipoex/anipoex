@@ -24,8 +24,7 @@ const inBackground = () => AppState.currentState === "background";
 
 /**
  * A continued processing task while the work runs (iOS 26), else a background
- * task of about 30s; `expire` runs before iOS takes the time back, and `back`
- * once the app returns.
+ * task of about 30s; `expire` runs before iOS takes the time back.
  */
 export function backgroundWork(
   name: string,

@@ -21,11 +21,8 @@ const day = (createdAt: number) => {
 const COMPLETED = "completed";
 
 /**
- * When the reading that is about to be marked Completed began and ended, from
- * the viewer's list activity: the newest chapter read is the finish, the
- * first one the start, but only when it was chapter 1. Reads from before an
- * earlier Completed belong to that one, so a reread (`rereading`: the entry
- * is Rereading or was read before) gives no start.
+ * The first read is the start only when it was chapter 1; a reread gives none,
+ * since reads before an earlier Completed belong to that one.
  */
 export function readDates(
   data: MangaReadDatesQuery | undefined,

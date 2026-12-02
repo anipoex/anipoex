@@ -42,7 +42,7 @@ export function useMangaEntry(id: string) {
     if (!valid) return;
 
     setRefreshing(true);
-    // AniList's older entry would hide the queued change; its send files it
+    // AniList's older entry would hide the queued change; its send files it.
     const queued = pendingEntries$[mediaId].peek() != null;
     return (
       client
@@ -64,9 +64,8 @@ export function useMangaEntry(id: string) {
     );
   }, [client, mediaId, priorId, valid]);
 
-  // `cached.data` is partial when incomplete, so the list's half paints now and
-  // the fetch fills the rest in. Once complete it wins: the query spreads its
-  // fragment `@nonreactive`, so its data never sees a later save.
+  // Partial while incomplete, so its half paints now. Once complete it wins:
+  // the query's `@nonreactive` data never sees a later save.
   const media = cached.complete ? cached.data : (data?.Media ?? cached.data);
 
   return {

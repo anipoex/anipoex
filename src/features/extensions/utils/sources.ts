@@ -4,9 +4,8 @@ import type { InstalledExtension } from "../runtime";
 import { isMulti, offered, singleLanguages } from "./languages";
 
 /**
- * The installed extensions' sources; the language joins the name when an
- * extension has several. A multi-language extension offers only the
- * languages of the single-language ones, unless `all`.
+ * The language joins the name when an extension has several. A multi-language
+ * extension offers only the single-language ones' languages, unless `all`.
  */
 export function toSources(
   installed: InstalledExtension[],

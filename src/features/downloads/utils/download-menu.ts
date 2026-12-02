@@ -128,11 +128,8 @@ export function downloadMenu({
 }
 
 /**
- * The same submenu for a row that can't afford the chapters at render (a grid
- * card: reading each card's stored list parses it whole): a row builds the
- * menu from `args()` when pressed and hands one that confirms first to
- * `confirm`. Rows wait on counts instead: `unread` chapters for the picks
- * past progress, any `missing` for All, any `downloaded` for Delete.
+ * For a row that can't read its chapters at render (a grid card parses each
+ * stored list whole): the menu is built from `args()` on press.
  * shortcut: counts, not the list, so a pick whose chapters are all downloaded
  * stays enabled and says "Nothing to download"; read the list if that confuses.
  */

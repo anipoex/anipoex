@@ -63,9 +63,8 @@ class Canvas(private val bitmap: Bitmap) {
     internal fun drawText(text: String, x: Float, y: Float, paint: Paint, maxWidth: Float?) =
         bitmap.draw(Op.Text(text, x, y, Paint(paint), maxWidth, matrix))
 
-    // shortcut: the app's image engine draws bitmaps and text only, so a page
-    // a source draws shapes on fails here instead of coming out blank; add ops
-    // to ImageEngine and the hosts when a source needs one.
+    // shortcut: the engine draws only bitmaps and text, so shapes fail, not blank;
+    // add ops to ImageEngine and the hosts when a source needs one.
     fun drawLine(startX: Float, startY: Float, stopX: Float, stopY: Float, paint: Paint): Unit = unsupported("lines")
 
     fun drawCircle(cx: Float, cy: Float, radius: Float, paint: Paint): Unit = unsupported("circles")

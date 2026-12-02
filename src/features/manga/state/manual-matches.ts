@@ -36,9 +36,8 @@ export const setManual = (
 ) => manualMatches$[mediaKey(mangaId)][sourceId].set(match);
 
 /**
- * The titles of the manga's manual matches, which the matcher also takes on
- * its other sources; `except` leaves one source's out. Tracked, so a title
- * menu in a `Computed` lists a new match.
+ * The matcher also takes these titles on the manga's other sources. Tracked, so
+ * a title menu in a `Computed` lists a new match.
  */
 export const manualTitles = (mangaId: number, except?: string) =>
   Object.entries(manualMatches$[mediaKey(mangaId)].get() ?? {})

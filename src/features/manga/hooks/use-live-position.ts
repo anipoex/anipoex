@@ -8,9 +8,8 @@ import { mediaKey } from "@/features/manga/utils/msu";
 import { livePosition } from "@/features/manga/utils/reading-position";
 
 /**
- * The manga's position while its chapter is unread, and one that's read is
- * removed. `progress`: undefined while the entry loads (nothing is removed),
- * null when the manga isn't on the list.
+ * Removes the position once its chapter is read. `progress` is undefined
+ * while the entry loads (nothing is removed), null off the list.
  */
 export function useLivePosition(
   mangaId: number,

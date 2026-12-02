@@ -44,7 +44,6 @@ async function felt(work: () => Promise<unknown>) {
   }
 }
 
-/** The account's custom lists, and making, renaming and deleting them. */
 export function useManageCustomLists() {
   const client = useApolloClient();
   const lists = useCustomLists();
@@ -71,9 +70,8 @@ export function useManageCustomLists() {
     });
 
   /**
-   * After a change AniList took: its counts, which hold what the app can't
-   * guess (a new list can come back with manga a deleted one left at its
-   * position). Silent: offline, the cache as the change left it stays.
+   * After a change: a new list can come back with manga a deleted one left at
+   * its position. Silent: offline, the cache stays as the change left it.
    */
   const refreshCounts = (userId: number) =>
     void client

@@ -11,9 +11,8 @@ type ThemeFamily = Omit<PanelThemeFamily, "light" | "dark"> & {
 };
 
 /**
- * The picker's families (ours: `PANEL_THEMES` is a fixed const). `default`,
- * the app icon's violet, stays first: the fallback. `ink` is PanelUI's own
- * `light`/`dark`. A new family ships both halves in `global.base.css`.
+ * The picker's families; `default` (the app icon's violet) stays first, as the
+ * fallback. A new family ships both halves in `global.base.css`.
  */
 export const THEME_FAMILIES = [
   {

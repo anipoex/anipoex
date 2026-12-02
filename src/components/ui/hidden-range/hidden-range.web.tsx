@@ -1,14 +1,12 @@
 import { View } from "react-native";
 import type { HiddenRangeProps } from "./hidden-range";
 
-// The wrapper shows the ring while the hidden input has keyboard focus.
 const RING =
   "rounded-lg has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-4 has-[input:focus-visible]:ring-offset-background";
 
 /**
- * A visually hidden native range input that drives the control it wraps, as
- * an accessible slider does: PanelUI's rating takes no keyboard focus on web,
- * and the browser gives the input arrows, Home/End and Page keys.
+ * A visually hidden range input driving the control it wraps: PanelUI's rating
+ * takes no keyboard focus on web, and the input gets arrows, Home/End and Page.
  */
 export function HiddenRange({
   value,
@@ -31,7 +29,6 @@ export function HiddenRange({
         onChange={(event) => onChange(Number(event.target.value))}
         className="sr-only"
       />
-      {/* Screen readers announce the input; this is only its picture. */}
       <View aria-hidden>{children}</View>
     </View>
   );

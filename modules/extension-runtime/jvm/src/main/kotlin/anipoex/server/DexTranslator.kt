@@ -47,9 +47,8 @@ fun dexToJar(apk: File, jar: File) {
                     zip.closeEntry()
                 }
             }
-            // Android's class loader reads resources (assets/, translations)
-            // from the APK itself; the signature files would make the jar look
-            // signed.
+            // Android's class loader reads resources (assets/, translations) from
+            // the APK; its signature files would make the jar look signed.
             ZipFile(apk).use { source ->
                 source.entries().asSequence()
                     .filter { !it.isDirectory && !it.name.endsWith(".dex") && !it.name.startsWith("META-INF/") }
@@ -96,9 +95,8 @@ internal fun translate(dex: DexFileNode, version: Int, classes: Path) {
         .to(classes)
 }
 
-// R8 inlines trivial constructors into `Y.<init>` calls on an X (Y above
-// X's direct super) that ART runs and the JVM verifier rejects, so each is
-// pointed at a constructor reaching Y.<init> through every class between.
+// R8 inlines trivial constructors into `Y.<init>` calls on an X (Y above X's
+// direct super) that ART runs and the JVM verifier rejects.
 internal fun fixInlinedConstructors(dex: DexFileNode) {
     val classes = dex.clzs.associateBy { it.className }
     // Added after the walk: the class being fixed is often the one whose
@@ -123,9 +121,8 @@ internal fun fixInlinedConstructors(dex: DexFileNode) {
             // In a constructor, `this` is the first of the incoming registers,
             // which sit at the end.
             val self = if (method.method.name == "<init>") code.totalRegister - registersOf(method.method) else -1
-            // shortcut: follows a register from new-instance to its <init>
-            // call, which R8 emits back to back; moves in between aren't
-            // followed.
+            // shortcut: follows new-instance to its <init>, which R8 emits back
+            // to back; moves in between aren't followed.
             val created = mutableMapOf<Int, String>()
             code.stmts.forEachIndexed { index, stmt ->
                 if (stmt is TypeStmtNode && stmt.op == Op.NEW_INSTANCE) created[stmt.a] = stmt.type
@@ -147,12 +144,8 @@ internal fun fixInlinedConstructors(dex: DexFileNode) {
     }
 }
 
-// What dex2jar 2.4.38 writes that the JVM refuses: "java/util/Object" from
-// getCommonSuperClass for a class it can't load, which lands in
-// StackMapTable frames; and a static or private call to an interface's
-// method as a class's (ART runs it, the JVM fails "must be
-// InterfaceMethodref constant"), as for the static `Job.cancel$default` of
-// today's kotlinx-coroutines.
+// dex2jar 2.4.38 writes "java/util/Object" for classes it can't load, and calls
+// an interface's static or private method as a class's: the JVM refuses both.
 internal fun repairClass(classFile: ByteArray, isInterface: (String) -> Boolean = { false }): ByteArray {
     fun onInterface(opcode: Int, owner: String, name: String) =
         (opcode == Opcodes.INVOKESTATIC || opcode == Opcodes.INVOKESPECIAL) && name != "<init>" && isInterface(owner)

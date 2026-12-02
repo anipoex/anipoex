@@ -50,9 +50,8 @@ export interface ListToolbarProps {
 }
 
 /**
- * Web: below `md` the lists and the genre fold in here as menus; from `md` the
- * sidebar and the header dropdown take them. Its own component, so a genre
- * redraws only the toolbar.
+ * Web: below `md` the lists and the genre fold in here as menus. Its own
+ * component, so a genre redraws only the toolbar.
  */
 export function ListToolbar({ status, list$, onSelect }: ListToolbarProps) {
   const client = useApolloClient();

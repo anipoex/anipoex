@@ -1,9 +1,8 @@
 package android.graphics
 
 /**
- * Android's Paint. Drawing a bitmap ignores it, as a null paint does; text
- * takes its color, size, bold, alignment and style (see [Canvas.drawText]).
- * Text is measured in Helvetica, the font the app's engine draws it in.
+ * Drawing a bitmap ignores it, as a null paint does. Text is measured in
+ * Helvetica, the font the app's engine draws it in.
  */
 open class Paint @JvmOverloads constructor(flags: Int = 0) {
     private var color = 0xFF000000.toInt()

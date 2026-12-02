@@ -23,9 +23,8 @@ export interface MenuSegment {
 }
 
 /**
- * For a menu without submenus (Compose's): plain rows in a row share a
- * segment, a group is its own under its heading, and a submenu becomes one
- * headed by its label, its disabled state passed to each row.
+ * For Compose's menu, which has no submenus: plain rows in a row share a
+ * segment, and a group or submenu gets its own, under its heading or label.
  */
 export const toSegments = (items: MenuItem[]): MenuSegment[] => {
   const segments: MenuSegment[] = [];

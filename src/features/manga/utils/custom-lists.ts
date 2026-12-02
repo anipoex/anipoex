@@ -23,10 +23,8 @@ interface Group {
 }
 
 /**
- * What deleting `name` takes. AniList keeps an entry's lists by position, so
- * dropping a name slides every later list's manga down one, and the deleted
- * list's stay at its position, to show up in the next list made: those
- * entries are saved again, after the names, with their lists by name.
+ * AniList keeps an entry's lists by position: deleting one shifts later lists'
+ * manga, and its own reappear in the next list made, so all are saved again.
  */
 export function removalPlan(
   names: string[],

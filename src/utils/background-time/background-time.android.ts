@@ -21,8 +21,7 @@ AppRegistry.registerHeadlessTask(
 
 /**
  * A foreground service while the work runs, else Android freezes the app off
- * screen; `expire` runs when Android 15 takes its daily budget back, and
- * `back` once the app returns.
+ * screen; `expire` runs when Android 15 takes its daily budget back.
  */
 export function backgroundWork(
   name: string,

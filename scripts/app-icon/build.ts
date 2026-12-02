@@ -1,7 +1,6 @@
 /**
- * Writes every app icon, splash and favicon asset from `CONFIG` and mark.ts,
- * and the matching colors into app.json. Run `bun run icon:build`.
- * See docs/app-icon.md.
+ * Writes every app icon, splash and favicon asset, and their colors in app.json.
+ * @see docs/app-icon.md
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -27,7 +26,6 @@ interface Background {
   edge?: number;
   /** A ramp up from the bottom that keeps the glow's core from going white. */
   scrim?: Glow;
-  /** The screentone dots. */
   tone: { color: string; opacity: number };
 }
 
@@ -196,9 +194,8 @@ function background(look: Look, id: string) {
 }
 
 /**
- * The mark with the glass look of Expo's template icon (a fade toward its
- * bottom and a light inner rim) over a soft shadow. iOS gets glass and shadow
- * from Liquid Glass, so only the raster icons draw them.
+ * The mark with the glass look of Expo's template icon over a soft shadow; iOS
+ * gets both from Liquid Glass, so only the raster icons draw them.
  */
 function mark(look: Look, scale: number, id: string) {
   const L = layers(CONFIG.ink[look], "big", scale);
@@ -247,9 +244,8 @@ const srgb = (hex: string) =>
 const first = (look: Look) => CONFIG.background[look].stops[0][0];
 const second = (look: Look) => CONFIG.background[look].stops[1][0];
 
-// iOS: the mark's layers and both backgrounds go to Icon Composer. Its fill
-// can only be flat or linear, so the glow and screentone are image layers
-// shown by appearance; tinted and clear drop them for the system's look.
+// iOS: Icon Composer's fill can only be flat or linear, so the glow and
+// screentone are image layers shown by appearance.
 const plain = layers(CONFIG.ink.light);
 write("assets/expo.icon/Assets/a.svg", svg(plain.a));
 write("assets/expo.icon/Assets/p.svg", svg(plain.p));
@@ -338,9 +334,8 @@ png(
   1024,
 );
 
-// Android: the adaptive background is a 108 dp canvas showing its middle
-// 72 dp, so the background is drawn into that middle (with a margin for the
-// launcher's parallax) over a flat fill, which app.json repeats.
+// Android's adaptive background is a 108 dp canvas showing its middle 72 dp:
+// the background is drawn there, with room for the launcher's parallax.
 const { look: androidLook, scale: androidScale } = CONFIG.android;
 const androidFill = second(androidLook);
 const and = composite(androidLook, {

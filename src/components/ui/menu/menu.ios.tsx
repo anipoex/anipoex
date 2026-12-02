@@ -85,10 +85,8 @@ function menuRows(rows: MenuItem[]) {
 }
 
 /**
- * The trigger renders as SwiftUI content, not through an `RNHostView`: an RN
- * surface nested back into the label stays unmeasured, so invisible (as in
- * `@expo/ui`'s `MenuView`). The menu owns the tap: a trigger's own press
- * handler won't fire.
+ * The trigger is SwiftUI content, not an `RNHostView`: an RN view nested in the
+ * label stays unmeasured, so invisible. The menu owns the tap, not the trigger.
  *
  * @see https://docs.expo.dev/versions/latest/sdk/ui/swift-ui/menu/
  */

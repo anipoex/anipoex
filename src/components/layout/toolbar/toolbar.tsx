@@ -12,9 +12,8 @@ export type ToolbarProps = {
 };
 
 /**
- * Pass-through on iOS — UIKit already draws `Stack.Toolbar` in the app's tint.
- * Android redraws it in Compose (`toolbar.android.tsx`), the web maps it onto
- * the header (`toolbar.web.tsx`).
+ * Pass-through on iOS, where UIKit draws `Stack.Toolbar` in the app's tint;
+ * Android and web redraw it (`toolbar.android.tsx`, `toolbar.web.tsx`).
  */
 export function Toolbar({ children }: ToolbarProps) {
   return children;

@@ -33,11 +33,7 @@ export function presetIds(
   return rows.map((row) => row.source.id);
 }
 
-/**
- * The header's title search menu: each preset that adds sources, with how
- * many, and Stop while any searches. A preset only adds: sources already
- * searching keep their results.
- */
+/** A preset only adds: sources already searching keep their results. */
 export function titleSearchItems(
   available: SourceRow[],
   excluded: ExcludedRow[],

@@ -62,11 +62,7 @@ async function unfile(mediaId: number, added: Added) {
   }
 }
 
-/**
- * Adds a manga to Planning from a card that leaves as it is pressed: the
- * cache, or the queue, hides it once the save answers. A module function, so
- * the toast's Undo still works with the card gone.
- */
+/** A module function, so the toast's Undo still works with the card gone. */
 export async function addToPlanning(mediaId: number) {
   if (planningAdds$[mediaId].peek()) return;
   planningAdds$[mediaId].set(true);

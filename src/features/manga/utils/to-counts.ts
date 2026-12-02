@@ -45,9 +45,8 @@ export const accountNames = (data: MangaListCountsQuery | null | undefined) =>
   ) ?? null;
 
 /**
- * The account's custom lists in its order, null until loaded. An empty list
- * has no group, so it counts 0. A repeated name shows once: the app keys
- * lists by name.
+ * An empty list has no group, so it counts 0. A repeated name shows once: the
+ * app keys lists by name.
  */
 export function toCustomLists(
   data: MangaListCountsQuery | undefined,

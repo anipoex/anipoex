@@ -4,10 +4,8 @@ public class ExtensionRuntimeModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ExtensionRuntime")
 
-    // The runtime has no browser: a Cloudflare challenge is solved in a
-    // WKWebView, whose page then fetches that site; an extension's WebView is
-    // one too. Modern scripts run in JavaScriptCore, and a page a source
-    // descrambles is drawn with Core Graphics.
+    // The runtime has no browser: challenges and WebViews run in WKWebView,
+    // modern scripts in JavaScriptCore, descrambled pages in Core Graphics.
     OnCreate {
       AnipoexSetHostHandler { method, argsJson in
         if method == "renderImage" { return GraphicsHost.answer(argsJson) }

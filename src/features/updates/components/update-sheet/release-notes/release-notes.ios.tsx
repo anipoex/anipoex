@@ -1,4 +1,4 @@
-// biome-ignore lint/style/noRestrictedImports: a nested span takes its own font, which the house Text always sets
+// biome-ignore lint/style/noRestrictedImports: a span takes its own font, which the house Text sets
 import { HStack, Text as Span, VStack } from "@expo/ui/swift-ui";
 import { foregroundStyle, padding } from "@expo/ui/swift-ui/modifiers";
 import { Text, useFont } from "@/components/native/swift-ui/text";

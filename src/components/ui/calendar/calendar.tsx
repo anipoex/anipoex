@@ -16,9 +16,8 @@ export function Calendar<Mode extends CalendarMode = "single">({
   ...props
 }: CalendarProps<Mode>) {
   return (
-    // Its month and year menus are PanelUI portals: hosted on <body> over a
-    // sheet, whose transform would capture their `fixed` and whose page Base
-    // UI hides.
+    // Its month and year menus are PanelUI portals, hosted on <body>: in a sheet,
+    // its transform would capture their `fixed` and Base UI hides its page.
     <PortalProvider>
       <PanelCalendar
         {...props}

@@ -4,9 +4,8 @@ import { noop } from "@/utils/utils";
 import { anilist } from "../trackers/anilist";
 
 /**
- * Backfills a viewer persisted before `scoreFormat` existed — without it the
- * score can't be edited, since any guessed scale could save it wrong. Fetched
- * in the background; a failure keeps the score disabled until the next launch.
+ * Backfills a viewer persisted before `scoreFormat` existed: without it the
+ * score stays disabled, since a guessed scale could save it wrong.
  */
 export function useRefreshViewer() {
   useEffect(() => {

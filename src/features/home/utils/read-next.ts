@@ -57,9 +57,8 @@ export interface ReadNextItem {
 }
 
 /**
- * The manga the user read (Reading, Rereading, Completed) that could be
- * picks, high scores first, then the ones read last; a low score leaves one
- * out. Only those whose detail is cached become picks (`rankSuggestions`).
+ * High scores first, then the ones read last; a low score leaves one out.
+ * Only those whose detail is cached become picks (`rankSuggestions`).
  */
 export function pickCandidates(
   entries: (PickEntry | null)[],
@@ -105,10 +104,8 @@ const suggestable = (
 };
 
 /**
- * Takes the first `MAX_PICKS` candidates whose recommendations are cached
- * (`cached[i]` is candidate i's), sums the weighted votes of a manga
- * suggested by several and orders them all. A listed, adult or novel
- * suggestion, or one readers voted down, is left out.
+ * Sums the weighted votes of a manga suggested by several picks. A listed,
+ * adult or novel suggestion, or one readers voted down, is left out.
  */
 export function rankSuggestions(
   candidates: Pick[],

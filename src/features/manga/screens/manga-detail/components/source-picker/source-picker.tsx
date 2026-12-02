@@ -15,11 +15,7 @@ export interface SourcePickerProps {
   manga: SourcePickerManga;
 }
 
-/**
- * The source is the scope of the chapter list, so its trigger sits against what
- * it changes. Named for the control rather than `Source`, which is the shape a
- * registry hands over.
- */
+/** Named for the control, not `Source`, which is the shape a registry hands over. */
 export function SourcePicker({ manga }: SourcePickerProps) {
   const picker = useSourcePicker(manga);
 

@@ -13,12 +13,7 @@ export const header: NativeStackNavigationOptions["header"] = (props) => (
   <Header {...props} />
 );
 
-/**
- * The stack's header drawn as an M3 app bar in Compose, from the screen's
- * options: title (or a `headerTitle` in Compose), back, `headerRight` (what
- * `Toolbar` puts there) and the fill `useSetHeaderScrolled` sets. A search bar
- * makes it a search app bar.
- */
+/** The stack's header as an M3 app bar in Compose, from the screen's options. */
 function Header({ options, back, navigation }: NativeStackHeaderProps) {
   const search = options.headerSearchBarOptions;
   // A screen's own option: the field's text, as `ref.setText` sets on iOS.

@@ -7,9 +7,8 @@ import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { smootherstep } from "@/utils/ramp";
 
 /**
- * The art left standing *below* the header, not the frame's total height — the
- * header is a different size on every platform, so a fixed total would leave a
- * different hero on each.
+ * The art left *below* the header, not the total: the header's size differs by
+ * platform, so a fixed total would leave a different hero on each.
  */
 export const ART_HEIGHT = 200;
 

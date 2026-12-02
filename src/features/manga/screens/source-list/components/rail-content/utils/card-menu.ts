@@ -4,9 +4,8 @@ import type { SourceManga } from "@/features/extensions";
 import type { RailItem } from "../../../utils/rail-items";
 
 /**
- * A card's menu: under its full title (cards cut it at two lines), the match
- * action it allows and its page. The match actions wait while the source is
- * scanned, whose landing would undo them.
+ * Opens under the full title, which cards cut at two lines. Match actions wait
+ * while the source is scanned, whose landing would undo them.
  */
 export function cardMenu(
   item: RailItem,

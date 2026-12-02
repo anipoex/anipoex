@@ -7,9 +7,8 @@ import {
 } from "@/features/manga/state/title-search";
 
 /**
- * The sheet's title search: while any source searches, the search field holds
- * the title instead of filtering sources. A boolean, so the sheet re-renders
- * only when the mode flips.
+ * While any source searches, the field holds the title instead of filtering
+ * sources. A boolean, so the sheet re-renders only when the mode flips.
  */
 export function useTitleMode(mangaId: number, key: string) {
   const searching = useValue(() => isTitleSearching(key));
