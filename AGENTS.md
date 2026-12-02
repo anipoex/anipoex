@@ -152,6 +152,11 @@ Legend State gotchas:
 - iOS's `BGContinuedProcessingTask` is `unavailable` in the Simulator: there `backgroundWork` falls back to `beginBackgroundTask`, about 30s, then pauses the work until the app is back. Test the long run on a device.
 - Android blocks a background app's network (`dumpsys connectivity` lists its uid with `blockedReasons=40`, `BLOCKED_REASON_APP_BACKGROUND`), and expo-network reports nothing: every request fails at once with `UnknownHostException`. A failure off screen says nothing about the connection (`failureCounts` in `src/state/network/utils.ts`).
 
+# Notifications
+
+- On Android a notification's tap can't be a plain VIEW deep link: React Native drops an intent that arrives before its context is ready (the task kept, the process killed: the tap landed on Home), expo-router reads only the activity's first intent, and Android hands that same intent back when it restarts the activity after process death (a relaunch from recents opened the old tap again). The tap carries its own action, an activity listener holds the link until JS listens to `onOpen`, and an id per post drops a replay (`modules/local-notifications`).
+- Android broke a group into loose notifications when its children posted before the summary while the shade was open: post the summary first, and rewrite it when a child leaves or another run adds one (`postSummary` in `manga/utils/new-chapter-notifications.ts`). Build it as it's sent, in the posts' queue, and leave out what you cancelled: Android still lists a cancelled notification for a moment, and two clears at once left "1 manga" over an empty group (`notifySummary` in `src/utils/local-notifications/local-notifications.android.ts`).
+
 # Tests
 
 - Bun's `mock.module` lasts the whole run, not one file, and file order differs by OS (Windows alphabetical, macOS not): never mock a module that has its own test file. Mock what it depends on and set its real state, resetting it in `afterAll` (`extensions/state/extensions.test.ts` with `repos$`).

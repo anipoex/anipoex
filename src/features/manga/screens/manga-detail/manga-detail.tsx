@@ -20,6 +20,7 @@ import { useSourceChapters } from "@/features/manga/hooks/use-source-chapters";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
 import { startTitleSearch } from "@/features/manga/state/title-search";
+import { clearNewChapters } from "@/features/manga/utils/new-chapter-notifications";
 import { sourceListHref } from "@/features/manga/utils/source-list-href";
 import { searchTitles } from "@/features/manga/utils/source-match";
 import { useMaxHeaderHeight } from "@/hooks/use-max-header-height";
@@ -54,6 +55,11 @@ export function MangaDetail() {
   const [picked, setPicked] = useState(false);
   const loaded = useValue(installedLoaded$);
   const pendingId = match?.manga === undefined ? match?.sourceId : undefined;
+
+  // Seen here, its new chapters need no notification.
+  useEffect(() => {
+    clearNewChapters(Number(id));
+  }, [id]);
 
   // A pick without a manga is searched once each time the detail opens;
   // Refresh retries it after that.

@@ -26,6 +26,7 @@ import { backgroundWork } from "@/utils/background-time";
 import {
   notificationUpdates,
   postNotification,
+  type Shown,
 } from "@/utils/post-notification";
 import { imageLoader, type WidgetUpdates } from "@/utils/widget-updates";
 import { scanStops } from "../../state/scan-views";
@@ -295,7 +296,10 @@ interface Group {
   scans: Scan[];
   marks: Record<string, SourceMark>;
   image: (url: string | undefined) => string | undefined;
+  shown?: Shown<Props>;
   updates?: WidgetUpdates<Props>;
+  /** A Scan all's, kept for the group's last end: a rescan may end later. */
+  notifyNew?: ScanActivityArgs["notifyNew"];
 }
 
 const groups = new Map<number, Group>();
@@ -336,6 +340,7 @@ export function startScanActivity({
   sources,
   onStop,
   announce,
+  notifyNew,
 }: ScanActivityArgs): ScanActivity {
   const scan: Scan = { done: 0, total, found: null, source: source?.name };
   const { group, running } = joinGroup(groups, mangaId, scan, () => {
@@ -351,17 +356,18 @@ export function startScanActivity({
     return next;
   });
   Object.assign(group.marks, marksById(sources));
+  group.notifyNew ??= notifyNew;
   if (onStop) scanStops.set(group.key, onStop);
   if (announce && !running) announceScan(`Scanning ${name}`);
   if (running) render(group);
-  else
-    group.updates = updates(
-      post(propsOf(group), {
-        id: `scan-${mangaId}`,
-        ongoing: true,
-        url: `anipoex://manga/${mangaId}`,
-      }),
-    );
+  else {
+    group.shown = post(propsOf(group), {
+      id: `scan-${mangaId}`,
+      ongoing: true,
+      url: `anipoex://manga/${mangaId}`,
+    });
+    group.updates = updates(group.shown);
+  }
 
   const tracked = trackScan(scan, () => render(group));
   const awake = keepAwake();
@@ -374,8 +380,23 @@ export function startScanActivity({
     },
     end: (found) => {
       tracked.end(found);
-      awake();
-      if (!isRunning(group.scans)) scanStops.delete(group.key);
+      if (isRunning(group.scans)) return awake();
+      scanStops.delete(group.key);
+      const { shown, notifyNew: prepare } = group;
+      group.notifyNew = undefined;
+      // Awake until what it found is posted; the end goes out first.
+      void Promise.all([
+        group.updates?.end(propsOf(group)),
+        prepare?.().catch(() => undefined),
+      ])
+        .then(([, posts]) => {
+          if (!posts) return;
+          // A scan started since then reposted under the same id.
+          if (groups.get(mangaId)?.shown === shown)
+            void shown?.then((n) => n?.cancel());
+          return posts();
+        })
+        .finally(awake);
     },
   };
 }
@@ -390,6 +411,7 @@ let libraryRun = 0;
 export function startLibraryActivity({
   total,
   onStop,
+  notifyNew,
 }: LibraryActivityArgs): LibraryActivity {
   const run = ++libraryRun;
   scanStops.set("library", onStop);
@@ -427,13 +449,12 @@ export function startLibraryActivity({
     if (!ended) notification.push(propsOfView());
   };
   const image = imageLoader(render);
-  const notification = updates(
-    post(propsOfView(), {
-      id: "scan-library",
-      ongoing: true,
-      url: "anipoex://settings/activity?filter=scans",
-    }),
-  );
+  const shown = post(propsOfView(), {
+    id: "scan-library",
+    ongoing: true,
+    url: "anipoex://settings/activity?filter=scans",
+  });
+  const notification = updates(shown);
 
   return {
     finishing: (line) => {
@@ -468,9 +489,22 @@ export function startLibraryActivity({
     end: (summary) => {
       ended = true;
       scanStops.delete("library");
-      // Held until the end is sent: its covers download first.
-      void endCovers(summary.withNew)
-        .then((covers) => {
+      // Held until the end is sent: a notification per manga replaces it, or
+      // its covers download first.
+      void (notifyNew?.().catch(() => undefined) ?? Promise.resolve(undefined))
+        .then(async (posts) => {
+          if (run !== libraryRun) return posts?.();
+          if (posts) {
+            // Gone as the posts go out, not after the last.
+            const gone = notification
+              .end({ ...propsOfView(), ended: true })
+              .then(() => {
+                if (run === libraryRun) return shown.then((n) => n?.cancel());
+              });
+            await Promise.all([gone, posts()]);
+            return;
+          }
+          const covers = await endCovers(summary.withNew);
           if (run !== libraryRun) return;
           return notification.end({
             name: "Reading",

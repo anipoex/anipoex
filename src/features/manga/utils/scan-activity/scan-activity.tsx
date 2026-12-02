@@ -4,6 +4,7 @@ import { desktop } from "@/utils/desktop";
 import { ScanCard } from "../../components/scan-card";
 import { scanStops, scanViews$, shownPath$ } from "../../state/scan-views";
 import { type LibraryActivity, libraryStatus } from "../library-run";
+import type { NewChapterPosts } from "../new-chapter-notifications";
 import { sourceListMangaId } from "../source-list-href";
 import { marksById, orderMarks, type SourceMark, setMark } from "./utils/marks";
 import {
@@ -32,6 +33,13 @@ export interface ScanActivityArgs {
    * @platform android
    */
   announce?: boolean;
+  /**
+   * What posts the news of the manga's scans, called as the last one ends;
+   * when something will post, the scans' own notification goes.
+   * @platform ios
+   * @platform android
+   */
+  notifyNew?: () => Promise<NewChapterPosts | undefined>;
 }
 
 /** The scan outside the sheet: in the OS where it can, else in the app. */
@@ -45,6 +53,13 @@ export interface ScanActivity {
 export interface LibraryActivityArgs {
   total: number;
   onStop: () => void;
+  /**
+   * What posts the manga with new chapters; when something will post, it
+   * replaces the run's end summary.
+   * @platform ios
+   * @platform android
+   */
+  notifyNew?: () => Promise<NewChapterPosts | undefined>;
 }
 
 const canNotify = () => typeof Notification !== "undefined";

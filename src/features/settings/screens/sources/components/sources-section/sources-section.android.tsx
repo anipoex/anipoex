@@ -1,5 +1,7 @@
 import HourglassIcon from "@expo/material-symbols/hourglass.xml";
 import ManageSearchIcon from "@expo/material-symbols/manage_search.xml";
+import NotificationSettingsIcon from "@expo/material-symbols/notification_settings.xml";
+import NotificationsIcon from "@expo/material-symbols/notifications.xml";
 import TranslateIcon from "@expo/material-symbols/translate.xml";
 import { Column, Row } from "@expo/ui/jetpack-compose";
 import { Computed, Memo } from "@legendapp/state/react";
@@ -16,12 +18,16 @@ import { DESCRIPTIONS, SLOW_SKIP_OPTIONS } from "@/features/settings/constants";
 import { useRowProps } from "@/features/settings/hooks/use-row-props";
 import { languagesLabel } from "@/features/settings/utils/languages-label";
 import { settings$ } from "@/state/settings";
+import { openNotificationSettings } from "@/utils/local-notifications";
+import { useNewChapterNotifications } from "./hooks/use-new-chapter-notifications";
 
 const toggleAutoPick = () => settings$.sources.autoPick.set((on) => !on);
 
 export function SourcesSection() {
   const router = useRouter();
   const row = useRowProps();
+  const notify = useNewChapterNotifications();
+  const count = notify.blocked ? 5 : 4;
 
   return (
     <Column verticalArrangement={{ spacedBy: SEGMENTED_GAP }}>
@@ -29,7 +35,7 @@ export function SourcesSection() {
         {() => (
           <SegmentedListItem
             index={0}
-            count={3}
+            count={count}
             {...row}
             checked={settings$.sources.autoPick.get()}
             onPress={toggleAutoPick}
@@ -58,7 +64,7 @@ export function SourcesSection() {
                 onPress: () => settings$.sources.slowSkip.set(option.seconds),
               }))}
             >
-              <SegmentedListItem index={1} count={3} {...row}>
+              <SegmentedListItem index={1} count={count} {...row}>
                 <SegmentedListItem.Leading>
                   <LeadingIcon name={HourglassIcon} />
                 </SegmentedListItem.Leading>
@@ -85,7 +91,7 @@ export function SourcesSection() {
       </Computed>
       <SegmentedListItem
         index={2}
-        count={3}
+        count={count}
         {...row}
         onPress={() => router.push("/settings/languages")}
       >
@@ -100,6 +106,41 @@ export function SourcesSection() {
           </Row>
         </SegmentedListItem.Trailing>
       </SegmentedListItem>
+      <SegmentedListItem
+        index={3}
+        count={count}
+        {...row}
+        checked={notify.on}
+        onPress={() => notify.setOn(!notify.on)}
+      >
+        <SegmentedListItem.Leading>
+          <LeadingIcon name={NotificationsIcon} />
+        </SegmentedListItem.Leading>
+        <Text>New chapter notifications</Text>
+        <SegmentedListItem.Supporting>
+          <Text style={{ typography: "bodyMedium" }}>
+            {notify.blocked
+              ? DESCRIPTIONS.newChaptersBlocked
+              : DESCRIPTIONS.newChapters}
+          </Text>
+        </SegmentedListItem.Supporting>
+      </SegmentedListItem>
+      {notify.blocked && (
+        <SegmentedListItem
+          index={4}
+          count={count}
+          {...row}
+          onPress={openNotificationSettings}
+        >
+          <SegmentedListItem.Leading>
+            <LeadingIcon name={NotificationSettingsIcon} />
+          </SegmentedListItem.Leading>
+          <Text>Open settings</Text>
+          <SegmentedListItem.Trailing>
+            <Icon name={Icons.openExternal} muted />
+          </SegmentedListItem.Trailing>
+        </SegmentedListItem>
+      )}
     </Column>
   );
 }

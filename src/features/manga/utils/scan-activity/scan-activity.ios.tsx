@@ -309,6 +309,8 @@ interface Group {
   activity?: LiveActivity<Props>;
   updates: WidgetUpdates<Props>;
   repaint: () => void;
+  /** A Scan all's, kept for the group's last end: a rescan may end later. */
+  notifyNew?: ScanActivityArgs["notifyNew"];
 }
 
 const groups = new Map<number, Group>();
@@ -352,6 +354,7 @@ export function startScanActivity({
   sources,
   onStop,
   announce,
+  notifyNew,
 }: ScanActivityArgs): ScanActivity {
   const scan: Scan = { done: 0, total, found: null, source: source?.name };
   const { group, running } = joinGroup(groups, mangaId, scan, () => {
@@ -369,6 +372,7 @@ export function startScanActivity({
     return next;
   });
   Object.assign(group.marks, marksById(sources));
+  group.notifyNew ??= notifyNew;
   if (onStop) scanStops.set(group.key, onStop);
   if (announce && !running) announceScan(`Scanning ${name}`);
   repaints.add(group.repaint);
@@ -394,8 +398,20 @@ export function startScanActivity({
       if (isRunning(group.scans)) return;
       scanStops.delete(group.key);
       repaints.delete(group.repaint);
-      // Kept until the end lands, which waits for the update in flight.
-      void group.updates.end(propsOf(group)).finally(release);
+      const { activity, notifyNew: prepare } = group;
+      group.notifyNew = undefined;
+      // Kept until the end lands, which waits for the update in flight, and
+      // what it found is posted.
+      void Promise.all([
+        group.updates.end(propsOf(group)),
+        prepare?.().catch(() => undefined),
+      ])
+        .then(([, posts]) => {
+          if (!posts) return;
+          void activity?.end("immediate").catch(() => {});
+          return posts();
+        })
+        .finally(release);
     },
   };
 }
@@ -407,6 +423,7 @@ export function startScanActivity({
 export function startLibraryActivity({
   total,
   onStop,
+  notifyNew,
 }: LibraryActivityArgs): LibraryActivity {
   scanStops.set("library", onStop);
   announceScan(`Scanning ${total} manga`);
@@ -446,9 +463,11 @@ export function startLibraryActivity({
     live.push(props);
   };
   const image = imageLoader(render);
-  const live = updates(
-    start(propsOfView(), "anipoex://settings/activity?filter=scans"),
+  const activity = start(
+    propsOfView(),
+    "anipoex://settings/activity?filter=scans",
   );
+  const live = updates(activity);
   repaints.add(render);
   hold();
 
@@ -486,10 +505,20 @@ export function startLibraryActivity({
       ended = true;
       scanStops.delete("library");
       repaints.delete(render);
-      // An ended Live Activity takes no update: its covers are saved first.
-      void endCovers(summary.withNew)
-        .then((covers) =>
-          live.end({
+      // A notification per manga replaces the summary; otherwise its covers
+      // are saved first, since an ended Live Activity takes no update.
+      void (notifyNew?.().catch(() => undefined) ?? Promise.resolve(undefined))
+        .then(async (posts) => {
+          if (posts) {
+            // Gone as the posts go out, not after the last.
+            const gone = live
+              .end(propsOfView())
+              .then(() => activity?.end("immediate"));
+            await Promise.all([gone, posts()]);
+            return;
+          }
+          const covers = await endCovers(summary.withNew);
+          return live.end({
             name: "Reading",
             status: libraryStatus(summary),
             progress: 1,
@@ -499,8 +528,8 @@ export function startLibraryActivity({
             marks: [],
             more: 0,
             ...covers,
-          }),
-        )
+          });
+        })
         .finally(release);
     },
   };

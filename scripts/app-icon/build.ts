@@ -363,6 +363,29 @@ png(
 const mono = layers({ a: "#ffffff", p: "#ffffff" }, "big", androidScale);
 png("assets/images/android-icon-monochrome.png", svg(mono.a + mono.p), 1024);
 
+// The status bar icon: the small mark in white, its longer side 20 of 24 dp.
+const stat = layers({ a: "#ffffff", p: "#ffffff" }, "small");
+const sg = stat.geom;
+const statSide = (Math.max(sg.right - sg.left, sg.desc - sg.top) * 24) / 20;
+const statX = (sg.left + sg.right) / 2 + sg.tx - statSide / 2;
+const statY = (sg.top + sg.desc) / 2 + sg.ty - statSide / 2;
+for (const [density, px] of Object.entries({
+  mdpi: 24,
+  hdpi: 36,
+  xhdpi: 48,
+  xxhdpi: 72,
+  xxxhdpi: 96,
+}))
+  png(
+    `modules/local-notifications/android/src/main/res/drawable-${density}/ic_stat_notification.png`,
+    svg(stat.a + stat.p, {
+      w: px,
+      h: px,
+      view: `${statX} ${statY} ${statSide} ${statSide}`,
+    }),
+    px,
+  );
+
 // The favicon: the small mark, solid, since glass blurs at 48 px.
 const fav = background(CONFIG.favicon, "f");
 const small = layers(CONFIG.ink[CONFIG.favicon], "small");

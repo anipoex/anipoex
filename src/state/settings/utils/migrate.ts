@@ -62,6 +62,8 @@ export interface Settings {
     updateCheck?: boolean;
     /** When the app last looked for an update, in epoch ms. */
     updateCheckedAt?: number;
+    /** A notification per manga a scan finds new chapters for; on unless turned off. */
+    newChapterNotifications?: boolean;
   };
 }
 
@@ -114,6 +116,10 @@ export function normalizeSettings(raw: unknown): Settings {
     typeof device?.updateCheckedAt === "number"
       ? device.updateCheckedAt
       : undefined;
+  const newChapterNotifications =
+    typeof device?.newChapterNotifications === "boolean"
+      ? device.newChapterNotifications
+      : undefined;
   return {
     version: typeof root?.version === "number" ? root.version : 0,
     theme: {
@@ -154,6 +160,7 @@ export function normalizeSettings(raw: unknown): Settings {
       ...(listOptions && { mangaList: listOptions }),
       ...(updateCheck !== undefined && { updateCheck }),
       ...(updateCheckedAt !== undefined && { updateCheckedAt }),
+      ...(newChapterNotifications !== undefined && { newChapterNotifications }),
     },
   };
 }

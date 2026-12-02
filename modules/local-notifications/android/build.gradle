@@ -1,0 +1,18 @@
+apply plugin: 'com.android.library'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'expo.modules.localnotifications'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.localnotifications"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // androidx.core's NotificationCompat comes with it.
+  implementation 'com.facebook.react:react-android'
+}

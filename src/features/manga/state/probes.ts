@@ -15,6 +15,10 @@ import {
   type ProviderProbe,
 } from "../utils/msu";
 import {
+  askToNotifyNewChapters,
+  prepareNewChapterPosts,
+} from "../utils/new-chapter-notifications";
+import {
   type ScanActivity,
   type ScanActivityArgs,
   startScanActivity,
@@ -41,6 +45,7 @@ import { challenged$, recordChallenges } from "./challenged";
 import { chapters$, chaptersKey, readChapters } from "./chapters";
 import { exclusions$, pins$ } from "./exclusions";
 import { readManual } from "./manual-matches";
+import { furthestReach, readNewChapters } from "./new-chapters";
 import {
   deselectSource,
   findManga,
@@ -124,6 +129,11 @@ export interface ScanResult {
   recent?: boolean;
   /** Set when the scan picked a source: what to restore to undo it. */
   picked?: { id: string; previous: Parameters<typeof restoreMatch>[1] };
+  /**
+   * Set when the scan found chapters past the reach before it and past the
+   * progress: the greater of those two, where its news starts.
+   */
+  grew?: number;
 }
 
 /**
@@ -349,6 +359,7 @@ export async function scanSources(args: {
     scanningAll$[key].set(true);
     scanProgress$[key].set({ done: 0, total: targets.length });
   }
+  const result: ScanResult = { scanned: true };
   const activityArgs: ScanActivityArgs = {
     mangaId,
     name: name ?? titles.search[0] ?? "",
@@ -364,7 +375,25 @@ export async function scanSources(args: {
     })),
     onStop: () => stopScanAll(key),
     announce: args.announce,
+    // A manga's own Scan all, posted only off screen, where its card can't
+    // show the result; a Reading scan notifies for its whole run.
+    notifyNew:
+      only || args.activity || !name
+        ? undefined
+        : async () => {
+            if (result.grew === undefined) return;
+            const found = await readNewChapters(
+              { mangaId, name, cover: args.cover, read: read() },
+              result.grew,
+              sources,
+              probes$[key].peek() ?? {},
+            );
+            return prepareNewChapterPosts(found ? [found] : [], {
+              offScreen: true,
+            });
+          },
   };
+  if (activityArgs.notifyNew) askToNotifyNewChapters();
   // Every scan shows in Activity, whatever activity it was given.
   const active = trackActiveScan(activityArgs);
   const activity = teeActivity(
@@ -435,8 +464,6 @@ export async function scanSources(args: {
       ];
     }),
   );
-  const result: ScanResult = { scanned: true };
-
   // A pool, not batches: a slow source holds one slot while the rest move on,
   // instead of holding up the whole batch behind it.
   let next = 0;
@@ -509,6 +536,15 @@ export async function scanSources(args: {
       scanningAll$[key].delete();
       scanProgress$[key].delete();
     }
+    // Before the end, which posts what the scan found. A first match isn't
+    // news: its chapters were there before, the app just hadn't seen them.
+    const progress = read();
+    const reach = (probes: ProbeMap) =>
+      furthestReach(mangaId, progress, sources, probes)?.reach ?? 0;
+    const before = reach(prev);
+    const since = Math.max(progress, before);
+    if (before > 0 && reach(probes$[key].peek() ?? {}) > since)
+      result.grew = since;
     activity.end(Object.values(landed).filter((p) => p.matched).length);
     await recordChallenges(sources);
     const pick = autoPick(mangaId, sources, titles, read());

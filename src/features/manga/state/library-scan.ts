@@ -21,12 +21,17 @@ import {
   scanOrder,
 } from "../utils/library-run";
 import { AUTO_RECHECK_DAYS, mediaKey, RECENT_SCAN_MS } from "../utils/msu";
+import {
+  askToNotifyNewChapters,
+  prepareNewChapterPosts,
+} from "../utils/new-chapter-notifications";
 import { startLibraryActivity } from "../utils/scan-activity";
 import { unreadInOrder } from "../utils/source-classify";
 import { readMatch, searchTitles } from "../utils/source-match";
 import { type MangaEntry, toEntries } from "../utils/to-entries";
 import { exclusions$ } from "./exclusions";
 import { manualTitles } from "./manual-matches";
+import { readNewChapters } from "./new-chapters";
 import { probes$, scanSources, stopScanAll, undoPick } from "./probes";
 import {
   endRun,
@@ -100,6 +105,8 @@ let runId = 0;
 let skipped = new Map<string, string>();
 /** The run's manga by id, for a retry to queue again. */
 let entries = new Map<number, LibraryEntry>();
+/** Where each manga's news starts, for the run's manga whose scan found some. */
+let grown = new Map<number, number>();
 
 /** Stops the Reading scan: the manga in progress at once, then the rest. */
 export function stopReadingScan() {
@@ -159,6 +166,7 @@ export async function scanReading({
     return;
   }
   libraryScan$.set(true);
+  askToNotifyNewChapters();
   stopped = false;
   const run = ++runId;
   try {
@@ -203,6 +211,7 @@ export async function scanReading({
 
     skipped = new Map();
     entries = new Map(ordered.map((e) => [e.mangaId, e]));
+    grown = new Map();
     fillQueue(ordered);
     // A read past this is stopped, and its source skipped for the rest of the run.
     const slowAfter = settings$.sources.slowSkip.peek() * 1000;
@@ -238,9 +247,15 @@ export async function scanReading({
                   },
                 }
               : undefined,
-        }).finally(() => {
-          if (run === runId) settle(entry.id);
-        });
+        })
+          .then((result) => {
+            if (run === runId && result.grew !== undefined)
+              grown.set(entry.mangaId, result.grew);
+            return result;
+          })
+          .finally(() => {
+            if (run === runId) settle(entry.id);
+          });
       },
       // Any source the manga can be read from counts, not only the one picked:
       // a manga with no pick, or a pick behind, still has new chapters.
@@ -260,7 +275,28 @@ export async function scanReading({
           readingRun$.withNew[entry.mangaId].set(true);
         return n;
       },
-      activity: startLibraryActivity({ total, onStop: stopReadingScan }),
+      activity: startLibraryActivity({
+        total,
+        onStop: stopReadingScan,
+        // Only what this run found: a manga skipped as checked recently, or
+        // whose chapters an earlier scan found, posts nothing.
+        notifyNew: async () => {
+          const list = await Promise.all(
+            [...grown].flatMap(([mangaId, since]) => {
+              const e = entries.get(mangaId);
+              return e
+                ? readNewChapters(
+                    e,
+                    since,
+                    sourcesOf(mangaId).sources,
+                    probes$[mediaKey(mangaId)].peek() ?? {},
+                  )
+                : [];
+            }),
+          );
+          return prepareNewChapterPosts(list.filter((m) => m !== undefined));
+        },
+      }),
       stopped: () => stopped,
     });
 

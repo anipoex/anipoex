@@ -24,11 +24,14 @@ import { useRowBackground } from "@/features/settings/hooks/use-row-background";
 import { languagesLabel } from "@/features/settings/utils/languages-label";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { settings$ } from "@/state/settings";
+import { openNotificationSettings } from "@/utils/local-notifications";
+import { useNewChapterNotifications } from "./hooks/use-new-chapter-notifications";
 
 export function SourcesSection() {
   const router = useRouter();
   const primary = useThemeColor("primary");
   const rowBackground = useRowBackground();
+  const notify = useNewChapterNotifications();
 
   return (
     <Section modifiers={[rowBackground]}>
@@ -98,6 +101,30 @@ export function SourcesSection() {
           <Icon name={Icons.chevronRight} size={13} muted />
         </HStack>
       </Button>
+      <Toggle
+        isOn={notify.on}
+        onIsOnChange={notify.setOn}
+        modifiers={[...ROW_FILL, onTapGesture(() => notify.setOn(!notify.on))]}
+      >
+        <Text>New chapter notifications</Text>
+        <Text
+          textStyle="subheadline"
+          modifiers={[foregroundStyle("secondary")]}
+        >
+          {notify.blocked
+            ? DESCRIPTIONS.newChaptersBlocked
+            : DESCRIPTIONS.newChapters}
+        </Text>
+      </Toggle>
+      {notify.blocked && (
+        <Button onPress={openNotificationSettings}>
+          <HStack spacing={8} modifiers={ROW_FILL}>
+            <Text modifiers={[foregroundStyle("primary")]}>Open settings</Text>
+            <Spacer />
+            <Icon name={Icons.openExternal} size={13} muted />
+          </HStack>
+        </Button>
+      )}
     </Section>
   );
 }

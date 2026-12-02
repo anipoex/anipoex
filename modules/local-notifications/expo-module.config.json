@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["LocalNotificationsModule"],
+    "appDelegateSubscribers": ["LocalNotificationsAppDelegate"]
+  },
+  "android": {
+    "modules": ["expo.modules.localnotifications.LocalNotificationsModule"]
+  }
+}

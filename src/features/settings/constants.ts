@@ -25,6 +25,8 @@ export const DESCRIPTIONS = {
   activity: "Scans, downloads and changes waiting to be sent",
   autoPick: "After a scan, the one with the most new chapters",
   slowSkip: "A source slower than this is left out of a Reading scan",
+  newChapters: "One per manga when a scan finds new chapters",
+  newChaptersBlocked: "Notifications are off in system settings",
   dns: "The resolver extensions use",
   listRefreshOnOpen: "Fetch your whole list when you open the app",
   listRefreshAfter: "Only when the last refresh is older than this",

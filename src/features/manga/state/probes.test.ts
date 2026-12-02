@@ -613,6 +613,28 @@ describe("scanSources", () => {
     expect(activity.end.mock.calls).toEqual([[0]]);
   });
 
+  it("only a manga's own Scan all posts what it found", async () => {
+    const own = scan({ sources: sources("a"), name: "Title A" });
+    await flush();
+    searchPending.a([]);
+    await own;
+    expect(startScanActivity.mock.lastCall?.[0]).toMatchObject({
+      notifyNew: expect.any(Function),
+    });
+
+    const rescan = scan({
+      sources: sources("a"),
+      name: "Title A",
+      only: ["a"],
+    });
+    await flush();
+    searchPending.a([]);
+    await rescan;
+    expect(startScanActivity.mock.lastCall?.[0]).toMatchObject({
+      notifyNew: undefined,
+    });
+  });
+
   it("a scan with only never flags a scan all", async () => {
     const done = scan({ sources: sources("a", "b"), only: ["a"] });
     await flush();
@@ -958,6 +980,19 @@ describe("scanSources", () => {
       scanned: true,
       picked: { id: "b", previous: before },
     });
+  });
+
+  it("grew starts past the reach before the scan, and is unset on a first match or when it found nothing", async () => {
+    const reading = { read: () => 3, sources: sources("a") };
+    let done = scan(reading);
+    await answer("a", upTo(5));
+    expect((await done).grew).toBeUndefined();
+    done = scan(reading);
+    await answer("a", upTo(8));
+    expect((await done).grew).toBe(5);
+    done = scan(reading);
+    await answer("a", upTo(8));
+    expect((await done).grew).toBeUndefined();
   });
 
   it("marks each source scanning, then by its probe", async () => {

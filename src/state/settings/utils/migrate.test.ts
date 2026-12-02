@@ -141,3 +141,12 @@ test("normalizeSettings keeps the update check and drops a bad one", () => {
   });
   expect(bad.device).toEqual({});
 });
+
+test("normalizeSettings keeps new chapter notifications off and drops a bad value", () => {
+  expect(
+    normalizeSettings({ device: { newChapterNotifications: false } }).device,
+  ).toEqual({ newChapterNotifications: false });
+  expect(
+    normalizeSettings({ device: { newChapterNotifications: "no" } }).device,
+  ).toEqual({});
+});

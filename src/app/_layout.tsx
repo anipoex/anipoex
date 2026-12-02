@@ -26,6 +26,7 @@ import { client } from "@/graphql/client";
 import { useCacheRestored } from "@/graphql/use-cache-restored";
 import { useNavigationTheme } from "@/hooks/use-theme";
 import { session$ } from "@/state/session";
+import { useNotificationLinks } from "@/utils/local-notifications";
 
 SplashScreen.preventAutoHideAsync();
 // Android always fades it out; iOS only when asked.
@@ -69,6 +70,7 @@ export default function RootLayout() {
 
 function Layout() {
   const token = useValue(session$.token);
+  useNotificationLinks();
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

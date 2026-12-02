@@ -1,0 +1,84 @@
+import { describe, expect, it } from "bun:test";
+import type { SourceChapter } from "@/features/extensions/runtime";
+import {
+  chapterLabel,
+  type NewChapters,
+  newestFirst,
+  newRange,
+  postOrder,
+  summaryBody,
+} from "./new-chapters";
+
+const chapter = (number: number, dateUpload: number): SourceChapter => ({
+  url: `/c/${number}`,
+  name: `Chapter ${number}`,
+  number,
+  scanlator: null,
+  dateUpload,
+  memo: null,
+});
+
+const manga = (mangaId: number, uploadedAt: number): NewChapters => ({
+  mangaId,
+  name: `Title ${mangaId}`,
+  from: 1,
+  to: 1,
+  uploadedAt,
+});
+
+describe("newRange", () => {
+  it("one new chapter", () => {
+    expect(newRange(28, 29)).toEqual({
+      from: 29,
+      to: 29,
+      uploadedAt: 0,
+    });
+  });
+
+  it("nothing new", () => {
+    expect(newRange(29, 29)).toBeUndefined();
+  });
+
+  it("newest upload in the range", () => {
+    const chapters = [28, 29, 29.5, 30, 32].map((n, i) =>
+      chapter(n, [1, 5, 7, 6, 9][i]),
+    );
+    expect(newRange(28, 30, chapters)?.uploadedAt).toBe(7);
+  });
+});
+
+describe("chapterLabel", () => {
+  it("labels", () => {
+    expect(chapterLabel(29, 29)).toBe("Chapter 29");
+    expect(chapterLabel(114, 116)).toBe("Chapters 114–116");
+  });
+});
+
+describe("postOrder", () => {
+  it("undated last", () => {
+    const shown = postOrder([manga(1, 0), manga(2, 5), manga(3, 3)]);
+    expect(shown.map((m) => m.mangaId)).toEqual([1, 3, 2]);
+  });
+
+  it("cap keeps the newest", () => {
+    const list = Array.from({ length: 25 }, (_, i) => manga(i, i + 1));
+    expect(postOrder(list, 20).map((m) => m.mangaId)).toEqual(
+      Array.from({ length: 20 }, (_, i) => i + 5),
+    );
+  });
+});
+
+describe("newestFirst", () => {
+  it("sorts the newest first and undated last", () => {
+    const keys = [0, 1_700_000_000_000, 1_800_000_000_000].map(newestFirst);
+    expect([...keys].sort()).toEqual([keys[2], keys[1], keys[0]]);
+  });
+});
+
+describe("summaryBody", () => {
+  it("names the first three, then counts the rest", () => {
+    const names = ["A", "B", "C", "D", "E"];
+    expect(summaryBody(names)).toBe("A, B, C and 2 more");
+    expect(summaryBody(names.slice(0, 2))).toBe("A, B");
+  });
+});
