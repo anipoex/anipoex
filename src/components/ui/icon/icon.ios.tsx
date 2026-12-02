@@ -1,5 +1,8 @@
 import { Icon as IconBase, type IconProps } from "@expo/ui";
-import { foregroundStyle } from "@expo/ui/swift-ui/modifiers";
+import {
+  accessibilityRemoveTraits,
+  foregroundStyle,
+} from "@expo/ui/swift-ui/modifiers";
 import { EnsureHost } from "../host";
 import type { IconExtendProps } from "./icon";
 
@@ -17,6 +20,9 @@ function IconRoot({
     <EnsureHost matchContents>
       <IconBase
         modifiers={[
+          // iOS marks `checkmark` symbols selected, and the row or button around
+          // takes it in: only its owner says what is selected.
+          accessibilityRemoveTraits(["isSelected"]),
           ...(tint ? [foregroundStyle(tint)] : []),
           ...(modifiers ?? []),
         ]}
