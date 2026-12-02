@@ -35,6 +35,7 @@ import {
 } from "../utils/source-exclusions";
 import { readMatch, type Titles } from "../utils/source-match";
 import { type ProbeRead, toProbe } from "../utils/source-probe";
+import { isSuspicious } from "../utils/suspicious";
 import { type Chapter, onlyPrequel, toChapters } from "../utils/to-chapters";
 import {
   CHAPTERS_TIMEOUT_MS,
@@ -55,6 +56,7 @@ import {
   offsetsVersion,
   onOffsetsChange,
 } from "./season-offsets";
+import { type SeenReach, seenReach$ } from "./seen-reach";
 import {
   deselectSource,
   findManga,
@@ -420,6 +422,19 @@ export async function scanSources(args: {
   // A Scan all leaves the sources a rescan is probing to it.
   const busy = scanning$[key].peek() ?? {};
   const prev = { ...probes$[key].peek() };
+  // Read now: a rescan ending first must not hide what this scan finds
+  const seenBefore = seenReach$[key].peek();
+  // Raised as each source lands, so a rescan started meanwhile won't tell it too
+  const raiseSeen = () => {
+    const top = furthestReach(
+      mangaId,
+      read(),
+      sources,
+      countedProbes(key, probes$[key].peek() ?? {}),
+    );
+    if (top && top.reach > (seenReach$[key].peek()?.reach ?? 0))
+      seenReach$[key].set({ reach: top.reach, source: top.id });
+  };
   const version = offsetsVersion(mangaId);
   const within = (id: string, ms: number | undefined) =>
     ms !== undefined && (prev[id]?.updatedAt ?? 0) > Date.now() - ms;
@@ -610,6 +625,7 @@ export async function scanSources(args: {
       delete stops[`${key}/${source.id}`];
       landed[source.id] = probe;
       probes$[key][source.id].set(probe);
+      raiseSeen();
       activity.mark(source.id, markOf(probe, read()));
       // Judged before its row is freed, so it moves once.
       judge(source.id, probe);
@@ -630,27 +646,51 @@ export async function scanSources(args: {
     // Before the end, which posts what the scan found. A first match isn't
     // news: its chapters were there before, the app just hadn't seen them.
     const progress = read();
-    const reach = (probes: ProbeMap) =>
-      furthestReach(mangaId, progress, sources, countedProbes(key, probes))
-        ?.reach ?? 0;
-    const before = reach(prev);
-    const since = Math.max(progress, before);
+    const furthest = (probes: ProbeMap) =>
+      furthestReach(mangaId, progress, sources, countedProbes(key, probes));
+    const reach = (probes: ProbeMap) => furthest(probes)?.reach ?? 0;
     // A lowered offset raises every number without a new chapter: one set
     // meanwhile mutes the scan, one a page gets (AniList's count moved) its source.
-    const after = { ...probes$[key].peek() };
+    const current = probes$[key].peek() ?? {};
+    const after = { ...current };
+    const moved = new Set<string>();
     for (const [id, probe] of Object.entries(landed))
       if (
         probe.matched &&
         prev[id]?.matched &&
         probe.offset !== prev[id].offset
-      )
+      ) {
         delete after[id];
+        moved.add(id);
+      }
+    // Kept through a failure or no match, not once its source stops counting
+    const excludedAtEnd = exclusions$[key].peek() ?? {};
+    const counting = countedProbes(key, current);
+    const holds = (seen: SeenReach | undefined): seen is SeenReach =>
+      !!seen &&
+      seen.source in counting &&
+      !moved.has(seen.source) &&
+      !isLive(excludedAtEnd[seen.source]) &&
+      !isSuspicious(seen.source, sources, excludedAtEnd, current);
+    // Not the probes when this device has its own: a desktop scan synced them,
+    // and it can't notify.
+    const before = holds(seenBefore) ? seenBefore.reach : reach(prev);
+    const since = Math.max(progress, before);
     if (
       offsetsVersion(mangaId) === version &&
       before > 0 &&
       reach(after) > since
     )
       result.grew = since;
+    // Read now: a rescan that ended meanwhile, or a forget, counts
+    const kept = seenReach$[key].peek();
+    const top = furthest(current);
+    const next =
+      holds(kept) && kept.reach >= (top?.reach ?? 0)
+        ? kept
+        : top && { reach: top.reach, source: top.id };
+    if (next && next.reach > 0) seenReach$[key].set(next);
+    else seenReach$[key].delete();
     activity.end(Object.values(landed).filter((p) => p.matched).length);
     await recordChallenges(sources);
     const pick = autoPick(mangaId, sources, titles, read());

@@ -35,6 +35,7 @@ IndexedDB), and nothing persists during web's server render.
 * [Source pins](source-pins.md) - Exclusions and inclusions the user decided by hand.
 * [Source probes](source-probes.md) - What the last scan found for each source and manga.
 * [Challenged sources](source-challenged.md) - Sources whose site has served a Cloudflare challenge.
+* [Seen reach](seen-reach.md) - Per manga, the furthest chapter this device's scans have seen and its source; new-chapter notifications start past it.
 * [Source chapters](source-chapters.md) - The last chapter list each manga's source answered with.
 * [Season offsets](season-offsets.md) - A manga's prequels, and per source the chapters its page counts before this manga; synced.
 * [Reader pages](reader-pages.md) - Page images as their source's client downloaded them; the newest 500.

@@ -1,3 +1,4 @@
+import { observable } from "@legendapp/state";
 import { AppState } from "react-native";
 import { cache, cacheRestored, client, onAnswered } from "@/graphql/client";
 import { rateLimitWait } from "@/graphql/utils";
@@ -129,7 +130,27 @@ const refetchCounts = () =>
     })
     .catch(() => {});
 
-void cacheRestored.then(sendPending);
+/** False until the launch send ends; till then the counts read the cache. */
+export const launchSent$ = observable(false);
+
+/** Fetched, not refetched: `refetchQueries` skips the cache-only counts. */
+export const fetchCounts = () => {
+  const userId = session$.user.peek()?.id;
+  if (userId == null || !network$.online.peek()) return;
+  void client
+    .query({
+      query: MangaListCountsDocument,
+      variables: { userId },
+      fetchPolicy: "network-only",
+      context: { silent: true },
+    })
+    .catch(() => {});
+};
+
+void cacheRestored.then(sendPending).finally(() => {
+  launchSent$.set(true);
+  fetchCounts();
+});
 AppState.addEventListener("change", (state) => {
   // After the queue; offline, onReconnect refetches once it's sent
   if (state === "active")

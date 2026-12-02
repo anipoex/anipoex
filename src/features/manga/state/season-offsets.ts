@@ -3,6 +3,7 @@ import { syncObservable } from "@legendapp/state/sync";
 import type { SourceChapter } from "@/features/extensions";
 import { ObservablePersist } from "@/state/observable-persist";
 import { mediaKey, type ProbeMap, type ProviderProbe } from "../utils/msu";
+import { onMangaChange } from "../utils/on-manga-change";
 import { pickMatch } from "../utils/source-match";
 import { toChapters } from "../utils/to-chapters";
 
@@ -40,18 +41,8 @@ syncObservable(chapterOffsets$, {
 });
 
 /** Calls `listener` with each manga whose offsets changed, not on load. */
-export function onOffsetsChange(listener: (mangaKey: string) => void) {
-  for (const offsets$ of [prequels$, chapterOffsets$])
-    offsets$.onChange(({ changes, isFromPersist }) => {
-      if (isFromPersist) return;
-      const keys = changes.flatMap(({ path, valueAtPath }) =>
-        path.length > 0
-          ? [String(path[0])]
-          : Object.keys((valueAtPath as object | undefined) ?? {}),
-      );
-      for (const key of new Set(keys)) listener(key);
-    });
-}
+export const onOffsetsChange = (listener: (mangaKey: string) => void) =>
+  onMangaChange([prequels$, chapterOffsets$], listener);
 
 const versions = new Map<string, number>();
 onOffsetsChange((key) => versions.set(key, (versions.get(key) ?? 0) + 1));

@@ -125,7 +125,9 @@ const client = new ApolloClient({
               },
             },
           });
-        } else observer.next({ data: remote });
+        } else if (operation.operationName === "MangaListCounts")
+          observer.next({ data: { MediaListCollection: null } });
+        else observer.next({ data: remote });
         observer.complete();
       }),
   ),
@@ -144,7 +146,14 @@ mock.module("react-native", () =>
     },
   }),
 );
-mock.module("@/graphql/client", () => mockClient({ cache, client }));
+// Held so the launch test can queue a change before the launch send
+let restoreCache = () => {};
+const cacheRestored = new Promise<void>((resolve) => {
+  restoreCache = resolve;
+});
+mock.module("@/graphql/client", () =>
+  mockClient({ cache, client, cacheRestored }),
+);
 const session$ = observable({ token: "token", user: { id: userId } });
 mock.module("@/state/session", () => ({ session$ }));
 mock.module("@/utils/background-time", () => ({
@@ -168,9 +177,14 @@ mock.module("@/state/observable-persist", () => ({
 const { MangaDetailDocument } = await import(
   "../graphql/manga-detail.generated"
 );
+const { MangaListCountsDocument } = await import(
+  "../graphql/manga-list.generated"
+);
 const { cachedFields, fileEdited } = await import("../utils/file-entry");
 const { keepEdits, pendingEntries$ } = await import("./pending-entries");
-const { sendPending } = await import("./send-pending");
+const { fetchCounts, launchSent$, sendPending } = await import(
+  "./send-pending"
+);
 const { networkAnswered, setSystem } = await import("@/state/network");
 const { settings$ } = await import("@/state/settings");
 await import("./list-refresh");
@@ -197,6 +211,75 @@ beforeEach(() => {
     query: MangaDetailDocument,
     variables: { id: MEDIA_ID },
     data: detail(MediaListStatus.Planning),
+  });
+});
+
+// First: the launch runs once per import.
+describe("at launch", () => {
+  it("fetches the counts only once the queue is sent", async () => {
+    remote = detail(MediaListStatus.Planning);
+    queue(MediaListStatus.Paused);
+    expect(launchSent$.peek()).toBe(false);
+
+    restoreCache();
+    for (let i = 0; i < 200 && !calls.includes("MangaListCounts"); i++)
+      await Bun.sleep(1);
+
+    expect(calls).toEqual([
+      "MangaDetail",
+      "SaveMangaTracking",
+      "MangaListCounts",
+    ]);
+    expect(launchSent$.peek()).toBe(true);
+  });
+
+  it("skips the counts signed out or offline", async () => {
+    session$.user.set(null as never);
+    fetchCounts();
+    session$.user.set({ id: userId });
+    setSystem(false);
+    try {
+      fetchCounts();
+      await Bun.sleep(5);
+      expect(calls).toEqual([]);
+    } finally {
+      setSystem(true);
+      networkAnswered();
+      for (let i = 0; i < 200 && !calls.includes("refetch"); i++)
+        await Bun.sleep(1);
+    }
+  });
+
+  // The reconnect then refetches the active queries: the counts are among them
+  // only once the hook takes them off cache-only.
+  it("the counts are refetched with the active queries once off cache-only", async () => {
+    const fetched: string[] = [];
+    const apollo = new ApolloClient({
+      cache: new InMemoryCache(),
+      link: new ApolloLink(
+        (operation) =>
+          new Observable((observer) => {
+            fetched.push(operation.operationName ?? "");
+            observer.next({ data: { MediaListCollection: null } });
+            observer.complete();
+          }),
+      ),
+    });
+    const counts = apollo.watchQuery({
+      query: MangaListCountsDocument,
+      variables: { userId },
+      fetchPolicy: "cache-only",
+    });
+    const watching = counts.subscribe(() => {});
+    try {
+      await apollo.refetchQueries({ include: "active" });
+      expect(fetched).toEqual([]);
+      counts.applyOptions({ fetchPolicy: "cache-and-network" });
+      await apollo.refetchQueries({ include: "active" });
+      expect(fetched).toEqual(["MangaListCounts"]);
+    } finally {
+      watching.unsubscribe();
+    }
   });
 });
 

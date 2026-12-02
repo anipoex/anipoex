@@ -23,4 +23,7 @@ query MangaListCounts($userId: Int!) {
 - A save or delete edits the cached result, like [MangaList](manga-list.md)'s.
 - Shown from the cache, then read again from AniList whenever a screen that shows it
   mounts and whenever the app comes back to the foreground, so lists and counts changed
-  on another device show up. Silent: a failure leaves the cached counts, with no toast.
+  on another device show up. At launch and on return it is read only once the
+  [pending entries](../stores/pending-progress.md) are sent: read sooner, AniList's older
+  counts and list membership would cover the queued changes. Silent: a failure leaves the
+  cached counts, with no toast.

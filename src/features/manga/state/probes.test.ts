@@ -92,6 +92,7 @@ const {
   stopScanAll,
 } = await import("./probes");
 const { activeScans$ } = await import("./active-scans");
+const { seenReach$ } = await import("./seen-reach");
 const { fetchChapters } = await import("../utils/fetch-chapters");
 const { PARALLEL_BATCH, RECENT_SCAN_MS } = await import("../utils/msu");
 const { clearManual, readManual, setManual } = await import("./manual-matches");
@@ -153,6 +154,7 @@ beforeEach(() => {
   searchCalls.length = 0;
   chaptersCalls.length = 0;
   probes$.set({});
+  seenReach$.set({});
   scanning$.set({});
   scanningAll$.set({});
   scanProgress$.set({});
@@ -1026,10 +1028,13 @@ describe("scanSources", () => {
       offset: 0,
       updatedAt: 1,
     });
+    seenReach$["206"].set({ reach: 9, source: "a" });
     const done = scan({ mangaId: 206, read: () => 3, sources: sources("a") });
     await answer("a", upTo(9));
     expect(await done).not.toHaveProperty("grew");
     expect(probes$["206"].a.peek()).toMatchObject({ latest: 7, offset: 2 });
+    // Its numbers moved: the reach now, not the higher of the two
+    expect(seenReach$["206"].peek()).toEqual({ reach: 7, source: "a" });
   });
 
   it("still tells of a source that grew while another's offset moved", async () => {
@@ -1054,6 +1059,186 @@ describe("scanSources", () => {
     await answer("a", upTo(9));
     await answer("b", upTo(9));
     expect((await done).grew).toBe(5);
+  });
+
+  describe("seen reach", () => {
+    const matched = (id: string, latest: number, offset = 0) => ({
+      provider: id,
+      providerName: id,
+      latest,
+      count: latest,
+      matched: true,
+      errored: false,
+      offset,
+      updatedAt: 1,
+    });
+    const failed = (id: string) => ({
+      ...matched(id, 0),
+      count: 0,
+      matched: false,
+      errored: true,
+    });
+    const seen = (reach: number, source: string) => ({ reach, source });
+    async function fail(id: string) {
+      await flush();
+      searchPending[id](["T"]);
+      await flush();
+      chaptersPending[id].reject(new Error("down"));
+    }
+
+    it("a source that failed at the last scan doesn't tell its chapters again", async () => {
+      probes$["211"].set({ a: matched("a", 8), b: matched("b", 6) });
+      seenReach$["211"].set(seen(8, "a"));
+      const reading = {
+        mangaId: 211,
+        read: () => 3,
+        sources: sources("a", "b"),
+      };
+      let done = scan(reading);
+      await fail("a");
+      await answer("b", upTo(6));
+      expect(await done).not.toHaveProperty("grew");
+      expect(probes$["211"].a.peek()).toMatchObject({ errored: true });
+      expect(seenReach$["211"].peek()).toEqual(seen(8, "a"));
+      done = scan(reading);
+      await answer("a", upTo(8));
+      await answer("b", upTo(6));
+      expect(await done).not.toHaveProperty("grew");
+    });
+
+    it("a source that found no match at the last scan doesn't tell its chapters again", async () => {
+      probes$["219"].a.set({ ...matched("a", 0), count: 0, matched: false });
+      seenReach$["219"].set(seen(8, "a"));
+      const done = scan({ mangaId: 219, read: () => 3, sources: sources("a") });
+      await answer("a", upTo(8));
+      expect(await done).not.toHaveProperty("grew");
+    });
+
+    it("a manga whose sources all failed last time still tells of new ones", async () => {
+      probes$["212"].set({ a: failed("a") });
+      seenReach$["212"].set(seen(5, "a"));
+      const done = scan({ mangaId: 212, read: () => 3, sources: sources("a") });
+      await answer("a", upTo(8));
+      expect((await done).grew).toBe(5);
+      expect(seenReach$["212"].peek()).toEqual(seen(8, "a"));
+    });
+
+    it("is kept from the first match on, and still no news then", async () => {
+      const done = scan({ mangaId: 213, read: () => 3, sources: sources("a") });
+      await answer("a", upTo(5));
+      expect(await done).not.toHaveProperty("grew");
+      expect(seenReach$["213"].peek()).toEqual(seen(5, "a"));
+    });
+
+    it("a rescan that ends first doesn't hide what the Scan all found", async () => {
+      probes$["218"].set({ a: matched("a", 10), b: matched("b", 9) });
+      seenReach$["218"].set(seen(10, "a"));
+      const reading = {
+        mangaId: 218,
+        read: () => 3,
+        sources: sources("a", "b"),
+      };
+      const all = scan(reading);
+      await answer("a", upTo(12));
+      await until(() => !scanning$["218"].a.peek());
+      const rescan = scan({ ...reading, only: ["a"] });
+      await answer("a", upTo(12));
+      expect(await rescan).not.toHaveProperty("grew");
+      expect(seenReach$["218"].peek()).toEqual(seen(12, "a"));
+      await answer("b", upTo(9));
+      expect((await all).grew).toBe(10);
+    });
+
+    it("isn't kept once its source counts as a wrong page", async () => {
+      probes$["222"].set({
+        w: matched("w", 150),
+        b: matched("b", 40),
+        c: matched("c", 41),
+      });
+      seenReach$["222"].set(seen(150, "w"));
+      const done = scan({
+        mangaId: 222,
+        read: () => 30,
+        sources: sources("w", "b", "c"),
+      });
+      await answer("w", upTo(150));
+      await answer("b", upTo(45));
+      await answer("c", upTo(41));
+      expect((await done).grew).toBe(41);
+      expect(seenReach$["222"].peek()).toEqual(seen(45, "b"));
+    });
+
+    it("isn't kept once its source's page counted from 1 stops counting", async () => {
+      probes$["224"].set({
+        u: { ...matched("u", 121), unsure: true },
+        p: matched("p", 38),
+      });
+      seenReach$["224"].set(seen(121, "u"));
+      const done = scan({
+        mangaId: 224,
+        read: () => 30,
+        sources: sources("u", "p"),
+        only: ["p"],
+      });
+      await answer("p", upTo(41));
+      expect((await done).grew).toBe(38);
+      expect(seenReach$["224"].peek()).toEqual(seen(41, "p"));
+    });
+
+    it("keeps a failed source's reach while another's offset moves", async () => {
+      // The pages' title names a prequel of 2: a was counted from 1 before.
+      setPrequels(221, { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
+      probes$["221"].set({ a: matched("a", 5), b: matched("b", 8, 2) });
+      seenReach$["221"].set(seen(8, "b"));
+      const reading = {
+        mangaId: 221,
+        read: () => 3,
+        sources: sources("a", "b"),
+      };
+      let done = scan(reading);
+      await answer("a", upTo(9));
+      await fail("b");
+      expect(await done).not.toHaveProperty("grew");
+      expect(probes$["221"].a.peek()).toMatchObject({ latest: 7, offset: 2 });
+      expect(seenReach$["221"].peek()).toEqual(seen(8, "b"));
+      done = scan(reading);
+      await answer("a", upTo(9));
+      await answer("b", upTo(10));
+      expect(await done).not.toHaveProperty("grew");
+    });
+
+    it("tells of chapters another device's scan found first", async () => {
+      probes$["225"].a.set(matched("a", 10));
+      seenReach$["225"].set(seen(8, "a"));
+      const done = scan({ mangaId: 225, read: () => 3, sources: sources("a") });
+      await answer("a", upTo(10));
+      expect((await done).grew).toBe(8);
+    });
+
+    // A known limit: chapters past a missing one were seen but not counted.
+    it("tells older chapters when the progress crosses a missing one", async () => {
+      const pages = [...upTo(10), ...upTo(20).slice(11)];
+      probes$["223"].a.set({ ...matched("a", 20), gaps: [11] });
+      seenReach$["223"].set(seen(10, "a"));
+      const done = scan({
+        mangaId: 223,
+        read: () => 11,
+        sources: sources("a"),
+      });
+      await answer("a", pages);
+      expect((await done).grew).toBe(11);
+    });
+
+    it("is forgotten when the numbers or sources that count change", () => {
+      for (const key of ["214", "215", "216"])
+        seenReach$[key].set(seen(9, "a"));
+      setChapterOffset(214, "a", 1);
+      decideByHand(215, "a", true, "other");
+      setManual(216, "a", { url: "/a", title: "T", thumbnailUrl: null });
+      expect(seenReach$.peek()).toEqual({});
+      setChapterOffset(214, "a", undefined);
+      clearManual(216, "a");
+    });
   });
 
   it("tells nothing of a source first counted with an offset now", async () => {

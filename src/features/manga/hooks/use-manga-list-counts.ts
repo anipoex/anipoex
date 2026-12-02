@@ -3,21 +3,27 @@ import { useValue } from "@legendapp/state/react";
 import { useMemo } from "react";
 import { session$ } from "@/state/session";
 import { MangaListCountsDocument } from "../graphql/manga-list.generated";
+import { launchSent$ } from "../state/send-pending";
 import { toCounts, toCustomLists, toMembership } from "../utils/to-counts";
 
 /**
- * Cached, then AniList's: the persisted cache would show the last session's.
- * `cacheFirst` suits a screen opened often: saves rewrite the cached counts.
+ * Cached, then AniList's (at launch, once the queue is sent); `cacheFirst` for
+ * a screen opened often, whose counts the saves rewrite.
  */
 function useCountsQuery(cacheFirst = false) {
   const userId = useValue(session$.user)?.id;
+  const sent = useValue(launchSent$);
   return useQuery(
     MangaListCountsDocument,
     userId == null
       ? skipToken
       : {
           variables: { userId },
-          fetchPolicy: cacheFirst ? "cache-first" : "cache-and-network",
+          fetchPolicy: !sent
+            ? "cache-only"
+            : cacheFirst
+              ? "cache-first"
+              : "cache-and-network",
           nextFetchPolicy: "cache-first",
           context: { silent: true },
         },
