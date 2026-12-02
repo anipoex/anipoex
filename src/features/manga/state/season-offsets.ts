@@ -106,6 +106,14 @@ export const prequelTitles = (mangaId: number) =>
 /** Whether the manga has a prequel a page may number on from. Tracked. */
 export const hasPrequels = (mangaId: number) => prequelsOf(mangaId).length > 0;
 
+/**
+ * Whether the source's offset can be changed: the manga has a prequel, or the
+ * source an offset of its own. Tracked.
+ */
+export const offsetEditable = (mangaId: number, sourceId: string) =>
+  hasPrequels(mangaId) ||
+  chapterOffsets$[mediaKey(mangaId)][sourceId].get() !== undefined;
+
 /** Whether the user set the source's offset. */
 export const hasOwnOffset = (mangaId: number, sourceId: string) =>
   chapterOffsets$[mediaKey(mangaId)][sourceId].peek() !== undefined;

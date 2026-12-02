@@ -15,6 +15,7 @@ import {
   refreshInstalled,
   useAllInstalledSources,
 } from "@/features/extensions";
+import { OffsetSheet } from "@/features/manga/components/offset-sheet";
 import { useMangaEntry } from "@/features/manga/hooks/use-manga-entry";
 import { useSourceChapters } from "@/features/manga/hooks/use-source-chapters";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
@@ -220,6 +221,7 @@ export function MangaDetail() {
         match={match}
         continue$={continue$}
       />
+      <OffsetSheet mangaId={manga.id} />
     </>
   );
 }

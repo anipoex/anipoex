@@ -1,6 +1,7 @@
 import { observable } from "@legendapp/state";
 import { useValue } from "@legendapp/state/react";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useIsFocused, useRoute } from "expo-router";
+import { useCallback, useState } from "react";
 import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
 import {
   type AutoOffset,
@@ -12,13 +13,26 @@ import {
 import { mediaKey } from "@/features/manga/utils/msu";
 import type { Source } from "@/features/manga/utils/source";
 
-/** The source whose offset the sheet edits; beside the list, not in a row. */
-export const offsetSource$ = observable<Pick<Source, "id" | "name"> | null>(
-  null,
-);
+type OffsetSource = Pick<Source, "id" | "name"> & {
+  /** The route that opened it: the detail and the source list both hold a sheet. */
+  owner: string;
+  mangaId: number;
+};
 
-export const openOffsetSheet = (source: Pick<Source, "id" | "name">) =>
-  offsetSource$.set({ id: source.id, name: source.name });
+/** The source whose offset the sheet edits; beside the list, not in a row. */
+const offsetSource$ = observable<OffsetSource | null>(null);
+
+/** Opens the sheet on this screen, for its manga. */
+export function useOpenOffsetSheet(mangaId: number) {
+  const { key } = useRoute();
+  return (source: Pick<Source, "id" | "name">) =>
+    offsetSource$.set({
+      owner: key,
+      mangaId,
+      id: source.id,
+      name: source.name,
+    });
+}
 
 export const OFFSET_TITLE = "Chapter offset";
 export const OFFSET_LABEL = "Chapters before this season";
@@ -45,9 +59,21 @@ const REASONS: Record<AutoOffset["reason"], (auto: AutoOffset) => string> = {
 
 /** The offset being edited: the source's own, else the automatic one. */
 export function useOffsetSheet(mangaId: number) {
-  const source = useValue(offsetSource$);
-  // A list left with the sheet open (web's back) would reopen it on the next.
-  useEffect(() => () => offsetSource$.set(null), []);
+  const { key } = useRoute();
+  const stored = useValue(offsetSource$);
+  const source =
+    stored?.owner === key && stored.mangaId === mangaId ? stored : null;
+  const focused = useIsFocused();
+  // A close from code (a blur) never calls onDismiss, so a screen left with
+  // its sheet open would reopen it on return.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        if (offsetSource$.peek()?.owner === key) offsetSource$.set(null);
+      },
+      [key],
+    ),
+  );
   // Taken on each open and kept while the sheet closes, or it shows 0.
   const [draft, setDraft] = useState({ source, value: 0, custom: false });
   const shown = source ?? draft.source;
@@ -79,7 +105,7 @@ export function useOffsetSheet(mangaId: number) {
 
   const close = () => offsetSource$.set(null);
   return {
-    open: !!source,
+    open: !!source && focused,
     name: shown?.name ?? "",
     value,
     /** A step off the automatic value makes it the user's own. */

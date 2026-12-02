@@ -19,6 +19,7 @@ const {
   autoOffset,
   chapterOffset,
   chapterOffsets$,
+  offsetEditable,
   offsetsVersion,
   prequels$,
   prequelTitles,
@@ -240,6 +241,15 @@ describe("chapterOffset", () => {
     expect(chapterOffset(1404, "a", "Season One", prequel)).toBe(81);
     setChapterOffset(1404, "b", undefined);
     expect(chapterOffsets$["1404"].peek()).toBeUndefined();
+  });
+
+  it("can be changed with a prequel or with one of its own", () => {
+    expect(offsetEditable(1431, "a")).toBe(false);
+    setChapterOffset(1431, "a", 4);
+    expect(offsetEditable(1431, "a")).toBe(true);
+    expect(offsetEditable(1431, "b")).toBe(false);
+    setPrequels(1431, { prequels: [one] });
+    expect(offsetEditable(1431, "b")).toBe(true);
   });
 
   it("clears only a source that has its own", () => {

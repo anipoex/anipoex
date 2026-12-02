@@ -185,7 +185,7 @@ If AniList linked the original another way (a side story, an alternative version
 
 ## Fixing a wrong offset
 
-Open the source's menu and choose *Chapter offset…*. The sheet shows the number and why the app chose it ("Automatic: …"). Change it and it's yours on every device; *Use automatic* gives it back to the app. The menu offers it on a matched source, for any manga with an earlier season or a source that already has an offset.
+Choose *Chapter offset…* in the menu on the source's name at the top of the manga, or in a source's menu in the source list. The sheet shows the number and why the app chose it ("Automatic: …"). Change it and it's yours on every device; *Use automatic* gives it back to the app. Both menus offer it on a matched source, for any manga with an earlier season or a source that already has an offset.
 
 ## Known limits
 

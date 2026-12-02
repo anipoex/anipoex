@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import { useInstalledSources } from "@/features/extensions";
+import { useOpenOffsetSheet } from "@/features/manga/components/offset-sheet/hooks/use-offset-sheet";
 import {
   decideByHand,
   exclusions$,
@@ -42,7 +43,6 @@ import { searchTitles } from "@/features/manga/utils/source-match";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { network$ } from "@/state/network";
 import { openExternal } from "@/utils/open-external";
-import { openOffsetSheet } from "../components/offset-sheet/hooks/use-offset-sheet";
 
 /** The sheet's actions on a manga's sources; none runs until the user acts. */
 export function useSourceActions({
@@ -55,6 +55,7 @@ export function useSourceActions({
   selectedId: string | undefined;
 }) {
   const sources = useInstalledSources(selectedId);
+  const openOffset = useOpenOffsetSheet(manga.id);
   const key = mediaKey(manga.id);
   // A scan outlives the sheet; it reads the latest progress when it ends.
   // Synced in an effect: a ref written in render makes the Compiler skip
@@ -166,7 +167,7 @@ export function useSourceActions({
     openPage: (id: string, url: string) => void openSourcePage(id, url),
     // Without a match, the source's homepage, to look for the manga by hand.
     /** Opens the sheet that sets where the source's numbers start. */
-    editOffset: openOffsetSheet,
+    editOffset: openOffset,
     openWebsite: (source: Source, page: string | undefined) =>
       page
         ? void openSourcePage(source.id, page)

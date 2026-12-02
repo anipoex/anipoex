@@ -2,8 +2,7 @@ import { useValue } from "@legendapp/state/react";
 import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
 import {
   chapterOffset,
-  chapterOffsets$,
-  hasPrequels,
+  offsetEditable,
   onlyEarlier,
 } from "@/features/manga/state/season-offsets";
 
@@ -24,10 +23,6 @@ export function useSourceOffset(mangaKey: string, sourceId: string) {
     const page = chapters$[chaptersKey(mangaKey, sourceId)].get();
     return !!page && onlyEarlier(offset, page.manga.title, page.chapters);
   });
-  const editable = useValue(
-    () =>
-      hasPrequels(mangaId) ||
-      chapterOffsets$[mangaKey][sourceId].get() !== undefined,
-  );
+  const editable = useValue(() => offsetEditable(mangaId, sourceId));
   return { offset, earlier, editable };
 }

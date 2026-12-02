@@ -4,12 +4,17 @@ import { Icons } from "@/components/ui/icon";
 import type { MenuItem } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toast";
 import { useAllInstalledSources } from "@/features/extensions";
+import { useOpenOffsetSheet } from "@/features/manga/components/offset-sheet/hooks/use-offset-sheet";
+import { offsetItems } from "@/features/manga/components/offset-sheet/utils";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
 import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
 import { exclusions$ } from "@/features/manga/state/exclusions";
 import { probes$ } from "@/features/manga/state/probes";
-import { countedProbes } from "@/features/manga/state/season-offsets";
+import {
+  offsetEditable as canEditOffset,
+  countedProbes,
+} from "@/features/manga/state/season-offsets";
 import { restoreMatch, source$ } from "@/features/manga/state/source";
 import {
   aheadLabel,
@@ -45,7 +50,11 @@ export function useSourcePicker(manga: SourcePickerManga) {
       : { items: [], more: false };
   });
 
+  const openOffset = useOpenOffsetSheet(manga.id);
   const webManga = source ? match?.manga : undefined;
+  const offsetEditable = useValue(
+    () => !!source && canEditOffset(manga.id, source.id),
+  );
 
   const switchTo = (id: string, name: string) => {
     const previous = source$[manga.id].peek();
@@ -62,7 +71,7 @@ export function useSourcePicker(manga: SourcePickerManga) {
 
   const menu: MenuItem[] = [
     // Only a matched manga on an installed source has a page to open.
-    ...(webManga && match
+    ...(source && webManga && match
       ? [
           {
             items: [
@@ -72,6 +81,9 @@ export function useSourcePicker(manga: SourcePickerManga) {
                 onPress: () =>
                   void openSourcePage(match.sourceId, webManga.url),
               },
+              ...offsetItems(webManga.url, offsetEditable, () =>
+                openOffset({ id: match.sourceId, name: source.name }),
+              ),
             ],
           },
         ]

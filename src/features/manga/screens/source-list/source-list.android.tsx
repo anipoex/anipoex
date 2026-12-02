@@ -37,6 +37,7 @@ import { Loader } from "@/components/ui/loader";
 import { Menu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import { SearchBar } from "@/components/ui/search-bar";
+import { OffsetSheet } from "@/features/manga/components/offset-sheet";
 import { manualTitles } from "@/features/manga/state/manual-matches";
 import {
   isScanBusy,
@@ -51,7 +52,6 @@ import {
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { AvailableItem } from "./components/available-item";
 import { ExcludedItem } from "./components/excluded-item";
-import { OffsetSheet } from "./components/offset-sheet";
 import { SectionHeader } from "./components/section-header";
 import { useSourceActions } from "./hooks/use-source-actions";
 import { useSourceList } from "./hooks/use-source-list";

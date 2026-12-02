@@ -26,10 +26,11 @@ those numbers into AniList's.
   has no total. A detail that stops short at a prequel the stored record has a total for (an
   older cache on this device) leaves the record as it is.
 - **Chapter offsets** (key `chapter-offsets`): `{ [anilistId]: { [sourceId]: number } }`,
-  the offset the user set for one source, 0 included, from the source row's
-  *Chapter offset…*; *Use automatic* removes it, and with the manga's last one its record.
-  The row offers *Chapter offset…* only for a manga with prequels kept or a source that
-  already has one; with an offset a scanned row reads "from ch. 82". The sheet says where its value
+  the offset the user set for one source, 0 included, from *Chapter offset…*;
+  *Use automatic* removes it, and with the manga's last one its record.
+  The row offers *Chapter offset…*, and so does the detail's source menu for the selected
+  source, only on a matched page of a manga with prequels kept or a source that already
+  has one; with an offset a scanned row reads "from ch. 82". The sheet says where its value
   comes from: "Automatic: …" with the reason below, or "Set by you".
 
 A source's **offset** is its own when set; else it comes from AniList and the page's own

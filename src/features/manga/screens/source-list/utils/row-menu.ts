@@ -1,5 +1,6 @@
 import { Icons } from "@/components/ui/icon";
 import type { MenuAction, MenuItem } from "@/components/ui/menu";
+import { offsetItems } from "@/features/manga/components/offset-sheet/utils";
 import type { Source } from "@/features/manga/utils/source";
 import type { SourceActions } from "../hooks/use-source-actions";
 import { errorDialog, excludeMenu, searchItem } from "./row-content";
@@ -81,16 +82,9 @@ export function availableRowMenu(
         ]
       : []),
     ...common(row, () => actions.rescan(source.id), false),
-    // Only a matched page has numbers to shift.
-    ...(row.url && row.offsetEditable
-      ? [
-          {
-            label: "Chapter offset…",
-            icon: Icons.chapterOffset,
-            onPress: () => actions.editOffset(source),
-          },
-        ]
-      : []),
+    ...offsetItems(row.url, row.offsetEditable, () =>
+      actions.editOffset(source),
+    ),
     ...(selected
       ? [
           {
