@@ -10,9 +10,13 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-10-20T00:00:00Z }
 A **probe** is what one scan learned about one [source](source.md) for one manga: its
 latest chapter, chapter count, whether it matched, whether it errored (and then the
 error's message), the whole chapter numbers missing below its latest (the newest 20, so
-a gap after the reader's progress can count against it), and when it was checked. Its fields match the record of the
+a gap after the reader's progress can count against it), the
+[season offset](../stores/season-offsets.md) its numbers were counted with (and whether it
+counted from 1 only because neither AniList nor the title could tell), and when it was
+checked. Its fields match the record of the
 [manga-source-updates plugin](https://github.com/Carloss616/seanime-extensions/tree/main/src/plugins/manga-source-updates),
-so a probe can sync through its gist later; the error message and the missing numbers are anipoex's own additions.
+so a probe can sync through its gist later; the error message, the missing numbers, the
+offset and that flag are anipoex's own additions.
 
 ## How a probe reads
 

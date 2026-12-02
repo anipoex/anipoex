@@ -80,7 +80,12 @@ export function useContinueReading(): ContinueItem[] {
       const list = chapters$[chaptersKey(id, match.sourceId)].get();
       stored[id] = list;
       if (list)
-        offsets[id] = chapterOffset(id, match.sourceId, list.manga.title);
+        offsets[id] = chapterOffset(
+          id,
+          match.sourceId,
+          list.manga.title,
+          list.chapters,
+        );
     }
     return JSON.stringify(
       continueItems({

@@ -65,11 +65,17 @@ fragment MangaDetail on Media {
   description
   bannerImage
   averageScore
+  # Whole dates, as Read next's and Prequels': a date object has no id, so a
+  # smaller selection replaces the one the cache holds. The day dates a season.
   startDate {
     year
+    month
+    day
   }
   endDate {
     year
+    month
+    day
   }
   mediaListEntry {
     id
@@ -141,6 +147,18 @@ fragment MangaPrequels on Media {
           native
         }
         synonyms
+        # A "prequel" that started after its sequel is a spin-off; its run
+        # sets the pace a sequel is expected to keep.
+        startDate {
+          year
+          month
+          day
+        }
+        endDate {
+          year
+          month
+          day
+        }
       }
     }
   }

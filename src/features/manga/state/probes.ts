@@ -45,10 +45,12 @@ import { teeActivity, trackActiveScan } from "./active-scans";
 import { challenged$, recordChallenges } from "./challenged";
 import { chapters$, chaptersKey, dropChapters, readChapters } from "./chapters";
 import { exclusions$, pins$ } from "./exclusions";
-import { readManual } from "./manual-matches";
+import { clearManual, readManual } from "./manual-matches";
 import { furthestReach, readNewChapters } from "./new-chapters";
 import {
   chapterOffset,
+  countedProbes,
+  countWith,
   hasOwnOffset,
   offsetsVersion,
   onOffsetsChange,
@@ -166,7 +168,7 @@ export function autoPick(
 ) {
   const key = mediaKey(mangaId);
   const previous = source$[mangaId].peek();
-  const probes = probes$[key].peek() ?? {};
+  const probes = countedProbes(key, probes$[key].peek() ?? {});
   const id = nextAutoPick(
     readMatch(previous),
     bestSource(sources, exclusions$[key].peek() ?? {}, probes, {
@@ -203,29 +205,46 @@ syncObservable(probes$, {
 });
 
 /**
- * Each matched probe of the manga again from its stored list, numbered as its
- * offset says now: no read, and its time kept. A source with none stored
- * here keeps its probe until it is read again.
+ * Each matched probe of the manga (`unmarked`: those with no offset stored,
+ * from before probes kept one) again from its stored list, numbered as its
+ * offset says now: no read, and its time kept. Only a probe that list made:
+ * one another device counted from a list this one lacks or holds older keeps
+ * its numbers until a scan here.
  */
-export async function renumberProbes(mangaId: number) {
+export async function renumberProbes(mangaId: number, unmarked = false) {
   const key = mediaKey(mangaId);
-  for (const id of Object.keys(probes$[key].peek() ?? {})) {
-    if (!probes$[key][id].matched.peek()) continue;
+  for (const [id, first] of Object.entries(probes$[key].peek() ?? {})) {
+    if (!first.matched || (unmarked && first.offset !== undefined)) continue;
     const stored = await readChapters(mangaId, id);
     // Taken after the read: a scan may have written a newer probe meanwhile.
     const probe = probes$[key][id].peek();
     if (!stored || !probe?.matched) continue;
     const { title } = stored.manga;
-    const offset = chapterOffset(mangaId, id, title);
-    const { latest, gaps } = toProbe(
-      { id, name: probe.providerName },
-      { chapters: toChapters(stored.chapters, title, offset) },
-      probe.updatedAt,
-    );
-    if (latest === probe.latest && String(gaps) === String(probe.gaps))
+    const recount = (count: { offset: number; unsure?: true }) =>
+      toProbe(
+        { id, name: probe.providerName },
+        {
+          chapters: toChapters(stored.chapters, title, count.offset),
+          ...count,
+        },
+        probe.updatedAt,
+      );
+    const same = (a: ProviderProbe, b: ProviderProbe) =>
+      a.latest === b.latest &&
+      a.count === b.count &&
+      String(a.gaps) === String(b.gaps);
+    const next = recount(countWith(mangaId, id, title, stored.chapters));
+    // A probe from before probes kept their offset, if the list gives it back.
+    const counted = probe.offset === undefined && same(next, probe);
+    if (!counted && !same(recount({ offset: probe.offset ?? 0 }), probe))
       continue;
-    const { gaps: _, ...rest } = probe;
-    probes$[key][id].set({ ...rest, latest, ...(gaps && { gaps }) });
+    if (
+      same(next, probe) &&
+      next.offset === probe.offset &&
+      next.unsure === probe.unsure
+    )
+      continue;
+    probes$[key][id].set(next);
   }
 }
 
@@ -273,12 +292,13 @@ export async function probeSource(
     // would make it the source's match again.
     if (manual && readManual(mangaId, source.id)?.url !== manual.url)
       return toProbe(source, "no-match", Date.now());
-    const offset = chapterOffset(mangaId, source.id, manga.title);
-    const rows = toChapters(chapters, manga.title, offset);
+    const count = countWith(mangaId, source.id, manga.title, chapters);
+    const rows = toChapters(chapters, manga.title, count.offset);
     // The prequel's page with nothing of this manga: kept, it would stay the
-    // source's match for good.
+    // source's match for good. Only a take by title gets here as manual.
     if (isPrequelPage(mangaId, source.id, manga.url, rows)) {
-      if (stored?.url === manga.url) dropChapters(mangaId, source.id);
+      if (manual || stored?.url === manga.url) dropChapters(mangaId, source.id);
+      if (manual) clearManual(mangaId, source.id);
       return toProbe(source, "no-match", Date.now());
     }
     chapters$[chaptersKey(mangaId, source.id)].set({
@@ -290,15 +310,22 @@ export async function probeSource(
       },
       chapters,
     });
-    return toProbe(source, { chapters: rows }, Date.now());
+    return toProbe(source, { chapters: rows, ...count }, Date.now());
   } catch (error) {
     return toProbe(source, { error }, Date.now());
   }
 }
 
+/** Whether the user picked the page, not the app by its title. */
+const pickedByHand = (mangaId: number, sourceId: string, url: string) => {
+  const manual = readManual(mangaId, sourceId);
+  return manual?.url === url && manual.by !== "title";
+};
+
 /**
- * Whether the page holds only the prequel's chapters, unless it or its offset
- * was set by hand: or a too-high offset would hide the menu that undoes it.
+ * Whether the page holds only the prequel's chapters, unless the user picked
+ * it or set its offset: or a too-high offset would hide the menu that undoes
+ * it.
  */
 const isPrequelPage = (
   mangaId: number,
@@ -306,7 +333,7 @@ const isPrequelPage = (
   url: string,
   rows: Chapter[],
 ) =>
-  readManual(mangaId, sourceId)?.url !== url &&
+  !pickedByHand(mangaId, sourceId, url) &&
   !hasOwnOffset(mangaId, sourceId) &&
   onlyPrequel(rows);
 
@@ -321,12 +348,15 @@ export function rejectPrequelPage(
   page: { url: string; title: string },
   chapters: SourceChapter[],
 ) {
-  const offset = chapterOffset(mangaId, source.id, page.title);
+  const offset = chapterOffset(mangaId, source.id, page.title, chapters);
   const rows = toChapters(chapters, page.title, offset);
   if (!isPrequelPage(mangaId, source.id, page.url, rows)) return false;
   recordProbe(mangaId, source, "no-match");
   if (chapters$[chaptersKey(mangaId, source.id)].peek()?.manga.url === page.url)
     dropChapters(mangaId, source.id);
+  // A take by title: the next read searches again.
+  if (readManual(mangaId, source.id)?.url === page.url)
+    clearManual(mangaId, source.id);
   return true;
 }
 
@@ -462,7 +492,7 @@ export async function scanSources(args: {
               { mangaId, name, cover: args.cover, read: read() },
               result.grew,
               sources,
-              probes$[key].peek() ?? {},
+              countedProbes(key, probes$[key].peek() ?? {}),
             );
             return prepareNewChapterPosts(found ? [found] : [], {
               offScreen: true,
@@ -616,12 +646,26 @@ export async function scanSources(args: {
     // news: its chapters were there before, the app just hadn't seen them.
     const progress = read();
     const reach = (probes: ProbeMap) =>
-      furthestReach(mangaId, progress, sources, probes)?.reach ?? 0;
+      furthestReach(mangaId, progress, sources, countedProbes(key, probes))
+        ?.reach ?? 0;
     const before = reach(prev);
     const since = Math.max(progress, before);
-    // A lowered offset raises every number without a new chapter.
-    const renumbered = offsetsVersion(mangaId) !== version;
-    if (!renumbered && before > 0 && reach(probes$[key].peek() ?? {}) > since)
+    // A lowered offset raises every number without a new chapter: one set
+    // meanwhile mutes the scan, one a source's page now gets (AniList's
+    // count moved) only that source.
+    const after = { ...probes$[key].peek() };
+    for (const [id, probe] of Object.entries(landed))
+      if (
+        probe.matched &&
+        prev[id]?.matched &&
+        probe.offset !== prev[id].offset
+      )
+        delete after[id];
+    if (
+      offsetsVersion(mangaId) === version &&
+      before > 0 &&
+      reach(after) > since
+    )
       result.grew = since;
     activity.end(Object.values(landed).filter((p) => p.matched).length);
     await recordChallenges(sources);
@@ -631,7 +675,7 @@ export async function scanSources(args: {
       const undo = { id: picked.id, previous: pick.previous };
       result.picked = undo;
       if (!args.activity) {
-        const probe = probes$[key][picked.id].peek();
+        const probe = countedProbes(key, probes$[key].peek() ?? {})[picked.id];
         const unread = probe ? unreadInOrder(probe, read()) : 0;
         toast(
           unread

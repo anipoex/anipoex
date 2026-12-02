@@ -8,6 +8,7 @@ import {
 import { challenged$ } from "@/features/manga/state/challenged";
 import { exclusions$, pins$ } from "@/features/manga/state/exclusions";
 import { probes$ } from "@/features/manga/state/probes";
+import { countedProbes } from "@/features/manga/state/season-offsets";
 import { source$ } from "@/features/manga/state/source";
 import { titleSearch$ } from "@/features/manga/state/title-search";
 import { mediaKey } from "@/features/manga/utils/msu";
@@ -44,7 +45,7 @@ export function useSources({
       all,
       exclusions$[key].get() ?? {},
       pins$[key].get() ?? {},
-      probes$[key].get() ?? {},
+      countedProbes(key, probes$[key].get() ?? {}),
       "",
       { read, challenged: challenged$.get(), languages: languages$.get() },
     );

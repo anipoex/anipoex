@@ -13,7 +13,6 @@ import { Header } from "@/features/manga/components/field-header.ios";
 import {
   OFFSET_LABEL,
   OFFSET_TITLE,
-  offsetExample,
   useOffsetSheet,
 } from "./hooks/use-offset-sheet";
 import type { OffsetSheetProps } from "./offset-sheet";
@@ -53,7 +52,7 @@ export function OffsetSheet({ mangaId }: OffsetSheetProps) {
             fixedSize({ horizontal: false, vertical: true }),
           ]}
         >
-          {`${sheet.origin} ${offsetExample(sheet.value)}`}
+          {sheet.note}
         </Text>
         {sheet.custom && (
           <Button

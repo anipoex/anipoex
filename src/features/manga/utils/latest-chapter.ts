@@ -2,6 +2,10 @@ import { hasSource, installed$ } from "@/features/extensions";
 import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
 import { exclusions$ } from "@/features/manga/state/exclusions";
 import { probes$ } from "@/features/manga/state/probes";
+import {
+  countedProbes,
+  isCounted,
+} from "@/features/manga/state/season-offsets";
 import { isDeselected, source$ } from "@/features/manga/state/source";
 import { bestLatest, chaptersAhead } from "@/features/manga/utils/best-source";
 import { mediaKey, type ProviderProbe } from "@/features/manga/utils/msu";
@@ -29,11 +33,13 @@ export function latestChapterOf(
   if (!match)
     return bestLatest(
       exclusions$[key].get() ?? {},
-      probes$[key].get() ?? {},
+      countedProbes(key, probes$[key].get() ?? {}),
       read,
     );
   if (!match.manga) return undefined;
   const probe = probes$[key][match.sourceId].get();
+  // Counted with an offset that no longer stands: unknown until a scan.
+  if (!isCounted(key, match.sourceId, probe)) return undefined;
   const inOrder = (p: Pick<ProviderProbe, "latest" | "gaps">) =>
     read === undefined ? p.latest : reachOf(p, read);
   if (probe?.matched) return inOrder(probe);
@@ -55,7 +61,7 @@ export function chaptersAheadOf(mangaId: number, read: number): number {
   const latest = latestChapterOf(mangaId, read);
   if (!match || latest === undefined) return 0;
   const key = mediaKey(mangaId);
-  const probes = probes$[key].get() ?? {};
+  const probes = countedProbes(key, probes$[key].get() ?? {});
   const installed = installed$.get();
   const sources = Object.keys(probes)
     .filter((id) => hasSource(installed, id))

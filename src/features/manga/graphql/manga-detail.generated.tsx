@@ -120,8 +120,18 @@ export type MangaDetailQuery = {
     genres: Array<string | null> | null;
     status: Types.MediaStatus | null;
     chapters: number | null;
-    startDate: { __typename: "FuzzyDate"; year: number | null } | null;
-    endDate: { __typename: "FuzzyDate"; year: number | null } | null;
+    startDate: {
+      __typename: "FuzzyDate";
+      year: number | null;
+      month: number | null;
+      day: number | null;
+    } | null;
+    endDate: {
+      __typename: "FuzzyDate";
+      year: number | null;
+      month: number | null;
+      day: number | null;
+    } | null;
     mediaListEntry: {
       __typename: "MediaList";
       id: number;
@@ -234,6 +244,18 @@ export type MangaDetailQuery = {
             english: string | null;
             native: string | null;
           } | null;
+          startDate: {
+            __typename: "FuzzyDate";
+            year: number | null;
+            month: number | null;
+            day: number | null;
+          } | null;
+          endDate: {
+            __typename: "FuzzyDate";
+            year: number | null;
+            month: number | null;
+            day: number | null;
+          } | null;
         } | null;
       } | null> | null;
     } | null;
@@ -280,6 +302,18 @@ export type PrequelsQuery = {
             romaji: string | null;
             english: string | null;
             native: string | null;
+          } | null;
+          startDate: {
+            __typename: "FuzzyDate";
+            year: number | null;
+            month: number | null;
+            day: number | null;
+          } | null;
+          endDate: {
+            __typename: "FuzzyDate";
+            year: number | null;
+            month: number | null;
+            day: number | null;
           } | null;
         } | null;
       } | null> | null;
@@ -537,6 +571,8 @@ export const MangaDetailDocument = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "year" } },
+                { kind: "Field", name: { kind: "Name", value: "month" } },
+                { kind: "Field", name: { kind: "Name", value: "day" } },
               ],
             },
           },
@@ -547,6 +583,8 @@ export const MangaDetailDocument = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "year" } },
+                { kind: "Field", name: { kind: "Name", value: "month" } },
+                { kind: "Field", name: { kind: "Name", value: "day" } },
               ],
             },
           },
@@ -847,6 +885,48 @@ export const MangaDetailDocument = {
                               kind: "Field",
                               name: { kind: "Name", value: "synonyms" },
                             },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "startDate" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "year" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "month" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "day" },
+                                  },
+                                ],
+                              },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "endDate" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "year" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "month" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "day" },
+                                  },
+                                ],
+                              },
+                            },
                           ],
                         },
                       },
@@ -992,6 +1072,48 @@ export const PrequelsDocument = {
                             {
                               kind: "Field",
                               name: { kind: "Name", value: "synonyms" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "startDate" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "year" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "month" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "day" },
+                                  },
+                                ],
+                              },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "endDate" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "year" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "month" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "day" },
+                                  },
+                                ],
+                              },
                             },
                           ],
                         },

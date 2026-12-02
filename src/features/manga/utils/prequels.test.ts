@@ -4,7 +4,7 @@ import {
   MediaRelation,
   MediaType,
 } from "@/graphql/types.generated";
-import { type PrequelNode, prequelOf, toPrequel } from "./prequels";
+import { dayOf, type PrequelNode, prequelOf, toPrequel } from "./prequels";
 
 const node = (
   id: number,
@@ -24,6 +24,8 @@ const node = (
     native: `Native ${id}`,
   },
   synonyms: [`Alt ${id}`],
+  startDate: null,
+  endDate: null,
   ...extra,
 });
 
@@ -57,15 +59,50 @@ describe("prequelOf", () => {
       undefined,
     );
   });
+
+  it("skips a one-shot and a spin-off that started after the manga", () => {
+    const date = (year: number) => ({
+      __typename: "FuzzyDate" as const,
+      year,
+      month: null,
+      day: null,
+    });
+    const comic = node(3, 81, { startDate: date(2018) });
+    const start = dayOf(date(2020));
+    expect(
+      prequelOf(
+        media(
+          edge(
+            MediaRelation.Prequel,
+            node(1, 1, { format: MediaFormat.OneShot }),
+          ),
+          edge(MediaRelation.Prequel, node(2, 47, { startDate: date(2021) })),
+          edge(MediaRelation.Prequel, comic),
+        ),
+        start,
+      ),
+    ).toBe(comic);
+  });
 });
 
 describe("toPrequel", () => {
-  it("keeps its id, titles and chapters", () => {
+  it("keeps its id, titles, chapters, start and end", () => {
     expect(toPrequel(node(2, 81))).toEqual({
       id: 2,
       titles: ["Romaji 2", "Native 2", "Alt 2"],
       chapters: 81,
     });
+    const startDate = {
+      __typename: "FuzzyDate" as const,
+      year: 2022,
+      month: 3,
+      day: null,
+    };
+    expect(toPrequel(node(2, 81, { startDate }))?.start).toBe(
+      Date.UTC(2022, 2, 1),
+    );
+    const endDate = { ...startDate, year: 2024, day: 9 };
+    expect(toPrequel(node(2, 81, { endDate }))?.end).toBe(Date.UTC(2024, 2, 9));
   });
 
   it("is none without a chapter total", () => {

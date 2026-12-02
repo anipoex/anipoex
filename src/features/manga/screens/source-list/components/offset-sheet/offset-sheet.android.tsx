@@ -9,7 +9,6 @@ import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import {
   OFFSET_LABEL,
   OFFSET_TITLE,
-  offsetExample,
   useOffsetSheet,
 } from "./hooks/use-offset-sheet";
 import type { OffsetSheetProps } from "./offset-sheet";
@@ -55,9 +54,7 @@ export function OffsetSheet({ mangaId }: OffsetSheetProps) {
             min={0}
             onValueChange={sheet.setValue}
           />
-          <Text style={{ typography: "bodyMedium" }}>
-            {`${sheet.origin} ${offsetExample(sheet.value)}`}
-          </Text>
+          <Text style={{ typography: "bodyMedium" }}>{sheet.note}</Text>
           {sheet.custom && (
             <TextButton onClick={sheet.backToAutomatic}>
               <Text style={{ typography: "labelLarge" }}>

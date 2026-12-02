@@ -42,7 +42,7 @@ export function downloadFlags(mangaId: number, progress: number) {
     stored.manga.title,
     progress,
     new Set(Object.keys(downloaded$[key].get() ?? {})),
-    chapterOffset(mangaId, match.sourceId, stored.manga.title),
+    chapterOffset(mangaId, match.sourceId, stored.manga.title, stored.chapters),
   );
   return `${unread ? "unread" : ""} ${missing ? "missing" : ""}`;
 }
@@ -72,7 +72,12 @@ export function downloadArgs(
         ? toChapters(
             stored.chapters,
             match.manga.title,
-            chapterOffset(item.id, match.sourceId, stored.manga.title),
+            chapterOffset(
+              item.id,
+              match.sourceId,
+              stored.manga.title,
+              stored.chapters,
+            ),
           )
         : [],
     progress,

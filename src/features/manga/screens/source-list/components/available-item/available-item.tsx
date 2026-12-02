@@ -80,7 +80,7 @@ export const AvailableItem = memo(function AvailableItem({
     openedAt,
   );
   const sourceOffset = useSourceOffset(mangaKey, source.id);
-  const detail = statusDetail(status, sourceOffset.offset);
+  const detail = statusDetail(status, probe && sourceOffset);
   const downloads = useValue(() =>
     sourceDownloads(Number(mangaKey), source.id),
   );
@@ -118,7 +118,7 @@ export const AvailableItem = memo(function AvailableItem({
             </Frame.Media>
             <Frame.Content>
               <Frame.Title as="p">{source.baseName ?? source.name}</Frame.Title>
-              <Frame.Description>
+              <Frame.Description className="whitespace-normal!">
                 {source.lang && <Badge>{source.lang.toUpperCase()}</Badge>}{" "}
                 {challenged && (
                   <>
@@ -133,7 +133,8 @@ export const AvailableItem = memo(function AvailableItem({
                     <SplitBadge {...badge} />{" "}
                   </Fragment>
                 ))}
-                {detail.chapter && <Badge>{detail.chapter}</Badge>} {detail.age}
+                {detail.chapter && <Badge>{detail.chapter}</Badge>}
+                {detail.pieces.length > 0 && ` ${detail.pieces.join(" ")}`}
               </Frame.Description>
             </Frame.Content>
           </Frame.Row>

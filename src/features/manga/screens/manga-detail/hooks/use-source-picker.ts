@@ -9,6 +9,7 @@ import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
 import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
 import { exclusions$ } from "@/features/manga/state/exclusions";
 import { probes$ } from "@/features/manga/state/probes";
+import { countedProbes } from "@/features/manga/state/season-offsets";
 import { restoreMatch, source$ } from "@/features/manga/state/source";
 import {
   aheadLabel,
@@ -39,7 +40,7 @@ export function useSourcePicker(manga: SourcePickerManga) {
           latestChapterOf(manga.id, read),
           read,
           exclusions$[key].get() ?? {},
-          probes$[key].get() ?? {},
+          countedProbes(key, probes$[key].get() ?? {}),
         )
       : { items: [], more: false };
   });

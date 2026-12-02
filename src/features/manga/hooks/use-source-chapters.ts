@@ -12,7 +12,10 @@ import {
   readChapters,
 } from "@/features/manga/state/chapters";
 import { recordProbe, rejectPrequelPage } from "@/features/manga/state/probes";
-import { chapterOffset } from "@/features/manga/state/season-offsets";
+import {
+  chapterOffset,
+  countWith,
+} from "@/features/manga/state/season-offsets";
 import { deselectSource } from "@/features/manga/state/source";
 import type { StoredChapters } from "@/features/manga/utils/chapter-storage";
 import { fetchChapters } from "@/features/manga/utils/fetch-chapters";
@@ -114,12 +117,10 @@ export function useSourceChapters(
           chapters,
         };
         chapters$[chaptersKey(mangaId, sourceId)].set(written.current);
+        const count = countWith(mangaId, sourceId, title, chapters);
         recordProbe(mangaId, source, {
-          chapters: toChapters(
-            chapters,
-            title,
-            chapterOffset(mangaId, sourceId, title),
-          ),
+          chapters: toChapters(chapters, title, count.offset),
+          ...count,
         });
         if (current === ticket.current)
           setState({ key, chapters, loading: false, error: null });
@@ -163,14 +164,14 @@ export function useSourceChapters(
 
   const refresh = useCallback(() => load(false), [load]);
 
-  const offset = useValue(() =>
-    sourceId && title !== undefined
-      ? chapterOffset(mangaId, sourceId, title)
-      : 0,
-  );
   // Until the effect runs, the state holds the previous match (or nothing):
   // never hand that out as loaded.
   const shown = state.key === key ? state : LOADING;
+  const offset = useValue(() =>
+    sourceId && title !== undefined
+      ? chapterOffset(mangaId, sourceId, title, shown.chapters)
+      : 0,
+  );
   // By hand: the Compiler skips this hook (the try above), and new rows on
   // each render re-render every memo row.
   const rows = useMemo(() => {

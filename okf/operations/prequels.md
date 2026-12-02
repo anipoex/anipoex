@@ -13,7 +13,9 @@ query Prequels($id: Int!) {
 }
 ```
 
-- **Returns** the manga's relations, each with its type, format, chapters and titles: the
+- **Returns** the manga's relations, each with its type, format, chapters, titles and start
+  and end dates (a prequel that started after the one it precedes is a spin-off, skipped; its
+  run from start to end sets the pace a sequel is expected to keep): the
   same selection [MangaDetail](manga-detail.md) brings for the manga itself.
 - Asked once for each prequel kept, the nearest included, for that prequel's own prequel,
   up to the third (so two requests at most); none past a prequel with no chapter total, where

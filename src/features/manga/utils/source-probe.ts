@@ -1,9 +1,12 @@
 import { MAX_GAPS, type ProviderProbe } from "./msu";
 import type { Chapter } from "./to-chapters";
 
-/** Chapters a source answered, no match, or what its search or fetch threw. */
+/**
+ * Chapters a source answered, numbered with `offset` taken off, no match, or
+ * what its search or fetch threw.
+ */
 export type ProbeRead =
-  | { chapters: Chapter[] }
+  | { chapters: Chapter[]; offset: number; unsure?: true }
   | "no-match"
   | { error: unknown };
 
@@ -12,8 +15,8 @@ export function toProbe(
   read: ProbeRead,
   now: number,
 ): ProviderProbe {
-  const chapters =
-    typeof read === "object" && "chapters" in read ? read.chapters : [];
+  const counted = typeof read === "object" && "chapters" in read && read;
+  const chapters = counted ? counted.chapters : [];
   const failed = typeof read === "object" && "error" in read;
   const numbers = chapters.map((c) => c.number);
   const latest = Math.max(0, ...numbers);
@@ -26,6 +29,8 @@ export function toProbe(
     matched: chapters.length > 0,
     errored: failed,
     ...(gaps.length > 0 && { gaps }),
+    ...(counted && chapters.length > 0 && { offset: counted.offset }),
+    ...(counted && chapters.length > 0 && counted.unsure && { unsure: true }),
     ...(failed && {
       error:
         read.error instanceof Error ? read.error.message : String(read.error),

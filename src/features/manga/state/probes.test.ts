@@ -81,6 +81,8 @@ const {
   scanning$,
   scanningAll$,
   scanProgress$,
+  autoPick,
+  renumberProbes,
   scanSources,
   probeSource,
   rejectPrequelPage,
@@ -97,7 +99,9 @@ const { titleSearch$ } = await import("./title-search");
 const { dropChapters, readChapters } = await import("./chapters");
 const { forgetByTitle, takeByTitle } = await import("./title-takes");
 const { settings$ } = await import("@/state/settings");
-const { setChapterOffset, setPrequels } = await import("./season-offsets");
+const { countedProbes, setChapterOffset, setPrequels } = await import(
+  "./season-offsets"
+);
 
 const DAY = 86_400_000;
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -1009,6 +1013,115 @@ describe("scanSources", () => {
     setChapterOffset(205, "a", undefined);
   });
 
+  it("a page counted with another offset than its last probe is no news", async () => {
+    // The page's title names a prequel of 2 and AniList has no count.
+    setPrequels(206, { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
+    probes$["206"].a.set({
+      provider: "a",
+      providerName: "A",
+      latest: 5,
+      count: 5,
+      matched: true,
+      errored: false,
+      offset: 0,
+      updatedAt: 1,
+    });
+    const done = scan({ mangaId: 206, read: () => 3, sources: sources("a") });
+    await answer("a", upTo(9));
+    expect(await done).not.toHaveProperty("grew");
+    expect(probes$["206"].a.peek()).toMatchObject({ latest: 7, offset: 2 });
+  });
+
+  it("still tells of a source that grew while another's offset moved", async () => {
+    setPrequels(208, { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
+    const probe = (id: string, latest: number, offset: number) => ({
+      provider: id,
+      providerName: id,
+      latest,
+      count: latest,
+      matched: true,
+      errored: false,
+      offset,
+      updatedAt: 1,
+    });
+    probes$["208"].set({ a: probe("a", 5, 0), b: probe("b", 3, 2) });
+    const done = scan({
+      mangaId: 208,
+      read: () => 3,
+      sources: sources("a", "b"),
+    });
+    // a's 7 is its old 9 renumbered; b's 7 is new.
+    await answer("a", upTo(9));
+    await answer("b", upTo(9));
+    expect((await done).grew).toBe(5);
+  });
+
+  it("tells nothing of a source first counted with an offset now", async () => {
+    setPrequels(210, { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
+    setChapterOffset(210, "a", 0);
+    const probe = (id: string, latest: number, offset?: number) => ({
+      provider: id,
+      providerName: id,
+      latest,
+      count: latest,
+      matched: true,
+      errored: false,
+      ...(offset !== undefined && { offset }),
+      updatedAt: 1,
+    });
+    probes$["210"].set({ a: probe("a", 7), b: probe("b", 3, 2) });
+    const done = scan({
+      mangaId: 210,
+      read: () => 3,
+      sources: sources("a", "b"),
+    });
+    // a's 9 may be its old numbers, counted with no offset kept.
+    await answer("a", upTo(9));
+    await answer("b", upTo(5));
+    expect(await done).not.toHaveProperty("grew");
+  });
+
+  it("picks no source by a probe counted before the season's offsets", async () => {
+    setPrequels(207, { prequels: [{ id: 1, titles: ["X"], chapters: 81 }] });
+    const probe = (id: string, latest: number, offset?: number) => ({
+      provider: id,
+      providerName: id,
+      latest,
+      count: latest,
+      matched: true,
+      errored: false,
+      ...(offset !== undefined && { offset }),
+      updatedAt: 1,
+    });
+    probes$["207"].set({ a: probe("a", 102), b: probe("b", 21, 81) });
+    expect(autoPick(207, sources("a", "b"), titles, 0)?.picked.id).toBe("b");
+    probes$["207"].b.set(probe("b", 21));
+    expect(autoPick(207, sources("a", "b"), titles, 0)).toBeUndefined();
+  });
+
+  it("never picks a page counted from 1 for want of a sign over a placed one", () => {
+    setPrequels(209, { prequels: [{ id: 1, titles: ["X"], chapters: 81 }] });
+    const probe = (id: string, latest: number, offset: number) => ({
+      provider: id,
+      providerName: id,
+      latest,
+      count: latest,
+      matched: true,
+      errored: false,
+      offset,
+      updatedAt: 1,
+    });
+    probes$["209"].set({
+      a: { ...probe("a", 30, 0), unsure: true },
+      b: probe("b", 21, 81),
+    });
+    expect(autoPick(209, sources("a", "b"), titles, 0)?.picked.id).toBe("b");
+    // Nor counts toward +N, reach or notifications.
+    expect(Object.keys(countedProbes("209", probes$["209"].peek()))).toEqual([
+      "b",
+    ]);
+  });
+
   it("marks each source scanning, then by its probe", async () => {
     const done = scan({ read: () => 0 });
     await flush();
@@ -1234,7 +1347,9 @@ describe("title takes and the search", () => {
 
 describe("a sequel's page that numbers on from its prequel", () => {
   it("probes it in the sequel's numbers", async () => {
-    setPrequels(1301, [{ id: 1, titles: ["Season One"], chapters: 81 }]);
+    setPrequels(1301, {
+      prequels: [{ id: 1, titles: ["Season One"], chapters: 81 }],
+    });
     memoryStorage.entries["1301/so1"] = {
       manga: { url: "/s", title: "Season One" },
       chapters: [],
@@ -1252,27 +1367,77 @@ describe("a sequel's page that numbers on from its prequel", () => {
       manga: { url: "/s", title: "Season One" },
       chapters: [ch("c121", 121), ch("c120", 120)],
     };
-    probes$["1302"].so2.set({
+    const probe = {
       provider: "so2",
       providerName: "S",
       latest: 121,
       count: 2,
       matched: true,
       errored: false,
+      gaps: Array.from({ length: 20 }, (_, i) => 119 - i),
       updatedAt: 5,
-    });
+    };
+    probes$["1302"].so2.set(probe);
     setChapterOffset(1302, "so2", 81);
     await until(() => probes$["1302"].so2.peek()?.latest === 40);
     expect(probes$["1302"].so2.peek()).toMatchObject({
       latest: 40,
+      offset: 81,
       updatedAt: 5,
     });
     expect(probes$["1302"].so2.peek()?.gaps).toHaveLength(20);
+    // One counted from another list (another device's) keeps its numbers.
+    probes$["1302"].so2.set({ ...probe, latest: 150, count: 40, offset: 0 });
+    setChapterOffset(1302, "so2", 82);
+    await flush();
+    await flush();
+    expect(probes$["1302"].so2.peek()).toMatchObject({
+      latest: 150,
+      offset: 0,
+    });
+    setChapterOffset(1302, "so2", undefined);
+  });
+
+  it("marks only probes from before they kept their offset", async () => {
+    setPrequels(1307, {
+      prequels: [{ id: 1, titles: ["Season One"], chapters: 81 }],
+    });
+    memoryStorage.entries["1307/so7"] = {
+      manga: { url: "/s", title: "Season One" },
+      chapters: [ch("c121", 121), ch("c120", 120)],
+    };
+    const old = {
+      provider: "so7",
+      providerName: "S",
+      latest: 121,
+      count: 2,
+      matched: true,
+      errored: false,
+      gaps: Array.from({ length: 20 }, (_, i) => 119 - i),
+      updatedAt: 5,
+    };
+    probes$["1307"].so7.set({ ...old, offset: 0 });
+    await renumberProbes(1307, true);
+    expect(probes$["1307"].so7.peek()).toMatchObject({ latest: 121 });
+    probes$["1307"].so7.set(old);
+    await renumberProbes(1307, true);
+    expect(probes$["1307"].so7.peek()).toMatchObject({
+      latest: 40,
+      offset: 81,
+    });
+    // Counted at 81 by a build that didn't keep the offset.
+    const { offset: _, ...unmarked } = probes$["1307"].so7.peek() ?? old;
+    probes$["1307"].so7.set(unmarked);
+    await renumberProbes(1307, true);
+    expect(probes$["1307"].so7.peek()).toMatchObject({
+      latest: 40,
+      offset: 81,
+    });
   });
 
   it("takes the prequel's own page for no match and stores nothing", async () => {
     // The page found carries the prequel's title, "T".
-    setPrequels(1304, [{ id: 1, titles: ["T"], chapters: 81 }]);
+    setPrequels(1304, { prequels: [{ id: 1, titles: ["T"], chapters: 81 }] });
     const done = probeSource(1304, { id: "so4", name: "S" }, titles);
     await until(() => !!searchPending.so4);
     searchPending.so4(["T"]);
@@ -1295,7 +1460,7 @@ describe("a sequel's page that numbers on from its prequel", () => {
   });
 
   it("rejects a read of the prequel's page alone, stored or fetched", async () => {
-    setPrequels(1306, [{ id: 1, titles: ["T"], chapters: 81 }]);
+    setPrequels(1306, { prequels: [{ id: 1, titles: ["T"], chapters: 81 }] });
     const page = {
       manga: { url: "/s", title: "T" },
       chapters: [ch("c81", 81)],

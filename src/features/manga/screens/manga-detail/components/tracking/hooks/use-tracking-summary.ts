@@ -24,7 +24,12 @@ export function useTrackingSummary(manga: MangaDetail) {
     if (!match?.manga) return 0;
     const list = chapters$[chaptersKey(manga.id, match.sourceId)].get();
     if (list?.manga.url !== match.manga.url) return 0;
-    const offset = chapterOffset(manga.id, match.sourceId, list.manga.title);
+    const offset = chapterOffset(
+      manga.id,
+      match.sourceId,
+      list.manga.title,
+      list.chapters,
+    );
     return lastChapterNumber(
       toChapters(list.chapters, list.manga.title, offset),
     );

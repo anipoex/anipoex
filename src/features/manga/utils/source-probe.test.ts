@@ -13,7 +13,9 @@ const row = (number: number) => ({
 });
 
 it("latest is the highest numbered chapter", () =>
-  expect(toProbe(MD, { chapters: [row(1), row(12.5), row(10)] }, 5)).toEqual({
+  expect(
+    toProbe(MD, { chapters: [row(1), row(12.5), row(10)], offset: 81 }, 5),
+  ).toEqual({
     provider: MD.id,
     providerName: "Example",
     latest: 12.5,
@@ -21,24 +23,27 @@ it("latest is the highest numbered chapter", () =>
     matched: true,
     errored: false,
     gaps: [11, 9, 8, 7, 6, 5, 4, 3, 2],
+    offset: 81,
     updatedAt: 5,
   }));
 it("a list with no missing whole number has no gaps", () =>
   expect(
-    toProbe(MD, { chapters: [row(1), row(2), row(2.5), row(3)] }, 5),
+    toProbe(MD, { chapters: [row(1), row(2), row(2.5), row(3)], offset: 0 }, 5),
   ).not.toHaveProperty("gaps"));
 it("keeps the newest gaps only", () =>
   expect(chapterGaps([1, 500], 500)).toEqual(
     Array.from({ length: MAX_GAPS }, (_, i) => 499 - i),
   ));
 it("unnumbered chapters don't count", () =>
-  expect(toProbe(MD, { chapters: [row(-1), row(-1)] }, 5)).toMatchObject({
+  expect(
+    toProbe(MD, { chapters: [row(-1), row(-1)], offset: 0 }, 5),
+  ).toMatchObject({
     latest: 0,
     count: 2,
     matched: true,
   }));
 it("an empty chapter list is no match", () =>
-  expect(toProbe(MD, { chapters: [] }, 5)).toMatchObject({
+  expect(toProbe(MD, { chapters: [], offset: 0 }, 5)).toMatchObject({
     matched: false,
     count: 0,
     errored: false,

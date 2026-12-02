@@ -9,6 +9,7 @@ import {
 import {
   accessibilityAddTraits,
   accessibilityHidden,
+  accessibilityLabel,
   buttonStyle,
   fixedSize,
   foregroundStyle,
@@ -35,6 +36,7 @@ import { useSourceOffset } from "../../hooks/use-source-offset";
 import { useSourceScan } from "../../hooks/use-source-scan";
 import {
   badgeKey,
+  rowLabel,
   searchItem,
   statusBadges,
   statusDetail,
@@ -73,7 +75,7 @@ export const AvailableItem = memo(function AvailableItem({
     openedAt,
   );
   const sourceOffset = useSourceOffset(mangaKey, source.id);
-  const detail = statusDetail(status, sourceOffset.offset);
+  const detail = statusDetail(status, probe && sourceOffset);
   const downloads = useValue(() =>
     sourceDownloads(Number(mangaKey), source.id),
   );
@@ -127,6 +129,14 @@ export const AvailableItem = memo(function AvailableItem({
             modifiers={[
               buttonStyle("plain"),
               accessibilityAddTraits(selected ? ["isSelected"] : []),
+              accessibilityLabel(
+                rowLabel(
+                  source.baseName ?? source.name,
+                  source.lang,
+                  badges,
+                  detail,
+                ),
+              ),
             ]}
           >
             {/* A plain button only takes touches on its label: the label fills the row. */}
@@ -147,7 +157,7 @@ export const AvailableItem = memo(function AvailableItem({
                       <SplitBadge key={badgeKey(badge)} {...badge} />
                     ))}
                     {detail.chapter && <Badge>{detail.chapter}</Badge>}
-                    {detail.age && (
+                    {detail.pieces.length > 0 && (
                       // Wraps: one line, squeezed by the badges, was cut to
                       // half its height.
                       <Text
@@ -157,7 +167,7 @@ export const AvailableItem = memo(function AvailableItem({
                           fixedSize({ horizontal: false, vertical: true }),
                         ]}
                       >
-                        {detail.age}
+                        {detail.pieces.join(" ")}
                       </Text>
                     )}
                   </HStack>

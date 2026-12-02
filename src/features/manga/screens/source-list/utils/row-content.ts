@@ -93,24 +93,59 @@ export const errorDialog = (
 });
 
 /**
- * What follows the badge on an available row, each part empty when missing:
- * `c.{chapter}` (`?` when suspicious), as a neutral badge, then `· {age}` and
- * where an offset starts this manga's chapters.
+ * What follows the badge on an available row: `c.{chapter}` (`?` when
+ * suspicious), as a neutral badge, empty when missing; then the age and, for
+ * a counted probe (`counted`), where its offset starts this manga's chapters
+ * or that the page has none. `pieces` are those parts as drawn, each with the
+ * `·` before it and no-break spaces, so a line breaks only between them.
  */
 export const statusDetail = (
   { chapter, suspicious, age }: SourceStatus,
-  offset = 0,
+  counted?: { offset: number; earlier: boolean },
 ) => {
+  const earlier = !!counted?.earlier;
   const chapterText =
-    chapter === undefined ? "" : `c.${chapter}${suspicious ? "?" : ""}`;
-  const after = [age, offset > 0 && `from ch. ${offset + 1}`]
-    .filter(Boolean)
-    .join(" · ");
+    chapter === undefined || earlier
+      ? ""
+      : `c.${chapter}${suspicious ? "?" : ""}`;
+  const where = earlier
+    ? "only earlier seasons"
+    : counted && counted.offset > 0
+      ? `from ch. ${counted.offset + 1}`
+      : "";
+  const parts = [age, where].filter((part): part is string => !!part);
   return {
     chapter: chapterText,
-    age: after ? (chapterText ? `· ${after}` : after) : "",
+    parts,
+    pieces: parts.map((part, i) =>
+      (i > 0 || chapterText ? `· ${part}` : part).replaceAll(" ", " "),
+    ),
   };
 };
+
+/**
+ * An available row's spoken label: its name, language, badges and detail,
+ * without the `·` drawn between them.
+ */
+export const rowLabel = (
+  name: string,
+  lang: string | undefined,
+  badges: SplitBadgeProps[],
+  { chapter, parts }: ReturnType<typeof statusDetail>,
+) =>
+  [
+    name,
+    lang?.toUpperCase(),
+    ...badges.map(
+      (badge) =>
+        badge.accessibilityLabel ??
+        badge.segments.map((s) => s.label).join(" "),
+    ),
+    chapter,
+    ...parts,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
 /**
  * The reasons a row's menu offers, `bad-numbering` first when its numbering

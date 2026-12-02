@@ -1,5 +1,5 @@
 import { Column, Row } from "@expo/ui/jetpack-compose";
-import { padding } from "@expo/ui/jetpack-compose/modifiers";
+import { padding, semantics } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { memo } from "react";
 import { GUTTER } from "@/components/native/constants";
@@ -20,7 +20,12 @@ import { useMatchUrl } from "../../hooks/use-match-url";
 import { useSearching } from "../../hooks/use-searching";
 import { useSourceOffset } from "../../hooks/use-source-offset";
 import { useSourceScan } from "../../hooks/use-source-scan";
-import { badgeKey, statusBadges, statusDetail } from "../../utils/row-content";
+import {
+  badgeKey,
+  rowLabel,
+  statusBadges,
+  statusDetail,
+} from "../../utils/row-content";
 import { availableRowMenu } from "../../utils/row-menu";
 import { sourceStatus } from "../../utils/source-status";
 import { CloudflareLogo } from "../cloudflare-logo";
@@ -55,7 +60,7 @@ export const AvailableItem = memo(function AvailableItem({
     openedAt,
   );
   const sourceOffset = useSourceOffset(mangaKey, source.id);
-  const detail = statusDetail(status, sourceOffset.offset);
+  const detail = statusDetail(status, probe && sourceOffset);
   const downloads = useValue(() =>
     sourceDownloads(Number(mangaKey), source.id),
   );
@@ -89,6 +94,16 @@ export const AvailableItem = memo(function AvailableItem({
           count={searching ? count + 1 : count}
           selected={selected}
           onPress={() => onSelect(source.id)}
+          modifiers={[
+            semantics({
+              contentDescription: rowLabel(
+                source.baseName ?? source.name,
+                source.lang,
+                badges,
+                detail,
+              ),
+            }),
+          ]}
         >
           <SegmentedListItem.Leading>
             <Tile source={source} loading={scanning} />
@@ -111,14 +126,12 @@ export const AvailableItem = memo(function AvailableItem({
                 <SplitBadge key={badgeKey(badge)} {...badge} />
               ))}
               {detail.chapter && <Badge>{detail.chapter}</Badge>}
-              {detail.age && (
+              {detail.pieces.length > 0 && (
                 <Text
                   style={{ typography: "labelSmall", fontWeight: "400" }}
                   color={m3.onSurfaceVariant}
-                  maxLines={1}
-                  overflow="ellipsis"
                 >
-                  {detail.age}
+                  {detail.pieces.join(" ")}
                 </Text>
               )}
             </Row>

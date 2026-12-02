@@ -44,7 +44,7 @@ export async function readNewChapters(
   // Only the furthest source's chapters are read: they date the notification.
   const stored = await readChapters(manga.mangaId, best.id);
   const offset = stored
-    ? chapterOffset(manga.mangaId, best.id, stored.manga.title)
+    ? chapterOffset(manga.mangaId, best.id, stored.manga.title, stored.chapters)
     : 0;
   const range = newRange(since, best.reach, stored?.chapters, offset);
   return range && { ...manga, ...range };

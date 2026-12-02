@@ -42,7 +42,7 @@ import {
   readingRun$,
   settle,
 } from "./reading-queue";
-import { prequelTitles } from "./season-offsets";
+import { countedProbes, prequelTitles } from "./season-offsets";
 import { source$ } from "./source";
 
 const DAY_MS = 86_400_000;
@@ -267,7 +267,7 @@ export async function scanReading({
       // a manga with no pick, or a pick behind, still has new chapters.
       unread: (entry) => {
         const key = mediaKey(entry.mangaId);
-        const probes = probes$[key].peek() ?? {};
+        const probes = countedProbes(key, probes$[key].peek() ?? {});
         const readable = readableSources(
           sourcesOf(entry.mangaId).sources,
           exclusions$[key].peek() ?? {},
@@ -295,7 +295,10 @@ export async function scanReading({
                     e,
                     since,
                     sourcesOf(mangaId).sources,
-                    probes$[mediaKey(mangaId)].peek() ?? {},
+                    countedProbes(
+                      mediaKey(mangaId),
+                      probes$[mediaKey(mangaId)].peek() ?? {},
+                    ),
                   )
                 : [];
             }),

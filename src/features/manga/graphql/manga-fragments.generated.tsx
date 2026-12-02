@@ -199,8 +199,18 @@ export type MangaDetailFragment = {
   genres: Array<string | null> | null;
   status: Types.MediaStatus | null;
   chapters: number | null;
-  startDate: { __typename: "FuzzyDate"; year: number | null } | null;
-  endDate: { __typename: "FuzzyDate"; year: number | null } | null;
+  startDate: {
+    __typename: "FuzzyDate";
+    year: number | null;
+    month: number | null;
+    day: number | null;
+  } | null;
+  endDate: {
+    __typename: "FuzzyDate";
+    year: number | null;
+    month: number | null;
+    day: number | null;
+  } | null;
   mediaListEntry: {
     __typename: "MediaList";
     id: number;
@@ -335,6 +345,18 @@ export type MangaPrequelsFragment = {
           english: string | null;
           native: string | null;
         } | null;
+        startDate: {
+          __typename: "FuzzyDate";
+          year: number | null;
+          month: number | null;
+          day: number | null;
+        } | null;
+        endDate: {
+          __typename: "FuzzyDate";
+          year: number | null;
+          month: number | null;
+          day: number | null;
+        } | null;
       } | null;
     } | null> | null;
   } | null;
@@ -468,6 +490,8 @@ export const MangaDetailFragmentDoc = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "year" } },
+                { kind: "Field", name: { kind: "Name", value: "month" } },
+                { kind: "Field", name: { kind: "Name", value: "day" } },
               ],
             },
           },
@@ -478,6 +502,8 @@ export const MangaDetailFragmentDoc = {
               kind: "SelectionSet",
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "year" } },
+                { kind: "Field", name: { kind: "Name", value: "month" } },
+                { kind: "Field", name: { kind: "Name", value: "day" } },
               ],
             },
           },
@@ -1094,6 +1120,48 @@ export const MangaPrequelsFragmentDoc = {
                             {
                               kind: "Field",
                               name: { kind: "Name", value: "synonyms" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "startDate" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "year" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "month" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "day" },
+                                  },
+                                ],
+                              },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "endDate" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "year" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "month" },
+                                  },
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "day" },
+                                  },
+                                ],
+                              },
                             },
                           ],
                         },

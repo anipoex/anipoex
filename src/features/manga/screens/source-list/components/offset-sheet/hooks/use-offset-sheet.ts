@@ -3,8 +3,10 @@ import { useValue } from "@legendapp/state/react";
 import { useEffect, useState } from "react";
 import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
 import {
+  type AutoOffset,
   autoOffset,
   chapterOffsets$,
+  onlyEarlier,
   setChapterOffset,
 } from "@/features/manga/state/season-offsets";
 import { mediaKey } from "@/features/manga/utils/msu";
@@ -21,7 +23,27 @@ export const openOffsetSheet = (source: Pick<Source, "id" | "name">) =>
 export const OFFSET_TITLE = "Chapter offset";
 export const OFFSET_LABEL = "Chapters before this season";
 
-/** The offset being edited: the source's own, else what its page title gives. */
+const NO_PAGE: AutoOffset = { offset: 0, reason: "none" };
+
+const EARLIER = "Nothing here is this season yet.";
+const RESTARTS = new Set<AutoOffset["reason"]>(["restarts", "unsure"]);
+
+/** The step that set the automatic offset, by its reason. */
+const REASONS: Record<AutoOffset["reason"], (auto: AutoOffset) => string> = {
+  none: () => "no earlier season to count.",
+  after: ({ prequel, offset }) =>
+    `AniList can't tell, and this page starts after ${prequel} (${offset} chapters).`,
+  continues: ({ prequel, offset }) =>
+    `numbering continues from ${prequel} (${offset} chapters).`,
+  title: ({ prequel, offset }) =>
+    `AniList can't tell, and this page carries ${prequel}'s title (${offset} chapters).`,
+  prequel: ({ prequel, offset }) =>
+    `this page ends where ${prequel} does (${offset} chapters).`,
+  restarts: () => "numbering starts at 1 here.",
+  unsure: () => "AniList can't tell yet, so numbering starts at 1 here.",
+};
+
+/** The offset being edited: the source's own, else the automatic one. */
 export function useOffsetSheet(mangaId: number) {
   const source = useValue(offsetSource$);
   // A list left with the sheet open (web's back) would reopen it on the next.
@@ -30,12 +52,15 @@ export function useOffsetSheet(mangaId: number) {
   const [draft, setDraft] = useState({ source, value: 0, custom: false });
   const shown = source ?? draft.source;
   const sourceId = shown?.id;
-  const pageTitle = useValue(() =>
-    sourceId
-      ? chapters$[chaptersKey(mangaId, sourceId)].get()?.manga.title
-      : undefined,
-  );
-  const auto = useValue(() => (pageTitle ? autoOffset(mangaId, pageTitle) : 0));
+  // A string, as useValue re-renders on every new object.
+  const autoKey = useValue(() => {
+    const page = sourceId && chapters$[chaptersKey(mangaId, sourceId)].get();
+    return JSON.stringify(
+      page ? autoOffset(mangaId, page.manga.title, page.chapters) : NO_PAGE,
+    );
+  });
+  const automatic = JSON.parse(autoKey) as AutoOffset;
+  const auto = automatic.offset;
   const own = useValue(() =>
     sourceId ? chapterOffsets$[mediaKey(mangaId)][sourceId].get() : undefined,
   );
@@ -45,6 +70,12 @@ export function useOffsetSheet(mangaId: number) {
     draft.source === shown
       ? draft
       : { value: own ?? auto, custom: own !== undefined };
+
+  // Re-run on each render, with the value as it is being edited.
+  const earlier = useValue(() => {
+    const page = sourceId && chapters$[chaptersKey(mangaId, sourceId)].get();
+    return !!page && onlyEarlier(value, page.manga.title, page.chapters);
+  });
 
   const close = () => offsetSource$.set(null);
   return {
@@ -59,14 +90,19 @@ export function useOffsetSheet(mangaId: number) {
         custom: own !== undefined || next !== auto,
       }),
     custom,
-    /** Where the value comes from, for the line under the stepper. */
-    origin: custom
-      ? "Set by you."
-      : auto > 0
-        ? `Automatic: this page carries a prequel's title (${auto} chapters).`
-        : "Automatic: no prequel's title on this page.",
+    /** Where the value comes from and what it makes of the page's numbers. */
+    note: custom
+      ? `Set by you. ${earlier ? EARLIER : offsetExample(value)}`
+      : `Automatic: ${REASONS[automatic.reason](automatic)}${
+          earlier
+            ? ` ${EARLIER}`
+            : // Those two already say the page starts at 1.
+              RESTARTS.has(automatic.reason)
+              ? ""
+              : ` ${offsetExample(value)}`
+        }`,
     autoLabel: `Use automatic (${auto > 0 ? auto : "none"})`,
-    /** Back to what the page title gives; OK saves it. */
+    /** Back to the automatic value; OK saves it. */
     backToAutomatic: () => setDraft({ ...draft, value: auto, custom: false }),
     dirty: custom ? value !== own : own !== undefined,
     close,
@@ -79,7 +115,7 @@ export function useOffsetSheet(mangaId: number) {
 }
 
 /** "Chapter 82 here is chapter 1 on AniList", or that numbers match. */
-export const offsetExample = (offset: number) =>
+const offsetExample = (offset: number) =>
   offset > 0
     ? `Chapter ${offset + 1} here is chapter 1 on AniList.`
     : "Chapters here are numbered as on AniList.";

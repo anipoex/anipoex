@@ -8,7 +8,6 @@ import { Footer } from "@/features/manga/components/field-footer";
 import {
   OFFSET_LABEL,
   OFFSET_TITLE,
-  offsetExample,
   useOffsetSheet,
 } from "./hooks/use-offset-sheet";
 
@@ -43,7 +42,7 @@ export function OffsetSheet({ mangaId }: OffsetSheetProps) {
           className="w-full"
         />
         <Typography type="body-sm" muted>
-          {`${sheet.origin} ${offsetExample(sheet.value)}`}
+          {sheet.note}
         </Typography>
         {sheet.custom && (
           <Button

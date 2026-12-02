@@ -1,9 +1,14 @@
 import { useApolloClient } from "@apollo/client/react";
 import { useEffect } from "react";
+import { MediaStatus } from "@/graphql/types.generated";
 import { PrequelsDocument } from "../graphql/manga-detail.generated";
-import type { MangaPrequelsFragment } from "../graphql/manga-fragments.generated";
+import type {
+  MangaDetailFragment,
+  MangaPrequelsFragment,
+} from "../graphql/manga-fragments.generated";
+import { renumberProbes } from "../state/probes";
 import { type Prequel, setPrequels } from "../state/season-offsets";
-import { PREQUEL_DEPTH, prequelOf, toPrequel } from "../utils/prequels";
+import { dayOf, PREQUEL_DEPTH, prequelOf, toPrequel } from "../utils/prequels";
 
 /**
  * Keeps the manga's prequels from its detail, asking AniList (cache first)
@@ -11,7 +16,11 @@ import { PREQUEL_DEPTH, prequelOf, toPrequel } from "../utils/prequels";
  */
 export function usePrequels(
   mangaId: number,
-  media: Pick<MangaPrequelsFragment, "relations"> | null | undefined,
+  media:
+    | (Pick<MangaPrequelsFragment, "relations"> &
+        Pick<MangaDetailFragment, "startDate" | "status" | "chapters">)
+    | null
+    | undefined,
 ) {
   const client = useApolloClient();
   useEffect(() => {
@@ -19,7 +28,8 @@ export function usePrequels(
     let live = true;
     (async () => {
       const prequels: Prequel[] = [];
-      let node = prequelOf(media);
+      const start = dayOf(media.startDate);
+      let node = prequelOf(media, start);
       let stoppedAt: number | undefined;
       // The depth also stops a loop in AniList's relations.
       while (node && prequels.length < PREQUEL_DEPTH) {
@@ -35,9 +45,23 @@ export function usePrequels(
           variables: { id: node.id },
           context: { silent: true },
         });
-        node = prequelOf(data?.Media);
+        node = prequelOf(data?.Media, prequel.start);
       }
-      if (live) setPrequels(mangaId, prequels, stoppedAt);
+      // A total while it runs is AniList's guess or a stale count.
+      const chapters =
+        media.status === MediaStatus.Finished ? media.chapters : undefined;
+      if (live)
+        setPrequels(
+          mangaId,
+          {
+            ...(start !== undefined && { start }),
+            ...(chapters && { chapters }),
+            prequels,
+          },
+          stoppedAt,
+        );
+      // Probes from before they kept their offset, counted from a list here.
+      if (live) await renumberProbes(mangaId, true);
     })().catch(() => {});
     return () => {
       live = false;

@@ -32,6 +32,14 @@ export interface ProviderProbe extends TimestampMeta {
    * covers, newest first, at most `MAX_GAPS`; absent when none.
    */
   gaps?: number[];
+  /**
+   * anipoex-only, not in MSU: the chapters taken off the source's numbers
+   * when this probe was counted (a sequel's season offset); absent from
+   * other builds' probes.
+   */
+  offset?: number;
+  /** Counted from 1 because neither AniList nor the page title could tell. */
+  unsure?: true;
 }
 
 export type ProbeMap = Record<string, ProviderProbe>;

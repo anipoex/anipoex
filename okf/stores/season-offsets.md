@@ -11,10 +11,14 @@ Some sources carry a sequel on its prequel's page and keep counting: a third sea
 AniList numbers from 1 lists as Chapter 82 onwards after a prequel of 81. Two stores turn
 those numbers into AniList's.
 
-- **Prequels** (key `prequels`): `{ [anilistId]: { id, titles, chapters }[] }`, the
-  manga's prequels in print (a novel or an anime doesn't count), nearest first, up to three
-  back and up to the first with no chapter total, which no page can be counted past: each
-  one's AniList id, all its titles and its chapters. Kept from the manga's detail (the
+- **Prequels** (key `prequels`): `{ [anilistId]: { start?, chapters?, prequels: { id,
+  titles, chapters, start?, end? }[] } }`: the manga's own start date (ms) and, once it is
+  finished, its chapter total; and its prequels in print, nearest first, up to three back and
+  up to the first with no chapter total, which no page can be counted past: each one's AniList
+  id, all its titles, its chapters and its start and end dates. A record kept by the first
+  build, the bare list of prequels, reads as `{ prequels }`. A novel, an anime or a one-shot doesn't
+  count, nor a "prequel" that started after the manga it precedes (a spin-off set earlier, as
+  an origin story told later). Kept from the manga's detail (the
   nearest comes with [MangaDetail](../operations/manga-detail.md), each one's own prequel
   with [Prequels](../operations/prequels.md)); none is kept for a manga whose nearest prequel
   has no total. A detail that stops short at a prequel the stored record has a total for (an
@@ -23,13 +27,47 @@ those numbers into AniList's.
   the offset the user set for one source, 0 included, from the source row's
   *Chapter offset…*; *Use automatic* removes it, and with the manga's last one its record.
   The row offers *Chapter offset…* only for a manga with prequels kept or a source that
-  already has one; with an offset the row reads "from ch. 82". The sheet says where its value
-  comes from: "Automatic: …" (the page's title) or "Set by you".
+  already has one; with an offset a scanned row reads "from ch. 82". The sheet says where its value
+  comes from: "Automatic: …" with the reason below, or "Set by you".
 
-A source's **offset** is its own when set; else, when its page's title equals a prequel's
-(compared as when matching, an edition tag aside), the chapters of that prequel and of the
-ones nearer than it, which the page holds before this manga's; else 0. A page under the
-manga's own title starts at 1 and needs none.
+A source's **offset** is its own when set; else it comes from AniList and the page's own
+whole chapter numbers, whatever the page is called. The candidates are 0 and each running
+total of the prequels' chapters (81, then 81 + 40, …):
+
+1. **AniList gives a count** of this manga's chapters by now: its total once finished;
+   while it runs, the time since it started at the nearest prequel's own pace (its chapters
+   over its run from start to end, so a hiatus between seasons doesn't count). Each total
+   below the page's last chapter is weighed by how near it leaves that chapter to the count
+   (as a ratio), and so is 0. A total wins only by a clear margin over 0: about 10% nearer
+   for a finished season's exact total, half again for a running season's guess: "numbering
+   continues from …". Else the page starts at 1: "numbering starts at 1 here", a page listed
+   from a late chapter included. The first total the page doesn't pass is a candidate only
+   when the page ends within 5% of it: the page is that prequel's alone (no match), "this
+   page ends where … does". The page's title plays no part, but for one case: when no
+   total wins (the count fits both, as 1–81 against a prequel of 81 and a season of 85), a
+   page that ends within 5% of a prequel's total and carries that prequel's title is that
+   prequel's. Against a finished season's exact total, only a page that ends nearer the
+   prequel's total than the season's: 1–78 against a prequel of 81 and a season of 78
+   starts at 1, whatever its title.
+2. **No count** (no start date, or a prequel with no end date), **or a guess that fits
+   nothing** (a running season's page that would start at 1 although 1 misses the guess by
+   more than 3×, as a 1–30 page twelve days into a season): a page whose first chapter is
+   past a total counts on from the largest such total ("AniList can't tell, and this page
+   starts after …"); else a page under a prequel's title (compared as when matching, an
+   edition tag aside) takes that prequel's total ("… carries …'s title"), unless it ends
+   short of a guess (a source behind on a running season, 1–15 of about 60); any other
+   starts at 1, and the sheet says AniList can't tell yet. While a page AniList placed has matched,
+   such a page counts for no pick, `+N`, switch-source hint or new-chapter notification.
+
+A page whose offset reaches its last chapter holds only earlier seasons: once scanned, its
+row says "only earlier seasons" and its sheet "Nothing here is this season yet.", on every
+platform.
+
+Source upload dates are no signal: sources re-upload whole lists at once.
+
+A known limit: against a running season's guess, a sequel's page under the series' shared
+title that ends within 5% of the prequel's total reads as the prequel's page, and the source
+is dropped as no match. An offset set by hand on the source brings it back.
 
 With an offset, a [chapter](../concepts/chapter.md)'s number is the source's minus the
 offset. Rows that fall below 1 (the prequel's own, a .5 extra between seasons, a prologue)
@@ -39,19 +77,26 @@ downloaded by Next, and finishing one never raises progress.
 What reads chapter numbers reads these: the read rows, Continue, the reader's title and the
 progress it saves, the [unread count](../metrics/unread-chapters.md), the
 [probes](source-probes.md) a scan records (and so the picks, gaps and suspicious numbering),
-Home's continue reading, the download picks and the new-chapter notifications. A change of
-offset renumbers the stored probes from the stored chapter lists, with no read and their time
-kept. A scan during which the manga's offsets changed (a source's offset, or its first
-prequels kept) posts no new-chapter notification: a lowered offset raises every number with
-no new chapter, and the numbers from before the scan are gone with the lists it replaced, so a
-real new chapter found by that scan isn't notified either. A source with no stored list here
-keeps its probe until read.
+Home's continue reading, the download picks and the new-chapter notifications.
+
+Each probe keeps the offset its numbers were counted with. For a manga with prequels kept,
+a probe with none (counted before probes kept it, or synced from such a device), or with
+another than the one the user set, is left out of the picks, auto-pick, `+N` and the
+switch-source hint, and its row reads *not scanned* until a read counts it again. A change of
+offset renumbers a probe from this device's stored list only when that list, counted with
+the probe's own offset, gives back exactly its numbers, with no read and its time kept; a
+probe with no offset that the current offset already gives back takes that offset. Any other
+(a synced probe, a list that changed since) waits for its next read. A scan posts no
+new-chapter notification and no `+N` jump for a source whose offset changed since its last
+probe, nor for any source when the manga's offsets changed during the scan: a lowered offset
+raises every number with no new chapter.
 
 A read that finds only the prequel's chapters (none of this manga's), in a scan or on opening
 the source, stored or fetched, is no match: its list isn't kept and the source is no longer the
-manga's pick, with no message beyond the row's *no match*. A page picked by hand, or a source
-whose offset the user set, stands: else a page found by a prequel's title would stay the
-source's match, or a too-high offset would drop the source and the menu that undoes it. The prequel's chapters are left out of Download all and of what
+manga's pick, with no message beyond the row's *no match*. A page the user picked by hand,
+or a source whose offset the user set, stands: else a too-high offset would drop the source
+and the menu that undoes it. A page the app matched by title on its own is no pick by hand:
+it is dropped, with its kept list and that match. The prequel's chapters are left out of Download all and of what
 counts as missing, and opening one saves no reading position.
 
 Searching by title tries the prequels' titles last (two at most, the nearest's first),
