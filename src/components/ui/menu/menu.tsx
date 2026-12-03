@@ -4,6 +4,7 @@ import { cn } from "panelui-native/utils/cn";
 import { Menu as PanelMenu } from "panelui-web/menu";
 import {
   cloneElement,
+  Fragment,
   type HTMLAttributes,
   type ReactElement,
   useState,
@@ -210,12 +211,15 @@ function Rows({
   return rows.map((item, index) => {
     if (item === picks[0]) return group;
     if (picks.includes(item as MenuAction)) return null;
+    // A group is set off by a line on each side, as an iOS Section is.
+    const edge = index > 0 && (isGroup(item) || isGroup(rows[index - 1]));
     return (
-      <RowItem
+      <Fragment
         key={"label" in item ? item.label : `group-${item.heading ?? index}`}
-        item={item}
-        selection={selection}
-      />
+      >
+        {edge && <PanelMenu.Separator />}
+        <RowItem item={item} selection={selection} />
+      </Fragment>
     );
   });
 }

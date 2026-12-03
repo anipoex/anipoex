@@ -17,10 +17,7 @@ interface SwitchItem {
   ahead: boolean;
 }
 
-/**
- * The Switch to menu's first rows, furthest first so the sources ahead lead, and
- * whether more sources didn't fit.
- */
+/** The Switch to menu's first rows, furthest first so the sources ahead lead. */
 export function switchItems(
   sources: { id: string; name: string; iconUrl?: string }[],
   selectedId: string,
@@ -28,9 +25,9 @@ export function switchItems(
   read: number,
   excluded: Excluded,
   probes: ProbeMap,
-): { items: SwitchItem[]; more: boolean } {
+): SwitchItem[] {
   const others = otherSources(sources, selectedId, read, excluded, probes);
-  const items = others.slice(0, LIMIT).map(({ id, name, iconUrl }) => ({
+  return others.slice(0, LIMIT).map(({ id, name, iconUrl }) => ({
     id,
     name,
     iconUrl,
@@ -40,5 +37,4 @@ export function switchItems(
       latest !== undefined &&
       reachOf(probes[id], read) - Math.max(latest, read) >= 1,
   }));
-  return { items, more: others.length > LIMIT };
 }

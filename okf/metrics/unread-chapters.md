@@ -48,7 +48,7 @@ chosen one catches up.
 | Where | What it shows |
 |---|---|
 | Manga list card | A green dot inside the neutral `0` badge, only at 0 unread; spoken as "another source has N more chapters". A `+N` card shows nothing more. |
-| Manga detail | A green dot on the source picker's chevron, whose menu holds Open website, then the first five other readable sources furthest first, each with a `c.{latest}` badge and its `+N` when anything is unread there, green where ahead, and More sources… (the source sheet) when there are more. |
+| Manga detail | A green dot on the source picker's chevron, whose menu holds Open website, then the first five other readable sources furthest first, each with a `c.{latest}` badge and its `+N` when anything is unread there, green where ahead, and always More sources… (the source sheet). |
 
 ## What a source row shows
 

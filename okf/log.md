@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+* **More sources… always in the detail's source menu**: the menu on the source's name at the top of a manga now always ends with *More sources…*, which opens the source sheet, not only when more than five other sources matched. Above it, the menu says when nothing matched: "No source matched" while no source is picked, "No other source matched" otherwise. Updated [Unread chapters](metrics/unread-chapters.md).
+
 * **New chapters told once per device**: each device keeps, per manga, the furthest chapter its scans have seen and the source that had it, and a scan notifies only past it and past the reader's progress, comparing with the probes only when the device has none. A source that failed or found no match at the last scan no longer tells the same chapters again when it reads, a manga whose sources all failed last time still notifies the next time, and chapters another device's scan found first (synced probes) are told. The seen reach is given up when its source is excluded, suspicious, no longer counted or renumbered. The manga's first match is still no news; a new source matching past the seen reach is. Known limit: progress crossing a missing chapter can tell older chapters past it. Kept per device, unsynced. Added [Seen reach](stores/seen-reach.md).
 
 * **List counts wait for the queue at launch**: MangaListCounts shows the cache at launch and is read from AniList only once the queued changes are sent, as on return. Updated [MangaListCounts](operations/manga-list-counts.md).

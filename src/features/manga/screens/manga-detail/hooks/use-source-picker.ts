@@ -47,7 +47,7 @@ export function useSourcePicker(manga: SourcePickerManga) {
           exclusions$[key].get() ?? {},
           countedProbes(key, probes$[key].get() ?? {}),
         )
-      : { items: [], more: false };
+      : [];
   });
 
   const openOffset = useOpenOffsetSheet(manga.id);
@@ -90,8 +90,8 @@ export function useSourcePicker(manga: SourcePickerManga) {
       : []),
     {
       heading: "Switch to",
-      items: others.items.length
-        ? others.items.map((item) => ({
+      items: others.length
+        ? others.map((item) => ({
             label: item.name,
             image: item.iconUrl,
             trailing: [
@@ -107,9 +107,15 @@ export function useSourcePicker(manga: SourcePickerManga) {
             ],
             onPress: () => switchTo(item.id, item.name),
           }))
-        : [{ label: "No other source matched", disabled: true, onPress() {} }],
+        : [
+            {
+              label: match ? "No other source matched" : "No source matched",
+              disabled: true,
+              onPress() {},
+            },
+          ],
     },
-    ...(others.more ? [{ label: "More sources…", onPress: open }] : []),
+    { label: "More sources…", onPress: open },
   ];
 
   return {
