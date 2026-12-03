@@ -23,6 +23,8 @@ export interface Prequel {
 export interface Season {
   start?: number;
   chapters?: number;
+  /** AniList lists a sequel in print, so `chapters` is where this one ends. */
+  sequel?: true;
   prequels: Prequel[];
 }
 
@@ -71,10 +73,21 @@ export function setPrequels(
     stored?.prequels[prequels.length]?.id === stoppedAt &&
     prequels.every((prequel, i) => prequel.id === stored.prequels[i].id);
   // A write of the same value would stamp a sync.
-  if (known || JSON.stringify(stored) === JSON.stringify(season)) return;
-  if (prequels.length > 0) season$.set(season);
+  if (known || JSON.stringify(season$.peek()) === JSON.stringify(season))
+    return;
+  // A finished manga with a sequel keeps its total with no prequels: its end.
+  if (prequels.length > 0 || season.sequel) season$.set(season);
   else season$.delete();
 }
+
+/**
+ * A finished manga's total when AniList lists its sequel, past which a page's
+ * chapters are the sequel's. Only the detail sets it. Tracked.
+ */
+export const seasonEnd = (mangaId: number): number | undefined => {
+  const record = prequels$[mediaKey(mangaId)].get();
+  return Array.isArray(record) || !record?.sequel ? undefined : record.chapters;
+};
 
 /** The stored season; the first build kept only the prequels. */
 function seasonOf(record: Season | Prequel[] | undefined) {
@@ -266,19 +279,21 @@ export const chapterOffset = (
 ) => countWith(mangaId, sourceId, title, chapters).offset;
 
 /**
- * The offset a probe of the page counts with, and whether it is automatic
- * and neither AniList nor the title could tell. Tracked.
+ * The offset a probe of the page counts with, whether it is automatic and
+ * neither AniList nor the title could tell, and the manga's `seasonEnd`.
+ * Tracked.
  */
 export function countWith(
   mangaId: number,
   sourceId: string,
   title: string,
   chapters: SourceChapter[],
-): { offset: number; unsure?: true } {
+): { offset: number; unsure?: true; end?: number } {
+  const end = seasonEnd(mangaId);
   const own = chapterOffsets$[mediaKey(mangaId)][sourceId].get();
-  if (own !== undefined) return { offset: own };
+  if (own !== undefined) return { offset: own, end };
   const { offset, reason } = autoOffset(mangaId, title, chapters);
-  return reason === "unsure" ? { offset, unsure: true } : { offset };
+  return reason === "unsure" ? { offset, unsure: true, end } : { offset, end };
 }
 
 /**

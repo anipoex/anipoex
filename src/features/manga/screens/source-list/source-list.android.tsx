@@ -52,6 +52,7 @@ import {
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { AvailableItem } from "./components/available-item";
 import { ExcludedItem } from "./components/excluded-item";
+import { SeasonStart } from "./components/season-start";
 import { SectionHeader } from "./components/section-header";
 import { useSourceActions } from "./hooks/use-source-actions";
 import { useSourceList } from "./hooks/use-source-list";
@@ -253,6 +254,7 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
                   );
                 }}
               </Computed>
+              <SeasonStart mangaKey={key} selectedId={selectedId} />
             </Column>
             {title.searching ? (
               <SearchBar

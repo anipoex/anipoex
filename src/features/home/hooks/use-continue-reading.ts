@@ -8,7 +8,10 @@ import {
   type ReadingPosition,
   readingPositions$,
 } from "@/features/manga/state/reading-positions";
-import { chapterOffset } from "@/features/manga/state/season-offsets";
+import {
+  chapterOffset,
+  seasonEnd,
+} from "@/features/manga/state/season-offsets";
 import { source$ } from "@/features/manga/state/source";
 import type { StoredChapters } from "@/features/manga/utils/chapter-storage";
 import { wholeCollection } from "@/features/manga/utils/file-entry";
@@ -72,8 +75,10 @@ export function useContinueReading(): ContinueItem[] {
     const stored: Record<number, StoredChapters | undefined> = {};
     const positions: Record<number, ReadingPosition | undefined> = {};
     const offsets: Record<number, number> = {};
+    const ends: Record<number, number | undefined> = {};
     for (const id of ids) {
       positions[id] = readingPositions$[id].get();
+      ends[id] = seasonEnd(id);
       const match = readMatch(source$[id].get());
       matches[id] = match;
       if (!match) continue;
@@ -95,6 +100,7 @@ export function useContinueReading(): ContinueItem[] {
         progress,
         positions,
         offsets,
+        ends,
       }),
     );
   });

@@ -37,6 +37,8 @@ export interface ProviderProbe extends TimestampMeta {
    * when counted (a sequel's season offset); absent from other builds' probes.
    */
   offset?: number;
+  /** anipoex-only, not in MSU: the finished manga's end it was counted with. */
+  end?: number;
   /** Counted from 1 because neither AniList nor the page title could tell. */
   unsure?: true;
 }

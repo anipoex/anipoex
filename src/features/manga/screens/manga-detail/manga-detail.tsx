@@ -48,6 +48,7 @@ export function MangaDetail() {
     chapters,
     season,
     earlier,
+    next,
     loading: chaptersLoading,
     error,
     refresh: refreshChapters,
@@ -81,9 +82,9 @@ export function MangaDetail() {
   }, [picked, manga, loaded, pick]);
 
   // A new pick hides the previous source's rows so the loading state shows.
-  const [rows, seasonRows, earlierRows] = matching
-    ? [[], [], []]
-    : [chapters, season, earlier];
+  const [rows, seasonRows, earlierRows, nextRows] = matching
+    ? [[], [], [], []]
+    : [chapters, season, earlier, next];
   const openContinue = () => {
     const action = continue$.peek();
     if (action?.chapter)
@@ -200,6 +201,7 @@ export function MangaDetail() {
         maxHeaderHeight={maxHeaderHeight}
         chapters={seasonRows}
         earlier={earlierRows}
+        next={nextRows}
         total={manga.chapters ?? seasonRows.length}
         loading={matching || chaptersLoading || (!!pendingId && !resumed)}
         empty={empty}

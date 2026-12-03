@@ -15,7 +15,6 @@ import {
   height,
   offset,
   padding,
-  semantics,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { Computed, useObservable } from "@legendapp/state/react";
@@ -25,11 +24,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { GUTTER } from "@/components/native/constants";
+import { heading } from "@/components/native/jetpack-compose/heading";
 import { pinnedScrollBehavior } from "@/components/native/jetpack-compose/pinned-scroll-behavior";
+import { role } from "@/components/native/jetpack-compose/role";
 import {
   SEGMENTED_GAP,
   SegmentedListItem,
 } from "@/components/native/jetpack-compose/segmented-list-item";
+import { stateDescription } from "@/components/native/jetpack-compose/state-description";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Badge } from "@/components/ui/badge";
 import { Host } from "@/components/ui/host";
@@ -58,6 +60,7 @@ export function DetailList({
   manga,
   chapters,
   earlier,
+  next,
   total,
   loading,
   empty,
@@ -125,7 +128,20 @@ export function DetailList({
                   <SourcePicker manga={manga} />
                 </Row>
               </Surface>
-              {chapters.length + earlier.length === 0 && (
+              {next.length > 0 && (
+                <SeasonGroup
+                  title="Next season"
+                  chapters={next}
+                  above
+                  manga={downloadManga}
+                  source={downloadSource}
+                  entryId={manga.mediaListEntry?.id}
+                  continue$={continue$}
+                  start={start}
+                  end={end}
+                />
+              )}
+              {chapters.length + earlier.length + next.length === 0 && (
                 <Box modifiers={[fillMaxWidth(), background(sheet)]}>
                   {loading ? <LoadingState /> : <EmptyState {...empty} />}
                 </Box>
@@ -156,8 +172,9 @@ export function DetailList({
                 )}
               </LazyColumn.Items>
               {earlier.length > 0 && (
-                <EarlierSeasons
-                  earlier={earlier}
+                <SeasonGroup
+                  title="Earlier seasons"
+                  chapters={earlier}
                   manga={downloadManga}
                   source={downloadSource}
                   entryId={manga.mediaListEntry?.id}
@@ -194,31 +211,41 @@ export function DetailList({
   );
 }
 
-type EarlierSeasonsProps = Pick<
+type SeasonGroupProps = Pick<
   ChapterItemProps,
   "manga" | "source" | "entryId" | "continue$"
 > & {
-  earlier: DetailListProps["earlier"];
+  title: string;
+  chapters: DetailListProps["earlier"];
+  /** Over the season's chapters, so the gap goes below it. */
+  above?: boolean;
   start: number;
   end: number;
 };
 
 /**
- * The prequel's rows, closed under a header. Its open state is its own: in the
- * list, a toggle re-ran every chapter row's callback.
+ * Another season's rows, closed under a header. Its open state is its own: in
+ * the list, a toggle re-ran every chapter row's callback.
  */
-function EarlierSeasons({ earlier, start, end, ...item }: EarlierSeasonsProps) {
+function SeasonGroup({
+  title,
+  chapters,
+  above,
+  start,
+  end,
+  ...item
+}: SeasonGroupProps) {
   const m3 = useThemeM3Colors();
   const sheet = m3.surfaceContainerLowest;
   const [open, setOpen] = useState(false);
-  const count = 1 + (open ? earlier.length : 0);
+  const count = 1 + (open ? chapters.length : 0);
 
   return (
     <>
       <Box
         modifiers={[
           background(sheet),
-          padding(start, 12, end, 0),
+          padding(start, above ? 0 : 12, end, 0),
           fillMaxWidth(),
         ]}
       >
@@ -227,29 +254,27 @@ function EarlierSeasons({ earlier, start, end, ...item }: EarlierSeasonsProps) {
           count={count}
           colors={{ containerColor: m3.surfaceContainerLow }}
           onPress={() => setOpen(!open)}
+          modifiers={[
+            role("button"),
+            heading(),
+            stateDescription(open ? "Expanded" : "Collapsed"),
+          ]}
         >
           <Row
             verticalAlignment="center"
             horizontalArrangement={{ spacedBy: 8 }}
           >
-            <Text style={{ fontWeight: "500" }}>Earlier seasons</Text>
-            <Badge>{earlier.length}</Badge>
+            <Text style={{ fontWeight: "500" }}>{title}</Text>
+            <Badge>{chapters.length}</Badge>
           </Row>
           <SegmentedListItem.Trailing>
-            <Icon
-              name={open ? Icons.collapse : Icons.expand}
-              modifiers={[
-                semantics({
-                  contentDescription: open ? "Expanded" : "Collapsed",
-                }),
-              ]}
-            />
+            <Icon name={open ? Icons.collapse : Icons.expand} />
           </SegmentedListItem.Trailing>
         </SegmentedListItem>
       </Box>
       {open && (
         <LazyColumn.Items
-          data={earlier}
+          data={chapters}
           keyExtractor={(chapter) => String(chapter.id)}
         >
           {({ item: chapter, index }) => (
@@ -269,6 +294,9 @@ function EarlierSeasons({ earlier, start, end, ...item }: EarlierSeasonsProps) {
             </Box>
           )}
         </LazyColumn.Items>
+      )}
+      {above && (
+        <Box modifiers={[fillMaxWidth(), height(12), background(sheet)]} />
       )}
     </>
   );

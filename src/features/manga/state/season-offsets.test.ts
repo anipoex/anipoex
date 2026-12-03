@@ -19,10 +19,12 @@ const {
   autoOffset,
   chapterOffset,
   chapterOffsets$,
+  hasPrequels,
   offsetEditable,
   offsetsVersion,
   prequels$,
   prequelTitles,
+  seasonEnd,
   setChapterOffset,
   setPrequels,
 } = await import("./season-offsets");
@@ -273,6 +275,25 @@ describe("setPrequels", () => {
     expect(prequels$["1405"].peek()).toBe(kept);
     setPrequels(1405, { prequels: [] });
     expect(prequels$["1405"].peek()).toBeUndefined();
+  });
+
+  it("ends a finished manga at its total only with a sequel", () => {
+    const sequel = { start: 1, chapters: 81, sequel: true as const };
+    setPrequels(1431, { ...sequel, prequels: [] });
+    expect(seasonEnd(1431)).toBe(81);
+    expect(hasPrequels(1431)).toBe(false);
+    const kept = prequels$["1431"].peek();
+    setPrequels(1431, { ...sequel, prequels: [] });
+    expect(prequels$["1431"].peek()).toBe(kept);
+    // No sequel: chapters past the total are this manga's, so nothing is kept.
+    setPrequels(1432, { start: 1, chapters: 81, prequels: [] });
+    expect(prequels$["1432"].peek()).toBeUndefined();
+    setPrequels(1433, { start: 1, chapters: 81, prequels: [one] });
+    expect(seasonEnd(1433)).toBeUndefined();
+    expect(hasPrequels(1433)).toBe(true);
+    // Back to running on AniList: the detail drops the end.
+    setPrequels(1431, { start: 1, prequels: [] });
+    expect(seasonEnd(1431)).toBeUndefined();
   });
 
   it("keeps a stored total that a chain stopped short of", () => {

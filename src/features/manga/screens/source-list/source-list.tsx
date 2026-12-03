@@ -29,6 +29,7 @@ import {
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { AvailableItem } from "./components/available-item";
 import { ExcludedItem } from "./components/excluded-item";
+import { SeasonStart } from "./components/season-start";
 import { SectionHeader } from "./components/section-header";
 import { useSourceActions } from "./hooks/use-source-actions";
 import { useSourceList } from "./hooks/use-source-list";
@@ -207,6 +208,8 @@ function ListBody({
               </Computed>
             </ButtonGroup>
           </View>
+          {/* Full width: in the title column it pushed the buttons out. */}
+          <SeasonStart mangaKey={key} selectedId={selectedId} />
         </Sheet.Header>
 
         {/* Rows draw their own inset: the sticky headers span the sheet. */}

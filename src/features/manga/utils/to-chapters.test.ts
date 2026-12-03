@@ -705,6 +705,41 @@ describe("toChapters with an offset", () => {
     expect(toChapters(list, "").some((row) => row.prequel)).toBe(false);
     expect(toChapters(list, "")[1].number).toBe(121);
   });
+  it("marks chapters past a finished manga's total as its sequel's", () => {
+    // A finished first season of 81: 82 on is the next season's, and 81.5
+    // is still 81's.
+    const own = toChapters(list, "", 0, 81);
+    expect(own.map((row) => row.number)).toEqual([-1, -1, -1, -1, 81.5, 81, 1]);
+    expect(own.map((row) => !!row.sequel)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect(toChapters(list.slice(4), "", 0, 81).some((row) => row.sequel)).toBe(
+      false,
+    );
+    expect(own.some((row) => row.prequel)).toBe(false);
+    // A finished second season of 20 after a prequel of 81: 121 is past it.
+    const second = toChapters(list, "", 81, 20);
+    expect(second.map((row) => row.number)).toEqual([
+      -1, -1, 19.1, 1, -1, -1, -1,
+    ]);
+    expect(second.map((row) => !!row.sequel)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(second[4].prequel).toBe(true);
+  });
+
   it("tells a page with nothing past the prequel", () => {
     expect(onlyPrequel(toChapters(list, "", 81))).toBe(false);
     expect(onlyPrequel(toChapters(list, "", 121))).toBe(true);

@@ -51,6 +51,7 @@ export function DetailList({
   manga,
   chapters,
   earlier,
+  next,
   total,
   loading,
   empty,
@@ -127,7 +128,7 @@ export function DetailList({
           </VStack>
         </Section>
 
-        {chapters.length + earlier.length === 0 ? (
+        {chapters.length + earlier.length + next.length === 0 ? (
           <Section
             header={sectionHeader}
             modifiers={[listRowBackground("clear")]}
@@ -135,36 +136,54 @@ export function DetailList({
             {loading ? <LoadingState /> : <EmptyState {...empty} />}
           </Section>
         ) : (
-          <Section header={sectionHeader} modifiers={[rowBackground]}>
-            <List.ForEach
-              data={chapters}
-              keyExtractor={(chapter) => String(chapter.id)}
-              modifiers={[NO_INSETS]}
-            >
-              {({ item: chapter }) => (
-                <ChapterItem chapter={chapter} {...item} />
-              )}
-            </List.ForEach>
-            {earlier.length > 0 && (
-              <EarlierSeasons earlier={earlier} {...item} />
+          <>
+            {/* Its own section, so an open one doesn't run into this
+                season's rows; the header stays on top, as on Android. */}
+            {next.length > 0 && (
+              <Section header={sectionHeader} modifiers={[rowBackground]}>
+                <SeasonGroup title="Next season" chapters={next} {...item} />
+              </Section>
             )}
-          </Section>
+            {chapters.length + earlier.length > 0 && (
+              <Section
+                header={next.length > 0 ? undefined : sectionHeader}
+                modifiers={[rowBackground]}
+              >
+                <List.ForEach
+                  data={chapters}
+                  keyExtractor={(chapter) => String(chapter.id)}
+                  modifiers={[NO_INSETS]}
+                >
+                  {({ item: chapter }) => (
+                    <ChapterItem chapter={chapter} {...item} />
+                  )}
+                </List.ForEach>
+                {earlier.length > 0 && (
+                  <SeasonGroup
+                    title="Earlier seasons"
+                    chapters={earlier}
+                    {...item}
+                  />
+                )}
+              </Section>
+            )}
+          </>
         )}
       </List>
     </Host>
   );
 }
 
-type EarlierSeasonsProps = Pick<
+type SeasonGroupProps = Pick<
   ChapterItemProps,
   "manga" | "source" | "entryId" | "continue$"
-> & { earlier: DetailListProps["earlier"] };
+> & { title: string; chapters: DetailListProps["earlier"] };
 
 /**
- * The prequel's rows, closed under a header. Its open state is its own: in the
- * list, a toggle re-ran every chapter row's callback.
+ * Another season's rows, closed under a header. Its open state is its own: in
+ * the list, a toggle re-ran every chapter row's callback.
  */
-function EarlierSeasons({ earlier, ...item }: EarlierSeasonsProps) {
+function SeasonGroup({ title, chapters, ...item }: SeasonGroupProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -175,13 +194,13 @@ function EarlierSeasons({ earlier, ...item }: EarlierSeasonsProps) {
         onPress={() => setOpen(!open)}
         modifiers={[
           buttonStyle("plain"),
-          accessibilityAddTraits(["isHeader"]),
+          accessibilityAddTraits(["isHeader", "isButton"]),
           accessibilityValue(open ? "Expanded" : "Collapsed"),
         ]}
       >
         <HStack spacing={8} modifiers={ROW_FILL}>
-          <Text>Earlier seasons</Text>
-          <Badge>{earlier.length}</Badge>
+          <Text>{title}</Text>
+          <Badge>{chapters.length}</Badge>
           <Spacer />
           <Icon
             name={open ? Icons.chevronDown : Icons.chevronRight}
@@ -193,7 +212,7 @@ function EarlierSeasons({ earlier, ...item }: EarlierSeasonsProps) {
       {/* Mounted only while open: most never open it. */}
       {open && (
         <List.ForEach
-          data={earlier}
+          data={chapters}
           keyExtractor={(chapter) => String(chapter.id)}
           modifiers={[NO_INSETS]}
         >

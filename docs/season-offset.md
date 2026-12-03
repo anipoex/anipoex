@@ -84,7 +84,7 @@ Green is read as is, blue counts on, orange is dropped, yellow is not settled ye
 2. **Earlier seasons on AniList?** No earlier season means nothing to take off.
 3. **Does AniList give a count?** How many chapters this season should have by now. A finished season gives its final count. A running one gives a guess: the time since it began, at the earlier season's own pace (a long break between seasons doesn't count). With no dates there's no count.
 4. **Try each start**: the page could start at 1, or after each earlier season (after 81, or after 81 + 40 with two). The app keeps the start that leaves the page closest to AniList's count.
-   - **Counts on from 81**: a later start leaves the page clearly closer to the count than starting at 1. "Clearly" means about 10% closer for a finished season, and half again for a running one, whose count is only a guess. The row then says "from ch. 82".
+   - **Counts on from 81**: a later start leaves the page clearly closer to the count than starting at 1. "Clearly" means about 10% closer for a finished season, and half again for a running one, whose count is only a guess. The source sheet then says "This season starts at chapter 82".
    - **The earlier season's page**: the page ends where an earlier season ended, or a few chapters short of it (5%), and that fits better. When both fit about as well, the page's title decides: under the earlier season's title, it's that season's page. For a finished season, only if the page also ends closer to where the earlier season ended than to its own count. The source becomes *no match* and stops being the pick. A source you picked by hand, or whose offset you set, stays.
    - **Read as is**: starting at 1 fits. A page with no whole chapter numbers is read as is too.
    - **AniList can't tell**: a running season's guess that even starting at 1 misses by more than 3×. Twelve days into a season, a page of 30 chapters fits no count.
@@ -163,7 +163,7 @@ In every example the earlier season, "Season One", has 81 chapters.
 
 | Case | The page | AniList says | The app decides | You see |
 |---|---|---|---|---|
-| **Continued page** | Chapters 1 to 102 | Finished, 21 chapters | Counting from 81 leaves 21, a perfect fit. Counting from 1 leaves 102, five times too many. | Counts on from 81: "numbering continues from Season One (81 chapters)", "from ch. 82" |
+| **Continued page** | Chapters 1 to 102 | Finished, 21 chapters | Counting from 81 leaves 21, a perfect fit. Counting from 1 leaves 102, five times too many. | Counts on from 81: "numbering continues from Season One (81 chapters)", "This season starts at chapter 82" |
 | **Restarted page** | Chapters 1 to 121 | Finished, 121 chapters | Counting from 1 leaves 121, a perfect fit. Counting from 81 leaves 40, a third of it. | Read as is: "numbering starts at 1 here" |
 | **Earlier season's page** | Chapters 1 to 81 | Started 12 days ago, about 1 chapter so far | The page ends exactly where Season One did. Counting from 1 would give 81 chapters to a season that has about 1. | No match, the source is dropped: "only earlier seasons" |
 | **Source behind** | Chapters 1 to 15, under Season One's title | Running, about 61 chapters by now | Counting from 1 leaves 15, a quarter of the count: too far off to trust. The page doesn't start after 81, and it ends short of the count, so the title doesn't decide. | Unsure, read as is: "AniList can't tell yet, so numbering starts at 1 here" |

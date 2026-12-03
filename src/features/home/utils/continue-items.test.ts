@@ -63,6 +63,35 @@ describe("continueItems", () => {
     expect(items.map((item) => item.next.number)).toEqual([1]);
   });
 
+  it("drops a position saved past a finished manga's end", () => {
+    const items = (progress: number) =>
+      continueItems({
+        matches: { 1: match("/m1") },
+        stored: { 1: stored("/m1", [80, 81, 82]) },
+        statuses: reading,
+        progress: { 1: progress },
+        positions: { 1: at(82) },
+        ends: { 1: 81 },
+      });
+    expect(items(81)).toEqual([]);
+    expect(items(80)[0].next.number).toBe(81);
+  });
+
+  it("orders by this season's uploads, not the sequel's", () => {
+    const items = continueItems({
+      matches: { 1: match("/m1"), 2: match("/m2") },
+      // Day 82's upload is the sequel's; the other manga's last is day 81.5.
+      stored: {
+        1: stored("/m1", [80, 81, 82]),
+        2: stored("/m2", [5, 6], 75.5),
+      },
+      statuses: reading,
+      progress: { 1: 80, 2: 5 },
+      ends: { 1: 81 },
+    });
+    expect(items.map((item) => item.mangaId)).toEqual([2, 1]);
+  });
+
   it("ignores a position its progress already read", () => {
     const items = continueItems({
       matches: { 1: match("/m1") },

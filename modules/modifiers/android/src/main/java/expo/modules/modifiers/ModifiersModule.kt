@@ -24,8 +24,11 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.records.Field
@@ -75,6 +78,15 @@ class ModifiersModule : Module() {
 
       // @expo/ui's semantics has no heading, which TalkBack jumps between.
       ModifierRegistry.register("heading") { _, _, _, _ -> Modifier.semantics { heading() } }
+
+      // Not in @expo/ui's semantics; M3's clickable list item sets no role.
+      ModifierRegistry.register("role") { map, _, _, _ ->
+        if (map["role"]?.asString() != "button") Modifier else Modifier.semantics { role = Role.Button }
+      }
+      ModifierRegistry.register("stateDescription") { map, _, _, _ ->
+        val state = map["stateDescription"]?.asString()
+        if (state == null) Modifier else Modifier.semantics { stateDescription = state }
+      }
 
       // Text another node already says, so TalkBack doesn't read it twice.
       ModifierRegistry.register("clearAndSetSemantics") { _, _, _, _ -> Modifier.clearAndSetSemantics {} }

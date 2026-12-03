@@ -43,6 +43,8 @@ export function resolvePosition(
 ): ResolvedPosition | undefined {
   if (!position) return undefined;
   const same = chapters.find((c) => exact(position, sourceId, c.id));
+  // Saved before the end was known: the sequel's row is no place in this one.
+  if (same?.sequel) return undefined;
   if (same)
     return { chapter: same, page: position.page, offset: position.offset };
   if (position.number < 0) return undefined;

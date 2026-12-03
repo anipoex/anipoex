@@ -44,6 +44,19 @@ export const prequelOf = (media: Relations, start?: number) =>
     );
   })?.node ?? undefined;
 
+/**
+ * Whether AniList lists a sequel in print: only then are a finished manga's
+ * chapters past its total another season's, not extras or a wrong total.
+ */
+export const hasSequel = (media: Relations) =>
+  !!media?.relations?.edges?.some(
+    (edge) =>
+      edge?.relationType === MediaRelation.Sequel &&
+      edge.node?.type === MediaType.Manga &&
+      edge.node.format !== MediaFormat.Novel &&
+      edge.node.format !== MediaFormat.OneShot,
+  );
+
 /** A prequel as stored; none without a chapter total, which counts nothing. */
 export function toPrequel(node: PrequelNode): Prequel | undefined {
   if (!node.chapters) return undefined;

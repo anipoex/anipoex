@@ -6,7 +6,7 @@ import type { Chapter } from "./to-chapters";
  * what its search or fetch threw.
  */
 export type ProbeRead =
-  | { chapters: Chapter[]; offset: number; unsure?: true }
+  | { chapters: Chapter[]; offset: number; unsure?: true; end?: number }
   | "no-match"
   | { error: unknown };
 
@@ -31,11 +31,29 @@ export function toProbe(
     ...(gaps.length > 0 && { gaps }),
     ...(counted && chapters.length > 0 && { offset: counted.offset }),
     ...(counted && chapters.length > 0 && counted.unsure && { unsure: true }),
+    ...(counted && chapters.length > 0 && counted.end && { end: counted.end }),
     ...(failed && {
       error:
         read.error instanceof Error ? read.error.message : String(read.error),
     }),
     updatedAt: now,
+  };
+}
+
+/**
+ * A probe stopped at a finished manga's `end`, for one with no list to
+ * recount: the gaps it keeps still say what is missing below.
+ */
+export function capProbe(probe: ProviderProbe, end: number): ProviderProbe {
+  const { gaps, ...rest } = probe;
+  const kept = gaps?.filter((n) => n <= end) ?? [];
+  return {
+    ...rest,
+    latest: end,
+    // shortcut: the rows at or below the end aren't known here; only 0 counts.
+    count: Math.min(probe.count, end),
+    end,
+    ...(kept.length > 0 && { gaps: kept }),
   };
 }
 

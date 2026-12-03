@@ -55,7 +55,7 @@
       --color-success-solid-foreground: #171717;
 
       --color-warning: #f59e0b;
-      --color-warning-foreground: #b45309;
+      --color-warning-foreground: #92400e;
       --color-warning-solid-foreground: #171717;
 
       --color-border: rgba(40, 20, 70, 0.09);
@@ -187,6 +187,24 @@
       --radius-xl: 14px;
       --radius-2xl: 16px;
       --radius-3xl: 24px;
+    }
+  }
+}
+
+/*
+ * PanelUI's light ambers measure ~4.1-4.3:1 on the iOS sheet's glass (#eaeaeb)
+ * and the web sheet (#f2eef4); these pass 4.5 on both.
+ */
+@layer theme {
+  :root {
+    @variant light {
+      --color-warning-foreground: #92400e;
+    }
+    @variant moon {
+      --color-warning-foreground: #735b09;
+    }
+    @variant grass {
+      --color-warning-foreground: #92400e;
     }
   }
 }

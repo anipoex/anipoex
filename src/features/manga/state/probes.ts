@@ -34,7 +34,7 @@ import {
   recheckExclusions,
 } from "../utils/source-exclusions";
 import { readMatch, type Titles } from "../utils/source-match";
-import { type ProbeRead, toProbe } from "../utils/source-probe";
+import { capProbe, type ProbeRead, toProbe } from "../utils/source-probe";
 import { isSuspicious } from "../utils/suspicious";
 import { type Chapter, onlyPrequel, toChapters } from "../utils/to-chapters";
 import {
@@ -49,12 +49,12 @@ import { exclusions$, pins$ } from "./exclusions";
 import { clearManual, readManual } from "./manual-matches";
 import { furthestReach, readNewChapters } from "./new-chapters";
 import {
-  chapterOffset,
   countedProbes,
   countWith,
   hasOwnOffset,
   offsetsVersion,
   onOffsetsChange,
+  seasonEnd,
 } from "./season-offsets";
 import { type SeenReach, seenReach$ } from "./seen-reach";
 import {
@@ -204,22 +204,31 @@ syncObservable(probes$, {
 
 /**
  * Recounts matched probes from their stored lists by today's offset, no read.
- * One the stored list didn't make (another device's) waits for a scan here.
+ * One the stored list didn't make (another device's) waits for a scan here,
+ * only stopped at a finished manga's end.
  */
 export async function renumberProbes(mangaId: number, unmarked = false) {
   const key = mediaKey(mangaId);
+  const end = seasonEnd(mangaId);
   for (const [id, first] of Object.entries(probes$[key].peek() ?? {})) {
     if (!first.matched || (unmarked && first.offset !== undefined)) continue;
     const stored = await readChapters(mangaId, id);
     // Taken after the read: a scan may have written a newer probe meanwhile.
     const probe = probes$[key][id].peek();
-    if (!stored || !probe?.matched) continue;
+    if (!probe?.matched) continue;
+    const stop = () => {
+      if (end && probe.latest > end) probes$[key][id].set(capProbe(probe, end));
+    };
+    if (!stored) {
+      stop();
+      continue;
+    }
     const { title } = stored.manga;
-    const recount = (count: { offset: number; unsure?: true }) =>
+    const recount = (count: { offset: number; unsure?: true; end?: number }) =>
       toProbe(
         { id, name: probe.providerName },
         {
-          chapters: toChapters(stored.chapters, title, count.offset),
+          chapters: toChapters(stored.chapters, title, count.offset, count.end),
           ...count,
         },
         probe.updatedAt,
@@ -231,12 +240,16 @@ export async function renumberProbes(mangaId: number, unmarked = false) {
     const next = recount(countWith(mangaId, id, title, stored.chapters));
     // A probe from before probes kept their offset, if the list gives it back.
     const counted = probe.offset === undefined && same(next, probe);
-    if (!counted && !same(recount({ offset: probe.offset ?? 0 }), probe))
+    const own = recount({ offset: probe.offset ?? 0, end: probe.end });
+    if (!counted && !same(own, probe)) {
+      stop();
       continue;
+    }
     if (
       same(next, probe) &&
       next.offset === probe.offset &&
-      next.unsure === probe.unsure
+      next.unsure === probe.unsure &&
+      next.end === probe.end
     )
       continue;
     probes$[key][id].set(next);
@@ -287,7 +300,7 @@ export async function probeSource(
     if (manual && readManual(mangaId, source.id)?.url !== manual.url)
       return toProbe(source, "no-match", Date.now());
     const count = countWith(mangaId, source.id, manga.title, chapters);
-    const rows = toChapters(chapters, manga.title, count.offset);
+    const rows = toChapters(chapters, manga.title, count.offset, count.end);
     // The prequel's page with nothing of this manga: kept, it would stay the
     // source's match for good. Only a take by title gets here as manual.
     if (isPrequelPage(mangaId, source.id, manga.url, rows)) {
@@ -337,8 +350,8 @@ export function rejectPrequelPage(
   page: { url: string; title: string },
   chapters: SourceChapter[],
 ) {
-  const offset = chapterOffset(mangaId, source.id, page.title, chapters);
-  const rows = toChapters(chapters, page.title, offset);
+  const { offset, end } = countWith(mangaId, source.id, page.title, chapters);
+  const rows = toChapters(chapters, page.title, offset, end);
   if (!isPrequelPage(mangaId, source.id, page.url, rows)) return false;
   recordProbe(mangaId, source, "no-match");
   if (chapters$[chaptersKey(mangaId, source.id)].peek()?.manga.url === page.url)

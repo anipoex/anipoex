@@ -4,7 +4,7 @@ import type { DownloadMenuArgs } from "@/features/downloads/utils/download-menu"
 import { pickFlags } from "@/features/downloads/utils/pick-chapters";
 import { installed$, toSources } from "@/features/extensions";
 import { chapters$, chaptersKey } from "../state/chapters";
-import { chapterOffset } from "../state/season-offsets";
+import { countWith } from "../state/season-offsets";
 import { source$ } from "../state/source";
 import { readMatch } from "./source-match";
 import { toChapters } from "./to-chapters";
@@ -37,12 +37,19 @@ export function downloadFlags(mangaId: number, progress: number) {
   const key = chaptersKey(mangaId, match.sourceId);
   const stored = chapters$[key].get();
   if (stored?.manga.url !== match.manga.url) return "unread missing";
+  const { offset, end } = countWith(
+    mangaId,
+    match.sourceId,
+    stored.manga.title,
+    stored.chapters,
+  );
   const { unread, missing } = pickFlags(
     stored.chapters,
     stored.manga.title,
     progress,
     new Set(Object.keys(downloaded$[key].get() ?? {})),
-    chapterOffset(mangaId, match.sourceId, stored.manga.title, stored.chapters),
+    offset,
+    end,
   );
   return `${unread ? "unread" : ""} ${missing ? "missing" : ""}`;
 }
@@ -56,6 +63,9 @@ export function downloadArgs(
   if (!match?.manga) return undefined;
   const key = chaptersKey(item.id, match.sourceId);
   const stored = chapters$[key].peek();
+  const page = stored?.manga.url === match.manga.url ? stored : undefined;
+  const count =
+    page && countWith(item.id, match.sourceId, page.manga.title, page.chapters);
   const source = toSources(installed$.peek(), { all: true }).find(
     ({ id }) => id === match.sourceId,
   );
@@ -68,17 +78,8 @@ export function downloadArgs(
     source: { id: match.sourceId, name: source?.name ?? match.sourceId },
     // None stored leaves the picks empty; Delete needs only the downloads.
     chapters:
-      stored?.manga.url === match.manga.url
-        ? toChapters(
-            stored.chapters,
-            match.manga.title,
-            chapterOffset(
-              item.id,
-              match.sourceId,
-              stored.manga.title,
-              stored.chapters,
-            ),
-          )
+      page && count
+        ? toChapters(page.chapters, match.manga.title, count.offset, count.end)
         : [],
     progress,
     downloadedHashes: new Set(Object.keys(downloaded$[key].peek() ?? {})),

@@ -15,6 +15,7 @@ import { recordProbe, rejectPrequelPage } from "@/features/manga/state/probes";
 import {
   chapterOffset,
   countWith,
+  seasonEnd,
 } from "@/features/manga/state/season-offsets";
 import { deselectSource } from "@/features/manga/state/source";
 import type { StoredChapters } from "@/features/manga/utils/chapter-storage";
@@ -119,7 +120,7 @@ export function useSourceChapters(
         chapters$[chaptersKey(mangaId, sourceId)].set(written.current);
         const count = countWith(mangaId, sourceId, title, chapters);
         recordProbe(mangaId, source, {
-          chapters: toChapters(chapters, title, count.offset),
+          chapters: toChapters(chapters, title, count.offset, count.end),
           ...count,
         });
         if (current === ticket.current)
@@ -172,23 +173,31 @@ export function useSourceChapters(
       ? chapterOffset(mangaId, sourceId, title, shown.chapters)
       : 0,
   );
+  const end = useValue(() => seasonEnd(mangaId));
   // By hand: the Compiler skips this hook (the try above), and new rows on
   // each render re-render every memo row.
   const rows = useMemo(() => {
     if (shown.chapters.length === 0)
-      return { all: NONE, season: NONE, earlier: NONE };
-    const all = toChapters(shown.chapters, title ?? "", offset);
+      return { all: NONE, season: NONE, earlier: NONE, next: NONE };
+    const all = toChapters(shown.chapters, title ?? "", offset, end);
     const earlier = all.filter((chapter) => chapter.prequel);
-    return earlier.length > 0
-      ? { all, season: all.filter((chapter) => !chapter.prequel), earlier }
-      : { all, season: all, earlier: NONE };
-  }, [shown.chapters, title, offset]);
+    const next = all.filter((chapter) => chapter.sequel);
+    return earlier.length + next.length > 0
+      ? {
+          all,
+          season: all.filter((chapter) => !chapter.prequel && !chapter.sequel),
+          earlier: earlier.length > 0 ? earlier : NONE,
+          next: next.length > 0 ? next : NONE,
+        }
+      : { all, season: all, earlier: NONE, next: NONE };
+  }, [shown.chapters, title, offset, end]);
   return {
     ...shown,
     chapters: rows.all,
-    /** This manga's rows, and the prequel's apart. */
+    /** This manga's rows, and the prequel's and sequel's apart. */
     season: rows.season,
     earlier: rows.earlier,
+    next: rows.next,
     refresh,
   };
 }

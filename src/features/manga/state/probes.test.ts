@@ -1620,6 +1620,57 @@ describe("a sequel's page that numbers on from its prequel", () => {
     });
   });
 
+  it("recounts a finished manga's probes as its end moves", async () => {
+    const finished = (chapters: number) =>
+      setPrequels(1308, { chapters, sequel: true, prequels: [] });
+    finished(81);
+    await flush();
+    memoryStorage.entries["1308/so8"] = {
+      manga: { url: "/s", title: "S" },
+      chapters: [ch("c84", 84), ch("c82", 82), ch("c80", 80)],
+    };
+    const probe = {
+      providerName: "S",
+      matched: true,
+      errored: false,
+      offset: 0,
+      updatedAt: 5,
+    };
+    // Counted before the end was kept: its list gives it back, so recounted
+    // (a cap would claim 81).
+    probes$["1308"].so8.set({
+      ...probe,
+      provider: "so8",
+      latest: 84,
+      count: 3,
+      gaps: [83, 81, ...Array.from({ length: 18 }, (_, i) => 79 - i)],
+    });
+    // Another device's, with no list here: stopped at the end.
+    probes$["1308"].so9.set({
+      ...probe,
+      provider: "so9",
+      latest: 90,
+      count: 89,
+      gaps: [85, 70],
+    });
+    await renumberProbes(1308);
+    expect(probes$["1308"].so8.peek()).toMatchObject({ latest: 80, end: 81 });
+    expect(probes$["1308"].so9.peek()).toMatchObject({
+      latest: 81,
+      count: 81,
+      end: 81,
+      gaps: [70],
+    });
+    // AniList's total corrected up, then the manga running again.
+    finished(83);
+    await renumberProbes(1308);
+    expect(probes$["1308"].so8.peek()).toMatchObject({ latest: 82, end: 83 });
+    setPrequels(1308, { prequels: [] });
+    await renumberProbes(1308);
+    expect(probes$["1308"].so8.peek()?.latest).toBe(84);
+    expect(probes$["1308"].so8.peek()?.end).toBeUndefined();
+  });
+
   it("takes the prequel's own page for no match and stores nothing", async () => {
     // The page found carries the prequel's title, "T".
     setPrequels(1304, { prequels: [{ id: 1, titles: ["T"], chapters: 81 }] });

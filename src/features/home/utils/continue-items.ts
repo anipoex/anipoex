@@ -32,6 +32,7 @@ export function continueItems({
   progress,
   positions = {},
   offsets = {},
+  ends = {},
 }: {
   matches: Record<number, SourceMatch | undefined>;
   stored: Record<number, StoredChapters | undefined>;
@@ -40,6 +41,8 @@ export function continueItems({
   positions?: Record<number, ReadingPosition | undefined>;
   /** Per manga, the prequel chapters its page numbers on from. */
   offsets?: Record<number, number>;
+  /** Per finished manga, its total: chapters past it are its sequel's. */
+  ends?: Record<number, number | undefined>;
 }): ContinueItem[] {
   const items: ContinueItem[] = [];
   for (const [key, match] of Object.entries(matches)) {
@@ -58,6 +61,7 @@ export function continueItems({
       list.chapters,
       list.manga.title,
       offsets[mangaId],
+      ends[mangaId],
     );
     const reading = resolvePosition(
       livePosition(positions[mangaId], read ?? 0),
@@ -67,11 +71,18 @@ export function continueItems({
     if (!read && !reading) continue;
     const next = reading ?? continueChapter(chapters, read ?? 0);
     if (!next) continue;
+    // Another season's upload doesn't bring this one forward.
+    const own = new Set(
+      chapters.filter((c) => !c.prequel && !c.sequel).map((c) => c.id),
+    );
+    const uploads = list.chapters
+      .filter((chapter) => own.has(chapter.url))
+      .map((chapter) => chapter.dateUpload);
     items.push({
       mangaId,
       unread: unreadCount(chapters, read ?? 0),
       next,
-      latest: Math.max(...list.chapters.map((chapter) => chapter.dateUpload)),
+      latest: Math.max(0, ...uploads),
     });
   }
   return items.sort((a, b) => b.latest - a.latest);

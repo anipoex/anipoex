@@ -32,6 +32,8 @@ export interface DetailListProps {
   chapters: Chapter[];
   /** The prequel's chapters on its page, under one closed group. */
   earlier: Chapter[];
+  /** A finished manga's chapters past its total, its sequel's, likewise. */
+  next: Chapter[];
   /** The count in the chapters' section header. */
   total: number;
   continue$: Continue$;
@@ -56,7 +58,8 @@ export interface DetailListProps {
 /** The section header's row in the list, so it can stick. */
 const HEADER = "header" as const;
 const EARLIER = "earlier" as const;
-type Row = Chapter | typeof HEADER | typeof EARLIER;
+const NEXT = "next" as const;
+type Row = Chapter | typeof HEADER | typeof EARLIER | typeof NEXT;
 const STICKY = [0];
 
 /** Rows are slices of one card. No shadow: one per row would seam the row above. */
@@ -64,6 +67,7 @@ export function DetailList({
   manga,
   chapters,
   earlier,
+  next,
   total,
   loading,
   empty,
@@ -93,18 +97,23 @@ export function DetailList({
   // The source list draws over the detail, which stays in sight under it.
   const covered = sourceListMangaId(usePathname()) === manga.id;
   const [earlierOpen, setEarlierOpen] = useState(false);
+  const [nextOpen, setNextOpen] = useState(false);
   const hero = <Hero manga={manga} maxHeaderHeight={maxHeaderHeight} />;
   const action = <SourcePicker manga={manga} />;
   const rows: Row[] =
-    chapters.length + earlier.length > 0
+    chapters.length + earlier.length + next.length > 0
       ? [
           HEADER,
+          ...(next.length > 0 ? [NEXT] : []),
+          ...(nextOpen ? next : []),
           ...chapters,
           ...(earlier.length > 0 ? [EARLIER] : []),
           ...(earlierOpen ? earlier : []),
         ]
       : [];
   const last = rows.length - 1;
+  // Next season ends a card of its own, so this season's rows start a new one.
+  const nextEnd = next.length > 0 ? 1 + (nextOpen ? next.length : 0) : -1;
 
   // Relative: an absolute offset from the shorter sidebar threw the chapters
   // back near the top. Own key: a detail pushed over this one scrolls alone.
@@ -160,7 +169,7 @@ export function DetailList({
             getItemType={(row) => (typeof row === "string" ? row : "chapter")}
             // Rows redraw only when this changes: a first save gives the entry
             // an id, the last row's rounding follows the count.
-            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}`}
+            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}`}
             itemLayoutAnimation={LinearTransition}
             stickyHeaderIndices={STICKY}
             stickyHeaderConfig={{ offset: headerHeight }}
@@ -186,19 +195,33 @@ export function DetailList({
               ) : (
                 <Frame
                   className={cn(
-                    "gutters mx-gx rounded-t-none border-t-0 lg:ml-4",
-                    index < last && "rounded-b-none border-b-0",
+                    "gutters mx-gx lg:ml-4",
+                    index !== nextEnd + 1 && "rounded-t-none border-t-0",
+                    index < last &&
+                      index !== nextEnd &&
+                      "rounded-b-none border-b-0",
+                    index === nextEnd && "mb-3",
                   )}
                 >
                   <Frame.Panel
                     data-attached="column"
-                    className={cn(index > 1 && "rounded-t-none!")}
+                    className={cn(
+                      index > 1 && index !== nextEnd + 1 && "rounded-t-none!",
+                    )}
                   >
                     {item === EARLIER ? (
-                      <EarlierRow
+                      <SeasonRow
+                        title="Earlier seasons"
                         count={earlier.length}
                         open={earlierOpen}
                         onToggle={() => setEarlierOpen((open) => !open)}
+                      />
+                    ) : item === NEXT ? (
+                      <SeasonRow
+                        title="Next season"
+                        count={next.length}
+                        open={nextOpen}
+                        onToggle={() => setNextOpen((open) => !open)}
                       />
                     ) : (
                       <ChapterItem
@@ -241,12 +264,14 @@ export function DetailList({
   );
 }
 
-/** Opens or closes the prequel's chapters below it. */
-function EarlierRow({
+/** Opens or closes another season's chapters below it. */
+function SeasonRow({
+  title,
   count,
   open,
   onToggle,
 }: {
+  title: string;
   count: number;
   open: boolean;
   onToggle: () => void;
@@ -255,7 +280,7 @@ function EarlierRow({
     <Frame.Row onClick={onToggle} aria-expanded={open}>
       <Frame.Content>
         <Frame.Title as="p">
-          Earlier seasons <Badge>{count}</Badge>
+          {title} <Badge>{count}</Badge>
         </Frame.Title>
       </Frame.Content>
       <Icon name={open ? Icons.collapse : Icons.expand} />

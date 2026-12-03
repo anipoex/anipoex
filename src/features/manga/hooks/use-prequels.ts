@@ -8,7 +8,13 @@ import type {
 } from "../graphql/manga-fragments.generated";
 import { renumberProbes } from "../state/probes";
 import { type Prequel, setPrequels } from "../state/season-offsets";
-import { dayOf, PREQUEL_DEPTH, prequelOf, toPrequel } from "../utils/prequels";
+import {
+  dayOf,
+  hasSequel,
+  PREQUEL_DEPTH,
+  prequelOf,
+  toPrequel,
+} from "../utils/prequels";
 
 /**
  * Keeps the manga's prequels from its detail, asking AniList (cache first)
@@ -56,6 +62,7 @@ export function usePrequels(
           {
             ...(start !== undefined && { start }),
             ...(chapters && { chapters }),
+            ...(chapters && hasSequel(media) && { sequel: true as const }),
             prequels,
           },
           stoppedAt,

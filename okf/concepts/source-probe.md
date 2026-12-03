@@ -12,11 +12,11 @@ latest chapter, chapter count, whether it matched, whether it errored (and then 
 error's message), the whole chapter numbers missing below its latest (the newest 20, so
 a gap after the reader's progress can count against it), the
 [season offset](../stores/season-offsets.md) its numbers were counted with (and whether it
-counted from 1 only because neither AniList nor the title could tell), and when it was
-checked. Its fields match the record of the
+counted from 1 only because neither AniList nor the title could tell), the finished
+manga's end it stopped at, if any, and when it was checked. Its fields match the record of the
 [manga-source-updates plugin](https://github.com/Carloss616/seanime-extensions/tree/main/src/plugins/manga-source-updates),
 so a probe can sync through its gist later; the error message, the missing numbers, the
-offset and that flag are anipoex's own additions.
+offset, that flag and the end are anipoex's own additions.
 
 ## How a probe reads
 

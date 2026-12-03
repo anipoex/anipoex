@@ -98,19 +98,16 @@ export const errorDialog = (
  */
 export const statusDetail = (
   { chapter, suspicious, age }: SourceStatus,
-  counted?: { offset: number; earlier: boolean },
+  counted?: { earlier: boolean },
 ) => {
   const earlier = !!counted?.earlier;
   const chapterText =
     chapter === undefined || earlier
       ? ""
       : `c.${chapter}${suspicious ? "?" : ""}`;
-  const where = earlier
-    ? "only earlier seasons"
-    : counted && counted.offset > 0
-      ? `from ch. ${counted.offset + 1}`
-      : "";
-  const parts = [age, where].filter((part): part is string => !!part);
+  const parts = [age, earlier && "only earlier seasons"].filter(
+    (part): part is string => !!part,
+  );
   return {
     chapter: chapterText,
     parts,

@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 import { MAX_GAPS } from "./msu";
-import { chapterGaps, toProbe } from "./source-probe";
+import { capProbe, chapterGaps, toProbe } from "./source-probe";
 
 const MD = { id: "1234567890123456789", name: "Example" };
 const row = (number: number) => ({
@@ -65,3 +65,19 @@ it("a failed read is an error and keeps its message", () =>
   }));
 it("a read that threw a non-Error keeps it as text", () =>
   expect(toProbe(MD, { error: "boom" }, 5).error).toBe("boom"));
+
+it("stops a probe at a finished manga's end, keeping the gaps below it", () => {
+  const probe = toProbe(
+    MD,
+    { chapters: [90, 82, 81, 79].map(row), offset: 0 },
+    0,
+  );
+  const capped = capProbe(probe, 81);
+  const whole = [83, ...Array.from({ length: 81 }, (_, i) => 81 - i)];
+  expect(capped.latest).toBe(81);
+  expect(capped.gaps?.slice(0, 2)).toEqual([80, 78]);
+  expect(
+    // 1–81 and 83: the gap at 82 is the sequel's.
+    capProbe(toProbe(MD, { chapters: whole.map(row), offset: 0 }, 0), 81).gaps,
+  ).toBeUndefined();
+});

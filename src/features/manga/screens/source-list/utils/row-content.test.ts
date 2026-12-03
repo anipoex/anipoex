@@ -42,14 +42,12 @@ describe("row content", () => {
     ).toBe("c.0");
   });
 
-  it("says where a counted probe's offset starts the manga's chapters", () => {
+  it("leaves a counted probe's offset to the sheet's header", () => {
     const status = { label: "+2", color: "success", chapter: 21 } as const;
-    expect(
-      statusDetail({ ...status, age: "2h" }, { offset: 81, earlier: false }),
-    ).toEqual({
+    expect(statusDetail({ ...status, age: "2h" }, { earlier: false })).toEqual({
       chapter: "c.21",
-      parts: ["2h", "from ch. 82"],
-      pieces: ["·\u00a02h", "·\u00a0from\u00a0ch.\u00a082"],
+      parts: ["2h"],
+      pieces: ["·\u00a02h"],
     });
     // Not counted (not scanned, or counted with another offset): no offset.
     expect(
@@ -59,9 +57,7 @@ describe("row content", () => {
 
   it("says a page holds only earlier seasons, with no chapter", () => {
     const status = { label: "+0", color: "warning", chapter: 0 } as const;
-    expect(
-      statusDetail({ ...status, age: "2m" }, { offset: 81, earlier: true }),
-    ).toEqual({
+    expect(statusDetail({ ...status, age: "2m" }, { earlier: true })).toEqual({
       chapter: "",
       parts: ["2m", "only earlier seasons"],
       pieces: ["2m", "·\u00a0only\u00a0earlier\u00a0seasons"],
@@ -71,11 +67,11 @@ describe("row content", () => {
   it("speaks a row's parts without the dots between them", () => {
     const detail = statusDetail(
       { label: "+21", color: "success", chapter: 21, age: "4h" },
-      { offset: 81, earlier: false },
+      { earlier: false },
     );
     const badges = statusBadges({ label: "+21", color: "success" }, false, 0);
     expect(rowLabel("Source A", "en", badges, detail)).toBe(
-      "Source A, EN, +21, c.21, 4h, from ch. 82",
+      "Source A, EN, +21, c.21, 4h",
     );
   });
 

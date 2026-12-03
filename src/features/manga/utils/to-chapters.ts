@@ -55,6 +55,11 @@ export interface Chapter {
    * numbered -1 so nothing counts it.
    */
   prequel?: true;
+  /**
+   * Past a finished manga's total, so its sequel's: unread, and numbered -1
+   * so nothing counts it.
+   */
+  sequel?: true;
   /** Numbered on from a prequel: `number` is AniList's, not the source's. */
   renumbered?: true;
 }
@@ -402,23 +407,29 @@ function toRecognizedNumber([
 
 /**
  * A source's number on a page that numbers on from a prequel of `offset`
- * chapters: AniList's for this manga, -1 for one of the prequel's own.
+ * chapters: AniList's for this manga, -1 for one of the prequel's own or, past
+ * a finished manga's `end`, of its sequel's.
  */
-export function seasonNumber(number: number, offset: number) {
-  if (offset <= 0 || number < 0) return number;
+export function seasonNumber(number: number, offset: number, end?: number) {
+  if (number < 0) return number;
   // Rounded like the parse: 100.1 - 81 is 19.099999999999994.
-  const shifted = Number((number - offset).toFixed(3));
-  return shifted >= 1 ? shifted : -1;
+  const shifted = offset > 0 ? Number((number - offset).toFixed(3)) : number;
+  // A .5 belongs to the chapter below it, as in the gaps: 81.5 ends at 81.
+  return (offset > 0 && shifted < 1) || (end && Math.floor(shifted) > end)
+    ? -1
+    : shifted;
 }
 
 /**
  * Numbered over the whole list, like Mihon's chapter sync; `offset` is the
- * prequel's chapters on a page that numbers on from them.
+ * prequel's chapters on a page that numbers on from them, `end` a finished
+ * manga's total.
  */
 export function toChapters(
   sourceChapters: SourceChapter[],
   mangaTitle: string,
   offset = 0,
+  end?: number,
 ): Chapter[] {
   // Like Mihon, a repeated url keeps its first chapter, so repeats neither
   // group nor neighbour.
@@ -431,7 +442,7 @@ export function toChapters(
   const numberings = parseChapterNumbers(mangaTitle, chapters);
   return chapters.map((chapter, index) => {
     const parsed = toDouble(numberings[index].chapter ?? "-1");
-    const number = seasonNumber(parsed, offset);
+    const number = seasonNumber(parsed, offset, end);
     return {
       id: chapter.url,
       number,
@@ -443,9 +454,11 @@ export function toChapters(
       scanlator: chapter.scanlator,
       memo: chapter.memo,
       ...(number !== parsed &&
-        (number < 0
-          ? { prequel: true as const }
-          : { renumbered: true as const })),
+        (number >= 0
+          ? { renumbered: true as const }
+          : parsed - offset < 1
+            ? { prequel: true as const }
+            : { sequel: true as const })),
     };
   });
 }

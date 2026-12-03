@@ -4,7 +4,7 @@ title: Season offsets
 description: A manga's prequels on AniList, and per source the chapters its page counts before this manga, so a sequel numbered on from its prequel reads in AniList's numbers.
 resource: ../../src/features/manga/state/season-offsets.ts
 tags: [sources, persistence, reading]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T00:00:00Z }
 ---
 
 A diagram of this flow, with worked examples: [season-offset.md](../../docs/season-offset.md).
@@ -13,9 +13,10 @@ Some sources carry a sequel on its prequel's page and keep counting: a third sea
 AniList numbers from 1 lists as Chapter 82 onwards after a prequel of 81. Two stores turn
 those numbers into AniList's.
 
-- **Prequels** (key `prequels`): `{ [anilistId]: { start?, chapters?, prequels: { id,
-  titles, chapters, start?, end? }[] } }`: the manga's own start date (ms) and, once it is
-  finished, its chapter total; and its prequels in print, nearest first, up to three back and
+- **Prequels** (key `prequels`): `{ [anilistId]: { start?, chapters?, sequel?, prequels: {
+  id, titles, chapters, start?, end? }[] } }`: the manga's own start date (ms) and, once it
+  is finished, its chapter total, with `sequel` when AniList lists a sequel in print (a novel
+  or one-shot doesn't count); and its prequels in print, nearest first, up to three back and
   up to the first with no chapter total, which no page can be counted past: each one's AniList
   id, all its titles, its chapters and its start and end dates. A record kept by the first
   build, the bare list of prequels, reads as `{ prequels }`. A novel, an anime or a one-shot doesn't
@@ -24,14 +25,22 @@ those numbers into AniList's.
   nearest comes with [MangaDetail](../operations/manga-detail.md), each one's own prequel
   with [Prequels](../operations/prequels.md)); none is kept for a manga whose nearest prequel
   has no total. A detail that stops short at a prequel the stored record has a total for (an
-  older cache on this device) leaves the record as it is.
+  older cache on this device) leaves the record as it is. A finished manga with a sequel
+  keeps its record with no prequels too, for its total alone (its end, below).
 - **Chapter offsets** (key `chapter-offsets`): `{ [anilistId]: { [sourceId]: number } }`,
   the offset the user set for one source, 0 included, from *Chapter offset…*;
   *Use automatic* removes it, and with the manga's last one its record.
   The row offers *Chapter offset…*, and so does the detail's source menu for the selected
   source, only on a matched page of a manga with prequels kept or a source that already
-  has one; with an offset a scanned row reads "from ch. 82". The sheet says where its value
-  comes from: "Automatic: …" with the reason below, or "Set by you".
+  has one. The sheet says where its value comes from: "Automatic: …" with the reason below,
+  or "Set by you". The row itself doesn't show the offset: while the selected source has one,
+  the source sheet's header says "This season starts at chapter 82" under its status, in the
+  warning color with an info icon; it opens the platform's info popover,
+  which says some sources keep counting from the earlier season and points to *Chapter
+  offset…*.
+
+There is no setting to turn the automatic offset off for every manga: the user decided so on
+2026-12-03. A source that numbers its own way takes an offset by hand.
 
 A source's **offset** is its own when set; else it comes from AniList and the page's own
 whole chapter numbers, whatever the page is called. The candidates are 0 and each running
@@ -101,6 +110,29 @@ or a source whose offset the user set, stands: else a too-high offset would drop
 and the menu that undoes it. A page the app matched by title on its own is no pick by hand:
 it is dropped, with its kept list and that match. The prequel's chapters are left out of Download all and of what
 counts as missing, and opening one saves no reading position.
+
+A finished manga whose sequel AniList lists ends at its chapter total: rows past it (82 and
+up after a total of 81) are the sequel's, carried on the same page. A .5 belongs to the
+chapter below it, so 81.5 is still this manga's: an unread extra that Continue offers even
+on a completed 81/81 entry (decided by the user on 2026-12-03). Without a known sequel, chapters past the
+total are this manga's own (extras, split chapters or a wrong total) and count as any other.
+The sequel's rows are shown unread under a closed "Next season" group above the chapters,
+mirroring "Earlier seasons", and like the prequel's they are numbered as unnumbered: left
+out of `+N`, Continue (and its order on Home), Download all, what counts as missing and the
+new-chapter notifications. Opening one saves no reading position, and a position saved on
+one before the end was known doesn't lead Continue.
+
+Only the manga's detail sets the end, from what it fetches from AniList: the total and the
+sequel come with [MangaDetail](../operations/manga-detail.md), so it costs no request. A scan
+never writes it: its list is read from the cache and can be older than the detail, and
+writing both ways flipped the end back and forth. A manga whose total or status changed on
+AniList keeps its old end until its detail is opened on some device (the record syncs).
+
+Each [probe](source-probes.md) keeps the end it was counted with, and a change of the end
+(a total corrected, the manga running again) recounts it from this device's stored list, as
+a change of offset does. A probe with no list here stops at the end (its gaps and count past
+it dropped), so a page carrying the sequel never reads as further ahead; it waits for its
+next read when the end moves on.
 
 Searching by title tries the prequels' titles last (two at most, the nearest's first),
 matching only those, so a manga's own page always wins.

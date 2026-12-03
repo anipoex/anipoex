@@ -22,6 +22,7 @@ import {
   padding,
   scrollContentBackground,
   shapes,
+  zIndex,
 } from "@expo/ui/swift-ui/modifiers";
 import { Computed } from "@legendapp/state/react";
 import { useState } from "react";
@@ -57,6 +58,7 @@ import {
   type ExcludeRequest,
 } from "./components/available-item";
 import { ExcludedItem } from "./components/excluded-item";
+import { SeasonStart } from "./components/season-start";
 import { SectionHeader } from "./components/section-header";
 import { useSourceActions } from "./hooks/use-source-actions";
 import { useSourceList } from "./hooks/use-source-list";
@@ -174,114 +176,120 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
               }
             >
               <Dialog.Trigger>
-                <HStack>
-                  <VStack alignment="leading" spacing={2}>
-                    <HStack spacing={8}>
-                      <Text textStyle="title3">Sources</Text>
-                      <Badge>{available.length + excluded.length}</Badge>
-                    </HStack>
-                    <Computed>
-                      {() => {
-                        const progress = scanProgress$[key].get();
+                <VStack alignment="leading" spacing={2}>
+                  {/* Over the season line, whose 44pt tap area reaches it. */}
+                  <HStack modifiers={[zIndex(1)]}>
+                    <VStack alignment="leading" spacing={2}>
+                      <HStack spacing={8}>
+                        <Text textStyle="title3">Sources</Text>
+                        <Badge>{available.length + excluded.length}</Badge>
+                      </HStack>
+                      <Computed>
+                        {() => {
+                          const progress = scanProgress$[key].get();
 
-                        return progress ? (
-                          <Text
-                            textStyle="subheadline"
-                            modifiers={[foregroundStyle("secondary")]}
-                          >
-                            {`Scanning ${progress.done} of ${progress.total}`}
-                          </Text>
-                        ) : (
-                          <HStack spacing={6}>
+                          return progress ? (
                             <Text
                               textStyle="subheadline"
                               modifiers={[foregroundStyle("secondary")]}
                             >
-                              {read > 0 ? "Read" : "Not started"}
+                              {`Scanning ${progress.done} of ${progress.total}`}
                             </Text>
-                            {read > 0 && <Badge>c.{read}</Badge>}
-                          </HStack>
-                        );
-                      }}
-                    </Computed>
-                  </VStack>
-                  <Spacer />
-                  {/* One glass capsule for both, as a native toolbar groups
+                          ) : (
+                            <HStack spacing={6}>
+                              <Text
+                                textStyle="subheadline"
+                                modifiers={[foregroundStyle("secondary")]}
+                              >
+                                {read > 0 ? "Read" : "Not started"}
+                              </Text>
+                              {read > 0 && <Badge>c.{read}</Badge>}
+                            </HStack>
+                          );
+                        }}
+                      </Computed>
+                    </VStack>
+                    <Spacer />
+                    {/* One glass capsule for both, as a native toolbar groups
                   its items. */}
-                  <HStack
-                    spacing={0}
-                    modifiers={[
-                      padding({ horizontal: 2 }),
-                      glassEffect({
-                        glass: { variant: "regular", interactive: true },
-                        shape: "capsule",
-                      }),
-                    ]}
-                  >
-                    <Computed>
-                      {() => (
-                        <Menu
-                          items={titleSearchItems(
-                            available,
-                            excluded,
-                            (id) => probes$[key][id].get(),
-                            (id) =>
-                              titleSearch$[key][id].status.get() !== undefined,
-                            actions.searchSources,
-                            () => actions.stopSearch(),
-                          )}
-                        >
-                          {/* The menu's label is SwiftUI content: the icon,
+                    <HStack
+                      spacing={0}
+                      modifiers={[
+                        padding({ horizontal: 2 }),
+                        glassEffect({
+                          glass: { variant: "regular", interactive: true },
+                          shape: "capsule",
+                        }),
+                      ]}
+                    >
+                      <Computed>
+                        {() => (
+                          <Menu
+                            items={titleSearchItems(
+                              available,
+                              excluded,
+                              (id) => probes$[key][id].get(),
+                              (id) =>
+                                titleSearch$[key][id].status.get() !==
+                                undefined,
+                              actions.searchSources,
+                              () => actions.stopSearch(),
+                            )}
+                          >
+                            {/* The menu's label is SwiftUI content: the icon,
                           tinted while title search is on, as a native
                           toolbar shows an active item. */}
-                          <Icon
-                            name={Icons.searchTitles}
-                            color="inherit"
-                            modifiers={[
-                              ...GROUP_SLOT,
-                              foregroundStyle(
-                                title.searching ? primary : "secondary",
-                              ),
-                              accessibilityLabel("Search titles"),
-                            ]}
-                          />
-                        </Menu>
-                      )}
-                    </Computed>
-                    <Computed>
-                      {() => (
-                        <Button
-                          onPress={actions.scanAll}
-                          modifiers={[
-                            buttonStyle("plain"),
-                            foregroundStyle("secondary"),
-                            disabled(scanningAll$[key].get() === true),
-                            accessibilityLabel("Scan all sources"),
-                          ]}
-                        >
-                          {scanningAll$[key].get() ? (
-                            // The icon's slot, so the group never resizes;
-                            // the button already reads its label.
-                            <HStack
+                            <Icon
+                              name={Icons.searchTitles}
+                              color="inherit"
                               modifiers={[
                                 ...GROUP_SLOT,
-                                accessibilityHidden(true),
+                                foregroundStyle(
+                                  title.searching ? primary : "secondary",
+                                ),
+                                accessibilityLabel("Search titles"),
                               ]}
-                            >
-                              <Loader size="sm" />
-                            </HStack>
-                          ) : (
-                            <Icon
-                              name={Icons.refresh}
-                              color="inherit"
-                              modifiers={GROUP_SLOT}
                             />
-                          )}
-                        </Button>
-                      )}
-                    </Computed>
+                          </Menu>
+                        )}
+                      </Computed>
+                      <Computed>
+                        {() => (
+                          <Button
+                            onPress={actions.scanAll}
+                            modifiers={[
+                              buttonStyle("plain"),
+                              foregroundStyle("secondary"),
+                              disabled(scanningAll$[key].get() === true),
+                              accessibilityLabel("Scan all sources"),
+                            ]}
+                          >
+                            {scanningAll$[key].get() ? (
+                              // The icon's slot, so the group never resizes;
+                              // the button already reads its label.
+                              <HStack
+                                modifiers={[
+                                  ...GROUP_SLOT,
+                                  accessibilityHidden(true),
+                                ]}
+                              >
+                                <Loader size="sm" />
+                              </HStack>
+                            ) : (
+                              <Icon
+                                name={Icons.refresh}
+                                color="inherit"
+                                modifiers={GROUP_SLOT}
+                              />
+                            )}
+                          </Button>
+                        )}
+                      </Computed>
+                    </HStack>
                   </HStack>
-                </HStack>
+                  {/* Full width: beside the buttons it wrapped. */}
+                  <SeasonStart mangaKey={key} selectedId={selectedId} />
+                </VStack>
               </Dialog.Trigger>
             </Dialog>
 

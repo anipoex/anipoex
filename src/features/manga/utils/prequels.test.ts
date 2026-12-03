@@ -4,7 +4,13 @@ import {
   MediaRelation,
   MediaType,
 } from "@/graphql/types.generated";
-import { dayOf, type PrequelNode, prequelOf, toPrequel } from "./prequels";
+import {
+  dayOf,
+  hasSequel,
+  type PrequelNode,
+  prequelOf,
+  toPrequel,
+} from "./prequels";
 
 const node = (
   id: number,
@@ -82,6 +88,26 @@ describe("prequelOf", () => {
         start,
       ),
     ).toBe(comic);
+  });
+});
+
+describe("hasSequel", () => {
+  it("counts only a sequel in print", () => {
+    expect(hasSequel(media(edge(MediaRelation.Sequel, node(2, null))))).toBe(
+      true,
+    );
+    const novel = node(3, null, { format: MediaFormat.Novel });
+    const anime = node(4, null, { type: MediaType.Anime });
+    expect(
+      hasSequel(
+        media(
+          edge(MediaRelation.Sequel, novel),
+          edge(MediaRelation.Sequel, anime),
+          edge(MediaRelation.Prequel, node(5, 81)),
+        ),
+      ),
+    ).toBe(false);
+    expect(hasSequel(null)).toBe(false);
   });
 });
 
