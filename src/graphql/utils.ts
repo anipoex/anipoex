@@ -87,6 +87,27 @@ export function rateLimitWait(error: unknown): number | undefined {
   return seconds > 0 ? seconds * 1000 : RATE_LIMIT_WAIT_MS;
 }
 
+// One wait for every background sender (the queue, Home's sections): a 429
+// to one means AniList refuses them all.
+let held = 0;
+
+/** Until when background sends wait out AniList's rate limit; 0 when free. */
+export const heldUntil = () => held;
+
+/** Holds background sends for `ms`, or keeps a longer hold; returns its end. */
+export function holdFor(ms: number) {
+  held = Math.max(held, Date.now() + ms);
+  return held;
+}
+
+/**
+ * Lifts the hold that ended at `until`, unless a later 429 extended it: a
+ * timer can fire a little early, and the sender it wakes must not skip.
+ */
+export function endHold(until: number) {
+  if (held === until) held = 0;
+}
+
 /**
  * Toasts unless the operation asks for silence, a query only lost the
  * connection, or a `queueOffline` mutation failed in a way a later send passes.

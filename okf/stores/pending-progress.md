@@ -24,7 +24,8 @@ and not sent yet. One record holds, any of:
 Default empty. Stays on the device; it is not synced.
 
 - **Batches**: select mode's Status, Lists and Remove go through here online too, one
-  entry per manga, so they wait out AniList's rate limit and survive going offline. A
+  entry per manga, so they wait out AniList's rate limit (sending again once its wait
+  ends, nothing dropped) and survive going offline. A
   status set by hand later replaces the batch's and its rules.
 - **Kept offline**: a save that fails for want of a connection lands here, from the
   reader or from the tracking sheet, with a notice that it will be sent. Other failures

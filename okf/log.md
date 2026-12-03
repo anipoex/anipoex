@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-03
+
+* **AniList charges each section of Home**: AniList counts each root field that runs as one request against its per-minute limit, so batching Home's sections in one query saved nothing (Balanced 5, all on 9 on every fetch). Home now asks for each section alone, and only when it is missing or stale: catalog sections after 12 hours, Planning, Following and Reading now on AniList after 10 minutes, checked when Home shows, when the app comes back and when the connection returns, after the queued changes are sent. A fresh Home sends nothing, and turning a section on costs one request, not the whole Home. At most three sections are asked for at once; a failed one waits a minute before the next try, unless the connection returns. AniList's rate limit holds the sections and the send queue together: nothing else goes out until its wait ends, and then the queue sends again by itself instead of waiting for the next answered query. Added [Home fetched](stores/home-fetched.md); updated [HomeSections](operations/home-sections.md) and [Pending changes](stores/pending-progress.md).
+
 ## 2026-12-02
 
 * **More sources… always in the detail's source menu**: the menu on the source's name at the top of a manga now always ends with *More sources…*, which opens the source sheet, not only when more than five other sources matched. Above it, the menu says when nothing matched: "No source matched" while no source is picked, "No other source matched" otherwise. Updated [Unread chapters](metrics/unread-chapters.md).

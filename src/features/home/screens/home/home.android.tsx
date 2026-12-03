@@ -21,6 +21,7 @@ import { Host } from "@/components/ui/host";
 import { Icon } from "@/components/ui/icon";
 import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
 import { useStackSearchBarTheme } from "@/hooks/use-theme";
+import type { HomeSectionsQuery } from "../../graphql/home-sections.generated";
 import { useHomeSections } from "../../hooks/use-home-sections";
 import { useVisibleSections } from "../../hooks/use-visible-sections";
 import { HomeSection } from "./components/home-section";
@@ -59,7 +60,7 @@ export function Home() {
 function Sections() {
   const router = useRouter();
   const visible = useVisibleSections();
-  const { data, loading, error, refetch } = useHomeSections(visible);
+  const { data, error, refetch } = useHomeSections(visible);
   const setHeaderScrolled = useSetHeaderScrolled();
 
   if (!visible.length || (error && !data)) {
@@ -85,7 +86,11 @@ function Sections() {
         contentPadding={{ bottom: GUTTER }}
       >
         {visible.map((id) => (
-          <HomeSection key={id} id={id} data={data} loading={loading} />
+          <HomeSection
+            key={id}
+            id={id}
+            value={data?.[id as keyof HomeSectionsQuery]}
+          />
         ))}
         <Box
           contentAlignment="center"

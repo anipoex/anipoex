@@ -1,7 +1,7 @@
 import { observable } from "@legendapp/state";
 import { AppState } from "react-native";
 import { cache, cacheRestored, client, onAnswered } from "@/graphql/client";
-import { rateLimitWait } from "@/graphql/utils";
+import { endHold, heldUntil, holdFor, rateLimitWait } from "@/graphql/utils";
 import { network$, onReconnect } from "@/state/network";
 import { session$ } from "@/state/session";
 import { finishOffScreen } from "@/utils/background-time";
@@ -106,16 +106,24 @@ async function send(mediaId: number, pending: PendingEntry) {
   });
 }
 
-// Until then sends wait out AniList's rate limit: every answered query would
-// start one otherwise.
-let holdUntil = 0;
-
 /** Sends the changes kept offline, when signed in. */
 export async function sendPending() {
   if (!network$.online.peek() || !session$.token.peek()) return;
-  if (Date.now() < holdUntil) return;
+  // Every answered query would start a send during AniList's wait otherwise
+  if (Date.now() < heldUntil()) return;
   const wait = rateLimitWait(await flushPending(remoteOf, send));
-  if (wait) holdUntil = Date.now() + wait;
+  if (!wait) return;
+  wakeAt(holdFor(wait));
+}
+
+/** Sends again when the hold ends: an idle screen sends no other query. */
+function wakeAt(until: number) {
+  setTimeout(() => {
+    // A Home section's 429 made the wait longer
+    if (heldUntil() > until) return wakeAt(heldUntil());
+    endHold(until);
+    void sendPending();
+  }, until - Date.now());
 }
 
 const later = debouncer<void>(() => void sendPending(), 2_000);

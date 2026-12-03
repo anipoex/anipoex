@@ -13,6 +13,7 @@ import {
   InMemoryCache,
   Observable,
 } from "@apollo/client";
+import { ServerError } from "@apollo/client/errors";
 import { observable } from "@legendapp/state";
 import { mockClient } from "@/graphql/client.mock";
 import { MediaListStatus } from "@/graphql/types.generated";
@@ -96,6 +97,7 @@ const detail = (status: MediaListStatus, chapters: number | null = null) => ({
 let remote = detail(MediaListStatus.Planning);
 let shownAtSave: unknown;
 let failSave = false;
+let limitSave = false;
 const calls: string[] = [];
 const cache = new InMemoryCache();
 const client = new ApolloClient({
@@ -104,6 +106,19 @@ const client = new ApolloClient({
     (operation) =>
       new Observable((observer) => {
         calls.push(operation.operationName ?? "");
+        if (operation.operationName === "SaveMangaTracking" && limitSave) {
+          limitSave = false;
+          observer.error(
+            new ServerError("Too Many Requests", {
+              response: new Response("", {
+                status: 429,
+                headers: { "Retry-After": "0.01" },
+              }),
+              bodyText: "",
+            }),
+          );
+          return;
+        }
         if (operation.operationName === "SaveMangaTracking" && failSave)
           observer.next({ errors: [{ message: "Invalid status" }] });
         else if (operation.operationName === "SaveMangaTracking") {
@@ -306,6 +321,23 @@ describe("sendPending", () => {
     expect(
       (cache.extract()[`Media:${MEDIA_ID}`] as { chapters?: number }).chapters,
     ).toBe(12);
+    expect(pendingEntries$.peek()).toEqual({});
+  });
+
+  it("keeps a change AniList's rate limit refused and sends it after the wait", async () => {
+    remote = detail(MediaListStatus.Planning);
+    limitSave = true;
+    queue(MediaListStatus.Paused);
+
+    await sendPending();
+    expect(pendingEntries$[MEDIA_ID].peek()).toBeDefined();
+    expect(pendingEntries$[MEDIA_ID].error.peek()).toBeUndefined();
+
+    for (let i = 0; i < 200 && pendingEntries$[MEDIA_ID].peek(); i++)
+      await Bun.sleep(1);
+    expect(calls.filter((call) => call === "SaveMangaTracking")).toHaveLength(
+      2,
+    );
     expect(pendingEntries$.peek()).toEqual({});
   });
 });

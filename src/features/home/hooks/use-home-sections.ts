@@ -1,53 +1,72 @@
 import { skipToken, useQuery } from "@apollo/client/react";
 import { useValue } from "@legendapp/state/react";
-import { useMemo, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useMemo } from "react";
+import { sendPending } from "@/features/manga/state/send-pending";
 import { session$ } from "@/state/session";
 import type { SectionId } from "../constants";
+import type { HomeSectionsQuery } from "../graphql/home-sections.generated";
+import { HomeSectionsDocument } from "../graphql/home-sections.generated";
 import {
-  HomeSectionsDocument,
-  type HomeSectionsQuery,
-} from "../graphql/home-sections.generated";
+  clearSections,
+  retry,
+  sectionFailedAt$,
+  sectionKey,
+  sendFirstWith,
+  showSections,
+} from "../state/section-refresh";
 import { sectionVariables } from "../utils/section-variables";
 
-/** Every visible section in one request, so Home costs one rate-limit hit. */
+sendFirstWith(sendPending);
+
+/**
+ * Reads every visible section from the cache; `section-refresh` asks AniList
+ * for each stale one. Each `HomeSection` takes its own part and loading.
+ */
 export function useHomeSections(visible: SectionId[]): {
   data: HomeSectionsQuery | undefined;
-  loading: boolean;
   error: boolean;
   refetch: () => void;
 } {
   const userId = useValue(session$.user)?.id;
   // Keyed on the ids: a new array with the same ids is the same query.
   const key = visible.join();
+  const ids = useMemo(
+    () => (key ? (key.split(",") as SectionId[]) : []),
+    [key],
+  );
   const variables = useMemo(
-    () =>
-      userId == null
-        ? null
-        : sectionVariables(
-            key ? (key.split(",") as SectionId[]) : [],
-            userId,
-            new Date(),
-          ),
-    [key, userId],
+    () => (userId == null ? null : sectionVariables(ids, userId, new Date())),
+    [ids, userId],
   );
 
-  const { data, loading, error, refetch } = useQuery(
+  const { data } = useQuery(
     HomeSectionsDocument,
     variables == null
       ? skipToken
-      : { variables, context: { errorMessage: "Couldn't load Home" } },
+      : { variables, fetchPolicy: "cache-only", returnPartialData: true },
   );
 
-  // While new variables load, keep this user's last result: its sections share
-  // fields and arguments, so the ones still shown don't turn back to skeletons.
-  const [kept, setKept] = useState({ userId, data });
-  if (data && data !== kept.data) setKept({ userId, data });
+  useFocusEffect(
+    useCallback(() => {
+      if (userId == null) return;
+      const mine = { ids, userId };
+      showSections(mine);
+      return () => clearSections(mine);
+    }, [ids, userId]),
+  );
+
+  const error = useValue(
+    () =>
+      userId != null &&
+      ids.some((id) => sectionFailedAt$[sectionKey(userId, id)].get()),
+  );
 
   return {
-    data: data ?? (!error && kept.userId === userId ? kept.data : undefined),
-    loading,
-    error: error != null,
-    // Apollo takes any argument as variables, and a button passes its event.
-    refetch: () => void refetch().catch(() => {}),
+    data: (data && Object.keys(data).length > 0 ? data : undefined) as
+      | HomeSectionsQuery
+      | undefined,
+    error,
+    refetch: retry,
   };
 }

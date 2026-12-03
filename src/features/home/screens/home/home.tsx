@@ -11,6 +11,7 @@ import { HeaderInsetView } from "@/components/layout/header-inset-view";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import { useStackSearchBarTheme } from "@/hooks/use-theme";
 import { SECTIONS, type SectionId } from "../../constants";
+import type { HomeSectionsQuery } from "../../graphql/home-sections.generated";
 import { useHomeSections } from "../../hooks/use-home-sections";
 import { useVisibleSections } from "../../hooks/use-visible-sections";
 import { HomeSection } from "./components/home-section";
@@ -62,11 +63,16 @@ function Sections() {
   const headerHeight = useHeaderHeight();
   const expanded = useBreakpoint().isAtLeast("lg");
   const visible = useVisibleSections();
-  const { data, loading, error, refetch } = useHomeSections(visible);
+  const { data, error, refetch } = useHomeSections(visible);
   const side = expanded ? SIDE.filter((id) => visible.includes(id)) : [];
   const main = visible.filter((id) => !side.includes(id));
-  const section = (id: SectionId, waiting = loading) => (
-    <HomeSection key={id} id={id} data={data} loading={waiting} />
+  const section = (id: SectionId, skeleton = true) => (
+    <HomeSection
+      key={id}
+      id={id}
+      value={data?.[id as keyof HomeSectionsQuery]}
+      skeleton={skeleton}
+    />
   );
 
   return (
@@ -96,7 +102,7 @@ function Sections() {
         >
           {side.map((id) =>
             // Activity can come back empty: no skeleton to open the column for.
-            section(id, loading && SECTIONS[id].kind !== "activity"),
+            section(id, SECTIONS[id].kind !== "activity"),
           )}
         </View>
       )}

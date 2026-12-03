@@ -9,6 +9,7 @@ import { GUTTER } from "@/components/native/constants";
 import { useFont } from "@/components/native/swift-ui/text";
 import { Host } from "@/components/ui/host";
 import { useStackSearchBarTheme } from "@/hooks/use-theme";
+import type { HomeSectionsQuery } from "../../graphql/home-sections.generated";
 import { useHomeSections } from "../../hooks/use-home-sections";
 import { useVisibleSections } from "../../hooks/use-visible-sections";
 import { HomeSection } from "./components/home-section";
@@ -51,7 +52,7 @@ export function Home() {
 function Sections() {
   const router = useRouter();
   const visible = useVisibleSections();
-  const { data, loading, error, refetch } = useHomeSections(visible);
+  const { data, error, refetch } = useHomeSections(visible);
   const buttonFont = useFont("body");
 
   if (error && !data) {
@@ -71,7 +72,11 @@ function Sections() {
         modifiers={[padding({ top: 8, bottom: GUTTER })]}
       >
         {visible.map((id) => (
-          <HomeSection key={id} id={id} data={data} loading={loading} />
+          <HomeSection
+            key={id}
+            id={id}
+            value={data?.[id as keyof HomeSectionsQuery]}
+          />
         ))}
         <Button
           label="Customize Home"

@@ -1,7 +1,7 @@
 ---
 type: GraphQL Query
 title: HomeSections
-description: Every visible Home section in one request — rails of manga, the viewer's Planning list, list activity and the genre list.
+description: Each Home section, one request per section — rails of manga, the viewer's Planning list, list activity and the genre list.
 resource: ../../src/features/home/graphql/home-sections.gql
 tags: [home, discovery]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-05T00:00:00Z }
@@ -15,17 +15,21 @@ query HomeSections($userId: Int!, $year: FuzzyDateInt!, $trending: Boolean!, …
 }
 ```
 
-- **One request per Home load.** Each section is an aliased field behind an
-  `@include` flag, and a flag is on exactly when the section is visible in the
-  [Home layout](../stores/home-layout.md); hidden sections cost nothing. *Continue
+- **One request per section.** Each section is an aliased field behind an
+  `@include` flag. Home reads every section visible in the
+  [Home layout](../stores/home-layout.md) from the cache, and asks AniList for each
+  missing or stale one alone, with only its flag on ([Home fetched](../stores/home-fetched.md)). *Continue
   reading* has no flag: it comes from what the device read, not from this query; nor
   has *Read next* (`because`), worked out from cached details ([Read next](../metrics/read-next.md)).
 - **Variables**: the [viewer](../concepts/viewer.md)'s `id`, `year` as the
   [fuzzy date](../concepts/fuzzy-date.md) int of January 1st of the current year
   (`20260000`), and one flag per section. Skipped until the viewer is known.
-- **Why one query**: AniList limits requests per minute (90, lowered to 30 when it is
-  under load). Eleven sections as eleven queries would spend a tenth of a minute's
-  allowance on every Home load; one query spends one request whatever the layout.
+- **Cost**: AniList limits requests per minute (90, lowered to 30 when it is under
+  load) and charges each root field that runs as one request, batched or not. Home
+  spends one per stale section: Balanced 5 on a cold cache, nothing when every
+  section is fresh, and one for a section just turned on; hidden sections cost
+  nothing. At most three go out at once, and a 429 stops the rest until AniList's
+  wait ends.
 
 | Section | AniList field and arguments |
 |---|---|
