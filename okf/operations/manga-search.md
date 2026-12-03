@@ -26,11 +26,15 @@ query MangaSearch($page: Int!, $search: String, $genre: String, $format: MediaFo
 }
 ```
 
-- **Sent when the search changes**: typing never sends a request; a submit, a pick or a
-  filters sheet closed with a change does. The parameters live in the `/search` URL
+- **Sent when the search changes**: typing never sends a request; a submit, emptying the
+  field, a pick or a filters sheet closed with a change does (on iOS only its OK applies; Cancel or a swipe
+  drops the change). The parameters live in the `/search` URL
   (`q`, `genre`, `format`, `sort`, `status`, `country`, `year`, `years`, `chapters`,
   `volumes`, `recommended`), so a reload or a link brings the same search back; a value
-  AniList wouldn't take is dropped before the request.
+  AniList wouldn't take is dropped before the request. Submitting or emptying the
+  field drops the text and keeps the filters (a phone's keyboard can't submit an empty
+  field); with no text and no filter, the search lists every manga
+  by popularity.
 - **Pages** of 30, `isAdult: false`; the next page loads while `hasNextPage`.
 - **Novels are never listed** (`format_not: NOVEL`): the app reads chapters, not prose.
 - **Format**: all, `manga` → `MANGA` or `one-shot` → `ONE_SHOT`. AniList has no manhwa

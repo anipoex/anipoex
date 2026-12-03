@@ -3,14 +3,10 @@ import { skipToken, useQuery } from "@apollo/client/react";
 import { useObservable } from "@legendapp/state/react";
 import { useEffect, useMemo } from "react";
 import { MangaSearchDocument } from "../graphql/manga-search.generated";
-import {
-  hasSearch,
-  type SearchParams,
-  toSearchVariables,
-} from "../utils/search-params";
+import { type SearchParams, toSearchVariables } from "../utils/search-params";
 import type { MangaEntry } from "../utils/to-entries";
 
-/** AniList's results for `params`, a page at a time; nothing without params. */
+/** AniList's results for `params` a page at a time: with none, all manga. */
 export function useMangaSearch(
   params: SearchParams,
   { skip = false }: { skip?: boolean } = {},
@@ -21,7 +17,7 @@ export function useMangaSearch(
 
   const { data, loading, error, networkStatus, fetchMore, refetch } = useQuery(
     MangaSearchDocument,
-    !skip && hasSearch(params)
+    !skip
       ? {
           variables,
           notifyOnNetworkStatusChange: true,

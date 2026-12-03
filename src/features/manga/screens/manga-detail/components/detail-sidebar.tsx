@@ -1,6 +1,6 @@
 import { Typography } from "panelui-native/components/typography";
+import { Badge } from "panelui-web/badge";
 import { View } from "react-native";
-import { Chip } from "@/components/ui/chip";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
 import { MangaCard } from "@/features/manga/components/manga-card";
 import { ContinueButton } from "./continue-button";
@@ -56,9 +56,9 @@ export function DetailSidebar({
       {!!manga.genres?.length && (
         <View className="flex-row flex-wrap gap-2">
           {manga.genres.map((g) => (
-            <Chip key={g} size="sm">
-              <Chip.Label>{g}</Chip.Label>
-            </Chip>
+            <Badge key={g} variant="secondary" size="sm">
+              {g}
+            </Badge>
           ))}
         </View>
       )}

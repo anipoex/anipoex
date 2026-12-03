@@ -2,8 +2,8 @@ import type { Observable } from "@legendapp/state";
 import { Typography } from "panelui-native/components/typography";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { cn } from "panelui-native/utils/cn";
+import { Badge } from "panelui-web/badge";
 import { ScrollView, View } from "react-native";
-import { Chip } from "@/components/ui/chip";
 import { MangaCard } from "@/features/manga/components/manga-card";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import type { Continue$ } from "../../hooks/use-continue";
@@ -87,9 +87,9 @@ export function DetailHeader({ manga, titleOut$ }: DetailHeaderProps) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View className="gutters px-gx flex-row gap-2 py-6">
             {manga.genres.map((g) => (
-              <Chip key={g} size="sm">
-                <Chip.Label>{g}</Chip.Label>
-              </Chip>
+              <Badge key={g} variant="secondary" size="sm">
+                {g}
+              </Badge>
             ))}
           </View>
         </ScrollView>

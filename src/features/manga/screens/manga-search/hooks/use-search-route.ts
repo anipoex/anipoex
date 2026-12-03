@@ -23,17 +23,15 @@ export function useSearchRoute() {
 
   // In recommended mode the text narrows the suggestions, as a filter does.
   const submit = (text: string) => {
-    const q = text.trim();
-    if (!q) return;
-    rememberSearch(q);
+    const q = text.trim() || undefined;
+    if (q) rememberSearch(q);
     update({ ...params, q });
   };
 
-  // Back to the ranked list, which needs no request.
-  const clear =
-    recommended && params.q
-      ? () => update({ ...params, q: undefined })
-      : undefined;
+  // A native field can't submit empty: emptying it is what drops the text.
+  const clear = params.q
+    ? () => update({ ...params, q: undefined })
+    : undefined;
 
   return { params, search, update, submit, clear };
 }

@@ -47,7 +47,7 @@ export const COUNTRY_OPTIONS: {
 ];
 
 export const RANGE_LABELS: Record<RangeKey, string> = {
-  years: "Year range",
+  years: "Years",
   chapters: "Chapters",
   volumes: "Volumes",
 };

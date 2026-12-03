@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { MediaFormat, MediaSort, MediaStatus } from "@/graphql/types.generated";
 import {
   filterCount,
-  hasSearch,
   narrowsRecommended,
   normalizeRange,
   parseRange,
@@ -86,16 +85,6 @@ describe("parseRange", () => {
     expect(parseRange("years", "abc")).toBeUndefined();
     expect(parseRange("years", "-")).toBeUndefined();
     expect(parseRange("years", undefined)).toBeUndefined();
-  });
-});
-
-describe("hasSearch", () => {
-  test("is false with no params", () => {
-    expect(hasSearch({})).toBe(false);
-  });
-
-  test("is true with a filter alone", () => {
-    expect(hasSearch({ sort: "trending" })).toBe(true);
   });
 });
 

@@ -1,6 +1,5 @@
 import { EmptyState } from "@/components/blocks/empty-state";
 import {
-  hasSearch,
   narrowsRecommended,
   type SearchParams,
 } from "@/features/manga/utils/search-params";
@@ -32,14 +31,6 @@ export function SearchEmpty({
       <EmptyState
         title="Nothing to suggest yet"
         description="Open a manga you read and its suggestions show up here."
-      />
-    );
-  }
-  if (!hasSearch(params)) {
-    return (
-      <EmptyState
-        title="Search AniList"
-        description="Type a title and press search."
       />
     );
   }

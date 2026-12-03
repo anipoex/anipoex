@@ -13,25 +13,24 @@ import { openFilters, sortLabel, sortOptions } from "./utils";
 
 /**
  * Sections sit inline, since `Stack.Toolbar` only reads its direct children;
- * Sort is a submenu, since eight in line run off the screen.
+ * Sort is a submenu, since eight in line run off the screen. Filters open a
+ * sheet, so they get a button of their own.
  */
 export function SearchFilters({ params, onChange }: SearchFiltersProps) {
   const primary = useThemeColor("primary");
   const sort = sortOf(params);
+  const filters = filterCount(params);
 
   return (
     <Stack.Toolbar placement="right">
       <Stack.Toolbar.Menu
-        icon={Icons.filter}
+        icon={Icons.more}
         tintColor={
-          params.recommended ||
-          params.format ||
-          params.genre ||
-          filterCount(params)
+          params.recommended || params.format || params.genre
             ? primary
             : undefined
         }
-        accessibilityLabel="For you, format, sort and filters"
+        accessibilityLabel="For you, format and sort"
       >
         <Stack.Toolbar.Menu inline>
           <Stack.Toolbar.MenuAction
@@ -67,16 +66,6 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
             </Stack.Toolbar.MenuAction>
           ))}
         </Stack.Toolbar.Menu>
-        <Stack.Toolbar.Menu inline>
-          <Stack.Toolbar.MenuAction
-            icon={Icons.filter}
-            onPress={() => openFilters(params)}
-          >
-            {filterCount(params)
-              ? `Filters · ${filterCount(params)}`
-              : "Filters"}
-          </Stack.Toolbar.MenuAction>
-        </Stack.Toolbar.Menu>
         {params.genre && (
           // A genre comes from Home: unchecking it is the way to drop it.
           <Stack.Toolbar.Menu inline title="Genre">
@@ -89,6 +78,12 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
           </Stack.Toolbar.Menu>
         )}
       </Stack.Toolbar.Menu>
+      <Stack.Toolbar.Button
+        icon={Icons.filter}
+        tintColor={filters ? primary : undefined}
+        onPress={() => openFilters(params)}
+        accessibilityLabel={filters ? `Filters, ${filters} on` : "Filters"}
+      />
     </Stack.Toolbar>
   );
 }

@@ -141,8 +141,6 @@ export function parseSearchParams(raw: RawParams): SearchParams {
   );
 }
 
-export const hasSearch = (p: SearchParams) => Object.keys(p).length > 0;
-
 /** Whether results have a relevance: a query's match, or For you's own rank. */
 export const hasRelevance = (p: SearchParams) => !!(p.q || p.recommended);
 

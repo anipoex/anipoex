@@ -4,6 +4,7 @@ import { Chip } from "panelui-web/chip";
 import { Select } from "panelui-web/select";
 import { View } from "react-native";
 import { ActiveFilters } from "@/components/blocks/active-filters";
+import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
 import type {
   SearchFormat,
@@ -63,16 +64,24 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
             </Chip>
           ))}
         </Chip.Group>
-        {/* Checked when filters are set, as on every platform; open is expanded. */}
         <Chip
           size="sm"
-          pressed={count > 0}
-          onPressedChange={() => filtersOpen$.set(!open)}
+          pressed={open}
+          onPressedChange={(on) => filtersOpen$.set(on)}
           aria-expanded={open}
           aria-label={count ? `Filters, ${count} set` : "Filters"}
         >
-          {!count && <Icon name={Icons.filter} size={14} />}
-          {count ? `Filters · ${count}` : "Filters"}
+          Filters
+          {count > 0 && (
+            <Badge color="destructive" solid className="ms-1 min-w-4 px-1 py-0">
+              {count}
+            </Badge>
+          )}
+          <Icon
+            name={open ? Icons.collapse : Icons.expand}
+            size={14}
+            className="ms-1"
+          />
         </Chip>
         <Select
           items={sortOptions(hasRelevance(params))}
@@ -112,6 +121,8 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
           <Button
             variant="ghost"
             size="sm"
+            shape="pill"
+            className="h-6 gap-1 px-2"
             onClick={() => onChange(withoutFilters(params))}
           >
             Clear all

@@ -1,19 +1,9 @@
-import {
-  Button,
-  Divider,
-  HStack,
-  List,
-  Picker,
-  Section,
-  Spacer,
-} from "@expo/ui/swift-ui";
+import { Button, HStack, List, Picker, Section } from "@expo/ui/swift-ui";
 import {
   accessibilityHidden,
-  buttonStyle,
   frame,
   listRowBackground,
   listStyle,
-  padding,
   scrollContentBackground,
   tag,
 } from "@expo/ui/swift-ui/modifiers";
@@ -22,6 +12,7 @@ import { useIsFocused } from "expo-router";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { NumberInput } from "@/components/ui/number-input";
+import { Header } from "@/features/manga/components/field-header.ios";
 import {
   normalizeRange,
   RANGE_KEYS,
@@ -51,7 +42,7 @@ const ANY_TAG = "any";
 
 /**
  * A sheet of menu pickers, and each range as From and To fields: SwiftUI has
- * no two-handle slider. It applies when it closes.
+ * no two-handle slider. OK applies the draft; Cancel or a swipe drops it.
  */
 export function FiltersPanel({ params, onChange }: FiltersPanelProps) {
   // Every tab can hold a search: only the one on screen presents.
@@ -60,32 +51,23 @@ export function FiltersPanel({ params, onChange }: FiltersPanelProps) {
   const cell = useThemeColor("muted");
   const primary = useThemeColor("primary");
   const font = useFont();
-  const close = () => closeFilters(params, onChange);
+  const dirty = useValue(
+    () => JSON.stringify(filtersDraft$.get()) !== JSON.stringify(params),
+  );
+  const cancel = () => filtersOpen$.set(false);
 
   return (
     <BottomSheet
       isPresented={open}
-      onDismiss={close}
+      onDismiss={cancel}
       snapPoints={[{ fraction: 0.8 }, "full"]}
     >
-      <HStack modifiers={[padding({ horizontal: 16, top: 16, bottom: 8 })]}>
-        <Button
-          label="Clear all"
-          onPress={() =>
-            filtersDraft$.set(withoutFilters(filtersDraft$.peek()))
-          }
-          modifiers={[buttonStyle("borderless"), font]}
-        />
-        <Spacer />
-        <Text weight="semibold">Filters</Text>
-        <Spacer />
-        <Button
-          label="Done"
-          onPress={close}
-          modifiers={[buttonStyle("borderless"), useFont("body", "semibold")]}
-        />
-      </HStack>
-      <Divider />
+      <Header
+        title="Filters"
+        onCancel={cancel}
+        onConfirm={() => closeFilters(params, onChange)}
+        canConfirm={dirty}
+      />
       <List
         modifiers={[
           listStyle("insetGrouped"),
@@ -105,6 +87,15 @@ export function FiltersPanel({ params, onChange }: FiltersPanelProps) {
             <RangeFields id={key} />
           </Section>
         ))}
+        <Section modifiers={[listRowBackground(cell)]}>
+          <Button
+            label="Clear all"
+            role="destructive"
+            onPress={() =>
+              filtersDraft$.set(withoutFilters(filtersDraft$.peek()))
+            }
+          />
+        </Section>
       </List>
     </BottomSheet>
   );

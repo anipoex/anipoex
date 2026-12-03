@@ -18,7 +18,7 @@ import {
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { ButtonGroup } from "@/components/native/jetpack-compose/button-group";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { heading } from "@/components/native/jetpack-compose/heading";
@@ -71,7 +71,7 @@ export function FiltersPanel({ params, onChange }: FiltersPanelProps) {
     // Full height, so Show results stays pinned under the scrolling filters.
     <BottomSheet isPresented={open} onDismiss={close} snapPoints={["full"]}>
       <Column
-        verticalArrangement={{ spacedBy: 12 }}
+        verticalArrangement={{ spacedBy: 24 }}
         modifiers={[
           fillMaxWidth(),
           weight(1),
@@ -94,14 +94,18 @@ export function FiltersPanel({ params, onChange }: FiltersPanelProps) {
             <Text style={{ typography: "labelLarge" }}>Clear all</Text>
           </TextButton>
         </Row>
-        <Label>Publishing status</Label>
-        <StatusRows />
-        <Label>Country of origin</Label>
-        <CountryGroup />
+        <Group label="Publishing status">
+          <StatusRows />
+        </Group>
+        <Group label="Country of origin">
+          <CountryGroup />
+        </Group>
         <YearRow />
-        {RANGE_KEYS.map((key) => (
-          <RangeField key={key} id={key} />
-        ))}
+        <Group label="Ranges">
+          {RANGE_KEYS.map((key) => (
+            <RangeField key={key} id={key} />
+          ))}
+        </Group>
       </Column>
       <Button
         onClick={close}
@@ -113,16 +117,19 @@ export function FiltersPanel({ params, onChange }: FiltersPanelProps) {
   );
 }
 
-function Label({ children }: { children: string }) {
+function Group({ label, children }: { label: string; children: ReactNode }) {
   const m3 = useThemeM3Colors();
   return (
-    <Text
-      style={{ typography: "titleSmall" }}
-      color={m3.onSurfaceVariant}
-      modifiers={[heading()]}
-    >
+    <Column verticalArrangement={{ spacedBy: 12 }}>
+      <Text
+        style={{ typography: "titleSmall" }}
+        color={m3.onSurfaceVariant}
+        modifiers={[heading()]}
+      >
+        {label}
+      </Text>
       {children}
-    </Text>
+    </Column>
   );
 }
 
@@ -232,7 +239,7 @@ function RangeField({ id }: { id: RangeKey }) {
       <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
         {/* One heading stop with its value: TalkBack read "Any" apart. */}
         <Text
-          style={{ typography: "titleSmall" }}
+          style={{ typography: "bodyLarge" }}
           modifiers={[
             weight(1),
             heading(),

@@ -1,5 +1,5 @@
 import { Typography } from "panelui-native/components/typography";
-import { Chip } from "@/components/ui/chip";
+import { Chip } from "panelui-web/chip";
 
 /** A filter narrowing the list, and how to drop it. */
 export interface ActiveFilter {
@@ -21,9 +21,8 @@ export function ActiveFilters({ filters, total }: ActiveFiltersProps) {
         <Chip
           key={f.label}
           size="sm"
-          onClose={f.clear}
-          closeLabel={`Clear ${f.label}`}
-          className="self-auto"
+          onRemove={f.clear}
+          removeLabel={`Clear ${f.label}`}
         >
           {f.label}
         </Chip>
