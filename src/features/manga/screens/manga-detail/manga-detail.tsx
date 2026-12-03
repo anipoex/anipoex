@@ -191,16 +191,8 @@ export function MangaDetail() {
           }}
         />
       )}
-      <DetailToolbar
-        id={id}
-        manga={manga}
-        chapters={rows}
-        match={match}
-        sourceName={sourceName}
-        refreshing={refreshing}
-        onRefresh={refreshAll}
-      />
-
+      {/* First: iOS collapses the large title only for a scroll view in the
+          screen's first native child, and the toolbar's dialog is a Host. */}
       <DetailList
         manga={manga}
         refreshing={refreshing}
@@ -214,6 +206,15 @@ export function MangaDetail() {
         continue$={continue$}
         onContinue={openContinue}
         titleOut$={titleOut$}
+      />
+      <DetailToolbar
+        id={id}
+        manga={manga}
+        chapters={rows}
+        match={match}
+        sourceName={sourceName}
+        refreshing={refreshing}
+        onRefresh={refreshAll}
       />
       <ContinueSync
         manga={manga}

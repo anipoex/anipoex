@@ -114,6 +114,7 @@ export function DetailToolbar({
           confirmLabel={config?.confirmLabel ?? ""}
           role={confirming?.destructive ? "destructive" : undefined}
           onConfirm={() => confirming?.onPress()}
+          alert
         />
       )}
     </>

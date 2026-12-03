@@ -74,6 +74,7 @@ Legend State gotchas:
 # Navigation
 
 - A screen whose native header hides and shows must be a push, not a modal: on iOS, changing a modal's header visibility remounts the screen and loses its state (the reader is a push with `animation: "slide_from_bottom"`, `src/features/manga/utils/manga-stack-screens.tsx`).
+- On iOS a large title collapses, and the bar fills, only for a scroll view in the screen's first native child, down its first subviews (`RNSScrollViewFinder`): a `Host` rendered before the list (the toolbar's `Dialog`) left the detail's title stuck while the list scrolled under the bar. Render the list first (`manga-detail.tsx`).
 - A `Stack.Toolbar` in a header slot forces `headerShown: true` over `Stack.Header hidden`: unmount the toolbar while the header is hidden.
 - A sheet route is `formSheet` on native and `transparentModal` on web, where the stack draws `modal` and `formSheet` as plain pages: the web screen draws its own `BottomSheet`, and the screen below passes `visibleWhenBlurred` to its `LegendList`, which otherwise hides as blurred (`src/app/(tabs)/(explore,manga,settings,extensions)/_layout.tsx`, `extension-list.tsx`).
 - On iOS a screen pushed while a `formSheet` is on top opens inside the sheet: a route made from outside the screens (a notification's tap) dismisses the sheet first, and reads the screen under it as the top, since the dismiss is queued (`use-opened-links.ts`).
