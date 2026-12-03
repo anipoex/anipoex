@@ -10,28 +10,16 @@ import { layers, type MarkColors } from "./mark";
 
 type Look = "light" | "dark";
 
-interface Glow {
-  color: string;
-  peak: number;
-}
-
 interface Background {
   /** Top-to-bottom gradient stops: color and offset. */
   stops: [string, number][];
-  /** Rises from the bottom center. */
-  glow: Glow;
-  /** A smaller, lighter glow inside `glow`. */
-  core?: Glow;
-  /** Black's opacity at the right edge. */
-  edge?: number;
-  /** A ramp up from the bottom that keeps the glow's core from going white. */
-  scrim?: Glow;
-  tone: { color: string; opacity: number };
 }
 
 interface Config {
   ink: Record<Look, MarkColors>;
   background: Record<Look, Background>;
+  /** The mark's size in the iOS, desktop and fallback icons. */
+  scale: number;
   splash: { light: string; dark: string; imageWidth: number };
   android: { look: Look; scale: number };
   desktop: Look;
@@ -48,38 +36,27 @@ const ICTOOL =
 
 const CONFIG: Config = {
   // The mark's colors per look. The light ribbon is a deeper magenta:
-  // #f0509a gave 1.8:1 on the light glow, #c81e6e keeps 3:1 there.
+  // #f0509a gave 2.6:1 on the light background, #c81e6e keeps 4:1.
   ink: {
-    light: { a: "#1a1a1a", p: "#c81e6e" },
+    light: { a: "#2a1f40", p: "#c81e6e" },
     dark: { a: "#f5f1ff", p: "#f0509a" },
   },
+  // Kept near-flat so the ribbon's tail stays 3:1 or more at the bottom.
   background: {
     light: {
       stops: [
         ["#fcfaff", 0],
-        ["#f5effd", 0.5],
-        ["#ebdffc", 0.8],
-        ["#e2d0fa", 1],
+        ["#ebdffc", 1],
       ],
-      glow: { color: "#bb8cf3", peak: 0.6 },
-      tone: { color: "#2a1f40", opacity: 0.1 },
     },
     dark: {
       stops: [
         ["#221131", 0],
-        ["#331a4b", 0.42],
-        ["#3e1f5a", 0.62],
-        ["#55297c", 0.75],
-        ["#7442a6", 0.86],
-        ["#8a52c4", 1],
+        ["#3e1f5a", 1],
       ],
-      glow: { color: "#b27cf0", peak: 0.95 },
-      core: { color: "#efe0fe", peak: 0.8 },
-      edge: 0.3,
-      scrim: { color: "#4a2470", peak: 0.4 },
-      tone: { color: "#ffffff", opacity: 0.07 },
     },
   },
+  scale: 1.15,
   splash: { light: "#FCFAFF", dark: "#221131", imageWidth: 120 },
   // Android's adaptive icon has no dark variant: it takes one look.
   android: { look: "dark", scale: 0.72 },
@@ -131,93 +108,24 @@ function write(out: string, text: string) {
   console.log(out);
 }
 
-const smootherstep = (q: number) => 6 * q ** 5 - 15 * q ** 4 + 10 * q ** 3;
-
-/** A glow that clears with zero slope at both ends, so it has no edge. */
-const glow = (id: string, { color, peak }: Glow, sx: number, sy: number) =>
-  `<radialGradient id="${id}" cx=".46" cy="1.04" r=".5" gradientTransform="translate(.46 1.04) scale(${sx} ${sy}) translate(-.46 -1.04)">` +
-  Array.from({ length: 12 }, (_, i) => i / 11)
-    .map(
-      (q) =>
-        `<stop offset="${q.toFixed(3)}" stop-color="${color}" stop-opacity="${(peak * (1 - smootherstep(q))).toFixed(3)}"/>`,
-    )
-    .join("") +
-  `</radialGradient>`;
-
-/** src/utils/ramp.ts as SVG stops: one color whose alpha eases in. */
-const ramp = ({ color, peak }: Glow) =>
-  Array.from({ length: 6 }, (_, i) => i / 5)
-    .map(
-      (q) =>
-        `<stop offset="${q}" stop-color="${color}" stop-opacity="${(q * q * peak).toFixed(3)}"/>`,
-    )
-    .join("");
-
-/** Screentone that grows toward the bottom-right corner. */
-function tone({ color, opacity }: Background["tone"], step = 30) {
-  const out: string[] = [];
-  for (let y = step / 2; y < 1024; y += step) {
-    for (
-      let x = step / 2 + ((y / step) % 2 ? step / 2 : 0);
-      x < 1024;
-      x += step
-    ) {
-      const r = ((x + y) / 2048) ** 2.4 * step * 0.52;
-      if (r > 1) out.push(`<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}"/>`);
-    }
-  }
-  return `<g fill="${color}" opacity="${opacity}">${out.join("")}</g>`;
-}
-
-/** Gradient, glow and the optional core, edge and scrim, then screentone. */
 function background(look: Look, id: string) {
-  const t = CONFIG.background[look];
-  const rect = (k: string) =>
-    `<rect width="1024" height="1024" fill="url(#${id}${k})"/>`;
-  let defs = `<linearGradient id="${id}v" x1="0" y1="0" x2="0" y2="1">${t.stops.map(([c, at]) => `<stop offset="${at}" stop-color="${c}"/>`).join("")}</linearGradient>`;
-  let body = rect("v");
-  defs += glow(`${id}g`, t.glow, 1.5, 0.78);
-  body += rect("g");
-  if (t.core) {
-    defs += glow(`${id}k`, t.core, 0.85, 0.42);
-    body += rect("k");
-  }
-  if (t.edge) {
-    defs += `<linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="0"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${t.edge}"/></linearGradient>`;
-    body += rect("h");
-  }
-  if (t.scrim) {
-    defs += `<linearGradient id="${id}s" x1="0" y1=".62" x2="0" y2="1">${ramp(t.scrim)}</linearGradient>`;
-    body += rect("s");
-  }
-  return { defs, body: body + tone(t.tone) };
+  const { stops } = CONFIG.background[look];
+  return {
+    defs: `<linearGradient id="${id}v" x1="0" y1="0" x2="0" y2="1">${stops.map(([c, at]) => `<stop offset="${at}" stop-color="${c}"/>`).join("")}</linearGradient>`,
+    body: `<rect width="1024" height="1024" fill="url(#${id}v)"/>`,
+  };
 }
 
 /**
- * The mark with the glass look of Expo's template icon over a soft shadow; iOS
- * gets both from Liquid Glass, so only the raster icons draw them.
+ * The flat mark over a soft shadow; iOS gets glass and shadow from Liquid
+ * Glass, so only the raster icons draw the shadow.
  */
 function mark(look: Look, scale: number, id: string) {
   const L = layers(CONFIG.ink[look], "big", scale);
-  const W = layers({ a: "#fff", p: "#fff" }, "big", scale);
   const S = layers({ a: "#000", p: "#000" }, "big", scale);
-  const k = L.geom;
-  const y = (v: number) => (512 + (v + k.ty - 512) * scale).toFixed(1);
-  const full =
-    'maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"';
-  // Mask luminance is linear: #a6a6a6 leaves about 40% at the ribbon's tip.
-  const defs =
-    `<linearGradient id="${id}f" gradientUnits="userSpaceOnUse" x1="0" y1="${y(k.top)}" x2="0" y2="${y(k.desc)}"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#ececec"/><stop offset="1" stop-color="#a6a6a6"/></linearGradient>` +
-    `<mask id="${id}m" ${full}><rect width="1024" height="1024" fill="url(#${id}f)"/></mask>` +
-    // The rim is the silhouette minus itself eroded, so overlapping parts
-    // (a stem inside its ring) draw no inner edges.
-    `<filter id="${id}r" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feMorphology in="SourceAlpha" operator="erode" radius="${(6 * scale).toFixed(1)}" result="e"/><feComposite in="SourceAlpha" in2="e" operator="out" result="r"/><feFlood flood-color="#fff" flood-opacity=".55"/><feComposite in2="r" operator="in"/></filter>` +
-    `<filter id="${id}b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${(18 * scale).toFixed(1)}"/></filter>`;
+  const defs = `<filter id="${id}b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${(18 * scale).toFixed(1)}"/></filter>`;
   const shadow = `<g filter="url(#${id}b)" opacity="${look === "dark" ? 0.6 : 0.26}" transform="translate(0 ${(18 * scale).toFixed(1)})">${S.a}${S.p}</g>`;
-  return {
-    defs,
-    body: `${shadow}<g mask="url(#${id}m)">${L.a}${L.p}<g filter="url(#${id}r)">${W.a}${W.p}</g></g>`,
-  };
+  return { defs, body: `${shadow}${L.a}${L.p}` };
 }
 
 /** Background and mark, the background scaled into the square `box`. */
@@ -244,11 +152,9 @@ const srgb = (hex: string) =>
 const first = (look: Look) => CONFIG.background[look].stops[0][0];
 const second = (look: Look) => CONFIG.background[look].stops[1][0];
 
-// iOS: Icon Composer's fill can only be flat or linear, so the glow and
-// screentone are image layers shown by appearance.
-const plain = layers(CONFIG.ink.light);
-write("assets/expo.icon/Assets/a.svg", svg(plain.a));
-write("assets/expo.icon/Assets/p.svg", svg(plain.p));
+const ios = layers(CONFIG.ink.light, "big", CONFIG.scale);
+write("assets/expo.icon/Assets/a.svg", svg(ios.a));
+write("assets/expo.icon/Assets/p.svg", svg(ios.p));
 for (const look of ["light", "dark"] as const) {
   const B = background(look, look);
   png(
@@ -327,7 +233,7 @@ write(
   )}\n`,
 );
 
-const icon = composite(CONFIG.icon, { id: "i" });
+const icon = composite(CONFIG.icon, { id: "i", scale: CONFIG.scale });
 png(
   "assets/images/icon.png",
   svg(icon.bg + icon.mark, { defs: icon.defs }),
@@ -381,7 +287,7 @@ for (const [density, px] of Object.entries({
     px,
   );
 
-// The favicon: the small mark, solid, since glass blurs at 48 px.
+// The favicon: the small mark, without the shadow, which blurs at 48 px.
 const fav = background(CONFIG.favicon, "f");
 const small = layers(CONFIG.ink[CONFIG.favicon], "small");
 png(
@@ -394,6 +300,7 @@ png(
 );
 
 // Splash: cropped to the mark, so the plugin's imageWidth is the mark's width.
+const plain = layers(CONFIG.ink.light);
 const k = plain.geom;
 const box = `${k.left + k.tx} ${k.top + k.ty} ${k.right - k.left} ${k.desc - k.top}`;
 const sw = 600;
@@ -417,7 +324,7 @@ png(
 const mac = composite(CONFIG.desktop, {
   id: "m",
   box: [100, 100, 824],
-  scale: 824 / 1024,
+  scale: (824 / 1024) * CONFIG.scale,
 });
 const macDefs = `<filter id="ms" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-opacity=".28"/></filter><clipPath id="mc"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>`;
 png(
@@ -440,10 +347,20 @@ splash.backgroundColor = CONFIG.splash.light;
 splash.imageWidth = CONFIG.splash.imageWidth;
 splash.dark.backgroundColor = CONFIG.splash.dark;
 fs.writeFileSync(appJsonPath, `${JSON.stringify(appJson, null, 2)}\n`);
-execFileSync("bunx", ["biome", "format", "--write", appJsonPath], {
-  cwd: ROOT,
-  stdio: "ignore",
-});
+execFileSync(
+  "bunx",
+  [
+    "biome",
+    "format",
+    "--write",
+    appJsonPath,
+    path.join(ROOT, "assets/expo.icon/icon.json"),
+  ],
+  {
+    cwd: ROOT,
+    stdio: "ignore",
+  },
+);
 console.log("app.json");
 
 // Renders the iOS icon the way the system does, in every appearance.

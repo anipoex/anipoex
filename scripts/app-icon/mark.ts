@@ -27,7 +27,7 @@ export type MarkSize = keyof typeof SIZES;
  */
 const SIZES = {
   big: { w: 92, gap: 36, notch: 52, tip: 24, apex: 14 },
-  small: { w: 124, gap: 40, notch: 76, tip: 30, apex: 16 },
+  small: { w: 124, gap: 64, notch: 96, tip: 30, apex: 16 },
 } satisfies Record<string, Proportions>;
 
 const pt = (x: number, y: number) => `${+x.toFixed(1)} ${+y.toFixed(1)}`;
