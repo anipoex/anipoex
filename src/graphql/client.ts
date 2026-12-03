@@ -36,6 +36,9 @@ export const cache = new InMemoryCache({
     Page: { merge: true },
     // A detail asks for the year, a recommendation for the whole date.
     FuzzyDate: { merge: true },
+    // AniList drops expired ranks, so a fresh list can be shorter than the
+    // persisted one; its items are normalized, so replacing loses nothing.
+    Media: { fields: { rankings: { merge: false } } },
   },
 });
 
