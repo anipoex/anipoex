@@ -1,6 +1,5 @@
 import { useValue } from "@legendapp/state/react";
 import { Image } from "expo-image";
-import { usePathname } from "expo-router";
 import { NavRail } from "panelui-web/nav-rail";
 import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/icon";
@@ -8,6 +7,7 @@ import { pageForPath } from "@/features/settings/utils/settings-pages";
 import { themeMode$ } from "@/state/theme";
 import { ROUTES, SETTINGS_ROUTE, type TabName } from "../constants";
 import { useTabPress } from "../hooks/use-tab-press";
+import { route$, tabs } from "../route-sync";
 import { ActivityItem } from "./activity-item";
 import { ExtensionsItem } from "./extensions-item";
 import { MangaItem } from "./manga-item";
@@ -24,7 +24,7 @@ const MARK = {
 
 /** The app's destinations beside the page, from md. */
 export function Rail({ className }: { className?: string }) {
-  const { focused, press, switchTab } = useTabPress();
+  const { focused, press } = useTabPress();
   const pending = useRef<{ tab: TabName; open: () => void }>(undefined);
   // The router reads a switched-to tab only once it renders, which a frame
   // can beat (AGENTS.md): route when the tab shows as focused.
@@ -34,10 +34,12 @@ export function Rail({ className }: { className?: string }) {
     if (run?.tab === focused) run.open();
   }, [focused]);
   const switchTo = (tab: TabName, open: () => void) => {
-    switchTab(tab, { resetOnFocus: true });
+    // Activity's row shows Settings' tab: no switch would come to run it.
+    if (route$.tab.peek() === tab) return open();
+    tabs.trigger?.switchTab(tab, { resetOnFocus: true });
     pending.current = { tab, open };
   };
-  const page = pageForPath(usePathname());
+  const page = useValue(() => pageForPath(route$.pathname.get()));
   const inSettings = focused === "settings";
   // Activity lives in Settings' stack but has its own row, lit in place of it.
   const onActivity = inSettings && page === "activity";

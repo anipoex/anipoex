@@ -1,5 +1,4 @@
 import { useValue } from "@legendapp/state/react";
-import { useGlobalSearchParams, usePathname } from "expo-router";
 import type { MouseEvent } from "react";
 import {
   countExtensions,
@@ -9,6 +8,7 @@ import {
   parseFilter,
 } from "@/features/extensions";
 import type { SwitchTo, TabRoute } from "../constants";
+import { route$ } from "../route-sync";
 import { FilterItem } from "./filter-item";
 import { filterHref, useFilterPress } from "./hooks/use-filter-press";
 
@@ -27,9 +27,9 @@ export function ExtensionsItem({
   switchTo: SwitchTo;
 }) {
   const extensions = useValue(extensions$);
-  const here = usePathname() === PATH;
-  const filter = parseFilter(
-    useGlobalSearchParams<{ filter?: string }>().filter,
+  const here = useValue(() => route$.pathname.get() === PATH);
+  const filter = useValue(() =>
+    route$.pathname.get() === PATH ? parseFilter(route$.filter.get()) : null,
   );
   const press = useFilterPress({
     tab: "extensions",
@@ -58,7 +58,7 @@ export function ExtensionsItem({
           count: counts?.[key],
           highlight: key === "updates",
           href: filterHref(PATH, params),
-          active: here && filter === key,
+          active: filter === key,
           onClick: press(params),
         };
       })}

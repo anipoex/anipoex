@@ -1,7 +1,8 @@
-import { type Href, router, usePathname } from "expo-router";
+import { type Href, router } from "expo-router";
 import type { MouseEvent } from "react";
 import type { SwitchTo, TabName } from "../../constants";
 import { isModifiedClick } from "../../hooks/use-tab-press";
+import { route$ } from "../../route-sync";
 
 type Params = Record<string, string | undefined>;
 
@@ -33,12 +34,11 @@ export function useFilterPress({
   switchTo: SwitchTo;
   reach?: (href: string) => void;
 }) {
-  const current = usePathname();
-
   return (params: Params) => (event: MouseEvent) => {
     if (isModifiedClick(event)) return;
     event.preventDefault();
-    if (focused && current === pathname) return router.setParams(params);
+    if (focused && route$.pathname.peek() === pathname)
+      return router.setParams(params);
     const href = filterHref(pathname, params);
     if (focused) return reach(href);
     switchTo(tab, () => reach(href));

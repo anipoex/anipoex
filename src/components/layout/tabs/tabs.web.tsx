@@ -1,4 +1,4 @@
-import { usePathname } from "expo-router";
+import { useValue } from "@legendapp/state/react";
 import {
   TabList,
   TabSlot as TabSlotBase,
@@ -14,15 +14,18 @@ import { ROUTES } from "./constants";
 import { Dock } from "./dock";
 import { useRailFold } from "./hooks/use-rail-fold";
 import { Rail } from "./rail";
+import { RouteSync, route$ } from "./route-sync";
 
 const TabsRoot = withUniwind(TabsBase);
 const TabSlot = withUniwind(TabSlotBase);
 const HIDDEN = { display: "none" } as const;
+// With the default `initialRoute`, a second switch replaced the browser entry.
+const TAB_OPTIONS = { backBehavior: "history" } as const;
 
 /** The NavRail from md, the dock below it; neither in the reader. */
 export function Tabs() {
   const wide = useBreakpoint().isAtLeast("md");
-  const reading = usePathname().endsWith("/reader");
+  const reading = useValue(() => route$.pathname.get().endsWith("/reader"));
   const framed = wide && !reading;
   const fold = useRailFold();
 
@@ -34,7 +37,12 @@ export function Tabs() {
       mobileBreakpoint="0px"
       className="min-h-0 flex-1"
     >
-      <TabsRoot className={cn("flex-1 flex-row", framed && "gap-2 p-2")}>
+      <TabsRoot
+        options={TAB_OPTIONS}
+        className={cn("flex-1 flex-row", framed && "gap-2 p-2")}
+      >
+        {/* Before the rail and the dock, which read what it writes. */}
+        <RouteSync />
         {wide && <Rail className={cn(reading && "hidden")} />}
         <NavRail.Inset
           className={cn("bg-muted/30", !framed && "rounded-none ring-0")}

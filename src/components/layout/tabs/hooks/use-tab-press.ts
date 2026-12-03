@@ -1,7 +1,8 @@
+import { useValue } from "@legendapp/state/react";
 import { router } from "expo-router";
-import { useTabTrigger } from "expo-router/ui";
 import type { MouseEvent } from "react";
-import { ROUTES, type TabName, type TabRoute } from "../constants";
+import type { TabName, TabRoute } from "../constants";
+import { route$, tabs } from "../route-sync";
 
 /** A click the browser should handle itself: a new tab or window. */
 export const isModifiedClick = (event: MouseEvent) =>
@@ -13,10 +14,7 @@ export const isModifiedClick = (event: MouseEvent) =>
 
 /** The focused tab, and a click that switches to a tab or pops it to root. */
 export function useTabPress() {
-  const { switchTab, getTrigger } = useTabTrigger({ name: ROUTES[0].name });
-  const focused =
-    ROUTES.find(({ name }) => getTrigger(name)?.isFocused)?.name ??
-    ROUTES[0].name;
+  const focused = useValue(route$.tab);
 
   /** `resetFrom`: screens another row owns, which the tab never reopens on. */
   const press =
@@ -24,15 +22,17 @@ export function useTabPress() {
     (event: MouseEvent) => {
       if (isModifiedClick(event)) return;
       event.preventDefault();
-      const trigger = getTrigger(name);
+      const trigger = tabs.trigger?.getTrigger(name);
       const stack = trigger?.route?.state;
       const top = stack?.routes[stack.index ?? stack.routes.length - 1]?.name;
       // Not `router.navigate`: it pushes a second screen.
       if (!trigger?.isFocused)
-        switchTab(name, { resetOnFocus: !!top && resetFrom.includes(top) });
+        tabs.trigger?.switchTab(name, {
+          resetOnFocus: !!top && resetFrom.includes(top),
+        });
       else if (trigger.route?.state?.index)
         router.dismissTo(trigger.resolvedHref as TabRoute["href"]);
     };
 
-  return { focused, press, switchTab };
+  return { focused, press };
 }

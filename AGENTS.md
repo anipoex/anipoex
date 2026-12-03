@@ -35,6 +35,7 @@ Legend State gotchas:
 - `useValue(obs$)` of an object hands back the object Legend changes in place, so anything the Compiler derives from it keys on the same reference and keeps its first values (a Sync row stuck on "Syncing…"). Read leaves instead: `useValue(state$.lastSync)`, `useValue(() => !!busy$[key].get())` (`settings/screens/settings/components/sync-section/hooks/use-sync-section.ts`).
 - `obs$.set(obj)` keeps `obj` itself as the value, so a later child `set` writes into it: a draft opened from the screen's params changed the params too, and closing found nothing to apply. Set a copy (`openFilters` in `manga-search/components/search-filters/utils.ts`).
 - `peek()` for call-time reads (in handlers and actions), `get()` in anything that must update (`isScanning` vs `isScanBusy` in `state/probes.ts`). A `peek()` in render is worse than stale: the Compiler caches it and keeps the first render's value (`use-title-mode.ts` reads the query with `useValue`).
+- A value copied into an observable from an effect, even a layout effect, reaches components mounted in the same commit only after paint: `useValue` subscribes in a passive effect, so a cold load painted the web rail with Home lit for ~20 ms. Fill the observable before they render, in the copier's `useState` initializer with the copier rendered first (`src/components/layout/tabs/route-sync.tsx`).
 
 # Memory
 

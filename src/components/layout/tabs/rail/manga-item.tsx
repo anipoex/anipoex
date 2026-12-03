@@ -1,4 +1,5 @@
-import { router, useGlobalSearchParams, usePathname } from "expo-router";
+import { useValue } from "@legendapp/state/react";
+import { router } from "expo-router";
 import type { MouseEvent } from "react";
 import { Icons } from "@/components/ui/icon";
 import { MANGA_STATUSES } from "@/features/manga/constants";
@@ -9,6 +10,7 @@ import {
 import { parseList } from "@/features/manga/utils/parse-list";
 import type { MediaListStatus } from "@/graphql/types.generated";
 import type { SwitchTo, TabRoute } from "../constants";
+import { route$ } from "../route-sync";
 import { FilterItem, type FilterRow } from "./filter-item";
 import { filterHref, useFilterPress } from "./hooks/use-filter-press";
 
@@ -31,8 +33,6 @@ export function MangaItem({
 }) {
   const counts = useMangaListCounts();
   const customLists = useCustomLists();
-  const pathname = usePathname();
-  const list = parseList(useGlobalSearchParams<{ list?: string }>().list);
   const press = useFilterPress({
     tab: "manga",
     pathname: PATH,
@@ -47,15 +47,18 @@ export function MangaItem({
     reach: pushEdit,
   });
   // On a detail or the reader no list is lit: Manga holds the pill.
-  const here = pathname === PATH;
-  const editing = pathname === EDIT_PATH;
+  const here = useValue(() => route$.pathname.get() === PATH);
+  const editing = useValue(() => route$.pathname.get() === EDIT_PATH);
+  const list = useValue(() =>
+    route$.pathname.get() === PATH ? parseList(route$.list.get()) : null,
+  );
 
   const listRow = (key: string, label: string, count?: number | null) => ({
     key,
     label,
     count,
     href: filterHref(PATH, { list: key }),
-    active: here && list === key,
+    active: list === key,
     onClick: press({ list: key }),
   });
   const rows: FilterRow[] = [

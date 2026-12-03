@@ -1,5 +1,4 @@
 import { useValue } from "@legendapp/state/react";
-import { useGlobalSearchParams, usePathname } from "expo-router";
 import { useMemo } from "react";
 import { Icons } from "@/components/ui/icon";
 import { useActivityIds } from "@/features/activity/hooks/use-activity-ids";
@@ -13,6 +12,7 @@ import {
 import { openPage } from "@/features/settings/utils/open-page";
 import type { SettingsPage } from "@/features/settings/utils/settings-pages";
 import type { SwitchTo } from "../constants";
+import { route$ } from "../route-sync";
 import { FilterItem } from "./filter-item";
 import { filterHref, useFilterPress } from "./hooks/use-filter-press";
 
@@ -36,9 +36,10 @@ export function ActivityItem({
   const counts = useMemo(() => countsOf(ids), [ids]);
   const badge = useValue(badgeCount);
   // A shared route: other tabs show this path too.
-  const here = usePathname() === PATH && inSettings;
-  const { filter: param } = useGlobalSearchParams<{ filter?: string }>();
-  const filter = parseFilter(param);
+  const here = useValue(() => route$.pathname.get() === PATH) && inSettings;
+  const filter = useValue(() =>
+    route$.pathname.get() === PATH ? parseFilter(route$.filter.get()) : null,
+  );
   const press = useFilterPress({
     tab: "settings",
     pathname: PATH,

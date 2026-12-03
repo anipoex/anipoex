@@ -1,4 +1,4 @@
-import { usePathname } from "expo-router";
+import { useValue } from "@legendapp/state/react";
 import { NavRail, useNavRail } from "panelui-web/nav-rail";
 import type { MouseEvent } from "react";
 import { Icon } from "@/components/ui/icon";
@@ -14,6 +14,7 @@ import {
 } from "@/features/settings/utils/settings-pages";
 import type { SwitchTo, TabRoute } from "../constants";
 import { isModifiedClick } from "../hooks/use-tab-press";
+import { route$ } from "../route-sync";
 import { useFollowOpen } from "./hooks/use-follow-open";
 
 // A Sub holds one flat level, so the groups' titles become rules. Activity
@@ -38,10 +39,10 @@ export function SettingsItem({
   switchTo: SwitchTo;
 }) {
   const { collapsed } = useNavRail();
-  const pathname = usePathname();
   const [open, setOpen] = useFollowOpen(focused);
+  const page = useValue(() => pageForPath(route$.pathname.get()));
   // The index shows Account beside the rail.
-  const active = focused ? (pageForPath(pathname) ?? "account") : undefined;
+  const active = focused ? (page ?? "account") : undefined;
 
   const openSettingsPage =
     (href: SettingsPage["href"]) => (event: MouseEvent) => {
