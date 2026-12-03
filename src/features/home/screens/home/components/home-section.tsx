@@ -33,7 +33,9 @@ export const HomeSection = memo(function HomeSection({
   const viewerId = useValue(() => session$.user.get()?.id);
   if (kind === "continue") return <ContinueReading />;
   if (kind === "read-next") return <ReadNextSection title={title} />;
-  if (!data) return loading ? <SectionPlaceholder id={id} /> : null;
+  // A section just turned on isn't in the kept result yet (`@include` omits it).
+  if (!data || data[id as keyof HomeSectionsQuery] === undefined)
+    return loading ? <SectionPlaceholder id={id} /> : null;
 
   switch (kind) {
     case "hero":

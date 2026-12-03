@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/blocks/empty-state";
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import { useStackSearchBarTheme } from "@/hooks/use-theme";
-import type { SectionId } from "../../constants";
+import { SECTIONS, type SectionId } from "../../constants";
 import { useHomeSections } from "../../hooks/use-home-sections";
 import { useVisibleSections } from "../../hooks/use-visible-sections";
 import { HomeSection } from "./components/home-section";
@@ -65,14 +65,14 @@ function Sections() {
   const { data, loading, error, refetch } = useHomeSections(visible);
   const side = expanded ? SIDE.filter((id) => visible.includes(id)) : [];
   const main = visible.filter((id) => !side.includes(id));
-  const section = (id: SectionId) => (
-    <HomeSection key={id} id={id} data={data} loading={loading} />
+  const section = (id: SectionId, waiting = loading) => (
+    <HomeSection key={id} id={id} data={data} loading={waiting} />
   );
 
   return (
-    <View className="flex-row items-start gap-4 pt-4">
+    <View className="w-full max-w-450 flex-row items-start gap-4 self-center pt-4">
       <View className="min-w-0 flex-1 gap-4">
-        {main.map(section)}
+        {main.map((id) => section(id))}
         {error && !data && (
           <EmptyState
             title="Couldn't load Home"
@@ -89,8 +89,15 @@ function Sections() {
         </View>
       </View>
       {side.length > 0 && (
-        <View className="sticky w-75 gap-4" style={{ top: headerHeight }}>
-          {side.map(section)}
+        // Its sections render nothing when empty: then main takes the width.
+        <View
+          className="sticky w-75 gap-4 empty:hidden"
+          style={{ top: headerHeight }}
+        >
+          {side.map((id) =>
+            // Activity can come back empty: no skeleton to open the column for.
+            section(id, loading && SECTIONS[id].kind !== "activity"),
+          )}
         </View>
       )}
     </View>

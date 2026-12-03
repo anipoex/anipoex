@@ -1,6 +1,6 @@
 import { skipToken, useQuery } from "@apollo/client/react";
 import { useValue } from "@legendapp/state/react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { session$ } from "@/state/session";
 import type { SectionId } from "../constants";
 import {
@@ -38,8 +38,13 @@ export function useHomeSections(visible: SectionId[]): {
       : { variables, context: { errorMessage: "Couldn't load Home" } },
   );
 
+  // While new variables load, keep this user's last result: its sections share
+  // fields and arguments, so the ones still shown don't turn back to skeletons.
+  const [kept, setKept] = useState({ userId, data });
+  if (data && data !== kept.data) setKept({ userId, data });
+
   return {
-    data,
+    data: data ?? (!error && kept.userId === userId ? kept.data : undefined),
     loading,
     error: error != null,
     // Apollo takes any argument as variables, and a button passes its event.
