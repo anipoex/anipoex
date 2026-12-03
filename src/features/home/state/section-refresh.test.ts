@@ -70,6 +70,8 @@ mock.module("@/state/observable-persist", () => ({
 const {
   clearSections,
   recheck,
+  retry,
+  retrying$,
   sectionFailedAt$,
   sectionKey,
   sendFirstWith,
@@ -203,5 +205,24 @@ describe("section refresh", () => {
     networkAnswered();
     await settle();
     expect(asked).toEqual(["trending", "trending"]);
+  });
+
+  it("keeps a failure shown through Try again until the section loads", async () => {
+    show(["top"]);
+    await settle();
+    fail("top");
+    await settle();
+
+    retry();
+    await settle();
+    // Asked again at once, the block still up and its button busy
+    expect(asked).toEqual(["top", "top"]);
+    expect(sectionFailedAt$[sectionKey(userId, "top")].peek()).toBeNumber();
+    expect(retrying$.peek()).toBe(true);
+
+    answer("top");
+    await settle();
+    expect(sectionFailedAt$[sectionKey(userId, "top")].peek()).toBeUndefined();
+    expect(retrying$.peek()).toBe(false);
   });
 });

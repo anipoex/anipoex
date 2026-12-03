@@ -9,13 +9,13 @@ import type { HomeSectionsQuery } from "../graphql/home-sections.generated";
 import { HomeSectionsDocument } from "../graphql/home-sections.generated";
 import {
   clearSections,
-  retry,
   sectionFailedAt$,
   sectionKey,
   sendFirstWith,
   showSections,
 } from "../state/section-refresh";
 import { sectionVariables } from "../utils/section-variables";
+import { fromAniList } from "../utils/stale-sections";
 
 sendFirstWith(sendPending);
 
@@ -25,8 +25,8 @@ sendFirstWith(sendPending);
  */
 export function useHomeSections(visible: SectionId[]): {
   data: HomeSectionsQuery | undefined;
+  /** Every AniList section shown failed and none is cached. */
   error: boolean;
-  refetch: () => void;
 } {
   const userId = useValue(session$.user)?.id;
   // Keyed on the ids: a new array with the same ids is the same query.
@@ -56,17 +56,18 @@ export function useHomeSections(visible: SectionId[]): {
     }, [ids, userId]),
   );
 
-  const error = useValue(
-    () =>
+  const failed = useValue(() => {
+    const remote = ids.filter(fromAniList);
+    return (
       userId != null &&
-      ids.some((id) => sectionFailedAt$[sectionKey(userId, id)].get()),
-  );
+      remote.length > 0 &&
+      remote.every((id) => sectionFailedAt$[sectionKey(userId, id)].get())
+    );
+  });
 
+  const loaded = data && Object.keys(data).length > 0;
   return {
-    data: (data && Object.keys(data).length > 0 ? data : undefined) as
-      | HomeSectionsQuery
-      | undefined,
-    error,
-    refetch: retry,
+    data: (loaded ? data : undefined) as HomeSectionsQuery | undefined,
+    error: failed && !loaded,
   };
 }

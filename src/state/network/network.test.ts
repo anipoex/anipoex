@@ -1,5 +1,6 @@
 import { beforeEach, expect, spyOn, test } from "bun:test";
 import {
+  answerCount,
   network$,
   networkAnswered,
   networkFailed,
@@ -21,6 +22,15 @@ test("a failed AniList fetch goes offline, an answer comes back", () => {
   expect(network$.online.peek()).toBe(false);
   networkAnswered();
   expect(network$.online.peek()).toBe(true);
+});
+
+test("a check that fails after a newer answer stays online", () => {
+  const seen = answerCount();
+  networkAnswered();
+  networkFailed(seen);
+  expect(network$.online.peek()).toBe(true);
+  networkFailed();
+  expect(network$.online.peek()).toBe(false);
 });
 
 test("no system connection wins over answers", () => {

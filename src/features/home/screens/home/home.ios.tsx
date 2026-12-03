@@ -2,9 +2,8 @@ import { Button, LazyVStack, ScrollView } from "@expo/ui/swift-ui";
 import { buttonStyle, frame, padding } from "@expo/ui/swift-ui/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { Stack, useRouter } from "expo-router";
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 import type { SearchBarCommands } from "react-native-screens";
-import { EmptyState } from "@/components/blocks/empty-state";
 import { GUTTER } from "@/components/native/constants";
 import { useFont } from "@/components/native/swift-ui/text";
 import { Host } from "@/components/ui/host";
@@ -12,8 +11,12 @@ import { useStackSearchBarTheme } from "@/hooks/use-theme";
 import type { HomeSectionsQuery } from "../../graphql/home-sections.generated";
 import { useHomeSections } from "../../hooks/use-home-sections";
 import { useVisibleSections } from "../../hooks/use-visible-sections";
+import { fromAniList } from "../../utils/stale-sections";
 import { HomeSection } from "./components/home-section";
+import { NothingOnHome } from "./components/nothing-on-home";
 import { SearchSuggestions } from "./components/search-suggestions";
+import { SectionsError } from "./components/sections-error";
+import { useErrorAnnouncement } from "./hooks/use-error-announcement";
 import { useHomeSearch } from "./hooks/use-home-search";
 
 export function Home() {
@@ -52,17 +55,12 @@ export function Home() {
 function Sections() {
   const router = useRouter();
   const visible = useVisibleSections();
-  const { data, error, refetch } = useHomeSections(visible);
+  const { data, error } = useHomeSections(visible);
+  useErrorAnnouncement(error);
   const buttonFont = useFont("body");
 
-  if (error && !data) {
-    return (
-      <EmptyState
-        title="Couldn't load Home"
-        actions={[{ label: "Try again", onPress: refetch }]}
-      />
-    );
-  }
+  if (!visible.length) return <NothingOnHome />;
+  const errorAt = error ? visible.find(fromAniList) : undefined;
 
   return (
     <ScrollView>
@@ -72,11 +70,13 @@ function Sections() {
         modifiers={[padding({ top: 8, bottom: GUTTER })]}
       >
         {visible.map((id) => (
-          <HomeSection
-            key={id}
-            id={id}
-            value={data?.[id as keyof HomeSectionsQuery]}
-          />
+          <Fragment key={id}>
+            {id === errorAt && <SectionsError />}
+            <HomeSection
+              id={id}
+              value={data?.[id as keyof HomeSectionsQuery]}
+            />
+          </Fragment>
         ))}
         <Button
           label="Customize Home"

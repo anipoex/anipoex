@@ -29,6 +29,8 @@ export const sectionKey = (userId: number, id: SectionId) => `${userId}:${id}`;
 const fetching = new Set<string>();
 /** When a section last failed, by `sectionKey`; cleared once it loads. */
 export const sectionFailedAt$ = observable<Record<string, number>>({});
+/** A Try again runs: its failures stay shown until a section loads. */
+export const retrying$ = observable(false);
 
 interface Shown {
   ids: SectionId[];
@@ -39,6 +41,8 @@ let shown: Shown | undefined;
 const waiting: { id: SectionId; userId: number }[] = [];
 let inFlight = 0;
 let wake: ReturnType<typeof setTimeout> | undefined;
+// Set by Try again until the next check queues: that check skips the wait
+let skipWait = false;
 // Not imported here: its launch runs on import, which a test of this one
 // would trigger under its own mocks.
 let sendFirst: () => Promise<void> = async () => {};
@@ -88,7 +92,10 @@ async function fetchSection(id: SectionId, userId: number) {
 function pump() {
   while (inFlight < MAX_IN_FLIGHT && Date.now() >= heldUntil()) {
     const job = waiting.shift();
-    if (!job) return;
+    if (!job) {
+      if (!inFlight) retrying$.set(false);
+      return;
+    }
     // Signed out or switched since it was queued
     if (job.userId !== session$.user.peek()?.id) continue;
     inFlight++;
@@ -115,12 +122,16 @@ function refresh({ ids, userId }: Shown) {
     const failedAt = Object.fromEntries(
       ids.map((id) => [id, sectionFailedAt$[sectionKey(userId, id)].peek()]),
     );
-    const times = { fetchedAt: fetchedAt$.peek(), failedAt };
+    const times = {
+      fetchedAt: fetchedAt$.peek(),
+      failedAt: skipWait ? {} : failedAt,
+    };
     for (const id of staleSections(ids, times, Date.now(), cached)) {
       const queued = waiting.some((j) => j.id === id && j.userId === userId);
       if (!queued && !fetching.has(sectionKey(userId, id)))
         waiting.push({ id, userId });
     }
+    skipWait = false;
     pump();
   });
 }
@@ -133,8 +144,8 @@ export function recheck() {
 /** Try again: asks for the failed sections now, without the minute's wait. */
 export function retry() {
   if (!shown) return;
-  for (const id of shown.ids)
-    sectionFailedAt$[sectionKey(shown.userId, id)].delete();
+  skipWait = true;
+  retrying$.set(true);
   refresh(shown);
 }
 

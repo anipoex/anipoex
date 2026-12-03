@@ -3,8 +3,13 @@ import {
   FilledTonalButton,
   TextButton,
 } from "@expo/ui/jetpack-compose";
-import { fillMaxSize, padding } from "@expo/ui/jetpack-compose/modifiers";
+import {
+  fillMaxSize,
+  fillMaxWidth,
+  padding,
+} from "@expo/ui/jetpack-compose/modifiers";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
+import { heading } from "@/components/native/jetpack-compose/heading";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { EnsureHost } from "@/components/ui/host";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
@@ -21,6 +26,7 @@ export function EmptyState({
   actions,
   children,
   modifiers,
+  compact,
 }: EmptyStateProps) {
   const face = useFace();
   const m3 = useThemeM3Colors();
@@ -32,9 +38,10 @@ export function EmptyState({
         verticalArrangement="center"
         horizontalAlignment="center"
         modifiers={[
-          fillMaxSize(),
+          // In a list, a filled height is the whole list
+          compact ? fillMaxWidth() : fillMaxSize(),
           ...(modifiers ?? []),
-          padding(32, 96, 32, 96),
+          compact ? padding(32, 16, 32, 16) : padding(32, 96, 32, 96),
         ]}
       >
         <Column
@@ -42,7 +49,10 @@ export function EmptyState({
           horizontalAlignment="center"
         >
           <Text
-            style={{ fontSize: 48, lineHeight: 48 }}
+            style={{
+              fontSize: compact ? 32 : 48,
+              lineHeight: compact ? 32 : 48,
+            }}
             color={muted}
             // Decoration: TalkBack read its symbols one by one.
             modifiers={[clearAndSetSemantics()]}
@@ -52,6 +62,7 @@ export function EmptyState({
           <Text
             style={{ typography: "titleMedium", textAlign: "center" }}
             color={muted}
+            modifiers={compact ? [heading()] : undefined}
           >
             {title}
           </Text>
@@ -66,7 +77,8 @@ export function EmptyState({
           {actions?.map(({ label, onPress }, i) => {
             const Action = i === 0 ? FilledTonalButton : TextButton;
             return (
-              <Action key={label} onClick={onPress}>
+              // biome-ignore lint/suspicious/noArrayIndexKey: a relabel keeps its focus
+              <Action key={i} onClick={onPress}>
                 <Text style={{ typography: "labelLarge" }}>{label}</Text>
               </Action>
             );

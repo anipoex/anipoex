@@ -13,7 +13,7 @@ import {
 import { useValue } from "@legendapp/state/react";
 import { Stack, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { EmptyState } from "@/components/blocks/empty-state";
+import { Fragment } from "react";
 import { GUTTER } from "@/components/native/constants";
 import { pinnedScrollBehavior } from "@/components/native/jetpack-compose/pinned-scroll-behavior";
 import { Text } from "@/components/native/jetpack-compose/text";
@@ -24,8 +24,12 @@ import { useStackSearchBarTheme } from "@/hooks/use-theme";
 import type { HomeSectionsQuery } from "../../graphql/home-sections.generated";
 import { useHomeSections } from "../../hooks/use-home-sections";
 import { useVisibleSections } from "../../hooks/use-visible-sections";
+import { fromAniList } from "../../utils/stale-sections";
 import { HomeSection } from "./components/home-section";
+import { NothingOnHome } from "./components/nothing-on-home";
 import { SearchSuggestions } from "./components/search-suggestions";
+import { SectionsError } from "./components/sections-error";
+import { useErrorAnnouncement } from "./hooks/use-error-announcement";
 import { useHomeSearch } from "./hooks/use-home-search";
 
 /** Search app bar over the sections; suggestions cover them while typing. */
@@ -60,24 +64,12 @@ export function Home() {
 function Sections() {
   const router = useRouter();
   const visible = useVisibleSections();
-  const { data, error, refetch } = useHomeSections(visible);
+  const { data, error } = useHomeSections(visible);
+  useErrorAnnouncement(error);
   const setHeaderScrolled = useSetHeaderScrolled();
 
-  if (!visible.length || (error && !data)) {
-    return (
-      <EmptyState
-        title="Nothing on Home"
-        description="Check your connection, or turn on some sections."
-        actions={[
-          { label: "Retry", onPress: refetch },
-          {
-            label: "Customize home",
-            onPress: () => router.push("/settings/layout"),
-          },
-        ]}
-      />
-    );
-  }
+  if (!visible.length) return <NothingOnHome />;
+  const errorAt = error ? visible.find(fromAniList) : undefined;
 
   return (
     <Box modifiers={[fillMaxSize(), pinnedScrollBehavior(setHeaderScrolled)]}>
@@ -86,11 +78,13 @@ function Sections() {
         contentPadding={{ bottom: GUTTER }}
       >
         {visible.map((id) => (
-          <HomeSection
-            key={id}
-            id={id}
-            value={data?.[id as keyof HomeSectionsQuery]}
-          />
+          <Fragment key={id}>
+            {id === errorAt && <SectionsError />}
+            <HomeSection
+              id={id}
+              value={data?.[id as keyof HomeSectionsQuery]}
+            />
+          </Fragment>
         ))}
         <Box
           contentAlignment="center"

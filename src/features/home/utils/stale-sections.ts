@@ -10,6 +10,10 @@ const SHORT: SectionId[] = ["planning", "following", "global"];
 export const maxAge = (id: SectionId) =>
   SHORT.includes(id) ? 10 * MINUTE : 12 * 60 * MINUTE;
 
+/** Continue reading and Read next are worked out on the device. */
+export const fromAniList = (id: SectionId) =>
+  id !== "continue" && id !== "because";
+
 /** How long a section that failed waits before it is asked for again. */
 export const RETRY_AFTER_MS = MINUTE;
 
@@ -26,8 +30,7 @@ export function staleSections(
   cached: (id: SectionId) => boolean,
 ): SectionId[] {
   return ids.filter((id) => {
-    // Continue reading and Read next are worked out on the device.
-    if (id === "continue" || id === "because") return false;
+    if (!fromAniList(id)) return false;
     const failed = now - (times.failedAt[id] ?? -Infinity);
     if (failed >= 0 && failed < RETRY_AFTER_MS) return false;
     const age = now - (times.fetchedAt[id] ?? 0);

@@ -6,7 +6,13 @@ import {
 } from "expo-network";
 import { AppState, Platform } from "react-native";
 import { fetchOrNetworkError, isNetworkError } from "@/graphql/utils";
-import { network$, networkAnswered, networkFailed, setSystem } from "./network";
+import {
+  answerCount,
+  network$,
+  networkAnswered,
+  networkFailed,
+  setSystem,
+} from "./network";
 import { failureCounts } from "./utils";
 
 const POLL_MS = 30_000;
@@ -21,6 +27,7 @@ const DROP_GRACE_MS = 5_000;
 async function check() {
   const url = process.env.EXPO_PUBLIC_ANILIST_GRAPHQL_URL;
   if (!url) return;
+  const seen = answerCount();
   try {
     await fetchOrNetworkError(
       url,
@@ -37,7 +44,7 @@ async function check() {
       isNetworkError(error) &&
       failureCounts(Platform.OS, AppState.currentState)
     )
-      networkFailed();
+      networkFailed(seen);
   }
 }
 

@@ -1,6 +1,8 @@
 // biome-ignore lint/style/noRestrictedImports: the 48pt face; the house Text's font would win
 import { Button, Text as TextBase, VStack } from "@expo/ui/swift-ui";
 import {
+  accessibilityAddTraits,
+  accessibilityHidden,
   buttonStyle,
   controlSize,
   font,
@@ -23,6 +25,7 @@ export function EmptyState({
   actions,
   children,
   modifiers,
+  compact,
 }: EmptyStateProps) {
   const face = useFace();
   const family = useFontFamily("normal");
@@ -33,21 +36,33 @@ export function EmptyState({
       <VStack
         spacing={12}
         modifiers={[
-          padding({ horizontal: 32, vertical: 96 }),
-          frame({ maxWidth: Infinity, maxHeight: Infinity }),
+          padding({ horizontal: 32, vertical: compact ? 16 : 96 }),
+          frame(
+            compact
+              ? { maxWidth: Infinity }
+              : { maxWidth: Infinity, maxHeight: Infinity },
+          ),
           ...(modifiers ?? []),
         ]}
       >
         {/* Larger than any text style: the face is art, not text. */}
         <TextBase
           modifiers={[
-            font({ textStyle: "largeTitle", size: 48, family }),
+            font({ textStyle: "largeTitle", size: compact ? 32 : 48, family }),
             ...MUTED,
+            // Decoration: VoiceOver read its symbols one by one.
+            accessibilityHidden(true),
           ]}
         >
           {face}
         </TextBase>
-        <Text textStyle="headline" weight="medium" modifiers={MUTED}>
+        <Text
+          textStyle="headline"
+          weight="medium"
+          modifiers={
+            compact ? [...MUTED, accessibilityAddTraits(["isHeader"])] : MUTED
+          }
+        >
           {title}
         </Text>
         {description && (
@@ -57,7 +72,8 @@ export function EmptyState({
         )}
         {actions?.map(({ label, onPress }, i) => (
           <Button
-            key={label}
+            // biome-ignore lint/suspicious/noArrayIndexKey: a relabel keeps its focus
+            key={i}
             label={label}
             onPress={onPress}
             modifiers={[

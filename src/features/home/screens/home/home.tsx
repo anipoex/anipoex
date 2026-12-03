@@ -3,10 +3,9 @@ import { Stack, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { Button } from "panelui-web/button";
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import type { SearchBarCommands } from "react-native-screens";
-import { EmptyState } from "@/components/blocks/empty-state";
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import { useStackSearchBarTheme } from "@/hooks/use-theme";
@@ -14,8 +13,12 @@ import { SECTIONS, type SectionId } from "../../constants";
 import type { HomeSectionsQuery } from "../../graphql/home-sections.generated";
 import { useHomeSections } from "../../hooks/use-home-sections";
 import { useVisibleSections } from "../../hooks/use-visible-sections";
+import { fromAniList } from "../../utils/stale-sections";
 import { HomeSection } from "./components/home-section";
+import { NothingOnHome } from "./components/nothing-on-home";
 import { SearchSuggestions } from "./components/search-suggestions";
+import { SectionsError } from "./components/sections-error";
+import { useErrorAnnouncement } from "./hooks/use-error-announcement";
 import { useHomeSearch } from "./hooks/use-home-search";
 
 /** What the desktop side column holds, in its own order. */
@@ -63,9 +66,13 @@ function Sections() {
   const headerHeight = useHeaderHeight();
   const expanded = useBreakpoint().isAtLeast("lg");
   const visible = useVisibleSections();
-  const { data, error, refetch } = useHomeSections(visible);
+  const { data, error } = useHomeSections(visible);
+  useErrorAnnouncement(error);
+  if (!visible.length) return <NothingOnHome />;
   const side = expanded ? SIDE.filter((id) => visible.includes(id)) : [];
   const main = visible.filter((id) => !side.includes(id));
+  // Where the AniList sections would be; past the local ones without any
+  const errorAt = error ? (main.find(fromAniList) ?? "end") : undefined;
   const section = (id: SectionId, skeleton = true) => (
     <HomeSection
       key={id}
@@ -78,13 +85,13 @@ function Sections() {
   return (
     <View className="w-full max-w-450 flex-row items-start gap-4 self-center pt-4">
       <View className="min-w-0 flex-1 gap-4">
-        {main.map((id) => section(id))}
-        {error && !data && (
-          <EmptyState
-            title="Couldn't load Home"
-            actions={[{ label: "Try again", onPress: refetch }]}
-          />
-        )}
+        {main.map((id) => (
+          <Fragment key={id}>
+            {id === errorAt && <SectionsError />}
+            {section(id)}
+          </Fragment>
+        ))}
+        {errorAt === "end" && <SectionsError />}
         <View className="items-center">
           <Button
             variant="ghost"

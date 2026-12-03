@@ -35,11 +35,17 @@ export function setSystem(connected: boolean) {
   if (!connected) network$.reachable.set(false);
 }
 
-export function networkFailed() {
+let answers = 0;
+export const answerCount = () => answers;
+
+/** A check begun after `seen` answers failed; an answer since then wins. */
+export function networkFailed(seen = answers) {
+  if (answers > seen) return;
   network$.reachable.set(false);
 }
 
 export function networkAnswered() {
+  answers++;
   network$.reachable.set(true);
 }
 

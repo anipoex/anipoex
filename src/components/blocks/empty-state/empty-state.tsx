@@ -1,5 +1,6 @@
 import type { UniversalBaseProps } from "@expo/ui";
 import { Typography } from "panelui-native/components/typography";
+import { cn } from "panelui-native/utils/cn";
 import { Button } from "panelui-web/button";
 import { View } from "react-native";
 import { useFace } from "./hooks/use-face";
@@ -12,6 +13,8 @@ export interface EmptyStateProps {
   children?: React.ReactNode;
   /** iOS and Android only. */
   modifiers?: UniversalBaseProps["modifiers"];
+  /** A block among other content: small padding and face, its title a heading. */
+  compact?: boolean;
 }
 
 export function EmptyState({
@@ -19,15 +22,33 @@ export function EmptyState({
   description,
   actions,
   children,
+  compact,
 }: EmptyStateProps) {
   const face = useFace();
 
   return (
-    <View className="flex-1 items-center justify-center gap-3 px-8 py-24">
-      <Typography align="center" muted className="text-5xl">
+    <View
+      className={cn(
+        "items-center justify-center gap-3 px-8",
+        compact ? "py-6" : "flex-1 py-24",
+      )}
+    >
+      <Typography
+        align="center"
+        muted
+        className={compact ? "text-3xl" : "text-5xl"}
+        aria-hidden
+      >
         {face}
       </Typography>
-      <Typography type="h5" weight="medium" align="center" muted>
+      <Typography
+        type="h5"
+        weight="medium"
+        align="center"
+        muted
+        // The level of a section's `Frame.Title`
+        {...(compact && { role: "heading", "aria-level": 3 })}
+      >
         {title}
       </Typography>
       {description && (
@@ -39,7 +60,8 @@ export function EmptyState({
         <View className="mt-1 items-center gap-1.5">
           {actions.map(({ label, onPress }, i) => (
             <Button
-              key={label}
+              // biome-ignore lint/suspicious/noArrayIndexKey: a relabel keeps its focus
+              key={i}
               variant={i === 0 ? "secondary" : "ghost"}
               size="sm"
               onClick={onPress}
