@@ -5,6 +5,7 @@ import {
   verticalScroll,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
+import { heading } from "@/components/native/jetpack-compose/heading";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Progress } from "@/components/ui/progress";
@@ -32,7 +33,9 @@ export function UpdateSheet() {
           modifiers={[verticalScroll(), fillMaxWidth(), padding(16, 0, 16, 16)]}
         >
           <Column>
-            <Text style={{ typography: "titleLarge" }}>Update available</Text>
+            <Text style={{ typography: "titleLarge" }} modifiers={[heading()]}>
+              Update available
+            </Text>
             <Text
               style={{ typography: "bodyMedium" }}
               color={m3.onSurfaceVariant}

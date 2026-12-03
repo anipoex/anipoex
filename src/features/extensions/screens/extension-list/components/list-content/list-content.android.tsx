@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActiveFilters } from "@/components/blocks/active-filters";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { GUTTER } from "@/components/native/constants";
+import { CountedTitle } from "@/components/native/jetpack-compose/counted-title";
 import { pinnedScrollBehavior } from "@/components/native/jetpack-compose/pinned-scroll-behavior";
 import { SEGMENTED_GAP } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
@@ -127,13 +128,12 @@ export function ListContent({
                         horizontalArrangement={{ spacedBy: 8 }}
                         modifiers={[padding(GUTTER, 16, GUTTER, 8)]}
                       >
-                        <Text
-                          style={{ typography: "titleSmall" }}
+                        <CountedTitle
+                          title={r.section.title}
+                          count={r.section.data.length}
+                          typography="titleSmall"
                           color={m3.primary}
-                        >
-                          {r.section.title}
-                        </Text>
-                        <Badge>{r.section.data.length}</Badge>
+                        />
                       </Row>
                     ) : (
                       <Box

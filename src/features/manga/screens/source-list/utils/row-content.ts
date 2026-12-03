@@ -7,6 +7,7 @@ import type {
 import type { SplitBadgeProps } from "@/components/ui/split-badge";
 import { downloadSegment } from "@/features/downloads/utils/download-segment";
 import { type ExcludeReason, REASONS } from "@/features/manga/utils/msu";
+import { spoken } from "@/features/manga/utils/spoken";
 import type { SourceActions } from "../hooks/use-source-actions";
 import type { SourceStatus } from "./source-status";
 
@@ -118,25 +119,27 @@ export const statusDetail = (
 };
 
 /**
- * An available row's spoken label: its name, language, badges and detail,
- * without the `·` drawn between them.
+ * An available row's spoken label, in the drawn order: name, language,
+ * Cloudflare mark, badges and detail, in words.
  */
 export const rowLabel = (
   name: string,
   lang: string | undefined,
+  challenged: boolean,
   badges: SplitBadgeProps[],
   { chapter, parts }: ReturnType<typeof statusDetail>,
 ) =>
   [
     name,
     lang?.toUpperCase(),
+    challenged && "Cloudflare check",
     ...badges.map(
       (badge) =>
         badge.accessibilityLabel ??
-        badge.segments.map((s) => s.label).join(" "),
+        badge.segments.map((s) => spoken(s.label)).join(" "),
     ),
-    chapter,
-    ...parts,
+    chapter && spoken(chapter),
+    ...parts.map(spoken),
   ]
     .filter(Boolean)
     .join(", ");
@@ -186,7 +189,7 @@ export function statusBadges(
     ? [
         {
           segments: [...saved.segments, status],
-          accessibilityLabel: `${saved.accessibilityLabel}, ${label}`,
+          accessibilityLabel: `${saved.accessibilityLabel}, ${spoken(label)}`,
         },
       ]
     : [{ segments: [status] }, saved];

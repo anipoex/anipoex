@@ -2,9 +2,9 @@ import {
   type ToggleableState,
   TriStateCheckbox,
 } from "@expo/ui/jetpack-compose";
-import { semantics } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { memo } from "react";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { SegmentedListItem } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { cycleFilter, listOptions$ } from "@/features/manga/state/list-options";
@@ -33,7 +33,7 @@ export const FilterRow = memo(function FilterRow({
       index={index}
       count={SHOWN_FILTERS.length}
       onPress={() => cycleFilter(filter)}
-      modifiers={[semantics({ contentDescription: filterA11y(filter, state) })]}
+      accessibilityLabel={filterA11y(filter, state)}
     >
       <SegmentedListItem.Leading>
         <TriStateCheckbox
@@ -47,7 +47,12 @@ export const FilterRow = memo(function FilterRow({
       <Text>{FILTER_LABELS[filter]}</Text>
       {/* Always mounted: a Compose slot added later doesn't show. */}
       <SegmentedListItem.Trailing>
-        <Text style={{ typography: "bodyMedium" }} color={m3.onSurfaceVariant}>
+        <Text
+          style={{ typography: "bodyMedium" }}
+          color={m3.onSurfaceVariant}
+          // The row's label says the state.
+          modifiers={[clearAndSetSemantics()]}
+        >
           {FILTER_STATE_TEXT[state]}
         </Text>
       </SegmentedListItem.Trailing>

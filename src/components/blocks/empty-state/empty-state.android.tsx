@@ -4,6 +4,7 @@ import {
   TextButton,
 } from "@expo/ui/jetpack-compose";
 import { fillMaxSize, padding } from "@expo/ui/jetpack-compose/modifiers";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { EnsureHost } from "@/components/ui/host";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
@@ -40,7 +41,12 @@ export function EmptyState({
           verticalArrangement={{ spacedBy: 12 }}
           horizontalAlignment="center"
         >
-          <Text style={{ fontSize: 48, lineHeight: 48 }} color={muted}>
+          <Text
+            style={{ fontSize: 48, lineHeight: 48 }}
+            color={muted}
+            // Decoration: TalkBack read its symbols one by one.
+            modifiers={[clearAndSetSemantics()]}
+          >
             {face}
           </Text>
           <Text

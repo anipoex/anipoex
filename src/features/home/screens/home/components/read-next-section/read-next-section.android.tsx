@@ -21,6 +21,7 @@ import {
 import { useRouter } from "expo-router";
 import { memo } from "react";
 import { GUTTER } from "@/components/native/constants";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { Image } from "@/components/native/jetpack-compose/image";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
 import { Text } from "@/components/native/jetpack-compose/text";
@@ -130,52 +131,61 @@ const ReadNextCard = memo(function ReadNextCard(card: ReadNextCardValues) {
         verticalArrangement={{ spacedBy: 2 }}
         modifiers={[weight(1), height(CARD_HEIGHT - 24)]}
       >
-        <Text
-          style={{ typography: "titleSmall" }}
-          maxLines={2}
-          overflow="ellipsis"
+        {/* The card's description reads these: TalkBack read them twice. */}
+        <Column
+          verticalArrangement={{ spacedBy: 2 }}
+          modifiers={[clearAndSetSemantics()]}
         >
-          {title}
-        </Text>
-        <Text
-          style={{ typography: "bodySmall" }}
-          color={m3.onSurfaceVariant}
-          maxLines={2}
-          overflow="ellipsis"
-        >
-          {card.why}
-        </Text>
-        <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 6 }}>
-          {scoreColor && (
-            <Row
-              verticalAlignment="center"
-              horizontalArrangement={{ spacedBy: 2 }}
-            >
-              <Icon name={Icons.star} size={14} color={scoreColor} />
-              <Text style={{ typography: "labelMedium" }} color={scoreColor}>
-                {`${card.score}%`}
+          <Text
+            style={{ typography: "titleSmall" }}
+            maxLines={2}
+            overflow="ellipsis"
+          >
+            {title}
+          </Text>
+          <Text
+            style={{ typography: "bodySmall" }}
+            color={m3.onSurfaceVariant}
+            maxLines={2}
+            overflow="ellipsis"
+          >
+            {card.why}
+          </Text>
+          <Row
+            verticalAlignment="center"
+            horizontalArrangement={{ spacedBy: 6 }}
+          >
+            {scoreColor && (
+              <Row
+                verticalAlignment="center"
+                horizontalArrangement={{ spacedBy: 2 }}
+              >
+                <Icon name={Icons.star} size={14} color={scoreColor} />
+                <Text style={{ typography: "labelMedium" }} color={scoreColor}>
+                  {`${card.score}%`}
+                </Text>
+              </Row>
+            )}
+            {card.members && (
+              <Text
+                style={{ typography: "bodySmall" }}
+                color={m3.onSurfaceVariant}
+                maxLines={1}
+              >
+                {card.members}
               </Text>
-            </Row>
-          )}
-          {card.members && (
+            )}
+          </Row>
+          {card.rank && (
             <Text
               style={{ typography: "bodySmall" }}
               color={m3.onSurfaceVariant}
               maxLines={1}
             >
-              {card.members}
+              {card.rank}
             </Text>
           )}
-        </Row>
-        {card.rank && (
-          <Text
-            style={{ typography: "bodySmall" }}
-            color={m3.onSurfaceVariant}
-            maxLines={1}
-          >
-            {card.rank}
-          </Text>
-        )}
+        </Column>
         <Box modifiers={[weight(1)]} />
         <FilledTonalButton
           onClick={() => void addToPlanning(card.id)}
@@ -183,7 +193,12 @@ const ReadNextCard = memo(function ReadNextCard(card: ReadNextCardValues) {
             semantics({ contentDescription: `Add ${title} to Planning` }),
           ]}
         >
-          <Text style={{ typography: "labelLarge" }}>Add to Planning</Text>
+          <Text
+            style={{ typography: "labelLarge" }}
+            modifiers={[clearAndSetSemantics()]}
+          >
+            Add to Planning
+          </Text>
         </FilledTonalButton>
       </Column>
     </Row>

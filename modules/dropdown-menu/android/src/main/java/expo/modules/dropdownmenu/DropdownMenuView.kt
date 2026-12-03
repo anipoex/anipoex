@@ -30,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.core.view.size
@@ -64,6 +67,8 @@ data class DropdownMenuGroupProps(
 
 data class DropdownMenuBadge(
   @Field val label: String = "",
+  /** Read instead of a shorthand `label` ("chapter 12" for `c.12`). */
+  @Field val accessibilityLabel: String? = null,
   @Field val containerColor: android.graphics.Color? = null,
   @Field val contentColor: android.graphics.Color? = null
 ) : Record
@@ -129,7 +134,10 @@ fun FunctionalComposableScope.DropdownMenuItemContent(props: DropdownMenuItemPro
   val font = appContext.reactContext?.let { resolveFontFamily(props.fontFamily, it) }
   val shapes = MenuDefaults.itemShape(props.index, props.count)
   val color = if (props.destructive) MaterialTheme.colorScheme.error else Color.Unspecified
-  val text: @Composable () -> Unit = { Text(props.label, fontFamily = font, color = color) }
+  // A row with badges says its label in its own description, which TalkBack
+  // reads before the texts left inside.
+  val said = if (props.trailing.isNotEmpty() && props.checked == null) Modifier.clearAndSetSemantics {} else Modifier
+  val text: @Composable () -> Unit = { Text(props.label, fontFamily = font, color = color, modifier = said) }
   // The row's children are its leading icon.
   val icon: (@Composable () -> Unit)? = if (view.size > 0) {
     { Children(UIComposableScope()) }
@@ -138,7 +146,7 @@ fun FunctionalComposableScope.DropdownMenuItemContent(props: DropdownMenuItemPro
   }
   val badge: (@Composable () -> Unit)? = props.trailing.takeIf { it.isNotEmpty() }?.let { badges ->
     {
-      Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.clearAndSetSemantics {}) {
         badges.forEach {
           Badge(
             containerColor = it.containerColor.composeOrNull ?: MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -158,7 +166,12 @@ fun FunctionalComposableScope.DropdownMenuItemContent(props: DropdownMenuItemPro
     checked == null -> DropdownMenuItem(
       text = text,
       onClick = press,
-      modifier = Modifier.padding(horizontal = 4.dp).clip(shapes.shape),
+      modifier = Modifier.padding(horizontal = 4.dp).clip(shapes.shape).semantics {
+        if (props.trailing.isNotEmpty()) {
+          contentDescription = (listOf(props.label) + props.trailing.map { it.accessibilityLabel ?: it.label })
+            .joinToString(", ")
+        }
+      },
       leadingIcon = icon,
       trailingIcon = badge,
       enabled = props.enabled

@@ -9,6 +9,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -67,7 +68,9 @@ fun FunctionalComposableScope.ButtonGroupContent(
           else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
         }
       ) {
-        Text(label, fontFamily = font, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // With a description, TalkBack read it and then the label ("Japan, JP").
+        val hidden = if (index < props.descriptions.size) Modifier.clearAndSetSemantics {} else Modifier
+        Text(label, hidden, fontFamily = font, maxLines = 1, overflow = TextOverflow.Ellipsis)
       }
     }
   }

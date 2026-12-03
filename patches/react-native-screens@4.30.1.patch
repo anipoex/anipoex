@@ -1,0 +1,12 @@
+diff --git a/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingView.kt b/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingView.kt
+index 827b4d86c39f4b1d8cab60da347a4d6d4b8a7597..7519c6a137fd9e15205d68e5aa1de1c9ab901673 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingView.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingView.kt
+@@ -32,6 +32,7 @@ internal class DimmingView(
+     init {
+         pointerEventsProxy.pointerEventsImpl = DimmingViewPointerEventsImpl(this)
+         setFocusable(false)
++        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+     }
+ 
+     internal val blockGestures

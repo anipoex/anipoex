@@ -18,9 +18,10 @@ import {
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
-import { useIsFocused } from "expo-router";
 import { useRef, useState } from "react";
 import { ButtonGroup } from "@/components/native/jetpack-compose/button-group";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
+import { heading } from "@/components/native/jetpack-compose/heading";
 import {
   SEGMENTED_GAP,
   SegmentedListItem,
@@ -63,9 +64,7 @@ const HANDLE = { width: 4, height: 44 };
  * a two-handle slider. Beside the grid, never in its rows; applies on close.
  */
 export function FiltersPanel({ params, onChange }: FiltersPanelProps) {
-  // Every tab can hold a search: only the one on screen presents.
-  const focused = useIsFocused();
-  const open = useValue(filtersOpen$) && focused;
+  const open = useValue(filtersOpen$);
   const close = () => closeFilters(params, onChange);
 
   return (
@@ -81,7 +80,10 @@ export function FiltersPanel({ params, onChange }: FiltersPanelProps) {
         ]}
       >
         <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
-          <Text style={{ typography: "titleLarge" }} modifiers={[weight(1)]}>
+          <Text
+            style={{ typography: "titleLarge" }}
+            modifiers={[weight(1), heading()]}
+          >
             Filters
           </Text>
           <TextButton
@@ -114,7 +116,11 @@ export function FiltersPanel({ params, onChange }: FiltersPanelProps) {
 function Label({ children }: { children: string }) {
   const m3 = useThemeM3Colors();
   return (
-    <Text style={{ typography: "titleSmall" }} color={m3.onSurfaceVariant}>
+    <Text
+      style={{ typography: "titleSmall" }}
+      color={m3.onSurfaceVariant}
+      modifiers={[heading()]}
+    >
       {children}
     </Text>
   );
@@ -219,15 +225,28 @@ function RangeField({ id }: { id: RangeKey }) {
   // The end of a tap comes in the same frame as its change, before `live`.
   const latest = useRef<{ min: number; max: number }>(undefined);
   const shown = normalizeRange(id, live ?? ends);
+  const value = shown ? rangeLabel(id, shown) : ANY;
 
   return (
     <Column>
       <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
-        <Text style={{ typography: "titleSmall" }} modifiers={[weight(1)]}>
+        {/* One heading stop with its value: TalkBack read "Any" apart. */}
+        <Text
+          style={{ typography: "titleSmall" }}
+          modifiers={[
+            weight(1),
+            heading(),
+            semantics({ contentDescription: `${RANGE_LABELS[id]}, ${value}` }),
+          ]}
+        >
           {RANGE_LABELS[id]}
         </Text>
-        <Text style={{ typography: "bodyMedium" }} color={m3.onSurfaceVariant}>
-          {shown ? rangeLabel(id, shown) : ANY}
+        <Text
+          style={{ typography: "bodyMedium" }}
+          color={m3.onSurfaceVariant}
+          modifiers={[clearAndSetSemantics()]}
+        >
+          {value}
         </Text>
       </Row>
       <RangeSlider

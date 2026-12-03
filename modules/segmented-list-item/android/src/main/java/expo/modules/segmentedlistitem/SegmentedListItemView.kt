@@ -1,6 +1,7 @@
 package expo.modules.segmentedlistitem
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -15,9 +16,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -73,6 +77,8 @@ data class SegmentedListItemProps(
   val longPressable: Boolean = false,
   /** TalkBack's name for the long-press action. */
   val onLongPressLabel: String? = null,
+  /** TalkBack's name for the row, read instead of its headline, overline, supporting and leading. */
+  val accessibilityLabel: String? = null,
   /** "top", "center" or "bottom"; left out, M3 centers short rows and tops tall ones. */
   val verticalAlignment: String? = null,
   val colors: SegmentedListItemColors? = null,
@@ -90,11 +96,17 @@ fun FunctionalComposableScope.SegmentedListItemContent(
   onItemPress: (SegmentedListItemEvent) -> Unit,
   onItemLongPress: (SegmentedListItemEvent) -> Unit
 ) {
+  val label = props.accessibilityLabel
+  // With the row's own label, its texts would be read a second time after it.
+  val labelled = { content: @Composable () -> Unit ->
+    if (label == null) content else (@Composable { Box(Modifier.clearAndSetSemantics {}) { content() } })
+  }
   val slot = { name: String ->
     val present = (0 until view.size).any { isSlotWithName(view.getChildAt(it) as ExpoComposeView<*>, name) }
     if (present) (@Composable { Children(UIComposableScope(), filter = { isSlotWithName(it, name) }) }) else null
   }
-  val modifier = ModifierRegistry.applyModifiers(props.modifiers, appContext, composableScope, globalEventDispatcher)
+  val applied = ModifierRegistry.applyModifiers(props.modifiers, appContext, composableScope, globalEventDispatcher)
+  val modifier = if (label == null) applied else applied.semantics { contentDescription = label }
   val segmented = ListItemDefaults.segmentedShapes(props.index, props.count)
   val shapes = remember(segmented, props.shape) {
     val corners = props.shape
@@ -111,7 +123,10 @@ fun FunctionalComposableScope.SegmentedListItemContent(
   }
   val press = { onItemPress(SegmentedListItemEvent(props.index)) }
   val longPress = if (props.longPressable) ({ onItemLongPress(SegmentedListItemEvent(props.index)) }) else null
-  val headline: @Composable () -> Unit = { Children(UIComposableScope(), filter = { !isSlotView(it) }) }
+  val headline = labelled { Children(UIComposableScope(), filter = { !isSlotView(it) }) }
+  val leading = slot("leading")?.let(labelled)
+  val overline = slot("overline")?.let(labelled)
+  val supporting = slot("supporting")?.let(labelled)
   val slotted = slot("trailing")
   val checked = props.checked
   // The row carries the switch role and state, one item for TalkBack; the
@@ -163,10 +178,10 @@ fun FunctionalComposableScope.SegmentedListItemContent(
       shapes = shapes,
       modifier = modifier,
       enabled = props.enabled,
-      leadingContent = slot("leading"),
+      leadingContent = leading,
       trailingContent = trailing,
-      overlineContent = slot("overline"),
-      supportingContent = slot("supporting"),
+      overlineContent = overline,
+      supportingContent = supporting,
       verticalAlignment = verticalAlignment,
       colors = colors,
       contentPadding = contentPadding,
@@ -178,10 +193,10 @@ fun FunctionalComposableScope.SegmentedListItemContent(
       shapes = shapes,
       modifier = toggles,
       enabled = props.enabled,
-      leadingContent = slot("leading"),
+      leadingContent = leading,
       trailingContent = trailing,
-      overlineContent = slot("overline"),
-      supportingContent = slot("supporting"),
+      overlineContent = overline,
+      supportingContent = supporting,
       verticalAlignment = verticalAlignment,
       onLongClick = longPress,
       onLongClickLabel = props.onLongPressLabel,
@@ -196,7 +211,7 @@ fun FunctionalComposableScope.SegmentedListItemContent(
       shapes = shapes,
       modifier = modifier,
       enabled = props.enabled,
-      leadingContent = slot("leading"),
+      leadingContent = leading,
       trailingContent = {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
           trailing?.invoke()
@@ -204,8 +219,8 @@ fun FunctionalComposableScope.SegmentedListItemContent(
           RadioButton(selected = selected, onClick = null, enabled = props.enabled)
         }
       },
-      overlineContent = slot("overline"),
-      supportingContent = slot("supporting"),
+      overlineContent = overline,
+      supportingContent = supporting,
       verticalAlignment = verticalAlignment,
       onLongClick = longPress,
       onLongClickLabel = props.onLongPressLabel,

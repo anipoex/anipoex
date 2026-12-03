@@ -22,6 +22,9 @@ function actionRow(item: MenuAction) {
   const modifiers = item.disabled ? [disabledModifier(true)] : undefined;
 
   const counts = item.trailing?.map(({ label }) => label).join(" · ");
+  const spokenCounts = item.trailing
+    ?.map(({ label, accessibilityLabel }) => accessibilityLabel ?? label)
+    .join(", ");
   if (item.checked === undefined && counts) {
     // A menu draws a label's second text as its subtitle.
     return (
@@ -31,7 +34,7 @@ function actionRow(item: MenuAction) {
         // VoiceOver reads only a menu label's first text.
         modifiers={[
           ...(modifiers ?? []),
-          accessibilityLabel(`${item.label}, ${counts}`),
+          accessibilityLabel(`${item.label}, ${spokenCounts}`),
         ]}
         onPress={item.onPress}
       >

@@ -3,14 +3,16 @@ import {
   OutlinedTextField,
   Row,
   TextButton,
+  type TextFieldRef,
   useNativeState,
 } from "@expo/ui/jetpack-compose";
 import { semantics, weight } from "@expo/ui/jetpack-compose/modifiers";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Loader } from "@/components/ui/loader";
 import { useFontFamily } from "@/hooks/use-font";
+import { registerField } from "@/utils/focus";
 import { useNewList } from "./hooks/use-new-list";
 import type { NewListFieldProps } from "./new-list-field";
 
@@ -30,6 +32,12 @@ export function NewListField({
   // A rename starts with the name selected, as on web: typing replaces it.
   const selection = useNativeState({ start: 0, end: initial.length });
   const fontFamily = useFontFamily("normal");
+  const field = useRef<TextFieldRef>(null);
+
+  useEffect(
+    () => (field.current ? registerField(field.current) : undefined),
+    [],
+  );
 
   // Cleared after a save; typing is never rewritten.
   useEffect(() => {
@@ -39,6 +47,7 @@ export function NewListField({
   return (
     <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 4 }}>
       <OutlinedTextField
+        ref={field}
         value={text}
         selection={selection}
         singleLine

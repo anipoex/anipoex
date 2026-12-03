@@ -83,7 +83,7 @@ export function CustomLists({ form, onCancel, onConfirm }: CustomListsProps) {
       ) : (
         <EmptyState
           title="No custom lists yet"
-          description="Name one above, then add this manga to it."
+          description="Name a list, then add this manga to it."
         />
       )}
     </VStack>

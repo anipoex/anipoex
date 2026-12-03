@@ -133,6 +133,7 @@ export const AvailableItem = memo(function AvailableItem({
                 rowLabel(
                   source.baseName ?? source.name,
                   source.lang,
+                  challenged,
                   badges,
                   detail,
                 ),

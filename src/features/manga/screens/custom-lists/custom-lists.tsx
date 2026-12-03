@@ -81,7 +81,7 @@ function CustomListsBody() {
         ListEmptyComponent={
           <EmptyState
             title="No custom lists yet"
-            description="Name one above, then add manga to it from their tracking sheet."
+            description="Name a list, then add manga to it from their tracking sheet."
           />
         }
         renderItem={({ item }) => (

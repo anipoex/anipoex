@@ -152,9 +152,14 @@ function Item({
   return (
     <DropdownMenu.Item
       {...props}
-      trailing={trailing.slice(0, 2).map(({ label }, i) => {
+      trailing={trailing.slice(0, 2).map(({ label, accessibilityLabel }, i) => {
         const { container, content } = i ? second : first;
-        return { label, containerColor: container, contentColor: content };
+        return {
+          label,
+          accessibilityLabel,
+          containerColor: container,
+          contentColor: content,
+        };
       })}
     />
   );

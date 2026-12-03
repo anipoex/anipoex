@@ -40,7 +40,12 @@ interface MenuItemBase {
    * Counts at a plain row's end, two at most; `secondary` is neutral. iOS
    * can't color menu text: they're the subtitle there, with no row icon.
    */
-  trailing?: { label: string; color: SemanticColor }[];
+  trailing?: {
+    label: string;
+    color: SemanticColor;
+    /** Read instead of a shorthand `label` ("chapter 12" for `c.12`). */
+    accessibilityLabel?: string;
+  }[];
   /** A remote image for the icon; none on iOS, whose menus draw only symbols. */
   image?: string;
 }
@@ -160,13 +165,16 @@ function ActionItem({
         <RowIcon name={icon} />
       )}
       {label}
-      {trailing?.map(({ label, color }, i) => (
+      {trailing?.map(({ label, color, accessibilityLabel }, i) => (
         // Each badge takes `ms-auto`: only the first pushes to the end.
         <PanelMenu.Badge
           key={label}
           className={cn(BADGE_TINT[color], i > 0 && "ms-0")}
         >
-          {label}
+          <span aria-hidden={!!accessibilityLabel}>{label}</span>
+          {accessibilityLabel && (
+            <span className="sr-only">{accessibilityLabel}</span>
+          )}
         </PanelMenu.Badge>
       ))}
     </PanelMenu.Item>

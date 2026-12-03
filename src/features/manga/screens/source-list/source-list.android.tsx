@@ -28,6 +28,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/blocks/empty-state";
 import { GUTTER } from "@/components/native/constants";
+import { CountedTitle } from "@/components/native/jetpack-compose/counted-title";
 import { nestedScrollInteropConnection } from "@/components/native/jetpack-compose/nested-scroll-interop-connection";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Badge } from "@/components/ui/badge";
@@ -163,11 +164,11 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
                 verticalAlignment="center"
                 horizontalArrangement={{ spacedBy: 8 }}
               >
-                <Text style={{ typography: "titleLarge" }}>Sources</Text>
-                {/* M3's badge reads high against a centered title. */}
-                <Box modifiers={[padding(0, 4, 0, 0)]}>
-                  <Badge>{available.length + excluded.length}</Badge>
-                </Box>
+                <CountedTitle
+                  title="Sources"
+                  count={available.length + excluded.length}
+                  typography="titleLarge"
+                />
                 <Spacer modifiers={[weight(1)]} />
                 <Row horizontalArrangement={{ spacedBy: 8 }}>
                   <Computed>

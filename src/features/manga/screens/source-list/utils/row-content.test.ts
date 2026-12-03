@@ -64,14 +64,36 @@ describe("row content", () => {
     });
   });
 
-  it("speaks a row's parts without the dots between them", () => {
+  it("speaks a row's parts in words, without the dots between them", () => {
     const detail = statusDetail(
       { label: "+21", color: "success", chapter: 21, age: "4h" },
       { earlier: false },
     );
     const badges = statusBadges({ label: "+21", color: "success" }, false, 0);
-    expect(rowLabel("Source A", "en", badges, detail)).toBe(
-      "Source A, EN, +21, c.21, 4h",
+    expect(rowLabel("Source A", "en", false, badges, detail)).toBe(
+      "Source A, EN, 21 new, chapter 21, 4 hours ago",
+    );
+    expect(rowLabel("Source A", "en", true, badges, detail)).toBe(
+      "Source A, EN, Cloudflare check, 21 new, chapter 21, 4 hours ago",
+    );
+    const behind = statusDetail({
+      label: "-3",
+      color: "warning",
+      chapter: 9,
+      suspicious: true,
+      age: "1d",
+    });
+    const saved = statusBadges({ label: "-3", color: "warning" }, false, 2);
+    expect(rowLabel("Source A", undefined, false, saved, behind)).toBe(
+      "Source A, 2 downloaded, 3 behind, chapter 9, numbers in doubt, 1 day ago",
+    );
+    const fresh = statusDetail({
+      label: "error",
+      color: "destructive",
+      age: "now",
+    });
+    expect(rowLabel("Source A", undefined, false, [], fresh)).toBe(
+      "Source A, just now",
     );
   });
 

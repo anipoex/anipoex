@@ -24,6 +24,7 @@ import {
 import { mediaKey } from "@/features/manga/utils/msu";
 import { openSourcePage } from "@/features/manga/utils/open-source-page";
 import { sourceListHref } from "@/features/manga/utils/source-list-href";
+import { spoken } from "@/features/manga/utils/spoken";
 import type { SourcePickerManga } from "../components/source-picker";
 import { switchItems } from "../utils/switch-items";
 
@@ -95,12 +96,17 @@ export function useSourcePicker(manga: SourcePickerManga) {
             label: item.name,
             image: item.iconUrl,
             trailing: [
-              { label: `c.${item.latest}`, color: "secondary" },
+              {
+                label: `c.${item.latest}`,
+                color: "secondary",
+                accessibilityLabel: spoken(`c.${item.latest}`),
+              },
               ...(item.unread > 0
                 ? [
                     {
                       label: `+${item.unread}`,
                       color: item.ahead ? "success" : "secondary",
+                      accessibilityLabel: spoken(`+${item.unread}`),
                     } as const,
                   ]
                 : []),

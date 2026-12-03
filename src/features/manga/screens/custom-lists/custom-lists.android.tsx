@@ -16,13 +16,13 @@ import { memo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { GUTTER } from "@/components/native/constants";
+import { CountedTitle } from "@/components/native/jetpack-compose/counted-title";
 import { nestedScrollInteropConnection } from "@/components/native/jetpack-compose/nested-scroll-interop-connection";
 import {
   SEGMENTED_GAP,
   SegmentedListItem,
 } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
-import { Badge } from "@/components/ui/badge";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { InfoPopover } from "@/components/ui/info-popover";
@@ -71,11 +71,11 @@ export function CustomLists() {
                 padding(GUTTER, GUTTER, GUTTER, GUTTER),
               ]}
             >
-              <Text style={{ typography: "titleLarge" }}>Custom lists</Text>
-              {/* M3's badge reads high against a centered title. */}
-              <Box modifiers={[padding(0, 4, 0, 0)]}>
-                <Badge>{names.length}</Badge>
-              </Box>
+              <CountedTitle
+                title="Custom lists"
+                count={names.length}
+                typography="titleLarge"
+              />
               <Spacer modifiers={[weight(1)]} />
               <InfoPopover {...CUSTOM_LISTS_HELP} />
             </Row>
@@ -117,7 +117,7 @@ export function CustomLists() {
             {names.length === 0 && (
               <EmptyState
                 title="No custom lists yet"
-                description="Name one above, then add manga to it from their tracking sheet."
+                description="Name a list, then add manga to it from their tracking sheet."
               />
             )}
           </LazyColumn>

@@ -24,6 +24,7 @@ import { onTap } from "@/components/native/jetpack-compose/on-tap";
 import { dismissFocus } from "@/utils/focus";
 import { EnsureHost } from "../host";
 import type { BottomSheetProps } from "./bottom-sheet";
+import { useScreenFocused } from "./hooks/use-screen-focused";
 
 // M3 has only partial/expanded: allow partial for a partial snap point only.
 function shouldSkipPartiallyExpanded(
@@ -64,8 +65,10 @@ function BottomSheetRoot({
   expanded = false,
 }: BottomSheetProps) {
   const { isLandscape } = useBreakpoint();
+  // The sheet is a window of its own: left open, it covered the next tab.
+  const shown = useScreenFocused() && isPresented;
   const sheetRef = useRef<ModalBottomSheetRef>(null);
-  const [mount, setMount] = useState(isPresented);
+  const [mount, setMount] = useState(shown);
   const [lockCount, setLockCount] = useState(0);
   // Stable, or `LockDrag` would re-count on every render.
   const trackLock = useCallback((delta: 1 | -1) => {
@@ -91,7 +94,7 @@ function BottomSheetRoot({
   }, [lockCount]);
 
   useEffect(() => {
-    if (isPresented) {
+    if (shown) {
       setMount(true);
       return;
     }
@@ -102,7 +105,7 @@ function BottomSheetRoot({
     return () => {
       cancelled = true;
     };
-  }, [isPresented]);
+  }, [shown]);
 
   if (!mount) {
     return null;

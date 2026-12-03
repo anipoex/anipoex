@@ -10,6 +10,7 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useState } from "react";
 import { useCSSVariable } from "uniwind";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { Image } from "@/components/native/jetpack-compose/image";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Loader } from "@/components/ui/loader";
@@ -54,7 +55,8 @@ export function SourceTile({
       {!loaded && (
         <Text
           style={{ typography: "bodySmall", fontWeight: "600" }}
-          modifiers={dim}
+          // The name beside the tile says it: TalkBack read "EX, Example".
+          modifiers={[...dim, clearAndSetSemantics()]}
         >
           {initials}
         </Text>

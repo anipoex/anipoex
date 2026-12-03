@@ -79,6 +79,8 @@ interface DropdownMenuItemProps {
   /** Counts at the row's end, in M3's large badge; plain actions only. */
   trailing?: {
     label: string;
+    /** Read instead of a shorthand `label`. */
+    accessibilityLabel?: string;
     containerColor?: string;
     contentColor?: string;
   }[];

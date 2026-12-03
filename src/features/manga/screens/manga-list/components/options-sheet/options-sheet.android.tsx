@@ -7,6 +7,7 @@ import {
 import { useValue } from "@legendapp/state/react";
 import type { ReactNode } from "react";
 import { ButtonGroup } from "@/components/native/jetpack-compose/button-group";
+import { heading } from "@/components/native/jetpack-compose/heading";
 import { SEGMENTED_GAP } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -25,13 +26,21 @@ export function OptionsSheet() {
   const tab = useValue(tab$);
 
   return (
-    <BottomSheet isPresented={isPresented} onDismiss={() => open$.set(false)}>
+    // Expanded: the Sort tab grows past half, and a sheet shown again after a
+    // tab switch reopened half-open with its last rows under the system bar.
+    <BottomSheet
+      isPresented={isPresented}
+      onDismiss={() => open$.set(false)}
+      expanded
+    >
       <Column modifiers={[fillMaxWidth()]}>
         <Column
           verticalArrangement={{ spacedBy: 12 }}
           modifiers={[fillMaxWidth(), padding(16, 16, 16, 16)]}
         >
-          <Text style={{ typography: "titleLarge" }}>Options</Text>
+          <Text style={{ typography: "titleLarge" }} modifiers={[heading()]}>
+            Options
+          </Text>
           <ButtonGroup
             options={TABS.map(([, label]) => label)}
             selected={[TABS.findIndex(([value]) => value === tab)]}

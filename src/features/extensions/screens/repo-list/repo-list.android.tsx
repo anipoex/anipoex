@@ -26,6 +26,7 @@ import { memo, useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { GUTTER } from "@/components/native/constants";
+import { CountedTitle } from "@/components/native/jetpack-compose/counted-title";
 import { nestedScrollInteropConnection } from "@/components/native/jetpack-compose/nested-scroll-interop-connection";
 import {
   SEGMENTED_GAP,
@@ -33,7 +34,6 @@ import {
 } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { AnimatedVisibility } from "@/components/ui/animated-visibility";
-import { Badge } from "@/components/ui/badge";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
@@ -94,11 +94,11 @@ export function RepoList() {
               horizontalArrangement={{ spacedBy: 8 }}
               modifiers={[padding(GUTTER, GUTTER, GUTTER, GUTTER)]}
             >
-              <Text style={{ typography: "titleLarge" }}>Repositories</Text>
-              {/* M3's badge reads high against a centered title. */}
-              <Box modifiers={[padding(0, 4, 0, 0)]}>
-                <Badge>{repos.length}</Badge>
-              </Box>
+              <CountedTitle
+                title="Repositories"
+                count={repos.length}
+                typography="titleLarge"
+              />
               <Spacer modifiers={[weight(1)]} />
               <Memo>
                 {() => {

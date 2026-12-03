@@ -15,6 +15,7 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { memo } from "react";
 import { GUTTER } from "@/components/native/constants";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { Image } from "@/components/native/jetpack-compose/image";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
 import { Text } from "@/components/native/jetpack-compose/text";
@@ -136,7 +137,11 @@ function Card({
           <Icon name={Icons.play} size={18} color={m3.onPrimaryContainer} />
         </Box>
       </Box>
-      <Column verticalArrangement={{ spacedBy: 2 }} modifiers={[weight(1)]}>
+      {/* The card's description says it all: its progress was a TalkBack stop. */}
+      <Column
+        verticalArrangement={{ spacedBy: 2 }}
+        modifiers={[weight(1), clearAndSetSemantics()]}
+      >
         <Text
           style={{ typography: "titleSmall" }}
           maxLines={1}

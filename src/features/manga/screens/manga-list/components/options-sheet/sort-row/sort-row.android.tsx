@@ -1,4 +1,3 @@
-import { semantics } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { memo } from "react";
 import { SegmentedListItem } from "@/components/native/jetpack-compose/segmented-list-item";
@@ -27,7 +26,7 @@ export const SortRow = memo(function SortRow({ by, index }: SortRowProps) {
       count={SORT_KEYS.length}
       colors={active ? { containerColor: m3.secondaryContainer } : undefined}
       onPress={() => chooseSort(by)}
-      modifiers={[semantics({ contentDescription: label })]}
+      accessibilityLabel={label}
     >
       <Text color={active ? m3.onSecondaryContainer : undefined}>
         {SORT_LABELS[by]}

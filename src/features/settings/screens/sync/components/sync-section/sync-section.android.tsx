@@ -16,6 +16,7 @@ import {
   size,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
+import { useWindowDimensions } from "react-native";
 import { Image } from "@/components/native/jetpack-compose/image";
 import {
   SEGMENTED_GAP,
@@ -51,6 +52,13 @@ export function SyncSection() {
   const m3 = useThemeM3Colors();
   const row = useRowProps();
   const count = sync.connected ? 3 : 2;
+  // Beside the button, large text broke "Not connected" a letter or two a line.
+  const stacked = useWindowDimensions().fontScale >= 1.5;
+  const connect = (
+    <FilledTonalButton onClick={sync.connect}>
+      <Text style={{ typography: "labelLarge" }}>Connect</Text>
+    </FilledTonalButton>
+  );
 
   return (
     <>
@@ -117,13 +125,14 @@ export function SyncSection() {
             </SegmentedListItem.Leading>
             <Text>GitHub</Text>
             <SegmentedListItem.Supporting>
-              <Text style={{ typography: "bodyMedium" }}>Not connected</Text>
+              <Column verticalArrangement={{ spacedBy: 8 }}>
+                <Text style={{ typography: "bodyMedium" }}>Not connected</Text>
+                {stacked && connect}
+              </Column>
             </SegmentedListItem.Supporting>
-            <SegmentedListItem.Trailing>
-              <FilledTonalButton onClick={sync.connect}>
-                <Text style={{ typography: "labelLarge" }}>Connect</Text>
-              </FilledTonalButton>
-            </SegmentedListItem.Trailing>
+            {!stacked && (
+              <SegmentedListItem.Trailing>{connect}</SegmentedListItem.Trailing>
+            )}
           </SegmentedListItem>
         )}
         {folder?.name ? (

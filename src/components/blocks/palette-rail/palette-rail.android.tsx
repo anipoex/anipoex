@@ -1,12 +1,17 @@
-import { Column, Row, TextButton } from "@expo/ui/jetpack-compose";
+import { Column, Row } from "@expo/ui/jetpack-compose";
 import {
+  clip,
   horizontalScroll,
   paddingAll,
+  Shapes,
+  selectable,
   selectableGroup,
+  semantics,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { memo } from "react";
 import { ScopedTheme } from "uniwind";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { settings$ } from "@/state/settings";
@@ -43,38 +48,41 @@ const PaletteCard = memo(function PaletteCard({
 }) {
   const theme = useValue(() => familyTheme(id, themeMode$.get()));
   const selected = useValue(() => settings$.theme.family.get() === id);
-  const select = () => settings$.theme.family.set(id);
 
   return (
-    <Column horizontalAlignment="center">
+    // One named TalkBack radio: the chosen card's merge left its name apart.
+    <Column
+      horizontalAlignment="center"
+      verticalArrangement={{ spacedBy: 8 }}
+      modifiers={[
+        semantics({ contentDescription: name }),
+        clip(Shapes.RoundedCorner(12)),
+        selectable(
+          selected,
+          () => settings$.theme.family.set(id),
+          "radioButton",
+        ),
+      ]}
+    >
       <ScopedTheme theme={theme}>
-        <PalettePreview selected={selected} onSelect={select} />
+        <PalettePreview selected={selected} />
       </ScopedTheme>
-      <Name name={name} selected={selected} onSelect={select} />
+      <Name name={name} selected={selected} />
     </Column>
   );
 });
 
 /** Apart from the card: it reads the app's colors, which a pick changes. */
-function Name({
-  name,
-  selected,
-  onSelect,
-}: {
-  name: string;
-  selected: boolean;
-  onSelect: () => void;
-}) {
+function Name({ name, selected }: { name: string; selected: boolean }) {
   const m3 = useThemeM3Colors();
 
   return (
-    <TextButton onClick={onSelect} enabled={!selected}>
-      <Text
-        style={{ typography: "labelLarge" }}
-        color={selected ? m3.primary : m3.onSurfaceVariant}
-      >
-        {name}
-      </Text>
-    </TextButton>
+    <Text
+      style={{ typography: "labelLarge" }}
+      color={selected ? m3.primary : m3.onSurfaceVariant}
+      modifiers={[clearAndSetSemantics()]}
+    >
+      {name}
+    </Text>
   );
 }

@@ -65,6 +65,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.size
@@ -211,10 +214,15 @@ fun FunctionalComposableScope.TopAppBarContent(
                 Tab(
                   selected = pagerState.currentPage == index,
                   onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                  // One stop with its count ("Reading, 76"), selected or not.
+                  modifier = Modifier.semantics {
+                    contentDescription = listOfNotNull(tab.title, tab.count).joinToString(", ")
+                  },
                   text = {
                     Row(
                       horizontalArrangement = Arrangement.spacedBy(8.dp),
-                      verticalAlignment = Alignment.CenterVertically
+                      verticalAlignment = Alignment.CenterVertically,
+                      modifier = Modifier.clearAndSetSemantics {}
                     ) {
                       Text(tab.title, fontFamily = tabFont)
                       tab.count?.let {

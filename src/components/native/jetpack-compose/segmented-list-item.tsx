@@ -40,6 +40,8 @@ interface SegmentedListItemProps {
   onLongPress?: () => void;
   /** TalkBack's name for the long-press action ("Open menu"). */
   onLongPressLabel?: string;
+  /** TalkBack's name for the row, read instead of its texts (trailing stays). */
+  accessibilityLabel?: string;
   modifiers?: ModifierConfig[];
   /** The headline, then `SegmentedListItem.Leading`, `.Trailing`, `.Overline`, `.Supporting`. */
   children: ReactNode;

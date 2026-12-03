@@ -5,8 +5,10 @@ import {
   fillMaxWidth,
   padding,
   Shapes,
+  semantics,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
+import { heading } from "@/components/native/jetpack-compose/heading";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Loader } from "@/components/ui/loader";
@@ -28,7 +30,7 @@ export function ConnectSheet() {
     <BottomSheet isPresented={open} onDismiss={closeConnect}>
       <Text
         style={{ typography: "titleLarge" }}
-        modifiers={[padding(16, 16, 16, 16)]}
+        modifiers={[padding(16, 16, 16, 16), heading()]}
       >
         Connect GitHub
       </Text>
@@ -51,6 +53,9 @@ export function ConnectSheet() {
           <Text
             style={{ typography: "headlineMedium" }}
             color={m3.onPrimaryContainer}
+            modifiers={
+              code ? [] : [semantics({ contentDescription: "Loading code" })]
+            }
           >
             {code?.userCode ?? "····-····"}
           </Text>

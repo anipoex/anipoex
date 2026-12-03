@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { GUTTER } from "@/components/native/constants";
+import { CountedTitle } from "@/components/native/jetpack-compose/counted-title";
 import { heading } from "@/components/native/jetpack-compose/heading";
 import { pinnedScrollBehavior } from "@/components/native/jetpack-compose/pinned-scroll-behavior";
 import { role } from "@/components/native/jetpack-compose/role";
@@ -122,8 +123,11 @@ export function DetailList({
                   modifiers={[padding(start, 20, end, 12)]}
                 >
                   {/* Not primary: the color is left for the Continue action. */}
-                  <Text style={{ typography: "titleLarge" }}>Chapters</Text>
-                  <Badge>{total}</Badge>
+                  <CountedTitle
+                    title="Chapters"
+                    count={total}
+                    typography="titleLarge"
+                  />
                   <Spacer modifiers={[weight(1)]} />
                   <SourcePicker manga={manga} />
                 </Row>

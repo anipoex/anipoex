@@ -10,7 +10,6 @@ import {
   padding,
   paddingAll,
   Shapes,
-  selectable,
   size,
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
@@ -28,10 +27,7 @@ const pill = Shapes.RoundedCorner(3);
  * A manga detail page in miniature, in its `ScopedTheme`'s M3 colors. The
  * chosen card's corners jump from 18 to 28: `@expo/ui` can't animate a shape.
  */
-export function PalettePreview({
-  selected = false,
-  onSelect = () => {},
-}: PalettePreviewProps) {
+export function PalettePreview({ selected = false }: PalettePreviewProps) {
   const m3 = useThemeM3Colors();
   const bar = (barWidth: number, color: string, opacity = 1) => (
     <Box
@@ -48,15 +44,7 @@ export function PalettePreview({
     <Box>
       <OutlinedCard
         border={selected ? { width: 3, color: m3.primary } : undefined}
-        modifiers={[
-          width(WIDTH),
-          ...(selected
-            ? []
-            : [
-                clip(Shapes.RoundedCorner(12)), // clip the ripple
-                selectable(selected, onSelect, "radioButton"),
-              ]),
-        ]}
+        modifiers={[width(WIDTH)]}
       >
         <Column
           verticalArrangement={{ spacedBy: 7 }}

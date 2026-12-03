@@ -7,6 +7,7 @@ import {
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { GUTTER } from "@/components/native/constants";
+import { heading } from "@/components/native/jetpack-compose/heading";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon } from "@/components/ui/icon";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
@@ -36,7 +37,7 @@ export function SectionHeader({
         style={{ typography: "titleLarge" }}
         maxLines={1}
         overflow="ellipsis"
-        modifiers={[weight(1)]}
+        modifiers={[weight(1), heading()]}
       >
         {title}
       </Text>

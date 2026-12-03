@@ -16,6 +16,7 @@ import {
   width as widthModifier,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { StyleSheet } from "react-native";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { linearGradient } from "@/components/native/jetpack-compose/linear-gradient";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Badge } from "@/components/ui/badge";
@@ -86,29 +87,19 @@ export function MangaCard({
     <Badge>{label}</Badge>
   );
 
-  // On top of the cover: takes the press and carries the name TalkBack reads.
-  const overlay = (
-    <Box
-      modifiers={[
-        matchParentSize(),
-        ...(accessibilityLabel
-          ? [semantics({ contentDescription: accessibilityLabel })]
-          : []),
-        ...(testID ? [testIDModifier(testID)] : []),
-        // `combinedClickable` always reports a long-click action to TalkBack.
-        ...(onLongPress
-          ? [
-              combinedClickable({
-                onClick: onPress,
-                onLongClick: onLongPress,
-              }),
-            ]
-          : onPress
-            ? [clickable(onPress)]
-            : []),
-      ]}
-    />
-  );
+  // The press and the name TalkBack reads, over the whole card: cover and title.
+  const press = [
+    ...(accessibilityLabel
+      ? [semantics({ contentDescription: accessibilityLabel })]
+      : []),
+    ...(testID ? [testIDModifier(testID)] : []),
+    // `combinedClickable` always reports a long-click action to TalkBack.
+    ...(onLongPress
+      ? [combinedClickable({ onClick: onPress, onLongClick: onLongPress })]
+      : onPress
+        ? [clickable(onPress)]
+        : []),
+  ];
 
   const content = (
     <Box
@@ -189,7 +180,9 @@ export function MangaCard({
           </Box>
         </Box>
       )}
-      {overlay}
+      {titlePosition === "over" && (
+        <Box modifiers={[matchParentSize(), ...press]} />
+      )}
       {selectOverlay}
     </Box>
   );
@@ -210,7 +203,15 @@ export function MangaCard({
     titlePosition !== "over" ? (
       <Column
         verticalArrangement={{ spacedBy: 6 }}
-        modifiers={width ? [widthModifier(width)] : []}
+        modifiers={[
+          ...(width ? [widthModifier(width)] : []),
+          ...press,
+          // Last, so it keeps the label and click: the badges and title would
+          // follow the label. The select mark keeps its own checked state.
+          ...(accessibilityLabel && !selectOverlay
+            ? [clearAndSetSemantics()]
+            : []),
+        ]}
       >
         <Column modifiers={sized}>{content}</Column>
         <Text
@@ -218,19 +219,7 @@ export function MangaCard({
           maxLines={2}
           minLines={2}
           overflow="ellipsis"
-          modifiers={[
-            fillMaxWidth(),
-            ...(onLongPress
-              ? [
-                  combinedClickable({
-                    onClick: onPress,
-                    onLongClick: onLongPress,
-                  }),
-                ]
-              : onPress
-                ? [clickable(onPress)]
-                : []),
-          ]}
+          modifiers={[fillMaxWidth()]}
         >
           {title}
         </Text>

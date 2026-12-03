@@ -1,5 +1,5 @@
 import { Column, FlowRow } from "@expo/ui/jetpack-compose";
-import { align, padding, semantics } from "@expo/ui/jetpack-compose/modifiers";
+import { align, padding } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { memo } from "react";
 import { GUTTER } from "@/components/native/constants";
@@ -94,16 +94,13 @@ export const AvailableItem = memo(function AvailableItem({
           count={searching ? count + 1 : count}
           selected={selected}
           onPress={() => onSelect(source.id)}
-          modifiers={[
-            semantics({
-              contentDescription: rowLabel(
-                source.baseName ?? source.name,
-                source.lang,
-                badges,
-                detail,
-              ),
-            }),
-          ]}
+          accessibilityLabel={rowLabel(
+            source.baseName ?? source.name,
+            source.lang,
+            challenged,
+            badges,
+            detail,
+          )}
         >
           <SegmentedListItem.Leading>
             <Tile source={source} loading={scanning} />

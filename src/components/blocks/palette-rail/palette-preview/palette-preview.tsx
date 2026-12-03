@@ -4,7 +4,7 @@ import { Icon, Icons } from "@/components/ui/icon";
 export type PalettePreviewProps = {
   /** @platform ios, android */
   selected?: boolean;
-  /** @platform ios, android */
+  /** @platform ios */
   onSelect?: () => void;
 };
 

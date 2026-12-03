@@ -1,4 +1,5 @@
-import { Column } from "@expo/ui/jetpack-compose";
+import { Box, Column } from "@expo/ui/jetpack-compose";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import {
   SEGMENTED_GAP,
   SegmentedListItem,
@@ -27,6 +28,15 @@ export function DevicesSection() {
               index={i}
               count={devices.length}
               {...row}
+              // One TalkBack stop: a row without a menu isn't clickable, so
+              // nothing merged its three texts.
+              accessibilityLabel={[
+                device.title,
+                device.detail,
+                device.current && "this device",
+              ]
+                .filter(Boolean)
+                .join(", ")}
             >
               <SegmentedListItem.Leading>
                 <LeadingIcon name={device.icon} />
@@ -42,7 +52,9 @@ export function DevicesSection() {
               {/* Rows key by id, so the current one never gains this slot later. */}
               {device.current ? (
                 <SegmentedListItem.Trailing>
-                  <Badge color="primary">This device</Badge>
+                  <Box modifiers={[clearAndSetSemantics()]}>
+                    <Badge color="primary">This device</Badge>
+                  </Box>
                 </SegmentedListItem.Trailing>
               ) : null}
             </SegmentedListItem>
