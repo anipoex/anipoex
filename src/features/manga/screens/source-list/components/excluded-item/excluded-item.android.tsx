@@ -1,4 +1,4 @@
-import { Column, Row, TextButton } from "@expo/ui/jetpack-compose";
+import { Column, FlowRow, TextButton } from "@expo/ui/jetpack-compose";
 import { padding } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { memo } from "react";
@@ -67,9 +67,10 @@ export const ExcludedItem = memo(function ExcludedItem({
             {source.baseName ?? source.name}
           </Text>
           <SegmentedListItem.Supporting>
-            <Row
-              verticalAlignment="center"
+            {/* Wraps at a large font, where a Row squeezed the last badges. */}
+            <FlowRow
               horizontalArrangement={{ spacedBy: 6 }}
+              verticalArrangement={{ spacedBy: 4 }}
             >
               {source.lang && <Badge>{source.lang.toUpperCase()}</Badge>}
               {scanning ? (
@@ -82,7 +83,7 @@ export const ExcludedItem = memo(function ExcludedItem({
                   <Badge>{excludedBy(pinned)}</Badge>
                 </>
               )}
-            </Row>
+            </FlowRow>
           </SegmentedListItem.Supporting>
           {!scanning && (
             <SegmentedListItem.Trailing>

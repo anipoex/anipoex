@@ -1,6 +1,6 @@
 import ScheduleIcon from "@expo/material-symbols/schedule.xml";
-import { Column, Row, Switch } from "@expo/ui/jetpack-compose";
-import { Computed, Memo, useValue } from "@legendapp/state/react";
+import { Column, Row } from "@expo/ui/jetpack-compose";
+import { Computed, useValue } from "@legendapp/state/react";
 import {
   SEGMENTED_GAP,
   SegmentedListItem,
@@ -34,6 +34,7 @@ export function ListRefreshSection() {
           index={0}
           count={count}
           {...row}
+          checked={onOpen}
           onPress={toggleOnOpen}
         >
           <SegmentedListItem.Leading>
@@ -45,16 +46,6 @@ export function ListRefreshSection() {
               {DESCRIPTIONS.listRefreshOnOpen}
             </Text>
           </SegmentedListItem.Supporting>
-          <SegmentedListItem.Trailing>
-            <Memo>
-              {() => (
-                <Switch
-                  value={refresh$.onOpen.get()}
-                  onCheckedChange={toggleOnOpen}
-                />
-              )}
-            </Memo>
-          </SegmentedListItem.Trailing>
         </SegmentedListItem>
         {onOpen ? (
           <Computed>

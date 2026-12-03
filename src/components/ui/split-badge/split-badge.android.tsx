@@ -2,8 +2,7 @@ import { Box, Row } from "@expo/ui/jetpack-compose";
 import {
   background,
   clip,
-  fillMaxHeight,
-  height,
+  defaultMinSize,
   padding,
   Shapes,
   semantics,
@@ -24,7 +23,7 @@ function Segment({ color, icon, label, dot }: BadgeSegment) {
       verticalAlignment="center"
       horizontalArrangement={{ spacedBy: 2 }}
       modifiers={[
-        fillMaxHeight(),
+        defaultMinSize({ minHeight: 16 }),
         ...(container ? [background(container)] : []),
         padding(4, 0, 4, 0),
       ]}
@@ -35,6 +34,7 @@ function Segment({ color, icon, label, dot }: BadgeSegment) {
         />
       )}
       {icon && <Icon name={icon} size={11} color={content} />}
+      {/* Drawn even empty: its line sets the pill's height for every segment. */}
       <Text style={{ typography: "labelSmall" }} color={content} maxLines={1}>
         {label}
       </Text>
@@ -42,15 +42,14 @@ function Segment({ color, icon, label, dot }: BadgeSegment) {
   );
 }
 
-/** M3's large badge, 16dp and fully round, cut into segments. */
+/** M3's large badge, 16dp or taller with the font, cut into segments. */
 export function SplitBadge({ segments, accessibilityLabel }: SplitBadgeProps) {
   return (
     <EnsureHost matchContents>
       <Row
         verticalAlignment="center"
         modifiers={[
-          height(16),
-          clip(Shapes.RoundedCorner(8)),
+          clip(Shapes.Circle),
           ...(accessibilityLabel
             ? [semantics({ contentDescription: accessibilityLabel })]
             : []),

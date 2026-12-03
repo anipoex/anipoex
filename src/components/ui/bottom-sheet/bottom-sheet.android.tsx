@@ -6,7 +6,6 @@ import {
 } from "@expo/ui/jetpack-compose";
 import {
   animateContentSize,
-  clickable,
   fillMaxHeight,
   fillMaxWidth,
   testID as testIDModifier,
@@ -21,6 +20,7 @@ import {
   useState,
 } from "react";
 import { Keyboard, type ViewProps } from "react-native";
+import { onTap } from "@/components/native/jetpack-compose/on-tap";
 import { dismissFocus } from "@/utils/focus";
 import { EnsureHost } from "../host";
 import type { BottomSheetProps } from "./bottom-sheet";
@@ -125,7 +125,8 @@ function BottomSheetRoot({
         <Column
           modifiers={[
             ...(testID ? [testIDModifier(testID)] : []),
-            clickable(dismissFocus, { indication: false }),
+            // Not `clickable`: as a parent it merged the sheet into one node.
+            onTap(dismissFocus),
             fillMaxWidth(),
             // Animating a filled sheet's size fights M3's own resettle.
             // shortcut: landscape stands in for "the content fills the sheet";

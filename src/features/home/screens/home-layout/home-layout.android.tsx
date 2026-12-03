@@ -1,9 +1,8 @@
-import { Box, Column, Switch } from "@expo/ui/jetpack-compose";
+import { Box, Column } from "@expo/ui/jetpack-compose";
 import {
   fillMaxSize,
   fillMaxWidth,
   padding,
-  semantics,
   verticalScroll,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
@@ -147,6 +146,7 @@ const SectionRow = memo(function SectionRow({
         index={i}
         count={count}
         colors={{ containerColor: m3.surfaceContainerLow }}
+        checked={on}
         onPress={toggle}
       >
         <Text>{SECTIONS[id].title}</Text>
@@ -155,15 +155,6 @@ const SectionRow = memo(function SectionRow({
             <Text style={{ typography: "bodyMedium" }}>AniList account</Text>
           </SegmentedListItem.Supporting>
         )}
-        <SegmentedListItem.Trailing>
-          <Switch
-            value={on}
-            onCheckedChange={toggle}
-            modifiers={[
-              semantics({ contentDescription: `Show ${SECTIONS[id].title}` }),
-            ]}
-          />
-        </SegmentedListItem.Trailing>
       </SegmentedListItem>
     </ContextMenu>
   );

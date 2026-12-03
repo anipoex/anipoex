@@ -1,5 +1,5 @@
-import { Column, Row } from "@expo/ui/jetpack-compose";
-import { padding, semantics } from "@expo/ui/jetpack-compose/modifiers";
+import { Column, FlowRow } from "@expo/ui/jetpack-compose";
+import { align, padding, semantics } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { memo } from "react";
 import { GUTTER } from "@/components/native/constants";
@@ -112,13 +112,17 @@ export const AvailableItem = memo(function AvailableItem({
             {source.baseName ?? source.name}
           </Text>
           <SegmentedListItem.Supporting>
-            <Row
-              verticalAlignment="center"
+            {/* Wraps at a large font, where a Row squeezed the last badges. */}
+            <FlowRow
               horizontalArrangement={{ spacedBy: 6 }}
+              verticalArrangement={{ spacedBy: 4 }}
             >
               {source.lang && <Badge>{source.lang.toUpperCase()}</Badge>}
               {challenged && (
-                <RNHostView matchContents>
+                <RNHostView
+                  matchContents
+                  modifiers={[align("centerVertically")]}
+                >
                   <CloudflareLogo />
                 </RNHostView>
               )}
@@ -134,7 +138,7 @@ export const AvailableItem = memo(function AvailableItem({
                   {detail.pieces.join(" ")}
                 </Text>
               )}
-            </Row>
+            </FlowRow>
           </SegmentedListItem.Supporting>
         </SegmentedListItem>
       </ContextMenu>

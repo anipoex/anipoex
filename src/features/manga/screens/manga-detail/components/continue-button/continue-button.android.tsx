@@ -1,6 +1,7 @@
 import { ExtendedFloatingActionButton, Row } from "@expo/ui/jetpack-compose";
 import { semantics } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
@@ -25,16 +26,11 @@ export function ContinueButton({
     <ExtendedFloatingActionButton
       expanded={expanded}
       onClick={onPress}
-      // Expanded, the label reads itself; collapsed, only the icon is left.
-      modifiers={
-        expanded
-          ? []
-          : [
-              semantics({
-                contentDescription: continueDescription(action, label),
-              }),
-            ]
-      }
+      // The visible "c.N" reads badly, so the button says "chapter N" in both
+      // states and its text row is hidden from TalkBack.
+      modifiers={[
+        semantics({ contentDescription: continueDescription(action, label) }),
+      ]}
     >
       <ExtendedFloatingActionButton.Icon>
         <Icon
@@ -44,7 +40,11 @@ export function ContinueButton({
         />
       </ExtendedFloatingActionButton.Icon>
       <ExtendedFloatingActionButton.Text>
-        <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
+        <Row
+          verticalAlignment="center"
+          horizontalArrangement={{ spacedBy: 8 }}
+          modifiers={[clearAndSetSemantics()]}
+        >
           <Text>{label}</Text>
           {badge && <Badge color="primary">{badge}</Badge>}
         </Row>

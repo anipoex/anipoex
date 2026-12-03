@@ -140,7 +140,7 @@ export function MangaCard({
           {/* A 1dp ring in the text's color, so the pill holds on any cover. */}
           <Box
             modifiers={[
-              clip(Shapes.RoundedCorner(9)),
+              clip(Shapes.Circle),
               ...(scoreInk ? [background(scoreInk)] : []),
               padding(1, 1, 1, 1),
             ]}

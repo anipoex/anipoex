@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarDefaults
@@ -95,6 +96,13 @@ class ModifiersModule : Module() {
         Modifier.nestedScroll(rememberNestedScrollInteropConnection())
       }
 
+      // A tap with no semantics: as a parent, `clickable` merged its children
+      // into one TalkBack node.
+      ModifierRegistry.register("onTap") { _, _, _, eventDispatcher ->
+        val dispatch by rememberUpdatedState(eventDispatcher)
+        Modifier.pointerInput(Unit) { detectTapGestures(onTap = { dispatch("onTap", emptyMap()) }) }
+      }
+
       // SwiftUI's `buttonRepeatBehavior`, which Compose lacks.
       ModifierRegistry.register("buttonRepeatBehavior") { _, _, _, eventDispatcher ->
         val dispatch by rememberUpdatedState(eventDispatcher)
@@ -125,6 +133,7 @@ class ModifiersModule : Module() {
       ModifierRegistry.unregister("pinnedScrollBehavior")
       ModifierRegistry.unregister("nestedScrollInteropConnection")
       ModifierRegistry.unregister("buttonRepeatBehavior")
+      ModifierRegistry.unregister("onTap")
     }
   }
 }

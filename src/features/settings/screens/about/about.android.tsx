@@ -1,6 +1,6 @@
 import ScheduleIcon from "@expo/material-symbols/schedule.xml";
-import { Column, Switch } from "@expo/ui/jetpack-compose";
-import { Computed, Memo } from "@legendapp/state/react";
+import { Column } from "@expo/ui/jetpack-compose";
+import { Computed } from "@legendapp/state/react";
 import {
   SEGMENTED_GAP,
   SegmentedListItem,
@@ -54,32 +54,27 @@ export function About() {
             </Computed>
           </SegmentedListItem.Trailing>
         </SegmentedListItem>
-        <SegmentedListItem
-          index={2}
-          count={3}
-          {...row}
-          onPress={toggleUpdateCheck}
-        >
-          <SegmentedListItem.Leading>
-            <LeadingIcon name={ScheduleIcon} />
-          </SegmentedListItem.Leading>
-          <Text>Check automatically</Text>
-          <SegmentedListItem.Supporting>
-            <Text style={{ typography: "bodyMedium" }}>
-              Once a day, when you open the app
-            </Text>
-          </SegmentedListItem.Supporting>
-          <SegmentedListItem.Trailing>
-            <Memo>
-              {() => (
-                <Switch
-                  value={updateCheck$.get() !== false}
-                  onCheckedChange={toggleUpdateCheck}
-                />
-              )}
-            </Memo>
-          </SegmentedListItem.Trailing>
-        </SegmentedListItem>
+        <Computed>
+          {() => (
+            <SegmentedListItem
+              index={2}
+              count={3}
+              {...row}
+              checked={updateCheck$.get() !== false}
+              onPress={toggleUpdateCheck}
+            >
+              <SegmentedListItem.Leading>
+                <LeadingIcon name={ScheduleIcon} />
+              </SegmentedListItem.Leading>
+              <Text>Check automatically</Text>
+              <SegmentedListItem.Supporting>
+                <Text style={{ typography: "bodyMedium" }}>
+                  Once a day, when you open the app
+                </Text>
+              </SegmentedListItem.Supporting>
+            </SegmentedListItem>
+          )}
+        </Computed>
       </Column>
       <Label>Links</Label>
       <Column verticalArrangement={{ spacedBy: SEGMENTED_GAP }}>
