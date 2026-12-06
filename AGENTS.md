@@ -40,6 +40,7 @@ Legend State gotchas:
 # Memory
 
 - Measure memory with the scenario, tools and baselines in [docs/memory.md](docs/memory.md), totals on release builds only. A script reaching Metro's debugger (Hermes stats, heap snapshots) must send `Origin: http://127.0.0.1:8081`, or the socket is refused or dropped.
+- Android native heap that grows with commits is mostly old Fabric shadow trees: Hermes frees them only on a GC, and React Native doesn't report their size, so it rarely runs one. Check with `am send-trim-memory com.anipoex.app RUNNING_CRITICAL` before calling it a leak. Attribute native memory with malloc debug, since heapprofd can't unwind Hermes's JS thread ([docs/memory.md](docs/memory.md)).
 
 # React Compiler
 

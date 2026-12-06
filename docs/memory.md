@@ -1,6 +1,6 @@
 # Memory
 
-How much memory the app uses on Android, iOS and desktop, what we fixed, and what's still left. Measured on 2026-11-22.
+How much memory the app uses on Android, iOS and desktop, what we fixed, and what's still left. Measured on 2026-11-22; Android again on 2026-12-06.
 
 ## In short
 
@@ -13,8 +13,9 @@ How much memory the app uses on Android, iOS and desktop, what we fixed, and wha
   - **Extension runtime (iOS and desktop):** it gives memory back after a scan.
   - **Desktop anti-bot pages:** they close sooner.
   - **Continue reading:** a change to one manga no longer redraws every card.
+- **Android's native memory isn't leaking.** What a scan adds is mostly old copies of the screen's layout, freed only when the JavaScript engine cleans up, and React Native never tells it how big they are. A memory warning from Android makes it clean up, and about 80 MB comes back.
 - **Typical numbers:**
-  - **Android phone:** about 650 MB at startup and about 1 GB after a heavy scan.
+  - **Android phone:** about 670 MB at startup and about 1 GB after a heavy scan.
   - **Desktop:** about 510 MB at startup and 670 MB once a scan has settled.
 
 ## What we measure
@@ -38,14 +39,18 @@ The library and sources behind these numbers (2026-11-22, one AniList account sy
 
 ## Android
 
-Measured on a Samsung S23 Ultra with the release APK, after the fixes, with no filters on the list (2026-11-23):
+Measured on a Samsung S23 Ultra with the release APK at `2aa307e0`, no filters on the list, three runs (2026-12-06):
 
-| Step | Memory |
+| Step | Memory (RSS) |
 |---|---|
-| Home after opening | ~650 MB |
-| Reading list scrolled (all 76) | ~790 MB |
-| After Scan all + Search all | ~930 MB |
-| Back on Home, a minute later | ~980 MB |
+| Home after opening | ~670 MB |
+| Reading list scrolled (all 76) | ~845 MB |
+| After Scan all + Search all | ~1 GB |
+| Back on Home, a minute later | ~1 GB |
+
+About the same as on 2026-11-23 (650, 790, 930, 980 MB).
+
+**Proposed target:** back on Home after the scan at or under ~800 MB PSS, with the native heap where it was after the grid (~260 MB). A forced Hermes GC at that point gets there today (814 MB, native 262; step 5 in "Detailed numbers: Android").
 
 The runs before and after the fixes had the list filtered to unread manga (25–30 of the 76 cards), so they only compare with each other: the fixes took the end of a heavy scan from ~1.1 GB to ~1 GB, about 70 MB. Most of the growth is still there (see "Still open").
 
@@ -94,7 +99,7 @@ The extension runtime gives memory back on desktop too (294 → 133 MB after the
 ## Still open
 
 - **The engine keeps its peak.** Making a scan and search lighter at their busiest moment would bring the most back on every platform.
-- **Android's native memory** (~300–350 MB in a release build) is mostly unexplained: covers are only ~100 MB of it. It needs a profiling build to see the rest.
+- **Android's native memory after a scan** (~340 MB). Covers are ~120 MB of it, the JavaScript engine ~45 MB. Most of the rest is old copies of the layout of screens drawn with @expo/ui: each update inside one copies its views again. JavaScript holds those copies until the engine collects them, and React Native doesn't tell the engine their size, so it waits. Android's memory warnings make it collect (~80 MB back), so nothing is lost for good. What's ours: fewer updates inside large @expo/ui screens while a scan runs.
 - **Android graphics** (~190 MB): every tab keeps its screens alive.
 
 Working notes live in bead `anipoex-fn4e`.
@@ -108,6 +113,10 @@ The sections below are for agents and anyone repeating the measurements.
 
 - **Totals:** `adb shell dumpsys meminfo <package>`, App Summary (Java heap, native heap, graphics, unknown) and `TOTAL PSS` / `TOTAL RSS`. Release is `com.anipoex.app`, dev `com.anipoex.app.dev`.
 - **Measure totals on release builds.** A dev build interprets Compose and compiles JS at runtime. Dev builds find *what* grows, not *how much*.
+- **Swap:** the Samsung swaps to zram, and `TOTAL RSS` leaves out swapped pages while `TOTAL PSS` counts them (`TOTAL SWAP PSS`). A run with a lot of swap shows RSS under PSS. Compare PSS, and native as the Native Heap row's Pss + SwapPss or its `Heap Alloc` (malloc in use); covers are `Bitmap (malloced)` under Native Allocations.
+- **Garbage or leak:** before hunting native growth, `adb shell am send-trim-memory com.anipoex.app RUNNING_CRITICAL` (foreground levels only), wait ~10 s and measure again. React Native runs a Hermes GC on that level and Glide trims its covers; what comes back was waiting for a GC.
+- **Native heap attribution:** heapprofd can't profile this app: its client stops on the JS thread (`mqt_v_js`, "Failed to find stackend") and disconnects. Use malloc debug on a debuggable release instead. On `<application>` in `android/app/src/main/AndroidManifest.xml` add `android:debuggable="true" tools:ignore="HardcodedDebugMode"`. Add `android/app/src/main/resources/lib/arm64-v8a/wrap.sh` (`#!/system/bin/sh`, then `LIBC_DEBUG_MALLOC_OPTIONS=backtrace=32 exec "$@"`), set `expo.useLegacyPackaging=true` in `android/gradle.properties`, run `bun run android:apk` and `adb install -r` (same signing, data kept). Dump with `adb shell am dumpheap -n <pid> /data/local/tmp/nh.txt`, and symbolize with the NDK's `llvm-symbolizer` against `android/app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a`. That build runs very slowly and can die of a `FinalizerDaemon` timeout: take each dump as soon as the step settles. `android/` is gitignored, so revert all three by hand and reinstall a normal release.
+- **Java heap graph:** a Perfetto `android.java_hprof` trace works on a build with `<profileable android:shell="true"/>`. Only `android.graphics.Bitmap` carries a native size there.
 - **Hermes:** run `HermesInternal.getInstrumentedStats()` through Metro's debugger. `js_heapSize` is reserved, `js_allocatedBytes` in use, `js_peakAllocatedBytes` / `js_peakLiveAfterGC` the peaks.
 - **Heap snapshots:** CDP `HeapProfiler.takeHeapSnapshot`, collecting `HeapProfiler.addHeapSnapshotChunk` events. Hermes rejects `HeapProfiler.enable`; skip it. Compare two snapshots by summing `self_size` per node type and name.
 - **Re-renders:** wrap `__REACT_DEVTOOLS_GLOBAL_HOOK__.onCommitFiberRoot` and count per component the fibers that rendered (see "Fine-grained reactivity" in [AGENTS.md](../AGENTS.md)). Warm up with one commit first: the first commit after installing the hook also counts fibers from earlier ones.
@@ -139,6 +148,32 @@ The sections below are for agents and anyone repeating the measurements.
 <details>
 <summary><b>Detailed numbers: Android</b></summary>
 
+Release APK at `2aa307e0` or a profileable build of it (same code), no list filters, 2026-12-06. PSS / RSS MB, native as malloc in use, three runs:
+
+| Step | PSS | RSS | Native (malloc) | Graphics | Java | Covers |
+|---|---|---|---|---|---|---|
+| 1. Home, cold start (+90 s) | 493 / 580 / 580 | 602 / 704 / 709 | 177 / 185 / 192 | 157–165 | 37–49 | 71–79 MB |
+| 2. Reading grid, end (76 cards) | 700 / 753 / 723 | 810 / 874 / 855 | 262 / 259 / 262 | 230–232 | 44–66 | ~115 MB |
+| 3. Scan all + Search all (+95 s) | 893 / 916 / 948 | 1027 / 1061 / 972 | 318 / 362 / 345 | 144–202 | 74–95 | ~125 MB |
+| 4. Home, +60 s | 830 / 931 / 922 | 955 / 1082 / 1040 | 302 / 346 / 343 | 187–193 | 72–94 | 107–117 MB |
+| 5. Then `send-trim-memory RUNNING_CRITICAL`, +15 s | 814 | 943 | 262 | 193 | 61 | 97 MB |
+
+A first run had up to 360 MB in swap and isn't in the table. Views: ~3250 at Home, ~5300 after the grid, ~8150 after the scan, ~5800 back on Home.
+
+**Where the native heap goes** (malloc debug build, `am dumpheap -n`, by the first library outside the allocator):
+
+| | Home | After Scan all + Search all |
+|---|---|---|
+| Tracked | 165 MB | 314 MB |
+| hwui (covers: one site, 79 MB at Home) | 87 | 135 |
+| expo-modules-core | 15 | 75 |
+| Hermes | 33 | 44 |
+| React Native | 14 | 31 |
+
+- **expo-modules-core** is the shadow node of every Expo view (@expo/ui's Compose views and our local modules), in Fabric's shadow tree. After the scan, 56,875 of its nodes were Yoga clones (`yogaNodeCloneCallbackConnector` → `cloneChildInPlace` → `clone`, 920 B each, 50 MB). Another 8,556 were nodes JS created (1,744 B each, 14 MB). At Home it was 6,189 clones and 3,109 nodes.
+- **Why they stay:** each JS node wrapper keeps an old tree revision, children and layout clones included, until Hermes collects it. React Native 0.88.1 never calls `setExternalMemoryPressure` for them (`ShadowNodeWrapper` in `react/renderer/core/ShadowNode.h`). So Hermes sees a small heap and rarely collects. A GC frees them: step 5 took 81 MB of malloc back, 61 MB of it not covers. RN runs that GC only on `RUNNING_CRITICAL`, `MODERATE`, `BACKGROUND` and `COMPLETE` (`ReactInstance::handleMemoryPressureJs`), so it ignores `UI_HIDDEN` when the app leaves the screen.
+- **Small:** ~10,000 garbage `AnimationFrameCallback`s (react-native-worklets, one per frame of a running `requestAnimationFrame` loop) at an idle Home. Something animates there while nothing moves.
+
 Release APK at `debf4ce7`, no list filters, PSS / RSS MB:
 
 | Step | PSS | RSS | Biggest parts |
@@ -162,7 +197,7 @@ The runs below had the list filtered to "Unread: only" (25–30 cards at step 2;
 - **Title search rails (`285b1b37`):** `LazyRow.Items` with `overscanCount={2}` instead of mapping every card. Hermes reserved 208 → 180 MB, live peak 116 → 99–102 MB (two runs, same scenario).
 - **After the fixes (release APK at `debf4ce7`, filtered), PSS / RSS:** 528/645 at Home (native 167, graphics 160); 616/734 after the grid; 798/949 right after Scan all + Search all (native 301); 874/1019 on Home a minute later (native 298, graphics 195, Java 104; 4170 Views). Native at the end went 352 → 298 MB.
 - **Stores are small:** serialized, extensions 924 KB, probes 460 KB, Apollo cache 289 KB, sync meta 259 KB, chapters 169 KB.
-- **Native heap attribution:** heapprofd on the dev build disconnected (client error 2). Of 55 MB retained when it stopped, ~47 MB was React Native's JS task execution, plus ART interpreter frames (debug only). Needs a profileable release build.
+- **Native heap attribution:** heapprofd on the dev build disconnected (client error 2), and so did it on the profileable release in December (see "How to measure: Android"). The attribution above comes from malloc debug.
 
 </details>
 
