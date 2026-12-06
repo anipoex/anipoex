@@ -1,8 +1,8 @@
 /** A file as a folder lists it, with what changes when it's rewritten. */
 export interface ListedFile {
   name: string;
-  /** Its modified time and size. */
-  version: string;
+  /** Its modified time and size; none when unknown, so it's always read. */
+  version: string | undefined;
 }
 
 /**
@@ -13,7 +13,7 @@ export interface ListedFile {
  * missed until the file changes again; hash the text if that ever shows up.
  */
 export function readCache() {
-  const versions = new Map<string, string>();
+  const versions = new Map<string, string | undefined>();
   const texts = new Map<string, { version: string; text: string }>();
   return {
     /** Takes a fresh listing; resolves to its names. */

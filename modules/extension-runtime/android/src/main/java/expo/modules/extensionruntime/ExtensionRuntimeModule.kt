@@ -240,17 +240,24 @@ class ExtensionRuntimeModule : Module() {
       DocumentsContract.Document.COLUMN_DOCUMENT_ID,
       DocumentsContract.Document.COLUMN_DISPLAY_NAME,
       DocumentsContract.Document.COLUMN_MIME_TYPE,
+      DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+      DocumentsContract.Document.COLUMN_SIZE,
     )
     val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, id)
     val cursor = app.contentResolver.query(children, columns, null, null, null)
       ?: throw IllegalStateException("Can't list $folder")
     return cursor.use { c ->
+      // Optional columns: a provider may leave them out or null; 0 means unknown.
+      fun long(column: String) =
+        c.getColumnIndex(column).let { if (it < 0 || c.isNull(it)) 0L else c.getLong(it) }
       buildList {
         while (c.moveToNext()) {
           add(mapOf(
             "uri" to DocumentsContract.buildDocumentUriUsingTree(folder, c.getString(0)).toString(),
             "name" to c.getString(1),
             "dir" to (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR),
+            "modified" to long(DocumentsContract.Document.COLUMN_LAST_MODIFIED),
+            "size" to long(DocumentsContract.Document.COLUMN_SIZE),
           ))
         }
       }

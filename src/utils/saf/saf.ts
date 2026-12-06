@@ -2,10 +2,14 @@ export interface FolderEntry {
   uri: string;
   name: string;
   dir: boolean;
+  /** In ms; SAF listings only, 0 when the provider doesn't say. */
+  modified?: number;
+  /** In bytes; SAF listings only, 0 when the provider doesn't say. */
+  size?: number;
 }
 
 export interface Saf {
-  /** A folder's entries, names and types included. */
+  /** A folder's entries: names, types, modified time and size. */
   list(uri: string): Promise<FolderEntry[]>;
   delete(uri: string): Promise<void>;
 }
