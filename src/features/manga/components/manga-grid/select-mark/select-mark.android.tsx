@@ -15,7 +15,10 @@ import type { SelectMarkProps } from "./select-mark";
 
 const radius = COVER_RADIUS.android;
 
-/** Last in the card's box: over its badges, and the one that takes the tap. */
+/**
+ * Last in the cover's box, over its badges: it takes the tap in the Over layout;
+ * in Split and Below the card's ripple layer above it does, with the same toggle.
+ */
 export function SelectMark({ id, label }: SelectMarkProps) {
   const selected = useValue(() => !!select$.ids[id].get());
   const primary = useThemeColor("primary");

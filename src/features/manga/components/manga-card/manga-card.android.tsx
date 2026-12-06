@@ -87,19 +87,26 @@ export function MangaCard({
     <Badge>{label}</Badge>
   );
 
-  // The press and the name TalkBack reads, over the whole card: cover and title.
-  const press = [
+  // `combinedClickable` always reports a long-click action to TalkBack.
+  const click = (indication: boolean) =>
+    onLongPress
+      ? [
+          combinedClickable(
+            { onClick: onPress, onLongClick: onLongPress },
+            { indication },
+          ),
+        ]
+      : onPress
+        ? [clickable(onPress, { indication })]
+        : [];
+  // The name TalkBack reads, over the whole card: cover and title.
+  const named = [
     ...(accessibilityLabel
       ? [semantics({ contentDescription: accessibilityLabel })]
       : []),
     ...(testID ? [testIDModifier(testID)] : []),
-    // `combinedClickable` always reports a long-click action to TalkBack.
-    ...(onLongPress
-      ? [combinedClickable({ onClick: onPress, onLongClick: onLongPress })]
-      : onPress
-        ? [clickable(onPress)]
-        : []),
   ];
+  const press = [...named, ...click(true)];
 
   const content = (
     <Box
@@ -201,11 +208,11 @@ export function MangaCard({
   // Needs a width in `style`: Compose has no `aspectRatio` to size the cover.
   const body =
     titlePosition !== "over" ? (
-      <Column
-        verticalArrangement={{ spacedBy: 6 }}
+      <Box
         modifiers={[
           ...(width ? [widthModifier(width)] : []),
-          ...press,
+          ...named,
+          ...click(false),
           // Last, so it keeps the label and click: the badges and title would
           // follow the label. The select mark keeps its own checked state.
           ...(accessibilityLabel && !selectOverlay
@@ -213,19 +220,33 @@ export function MangaCard({
             : []),
         ]}
       >
-        <Column modifiers={sized}>{content}</Column>
-        <Text
-          style={{ typography: "bodyMedium", fontWeight: "600" }}
-          maxLines={2}
-          minLines={2}
-          overflow="ellipsis"
-          modifiers={[fillMaxWidth()]}
-        >
-          {title}
-        </Text>
-        {label && titlePosition === "below" && caption}
-        {progress != null && <Progress value={progress * 100} size="sm" />}
-      </Column>
+        <Column verticalArrangement={{ spacedBy: 6 }}>
+          <Column modifiers={sized}>{content}</Column>
+          <Text
+            style={{ typography: "bodyMedium", fontWeight: "600" }}
+            maxLines={2}
+            minLines={2}
+            overflow="ellipsis"
+            modifiers={[fillMaxWidth()]}
+          >
+            {title}
+          </Text>
+          {label && titlePosition === "below" && caption}
+          {progress != null && <Progress value={progress * 100} size="sm" />}
+        </Column>
+        {/* Takes touch and draws the rounded ripple, so the bar isn't clipped;
+            TalkBack uses the card's own click. */}
+        {(onPress || onLongPress) && (
+          <Box
+            modifiers={[
+              matchParentSize(),
+              clearAndSetSemantics(),
+              clip(Shapes.RoundedCorner(radius)),
+              ...click(true),
+            ]}
+          />
+        )}
+      </Box>
     ) : (
       <Column modifiers={sized}>{content}</Column>
     );
