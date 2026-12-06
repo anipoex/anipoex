@@ -36,6 +36,7 @@ mock.module("@/state/observable-persist", () => ({
 }));
 
 const { readChapters } = await import("./chapters");
+const { PARALLEL_BATCH } = await import("../utils/msu");
 
 const {
   loadMoreTitles,
@@ -73,17 +74,41 @@ describe("startTitleSearch", () => {
     });
   });
 
-  it("marks every source loading before the first batch answers", async () => {
-    const ids = Array.from({ length: 11 }, (_, i) => `s${i}`);
+  it("starts a waiting source as soon as any search answers", async () => {
+    const ids = Array.from({ length: PARALLEL_BATCH + 1 }, (_, i) => `s${i}`);
+    const last = ids[PARALLEL_BATCH];
     const done = startTitleSearch(2008, ids, "q");
-    expect(titleSearch$["2008"].s10.status.peek()).toBe("loading");
+    expect(titleSearch$["2008"][last].status.peek()).toBe("loading");
     await flush();
-    for (const id of ids.slice(0, 10))
+    expect(pending[`${last}:q:1`]).toBeUndefined();
+    pending[`${ids[0]}:q:1`].resolve({ mangas: [], hasNextPage: false });
+    await flush();
+    pending[`${last}:q:1`].resolve({ mangas: [], hasNextPage: false });
+    for (const id of ids.slice(1, PARALLEL_BATCH))
       pending[`${id}:q:1`].resolve({ mangas: [], hasNextPage: false });
-    await flush();
-    pending["s10:q:1"].resolve({ mangas: [], hasNextPage: false });
     await done;
-    expect(titleSearch$["2008"].s10.status.peek()).toBe("done");
+    expect(titleSearch$["2008"][last].status.peek()).toBe("done");
+  });
+
+  it("never asks a waiting source once the search stops", async () => {
+    const ids = Array.from({ length: PARALLEL_BATCH + 1 }, (_, i) => `w${i}`);
+    const last = ids[PARALLEL_BATCH];
+    const done = startTitleSearch(2009, ids, "q");
+    await flush();
+    stopTitleSearch(2009);
+    for (const id of ids.slice(0, PARALLEL_BATCH))
+      pending[`${id}:q:1`].resolve({ mangas: [], hasNextPage: false });
+    await done;
+    expect(search.mock.calls.map(([sourceId]) => sourceId)).not.toContain(last);
+  });
+
+  it("drops an answer that lands after the search stops", async () => {
+    const done = startTitleSearch(2011, ["x"], "q");
+    await flush();
+    stopTitleSearch(2011);
+    pending["x:q:1"].resolve({ mangas: [hit("/late")], hasNextPage: false });
+    await done;
+    expect(titleSearch$["2011"].peek()).toBeUndefined();
   });
 
   it("keeps the cover of the stored page when a search finds it", async () => {

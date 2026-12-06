@@ -40,6 +40,8 @@ Legend State gotchas:
 # Memory
 
 - Measure memory with the scenario, tools and baselines in [docs/memory.md](docs/memory.md), totals on release builds only. A script reaching Metro's debugger (Hermes stats, heap snapshots) must send `Origin: http://127.0.0.1:8081`, or the socket is refused or dropped.
+- Hermes reserves the heap its busiest burst needed and never gives it back, so work that fans out over sources runs a few at a time in a pool (`PARALLEL_BATCH`, `scanSources` in `state/probes.ts`): 10 at once kept ~30 MB more after a Scan all + Search all.
+- Android's meminfo Graphics is the window's buffers plus HWUI's texture cache, not mounted tabs: a first visit to a tab added ≤2 MB and coming back to Home ~12 MB, all of it cover textures, so unmounting hidden tabs frees nothing ([docs/memory.md](docs/memory.md)).
 - Android native heap that grows with commits is mostly old Fabric shadow trees: Hermes frees them only on a GC, and React Native doesn't report their size, so it rarely runs one. Check with `am send-trim-memory com.anipoex.app RUNNING_CRITICAL` before calling it a leak. Attribute native memory with malloc debug, since heapprofd can't unwind Hermes's JS thread ([docs/memory.md](docs/memory.md)).
 
 # React Compiler

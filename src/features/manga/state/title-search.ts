@@ -80,6 +80,8 @@ async function loadFirst(
   mine: number,
 ) {
   const id = `${key}/${sourceId}`;
+  // Stopped or replaced while it waited for a free slot.
+  if (tickets[id] !== mine) return;
   try {
     const { mangas, hasNextPage } = await fetchPage(sourceId, query, 1);
     if (tickets[id] !== mine) return;
@@ -105,7 +107,7 @@ async function loadFirst(
   }
 }
 
-/** Searches page 1 of each source for `query`, in batches like a scan. */
+/** Searches page 1 of each source for `query`, a few at a time like a scan. */
 export async function startTitleSearch(
   mangaId: number,
   sourceIds: string[],
@@ -113,17 +115,18 @@ export async function startTitleSearch(
 ) {
   const key = mediaKey(mangaId);
   titleQuery$[key].set(query);
-  // Every source shows loading at once; later batches wait for earlier ones.
-  const started = sourceIds.map((sourceId) => {
+  // Every source shows loading at once; the rest wait for a free slot.
+  const queue = sourceIds.map((sourceId) => {
     titleSearch$[key][sourceId].set(LOADING);
     return { sourceId, mine: bump(`${key}/${sourceId}`) };
   });
-  for (let i = 0; i < started.length; i += PARALLEL_BATCH)
-    await Promise.all(
-      started
-        .slice(i, i + PARALLEL_BATCH)
-        .map(({ sourceId, mine }) => loadFirst(key, sourceId, query, mine)),
-    );
+  const work = async () => {
+    for (let next = queue.shift(); next; next = queue.shift())
+      await loadFirst(key, next.sourceId, query, next.mine);
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(PARALLEL_BATCH, queue.length) }, work),
+  );
 }
 
 /** A new title for every source already searching. */

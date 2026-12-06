@@ -6,7 +6,8 @@ How much memory the app uses on Android, iOS and desktop, what we fixed, and wha
 
 - **The app's memory grows most during a source scan,** above all "Scan all sources" followed by "Search titles → Search all". It reads every source's chapters and searches every source's catalog at once.
 - **Most of that growth isn't data the app keeps.** The JavaScript engine (Hermes) reserves room for the busiest moment and doesn't give it back afterwards. The real fix is to make that busiest moment lighter.
-- **Six fixes landed:**
+- **Seven fixes landed:**
+  - **Scan all and Search all:** they ask 3 sources at a time instead of 10, so the engine's busiest moment is smaller (on Android, about 30 MB less kept after Scan all and Search all together, about 21 MB after Scan all alone).
   - **Covers on Android:** they're freed once they stop showing.
   - **Covers on iOS:** they're decoded at the size they're shown.
   - **Title search on Android:** it only builds the result cards you can see.
@@ -60,6 +61,8 @@ What changed:
 
 - **Covers** weren't released once loaded, so every cover ever shown stayed in memory. Now they're freed when they leave the screen (119 MB of covers in a browse → about 90 MB, and it stays there).
 - **Title search** showed every result card of every source at once. It now builds only the visible ones, and the engine's reserved memory after a scan went from 208 to 180 MB.
+- **Scan all and Search all** asked 10 sources at once. They now ask 3, and a source that answers frees its place for the next one right away. Back on Home after both, the engine keeps 130 MB instead of 159, and the app's memory is about 35 MB lower (881 vs 916 MB PSS, 801 vs 830 after Android's memory warning). One run each, so the PSS part is within run-to-run noise; the engine's number is steadier. Scan all of 16 sources took about 8 seconds at 3 at a time (not timed at 10). The Reading scan ("Scan for new chapters") reads sources the same way and took 287 s instead of 236 s for 76 manga (1.2×, one run each, the same 31 found with new chapters).
+- **Graphics** (~180–190 MB) doesn't come from tabs keeping their screens. About 70 MB is the window's own buffers, fixed by the screen's size, and the rest is Android's cache of pictures already drawn (covers, mostly), more than half of it ready to be dropped. Opening another tab added 2 MB at most; coming back to Home added ~12 MB, all of it more covers in that cache (image textures 86 → 103 MB), not screens kept alive. Android empties both when the app leaves the screen, so unmounting hidden tabs wouldn't bring anything back.
 
 ## iOS
 
@@ -98,10 +101,8 @@ The extension runtime gives memory back on desktop too (294 → 133 MB after the
 
 ## Still open
 
-- **The engine keeps its peak.** Making a scan and search lighter at their busiest moment would bring the most back on every platform.
+- **The engine keeps its peak.** Asking fewer sources at once helped (above). What's left at the busiest moment is mostly the app's own bookkeeping: every field of every chapter list read is kept as a separate tracked value (~128,000 of them, ~12 MB, in a dev build), and that stays for good.
 - **Android's native memory after a scan** (~340 MB). Covers are ~120 MB of it, the JavaScript engine ~45 MB. Most of the rest is old copies of the layout of screens drawn with @expo/ui: each update inside one copies its views again. JavaScript holds those copies until the engine collects them, and React Native doesn't tell the engine their size, so it waits. Android's memory warnings make it collect (~80 MB back), so nothing is lost for good. What's ours: fewer updates inside large @expo/ui screens while a scan runs.
-- **Android graphics** (~190 MB): every tab keeps its screens alive.
-
 Working notes live in bead `anipoex-fn4e`.
 
 ---
@@ -159,6 +160,38 @@ Release APK at `2aa307e0` or a profileable build of it (same code), no list filt
 | 5. Then `send-trim-memory RUNNING_CRITICAL`, +15 s | 814 | 943 | 262 | 193 | 61 | 97 MB |
 
 A first run had up to 360 MB in swap and isn't in the table. Views: ~3250 at Home, ~5300 after the grid, ~8150 after the scan, ~5800 back on Home.
+
+**Sources 3 at a time instead of 10** (`PARALLEL_BATCH`, the title search a pool like the scan). Release APKs of `50824d7f` with a temporary Hermes logger, one run each, PSS MB and Hermes `js_heapSize` (reserved) MB:
+
+| Step | Before: PSS | Before: Hermes | After: PSS | After: Hermes |
+|---|---|---|---|---|
+| 1. Home, cold start (+90 s) | 566 | 83.9 | 566 | 79.7 |
+| 2. Reading grid, end | 648 | 83.9 | 622 | 79.7 |
+| Sources sheet open | — | 100.7 | 799 | 100.7 |
+| Right after Scan all | 892 | 134.2 | 822 | 113.2 |
+| 3. Scan all + Search all (+95–130 s) | 880 | 159.4 | 792 | 130.0 |
+| 4. Home, +60 s | 916 | 159.4 | 881 | 130.0 |
+| 5. Then `RUNNING_CRITICAL`, +15 s | 830 | 155.2 | 801 | 125.8 |
+
+- Hermes' allocated peak (`js_peakAllocatedBytes`) went 146.9 → 103.2 MB and its live peak after a GC 88 → 82 MB: the scan's own data barely changed, the burst did. Its reserve follows the burst and isn't given back (trim: 159 → 155).
+- A run at 3 in batches (each batch waiting for its slowest source) gave about the same: 134 MB reserved and 883 PSS at step 4.
+- **Reading scan time** (Settings → Activity → Scan Reading, 76 manga, every source stale: the second run's build had `RECENT_SCAN_MS` at one minute so the first run's reads didn't count as recent): 236 s at 10, 287 s at 3. Both read all 76 and found 31 with new chapters. The library already overlaps up to 4 manga (`OVERLAP` in `utils/library-run.ts`), so it keeps one limit.
+- **What the heap holds** (dev snapshots, sheet open vs Home): Legend State keeps a node for every field of an object set into an observable, so the chapter lists read for the grid and the sheet leave ~128,000 permanent nodes (of 183,000, ~12.5 MB with their maps). `ObservableHint.opaque` would stop that for a chapter entry, but readers of `chapters$[key].manga` would need `get()?.manga`.
+- **Logging Hermes in release:** a temporary `setInterval` that `console.log`s `HermesInternal.getInstrumentedStats()` shows up in `adb logcat -s ReactNativeJS:I`; `js_totalAllocatedBytes` between two lines gives the allocation in a step.
+
+**Graphics** (`dumpsys meminfo`'s Graphics = `EGL mtrack` + `GL mtrack`; `dumpsys gfxinfo` lists Skia's GPU cache). Release, cold start, then each tab in turn:
+
+| Moment | Graphics | EGL (window buffers) | GL (Skia cache) | Image textures | Purgeable |
+|---|---|---|---|---|---|
+| Home, +60 s | 181 | 69 | 112 | 86 | 64 |
+| Manga tab (top of Reading) | 183 | 69 | 113 | 85 | 91 |
+| Extensions | 175 | 69 | 105 | 85 | 91 |
+| Settings | 175 | 69 | 105 | 86 | 92 |
+| Home again | 193 | 69 | 124 | 103 | 61 |
+| App in the background, +8 s | 100 | 0 | 100 | 69 | 71 |
+| Back on Home, +10 s | 151 | 69 | 82 | 69 | 34 |
+
+EGL is the window's buffers at 1440×3088 and doesn't move. GL is HWUI's texture cache, which keeps covers already drawn up to its budget and purges on demand; `RUNNING_CRITICAL` doesn't touch it. The sources sheet adds its own window (~70 MB more) while open.
 
 **Where the native heap goes** (malloc debug build, `am dumpheap -n`, by the first library outside the allocator):
 

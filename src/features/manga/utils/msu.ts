@@ -63,7 +63,9 @@ export const REASONS: Record<
 };
 
 export const FAR_BEHIND_GAP = 10;
-export const PARALLEL_BATCH = 10;
+// MSU runs 10, but Hermes keeps a burst's heap: 3 kept ~30 MB less after Scan
+// all + Search all, for a 1.2× slower Reading scan (docs/memory.md).
+export const PARALLEL_BATCH = 3;
 
 // anipoex-only, not in MSU
 export const AUTO_RECHECK_DAYS = 7;
