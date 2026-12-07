@@ -70,7 +70,7 @@ function Weeks({
       <Frame.Header>
         <Frame.Title>Chapters per week</Frame.Title>
         {reading && (
-          <Frame.Description>{`${chaptersLabel(reading.thisWeek)} this week`}</Frame.Description>
+          <Frame.Action>{`${chaptersLabel(reading.thisWeek)} this week`}</Frame.Action>
         )}
       </Frame.Header>
       <Frame.Panel className="p-4">
@@ -88,10 +88,11 @@ function Weeks({
           >
             <BarChart
               data={(weeks ?? []).map(
-                ({ label, chapters, current, spoken }) => ({
+                ({ label, chapters, current, name, spoken }) => ({
                   label,
                   past: current ? null : chapters,
                   now: current ? chapters : null,
+                  name,
                   spoken,
                 }),
               )}
@@ -108,8 +109,10 @@ function Weeks({
               <BarChart.Bar dataKey="past" color="chart-1" />
               <BarChart.Bar dataKey="now" color="primary" />
               <BarChart.XAxis />
+              {/* The value says "chapters": a series name would repeat it */}
               <BarChart.Tooltip
-                labels={{ past: "Chapters", now: "Chapters" }}
+                labels={{ past: "", now: "" }}
+                formatX={(row) => String(row.name)}
                 formatValue={(value) => chaptersLabel(value)}
               />
             </BarChart>
@@ -127,7 +130,7 @@ function Genres({ data: { genres, failed, retry } }: { data: StatsData }) {
     <Frame>
       <Frame.Header>
         <Frame.Title>Top genres</Frame.Title>
-        <Frame.Description>By chapters read, all time</Frame.Description>
+        <Frame.Action>By chapters read, all time</Frame.Action>
       </Frame.Header>
       <Frame.Panel className="gap-3 p-4">
         {!genres ? (

@@ -1,5 +1,9 @@
 import { Button, HStack, Section, Spacer, VStack } from "@expo/ui/swift-ui";
-import { buttonStyle, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
+import {
+  buttonStyle,
+  fixedSize,
+  foregroundStyle,
+} from "@expo/ui/swift-ui/modifiers";
 import { Computed } from "@legendapp/state/react";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text } from "@/components/native/swift-ui/text";
@@ -43,7 +47,7 @@ export function StatusCard({ mode, modifiers }: StatusCardProps) {
         {mode === "paused" && (
           <Button
             label="Resume"
-            modifiers={[buttonStyle("borderless")]}
+            modifiers={[buttonStyle("borderless"), fixedSize()]}
             onPress={resumeDownloads}
           />
         )}

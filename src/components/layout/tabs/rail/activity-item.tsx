@@ -35,15 +35,15 @@ export function ActivityItem({
   const ids = useActivityIds();
   const counts = useMemo(() => countsOf(ids), [ids]);
   const badge = useValue(badgeCount);
-  // A shared route: other tabs show this path too.
-  const here = useValue(() => route$.pathname.get() === PATH) && inSettings;
+  // A shared route: any tab can show it, and its filters change in place.
+  const here = useValue(() => route$.pathname.get() === PATH);
   const filter = useValue(() =>
     route$.pathname.get() === PATH ? parseFilter(route$.filter.get()) : null,
   );
   const press = useFilterPress({
     tab: "settings",
     pathname: PATH,
-    focused: inSettings,
+    focused: inSettings || here,
     switchTo,
     reach,
   });

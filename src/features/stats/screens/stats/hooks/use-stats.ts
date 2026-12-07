@@ -60,13 +60,18 @@ export function useStats() {
     reading,
     /** Home's 14 days don't fill the chart: it waits for the 8 weeks. */
     weeks: reading?.allWeeks
-      ? reading.weeks.map((week, i, all) => ({
-          ...week,
-          label: labels?.[i] ?? "",
-          current: i === all.length - 1,
-          /** "Week of Nov 9: 39 chapters" */
-          spoken: `${weekName(week.start, i === all.length - 1)}: ${chaptersLabel(week.chapters)}`,
-        }))
+      ? reading.weeks.map((week, i, all) => {
+          const name = weekName(week.start, i === all.length - 1);
+          return {
+            ...week,
+            label: labels?.[i] ?? "",
+            current: i === all.length - 1,
+            /** "Week of Nov 9", or "This week" */
+            name,
+            /** "Week of Nov 9: 39 chapters" */
+            spoken: `${name}: ${chaptersLabel(week.chapters)}`,
+          };
+        })
       : undefined,
     weeksSummary: reading?.allWeeks ? weeksSummary(reading.weeks) : undefined,
     /** The 8 weeks' days for the streak's calendar, once they're all in. */

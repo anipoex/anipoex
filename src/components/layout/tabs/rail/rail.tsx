@@ -42,10 +42,10 @@ export function Rail({ className }: { className?: string }) {
   };
   const page = useValue(() => pageForPath(route$.pathname.get()));
   const inSettings = focused === "settings";
-  // Activity lives in Settings' stack but has its own row, lit in place of it.
-  const onActivity = inSettings && page === "activity";
-  const onStats =
-    useValue(() => route$.pathname.get() === "/stats") && inSettings;
+  // Shared screens any tab can push: their own rows light in place of the tab.
+  const onActivity = page === "activity";
+  const onStats = useValue(() => route$.pathname.get() === "/stats");
+  const lit = onActivity || onStats ? undefined : focused;
 
   return (
     <NavRail aria-label="Main" className={className}>
@@ -57,11 +57,11 @@ export function Rail({ className }: { className?: string }) {
         <NavRail.Group label="Library">
           <NavRail.Item
             href={HOME.href}
-            active={focused === HOME.name}
+            active={lit === HOME.name}
             icon={
               <Icon
                 name={
-                  focused === HOME.name ? HOME.icon.selected : HOME.icon.default
+                  lit === HOME.name ? HOME.icon.selected : HOME.icon.default
                 }
               />
             }
@@ -71,13 +71,13 @@ export function Rail({ className }: { className?: string }) {
           </NavRail.Item>
           <MangaItem
             item={MANGA}
-            focused={focused === MANGA.name}
+            focused={lit === MANGA.name}
             onPress={press(MANGA.name)}
             switchTo={switchTo}
           />
           <ExtensionsItem
             item={EXTENSIONS}
-            focused={focused === EXTENSIONS.name}
+            focused={lit === EXTENSIONS.name}
             onPress={press(EXTENSIONS.name)}
             switchTo={switchTo}
           />
@@ -97,7 +97,7 @@ export function Rail({ className }: { className?: string }) {
         <NavRail.Separator className="mb-1" />
         <SettingsItem
           item={SETTINGS_ROUTE}
-          focused={inSettings && !onActivity && !onStats}
+          focused={lit === "settings"}
           onPress={press("settings", OWNED_SCREENS)}
           switchTo={switchTo}
         />

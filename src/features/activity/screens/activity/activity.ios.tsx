@@ -2,6 +2,7 @@ import { Button, HStack, List, Section, Spacer } from "@expo/ui/swift-ui";
 import {
   buttonStyle,
   controlSize,
+  fixedSize,
   listRowBackground,
   listStyle,
   scrollContentBackground,
@@ -210,6 +211,8 @@ function SectionHeader({
           buttonStyle("borderless"),
           controlSize("small"),
           font,
+          // Else they share the row's width: "Cancel all" wrapped
+          fixedSize(),
         ];
         return confirm ? (
           <Dialog
