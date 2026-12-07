@@ -4,13 +4,17 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { cn } from "panelui-native/utils/cn";
 import { Frame } from "panelui-web/frame";
-import { useCallback, useId, useState } from "react";
+import { Tabs } from "panelui-web/tabs";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
-import { LegendList } from "@/components/layout/legend-list";
+import {
+  LegendList,
+  type LegendListRef,
+} from "@/components/layout/legend-list";
 import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
 import { sourceListMangaId } from "@/features/manga/utils/source-list-href";
@@ -19,7 +23,10 @@ import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import { useScrollSync } from "@/hooks/use-scroll-sync";
 import type { Continue$ } from "../../hooks/use-continue";
+import { useDetailTab } from "../../hooks/use-detail-tab";
+import { DETAIL_TABS, type DetailTab } from "../../utils/detail-tab";
 import { ChapterItem } from "../chapter-item";
+import { Community, type CommunityProps } from "../community";
 import { ContinueButton } from "../continue-button";
 import { DetailHeader } from "../detail-header";
 import { DetailSidebar } from "../detail-sidebar";
@@ -52,6 +59,7 @@ export interface DetailListProps {
    * @platform web
    */
   titleOut$: Observable<boolean>;
+  community: Omit<CommunityProps, "mangaId">;
   className?: string;
 }
 
@@ -59,7 +67,15 @@ export interface DetailListProps {
 const HEADER = "header" as const;
 const EARLIER = "earlier" as const;
 const NEXT = "next" as const;
-type Row = Chapter | typeof HEADER | typeof EARLIER | typeof NEXT;
+const COMMUNITY = "community" as const;
+const EMPTY = "empty" as const;
+type Row =
+  | Chapter
+  | typeof HEADER
+  | typeof EARLIER
+  | typeof NEXT
+  | typeof COMMUNITY
+  | typeof EMPTY;
 const STICKY = [0];
 
 /** Rows are slices of one card. No shadow: one per row would seam the row above. */
@@ -74,6 +90,7 @@ export function DetailList({
   continue$,
   onContinue,
   titleOut$,
+  community,
   maxHeaderHeight,
   className,
 }: DetailListProps) {
@@ -100,17 +117,62 @@ export function DetailList({
   const [nextOpen, setNextOpen] = useState(false);
   const hero = <Hero manga={manga} maxHeaderHeight={maxHeaderHeight} />;
   const action = <SourcePicker manga={manga} />;
+  const [tab, setTab] = useDetailTab();
+  const idBase = useId();
+  const tabId = (key: DetailTab) => `${idBase}-${key}`;
+  const panelId = `${idBase}-panel`;
+  const list = useRef<LegendListRef>(null);
+  // Where the chapters were left, for coming back.
+  const chaptersScroll = useRef(0);
+  const switchTab = (next: DetailTab) => {
+    const state = list.current?.getState();
+    if (state && tab === "chapters") chaptersScroll.current = state.scroll;
+    setTab(next);
+  };
+  const shownTab = useRef(tab);
+  // Chapters come back where left; switched while pinned, a tab opens at its top.
+  useEffect(() => {
+    const state = list.current?.getState();
+    if (!state || shownTab.current === tab) return;
+    shownTab.current = tab;
+    if (tab === "chapters" && chaptersScroll.current > state.scroll)
+      void list.current?.scrollToOffset({
+        offset: chaptersScroll.current,
+        animated: false,
+      });
+    else if (state.activeStickyIndex === 0)
+      void list.current?.scrollToIndex({
+        index: 0,
+        viewOffset: headerHeight,
+        animated: false,
+      });
+  }, [tab, headerHeight]);
+  const header = (attached: boolean) => (
+    <ChaptersHeader
+      total={total}
+      action={action}
+      attached={attached}
+      tab={tab}
+      onTab={switchTab}
+      tabId={tabId}
+      panelId={panelId}
+    />
+  );
+  const listed = chapters.length + earlier.length + next.length > 0;
+  // The tabs stay row 0 in every state: moved, they'd remount and drop focus.
   const rows: Row[] =
-    chapters.length + earlier.length + next.length > 0
-      ? [
-          HEADER,
-          ...(next.length > 0 ? [NEXT] : []),
-          ...(nextOpen ? next : []),
-          ...chapters,
-          ...(earlier.length > 0 ? [EARLIER] : []),
-          ...(earlierOpen ? earlier : []),
-        ]
-      : [];
+    tab === "community"
+      ? [HEADER, COMMUNITY]
+      : listed
+        ? [
+            HEADER,
+            ...(next.length > 0 ? [NEXT] : []),
+            ...(nextOpen ? next : []),
+            ...chapters,
+            ...(earlier.length > 0 ? [EARLIER] : []),
+            ...(earlierOpen ? earlier : []),
+          ]
+        : [HEADER, EMPTY];
   const last = rows.length - 1;
   // Next season ends a card of its own, so this season's rows start a new one.
   const nextEnd = next.length > 0 ? 1 + (nextOpen ? next.length : 0) : -1;
@@ -154,6 +216,7 @@ export function DetailList({
         )}
         <View className="flex-1">
           <LegendList
+            ref={list}
             visibleWhenBlurred={covered}
             refScrollView={listSync.ref}
             {...headerScroll}
@@ -169,7 +232,7 @@ export function DetailList({
             getItemType={(row) => (typeof row === "string" ? row : "chapter")}
             // Rows redraw only when this changes: a first save gives the entry
             // an id, the last row's rounding follows the count.
-            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}`}
+            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}:${tab}:${loading}:${empty.title}:${community.loading}`}
             itemLayoutAnimation={LinearTransition}
             stickyHeaderIndices={STICKY}
             stickyHeaderConfig={{ offset: headerHeight }}
@@ -191,7 +254,22 @@ export function DetailList({
             }
             renderItem={({ item, index }) =>
               item === HEADER ? (
-                <ChaptersHeader total={total} action={action} attached />
+                header(tab === "chapters" && listed)
+              ) : item === COMMUNITY ? (
+                <View
+                  role="tabpanel"
+                  id={panelId}
+                  aria-labelledby={tabId("community")}
+                  className="gutters mx-gx mt-3 lg:ml-4"
+                >
+                  <Community mangaId={manga.id} {...community} />
+                </View>
+              ) : item === EMPTY ? (
+                loading ? (
+                  <LoadingState />
+                ) : (
+                  <EmptyState {...empty} />
+                )
               ) : (
                 <Frame
                   className={cn(
@@ -236,16 +314,10 @@ export function DetailList({
                 </Frame>
               )
             }
-            ListEmptyComponent={
-              <>
-                <ChaptersHeader total={total} action={action} />
-                {loading ? <LoadingState /> : <EmptyState {...empty} />}
-              </>
-            }
             // Room for the floating Continue over the last row.
             ListFooterComponent={<View className="h-16 lg:hidden" />}
           />
-          {!wide && (
+          {!wide && tab === "chapters" && (
             // Above the floating tab bar; desktop shows it in the side column.
             <View
               pointerEvents="box-none"
@@ -288,15 +360,24 @@ function SeasonRow({
   );
 }
 
-/** `attached` joins it to the rows below. */
+/** The Chapters | Community tabs; `attached` joins it to the rows below. */
 function ChaptersHeader({
   total,
   action,
   attached,
+  tab,
+  onTab,
+  tabId,
+  panelId,
 }: {
   total: number;
   action: React.ReactElement;
-  attached?: boolean;
+  attached: boolean;
+  tab: DetailTab;
+  onTab: (tab: DetailTab) => void;
+  tabId: (tab: DetailTab) => string;
+  /** Community's panel: the chapters are list cells with no parent of their own. */
+  panelId: string;
 }) {
   return (
     <Frame
@@ -306,11 +387,38 @@ function ChaptersHeader({
         "stuck:glass-chrome! stuck:glass-muted stuck:rounded-full stuck:border stuck:shadow-lg",
       )}
     >
-      <Frame.Header>
-        <Frame.Title>
-          Chapters <Badge>{total}</Badge>
-        </Frame.Title>
-        <Frame.Action className="flex items-center">{action}</Frame.Action>
+      {/* The source picker truncates, then wraps under the tabs; one padding
+          for both tabs, so switching doesn't move them. */}
+      <Frame.Header className="flex! flex-wrap items-center justify-between gap-y-2 py-0.75!">
+        <Tabs
+          value={tab}
+          onValueChange={(value) => onTab(value as DetailTab)}
+          className="shrink-0 gap-0"
+        >
+          <Tabs.List aria-label="Manga detail">
+            {DETAIL_TABS.map(({ key, label }) => (
+              <Tabs.Trigger
+                key={key}
+                value={key}
+                id={tabId(key)}
+                aria-controls={
+                  key === "community" && tab === key ? panelId : undefined
+                }
+                aria-label={
+                  key === "chapters" ? `${label}, ${total}` : undefined
+                }
+              >
+                {label}
+                {key === "chapters" && <Tabs.Badge>{total}</Tabs.Badge>}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        </Tabs>
+        {tab === "chapters" && (
+          <Frame.Action className="flex min-w-0 grow basis-20 items-center justify-end">
+            {action}
+          </Frame.Action>
+        )}
       </Frame.Header>
     </Frame>
   );

@@ -27,7 +27,7 @@ import {
   shadow,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Image } from "@/components/native/swift-ui/image";
 import { Text } from "@/components/native/swift-ui/text";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +45,7 @@ import type { MangaCardProps } from "./manga-card";
 import { cornerBadge, countSegments } from "./utils";
 
 const SCRIM = ramp("#000000");
-/** The badges' caption text, for whether the rank fits beside the score. */
+/** The badges' caption text at the default size, for whether the rank fits. */
 const PILL = { padding: 12, char: 6.5, icon: 12, inset: 8 };
 /** The scan loader's circle, as Android's contained indicator. */
 const RING = 24;
@@ -92,6 +92,7 @@ export function MangaCard({
     SEMANTIC_COLOR[score?.color ?? "secondary"].token.label,
   ]);
   const isInsideHost = useIsInsideHost();
+  const { fontScale } = useWindowDimensions();
   // Keeps its headers: an image host can refuse a request without its Referer.
   const coverSource = typeof cover === "string" ? { uri: cover } : cover;
 
@@ -106,7 +107,13 @@ export function MangaCard({
   const showRank =
     !!rank &&
     !selecting &&
-    (!score || !width || rankFits(width, rank.label, score.label, PILL));
+    (!score ||
+      !width ||
+      rankFits(width, rank.label, score.label, {
+        ...PILL,
+        char: PILL.char * fontScale,
+        icon: PILL.icon * fontScale,
+      }));
   const caption = labelIcon ? (
     <SplitBadge
       segments={[{ color: "secondary", icon: labelIcon, label: label ?? "" }]}

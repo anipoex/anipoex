@@ -3,6 +3,7 @@ import { Badge } from "panelui-web/badge";
 import { View } from "react-native";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
 import { MangaCard } from "@/features/manga/components/manga-card";
+import { coverCard } from "../utils/cover-card";
 import { ContinueButton } from "./continue-button";
 import type { DetailListProps } from "./detail-list";
 import { metaLines } from "./meta/utils";
@@ -19,7 +20,11 @@ export function DetailSidebar({
     [Icons.person, "Author", manga.author],
     [Icons.calendar, "Status", state],
     ["book-open", "Chapters", manga.chapters],
-    [Icons.star, "Score", manga.averageScore && `${manga.averageScore}%`],
+    [
+      Icons.star,
+      "Score",
+      manga.weightedScore != null && `${manga.weightedScore}%`,
+    ],
   ];
   const shown = facts.filter(([, , value]) => !!value);
 
@@ -29,7 +34,7 @@ export function DetailSidebar({
         cover={manga.coverImage?.extraLarge ?? manga.coverImage?.large}
         coverThumb={manga.coverImage?.medium}
         coverColor={manga.coverImage?.color}
-        accessibilityLabel={manga.title?.userPreferred ?? undefined}
+        {...coverCard(manga)}
         testID="manga-detail-cover"
         titlePosition="over"
         style={{ width: "100%" }}

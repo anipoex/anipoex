@@ -1,3 +1,4 @@
+import { Typography } from "panelui-native/components/typography";
 import { Button } from "panelui-web/button";
 import { ButtonGroup } from "panelui-web/button-group";
 import { View } from "react-native";
@@ -20,9 +21,23 @@ export function SourcePicker({ manga }: SourcePickerProps) {
   const picker = useSourcePicker(manga);
 
   return (
-    <ButtonGroup aria-label="Source">
-      <Button variant="secondary" size="sm" shape="pill" onClick={picker.open}>
-        {picker.label}
+    <ButtonGroup aria-label="Source" className="min-w-0">
+      <Button
+        variant="secondary"
+        size="sm"
+        shape="pill"
+        onClick={picker.open}
+        className="min-w-0 shrink"
+      >
+        {/* A long source name gives way to the detail's tabs beside it. */}
+        <Typography
+          type="body-sm"
+          weight="medium"
+          numberOfLines={1}
+          className="text-inherit"
+        >
+          {picker.label}
+        </Typography>
       </Button>
       <ButtonGroup.Separator />
       <Menu items={picker.menu}>

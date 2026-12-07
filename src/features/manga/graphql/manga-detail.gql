@@ -6,6 +6,7 @@ query MangaDetail($id: Int!) {
     ...MangaDetail @nonreactive
     ...MangaRecommendations @nonreactive
     ...MangaPrequels @nonreactive
+    ...MangaCommunity @nonreactive
   }
 }
 

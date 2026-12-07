@@ -64,7 +64,7 @@ fragment MangaDetail on Media {
   ...MangaBase
   description
   bannerImage
-  averageScore
+  ...MangaStats
   # Whole dates, as Read next's and Prequels': a date object has no id, so a
   # smaller selection replaces the one the cache holds. The day dates a season.
   startDate {
@@ -89,6 +89,31 @@ fragment MangaDetail on Media {
         name {
           full
         }
+      }
+    }
+  }
+}
+
+# The detail's Community section; the most helpful reviews first.
+fragment MangaCommunity on Media {
+  favourites
+  ...MangaStats
+  stats {
+    statusDistribution {
+      status
+      amount
+    }
+  }
+  reviews(perPage: 3, sort: RATING_DESC) {
+    nodes {
+      id
+      summary
+      score
+      rating
+      siteUrl
+      user {
+        id
+        name
       }
     }
   }

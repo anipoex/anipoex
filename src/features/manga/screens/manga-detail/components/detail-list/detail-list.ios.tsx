@@ -2,6 +2,7 @@ import {
   Button,
   HStack,
   List,
+  Picker,
   Section,
   Spacer,
   VStack,
@@ -18,21 +19,27 @@ import {
   listStyle,
   offset,
   padding,
+  pickerStyle,
   refreshable,
   scrollContentBackground,
+  tag,
 } from "@expo/ui/swift-ui/modifiers";
 import { cn } from "panelui-native/utils/cn";
 import { useState } from "react";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
+import { GUTTER } from "@/components/native/constants";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text } from "@/components/native/swift-ui/text";
 import { Badge } from "@/components/ui/badge";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useDetailTab } from "../../hooks/use-detail-tab";
+import { DETAIL_TABS, type DetailTab, tabLabels } from "../../utils/detail-tab";
 import type { ChapterItemProps } from "../chapter-item";
 import { ChapterItem } from "../chapter-item";
+import { Community } from "../community";
 import { DetailHeader } from "../detail-header";
 import { ART_HEIGHT, Hero } from "../hero";
 import { SourcePicker } from "../source-picker";
@@ -59,9 +66,16 @@ export function DetailList({
   onContinue,
   maxHeaderHeight,
   onRefresh,
+  community,
   className,
 }: DetailListProps) {
   const rowBackground = listRowBackground(useThemeColor("surface-secondary"));
+  const [tab, setTab] = useDetailTab();
+  const bare = [
+    NO_INSETS,
+    listRowBackground("clear"),
+    listRowSeparator("hidden"),
+  ];
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
   const item = {
     manga: downloadManga,
@@ -69,10 +83,9 @@ export function DetailList({
     entryId: manga.mediaListEntry?.id,
     continue$,
   };
+  // The switch above names the section and counts it.
   const sectionHeader = (
-    <HStack spacing={12}>
-      <Text>Chapters</Text>
-      <Badge>{total}</Badge>
+    <HStack>
       <Spacer />
       <SourcePicker manga={manga} />
     </HStack>
@@ -128,7 +141,35 @@ export function DetailList({
           </VStack>
         </Section>
 
-        {chapters.length + earlier.length + next.length === 0 ? (
+        {/* Rows of this List, as the chapters are: another scroll view would
+            stop the large title collapsing. */}
+        <Section>
+          <Picker
+            selection={tab}
+            onSelectionChange={(next) => setTab(next as DetailTab)}
+            modifiers={[
+              pickerStyle("segmented"),
+              ...bare,
+              padding({ horizontal: GUTTER, bottom: 16 }),
+            ]}
+          >
+            {tabLabels(total).map((label, index) => (
+              <Text key={label} modifiers={[tag(DETAIL_TABS[index].key)]}>
+                {label}
+              </Text>
+            ))}
+          </Picker>
+        </Section>
+
+        {tab === "community" ? (
+          <Section>
+            <VStack
+              modifiers={[...bare, padding({ horizontal: GUTTER, bottom: 24 })]}
+            >
+              <Community mangaId={manga.id} {...community} />
+            </VStack>
+          </Section>
+        ) : chapters.length + earlier.length + next.length === 0 ? (
           <Section
             header={sectionHeader}
             modifiers={[listRowBackground("clear")]}

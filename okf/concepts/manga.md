@@ -12,7 +12,7 @@ The app never writes it; it reads two shapes of it:
 - **List shape** (`MangaMedia` fragment): titles, synonyms, cover, genres, publication
   status, `chapters`, plus the entry's `id` and `progress`. Enough for a card.
 - **Detail shape** (`MangaDetail` fragment): the list shape plus description, banner,
-  `averageScore`, start year, up to 6 staff by relevance, and the full
+  weighted score, start year, up to 6 staff by relevance, and the full
   [list entry](list-entry.md).
 
 # Fields that need care

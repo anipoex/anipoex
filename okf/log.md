@@ -2,6 +2,8 @@
 
 ## 2026-12-07
 
+* **Community is a tab of the detail**: a Chapters | Community switch under the synopsis, Chapters first; `?tab=community` opens on Community, and switching sends no request. The detail's cover shows the score, rank and members as search's covers do. Discussions is a plain link to AniList's forum, with no thread count. Updated [community stats](concepts/community-stats.md) and [MangaDetail](operations/manga-detail.md).
+
 * **Reading stats**: Home's *Your reading* card (section `reading`, in the Balanced and Personal presets) and a Stats screen at `/stats` show the current reading streak, the last 14 days, chapters per week for 8 weeks and the top genres by chapters read, from the viewer's AniList list activity and statistics. Activity moved from `/settings/activity` to `/activity`; the old path still opens it. Added [ReadingActivity](operations/reading-activity.md), [ReadingGenres](operations/reading-genres.md), [reading stats](stores/reading-stats.md) and [reading streak](metrics/reading-streak.md); updated [Home layout](stores/home-layout.md), [Home fetched](stores/home-fetched.md) and [HomeSections](operations/home-sections.md).
 
 * **Reading stats, refined**: a refresh asks only for activity newer than the saved reads (a day of overlap) and pages by time; rereads count as reads; the Stats screen pages until its 8 weeks are in and spends the 10-page cap only on a longer streak; days roll over at midnight; a saved Balanced or Personal layout gets *Your reading* once. Stats also shows the 8 weeks as a calendar under the streak. Updated [ReadingActivity](operations/reading-activity.md), [reading stats](stores/reading-stats.md), [reading streak](metrics/reading-streak.md) and [Home layout](stores/home-layout.md).
@@ -11,6 +13,8 @@
 ## 2026-12-06
 
 * **A viewer whose first load failed is loaded again**: on reconnect, and from Home's "Couldn't reach AniList" Try again, which Home now shows when there's a token but no viewer; a token AniList turns down shows "Couldn't load your AniList profile" with Sign in again instead. Updated [viewer](concepts/viewer.md).
+
+* **Community on the manga detail**: the detail's request also brings favourites, readers per status, the 3 most helpful reviews (still one AniList request, now scoring 191 of 500), shown in a Community section under the synopsis; the weighted score replaces the average score wherever the detail showed it. Updated [MangaDetail](operations/manga-detail.md), [community stats](concepts/community-stats.md) and [manga](concepts/manga.md).
 
 * **Offline from the system is checked again**: a reported loss of network counts only if the device still reports it after the grace, and while it does the device is asked again with each retry, so Android's off-screen block no longer leaves "You're offline" on a working Wi-Fi ([offline](concepts/offline.md)).
 

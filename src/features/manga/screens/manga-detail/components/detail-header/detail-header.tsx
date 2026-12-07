@@ -7,6 +7,7 @@ import { ScrollView, View } from "react-native";
 import { MangaCard } from "@/features/manga/components/manga-card";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import type { Continue$ } from "../../hooks/use-continue";
+import { coverCard } from "../../utils/cover-card";
 import { Meta } from "../meta";
 import { metaLines } from "../meta/utils";
 import { Synopsis } from "../synopsis";
@@ -71,7 +72,7 @@ export function DetailHeader({ manga, titleOut$ }: DetailHeaderProps) {
             cover={manga.coverImage?.large}
             coverThumb={manga.coverImage?.medium}
             coverColor={manga.coverImage?.color}
-            accessibilityLabel={title ?? undefined}
+            {...coverCard(manga)}
             testID="manga-detail-cover"
             titlePosition="over"
             tilt

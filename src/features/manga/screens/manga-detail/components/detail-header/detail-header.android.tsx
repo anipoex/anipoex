@@ -5,6 +5,7 @@ import { GUTTER } from "@/components/native/constants";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { MangaCard } from "@/features/manga/components/manga-card";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
+import { coverCard } from "../../utils/cover-card";
 import { Meta } from "../meta";
 import { Synopsis } from "../synopsis";
 import { Tracking } from "../tracking";
@@ -30,7 +31,7 @@ export function DetailHeader({ manga }: DetailHeaderProps) {
           cover={manga.coverImage?.large}
           coverThumb={manga.coverImage?.medium}
           coverColor={manga.coverImage?.color}
-          accessibilityLabel={manga.title?.userPreferred ?? undefined}
+          {...coverCard(manga)}
           testID="manga-detail-cover"
           titlePosition="over"
           style={{ width: 144 }}

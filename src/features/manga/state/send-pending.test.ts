@@ -70,7 +70,12 @@ const detail = (status: MediaListStatus, chapters: number | null = null) => ({
     ...base(chapters),
     description: null,
     bannerImage: null,
-    averageScore: null,
+    weightedScore: null,
+    popularity: null,
+    rankings: [],
+    favourites: null,
+    stats: null,
+    reviews: { __typename: "ReviewConnection" as const, nodes: [] },
     startDate: {
       __typename: "FuzzyDate" as const,
       year: null,

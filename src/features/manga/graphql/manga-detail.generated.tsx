@@ -115,11 +115,13 @@ export type MangaDetailQuery = {
     id: number;
     description: string | null;
     bannerImage: string | null;
-    averageScore: number | null;
+    favourites: number | null;
     synonyms: Array<string | null> | null;
     genres: Array<string | null> | null;
     status: Types.MediaStatus | null;
     chapters: number | null;
+    weightedScore: number | null;
+    popularity: number | null;
     startDate: {
       __typename: "FuzzyDate";
       year: number | null;
@@ -259,6 +261,26 @@ export type MangaDetailQuery = {
         } | null;
       } | null> | null;
     } | null;
+    stats: {
+      __typename: "MediaStats";
+      statusDistribution: Array<{
+        __typename: "StatusDistribution";
+        status: Types.MediaListStatus | null;
+        amount: number | null;
+      } | null> | null;
+    } | null;
+    reviews: {
+      __typename: "ReviewConnection";
+      nodes: Array<{
+        __typename: "Review";
+        id: number;
+        summary: string | null;
+        score: number | null;
+        rating: number | null;
+        siteUrl: string | null;
+        user: { __typename: "User"; id: number; name: string } | null;
+      } | null> | null;
+    } | null;
     title: {
       __typename: "MediaTitle";
       userPreferred: string | null;
@@ -273,6 +295,13 @@ export type MangaDetailQuery = {
       medium: string | null;
       color: string | null;
     } | null;
+    rankings: Array<{
+      __typename: "MediaRank";
+      id: number;
+      rank: number;
+      type: Types.MediaRankType;
+      allTime: boolean | null;
+    } | null> | null;
   } | null;
 };
 
@@ -393,6 +422,16 @@ export const MangaDetailDocument = {
                     },
                   ],
                 },
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "MangaCommunity" },
+                  directives: [
+                    {
+                      kind: "Directive",
+                      name: { kind: "Name", value: "nonreactive" },
+                    },
+                  ],
+                },
               ],
             },
           },
@@ -447,6 +486,34 @@ export const MangaDetailDocument = {
     },
     {
       kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaStats" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "weightedScore" } },
+          { kind: "Field", name: { kind: "Name", value: "popularity" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "rankings" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "rank" } },
+                { kind: "Field", name: { kind: "Name", value: "type" } },
+                { kind: "Field", name: { kind: "Name", value: "allTime" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
       name: { kind: "Name", value: "MangaTracking" },
       typeCondition: {
         kind: "NamedType",
@@ -487,34 +554,6 @@ export const MangaDetailDocument = {
           },
           { kind: "Field", name: { kind: "Name", value: "notes" } },
           { kind: "Field", name: { kind: "Name", value: "customLists" } },
-        ],
-      },
-    },
-    {
-      kind: "FragmentDefinition",
-      name: { kind: "Name", value: "MangaStats" },
-      typeCondition: {
-        kind: "NamedType",
-        name: { kind: "Name", value: "Media" },
-      },
-      selectionSet: {
-        kind: "SelectionSet",
-        selections: [
-          { kind: "Field", name: { kind: "Name", value: "weightedScore" } },
-          { kind: "Field", name: { kind: "Name", value: "popularity" } },
-          {
-            kind: "Field",
-            name: { kind: "Name", value: "rankings" },
-            selectionSet: {
-              kind: "SelectionSet",
-              selections: [
-                { kind: "Field", name: { kind: "Name", value: "id" } },
-                { kind: "Field", name: { kind: "Name", value: "rank" } },
-                { kind: "Field", name: { kind: "Name", value: "type" } },
-                { kind: "Field", name: { kind: "Name", value: "allTime" } },
-              ],
-            },
-          },
         ],
       },
     },
@@ -563,7 +602,10 @@ export const MangaDetailDocument = {
           },
           { kind: "Field", name: { kind: "Name", value: "description" } },
           { kind: "Field", name: { kind: "Name", value: "bannerImage" } },
-          { kind: "Field", name: { kind: "Name", value: "averageScore" } },
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "MangaStats" },
+          },
           {
             kind: "Field",
             name: { kind: "Name", value: "startDate" },
@@ -926,6 +968,111 @@ export const MangaDetailDocument = {
                                   },
                                 ],
                               },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaCommunity" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Media" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "favourites" } },
+          {
+            kind: "FragmentSpread",
+            name: { kind: "Name", value: "MangaStats" },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "stats" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "statusDistribution" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "status" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "amount" },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "reviews" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "perPage" },
+                value: { kind: "IntValue", value: "3" },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "sort" },
+                value: { kind: "EnumValue", value: "RATING_DESC" },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "nodes" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "summary" },
+                      },
+                      { kind: "Field", name: { kind: "Name", value: "score" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "rating" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "siteUrl" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "user" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "name" },
                             },
                           ],
                         },

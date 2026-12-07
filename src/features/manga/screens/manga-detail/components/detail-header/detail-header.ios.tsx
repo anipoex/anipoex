@@ -11,6 +11,7 @@ import { Text } from "@/components/native/swift-ui/text";
 import { HAS_ACCESSORY } from "@/features/manga/components/continue-accessory/constants";
 import { MangaCard } from "@/features/manga/components/manga-card";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { coverCard } from "../../utils/cover-card";
 import { ContinueButton } from "../continue-button";
 import { Meta } from "../meta";
 import { Synopsis } from "../synopsis";
@@ -42,7 +43,7 @@ export function DetailHeader({
           cover={manga.coverImage?.large}
           coverThumb={manga.coverImage?.medium}
           coverColor={manga.coverImage?.color}
-          accessibilityLabel={manga.title?.userPreferred ?? undefined}
+          {...coverCard(manga)}
           testID="manga-detail-cover"
           titlePosition="over"
           style={{ width: 144 }}

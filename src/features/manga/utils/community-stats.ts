@@ -34,11 +34,16 @@ export function bestRanking(rankings?: MangaStatsFragment["rankings"]) {
 
 type Ranking = ReturnType<typeof bestRanking>;
 
-const rankKind = (type: MediaRankType) =>
+/** "338k" as a screen reader should say it. */
+export const spokenCount = (compact: string) =>
+  compact.replace(/k$/, " thousand").replace(/M$/, " million");
+
+export const rankKind = (type: MediaRankType) =>
   type === MediaRankType.Rated ? "top rated" : "most popular";
 
 /** Only the top 100: further down a rank doesn't help pick. */
-const top100 = (best: Ranking) => (best && best.rank <= 100 ? best : null);
+export const top100 = (best: Ranking) =>
+  best && best.rank <= 100 ? best : null;
 
 export function rankLabel(best: Ranking) {
   const top = top100(best);
@@ -79,8 +84,7 @@ export function communityBadges(
     spoken: [
       top && `number ${top.rank} ${rankKind(top.type)}`,
       score == null ? "no score" : `score ${score} percent`,
-      members &&
-        `${members.replace(/k$/, " thousand").replace(/M$/, " million")} members`,
+      members && `${spokenCount(members)} members`,
     ]
       .filter(Boolean)
       .join(", "),

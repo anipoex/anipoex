@@ -42,11 +42,11 @@ export function Meta({
         </View>
       )}
 
-      {!!manga.averageScore && (
+      {manga.weightedScore != null && (
         <View className="flex-row items-center gap-2">
           <Icon name={Icons.star} size={12} muted />
           <Typography type="body-sm" muted>
-            {manga.averageScore}% community
+            {manga.weightedScore}% weighted score
           </Typography>
         </View>
       )}

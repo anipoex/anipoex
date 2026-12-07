@@ -39,11 +39,11 @@ export function Meta({ manga }: { manga: MangaDetail }) {
         </HStack>
       )}
 
-      {!!manga.averageScore && (
+      {manga.weightedScore != null && (
         <HStack spacing={8}>
           <Icon name={Icons.star} size={12} muted />
           <Text textStyle="subheadline" modifiers={[SECONDARY]}>
-            {manga.averageScore}% community
+            {manga.weightedScore}% weighted score
           </Text>
         </HStack>
       )}

@@ -31,7 +31,7 @@ import {
   select$,
   toggleSelect,
 } from "@/features/manga/state/select-mode";
-import { communityBadges } from "@/features/manga/utils/community-stats";
+import { communityCard } from "@/features/manga/utils/community-card";
 import {
   downloadArgs,
   downloadFlags,
@@ -43,7 +43,7 @@ import {
 import { mediaKey } from "@/features/manga/utils/msu";
 import { toProgress } from "@/features/manga/utils/progress";
 import type { MangaEntry } from "@/features/manga/utils/to-entries";
-import { MediaRankType, MediaStatus } from "@/graphql/types.generated";
+import { MediaStatus } from "@/graphql/types.generated";
 import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
 import { SelectMark } from "./select-mark";
@@ -120,7 +120,7 @@ export const GridItem = memo(function GridItem({
     from: { __typename: item.__typename, id: item.id },
   });
   const badges = community
-    ? communityBadges(stats.complete ? stats.data : {}, compact)
+    ? communityCard(stats.complete ? stats.data : {}, compact)
     : undefined;
   const title = item.title?.userPreferred;
   // The badge is a letter and the label a fraction: say both in words.
@@ -159,18 +159,7 @@ export const GridItem = memo(function GridItem({
       }
       title={title}
       {...(badges
-        ? {
-            rank: badges.rank && {
-              label: badges.rank.label,
-              icon:
-                badges.rank.type === MediaRankType.Rated
-                  ? Icons.topRated
-                  : Icons.popular,
-            },
-            score: badges.score,
-            label: badges.members,
-            labelIcon: Icons.person,
-          }
+        ? badges.props
         : {
             label: progress.label,
             progress: progress.fraction,

@@ -1,7 +1,7 @@
 ---
 type: Domain Concept
 title: Community stats
-description: What AniList's readers say about a manga — weighted score, members and best all-time rank — and where cover cards show them in place of the viewer's own progress.
+description: What AniList's readers say about a manga — weighted score, members and best all-time rank — where cover cards show them in place of the viewer's own progress, and the detail's Community tab.
 resource: ../../src/features/manga/utils/community-stats.ts
 tags: [manga, anilist, discovery]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
@@ -9,8 +9,8 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
 
 Three numbers from AniList, asked with one shared selection (`weightedScore`,
 `popularity`, `rankings`) by every query that shows them, so their cached values agree:
-[MangaSearch](../operations/manga-search.md), the recommendations of
-[MangaDetail](../operations/manga-detail.md) that [Read next](../metrics/read-next.md) shows, and
+[MangaSearch](../operations/manga-search.md), [MangaDetail](../operations/manga-detail.md)
+for the manga itself and for the recommendations [Read next](../metrics/read-next.md) shows, and
 the discovery sections of [HomeSections](../operations/home-sections.md).
 
 - **Score**: AniList's weighted score, 0–100 (`averageScore` is deprecated). Bands at
@@ -27,6 +27,7 @@ Catalog grids show these in community mode: the search (For you included)
 and Home's Popular releasing, New this year, Top rated and Manhwa. Your manga list,
 Continue reading and From your Planning keep the viewer's own badges; a grid shows
 community stats only when its screen asks, so stats a search cached never reach the list.
+The detail's own cover carries them too, from the detail's request.
 
 - The score pill takes the cover's top-right corner, whole in its band's colour with a
   star; a 4-column grid drops its "%".
@@ -35,3 +36,20 @@ community stats only when its screen asks, so stats a search cached never reach 
 - Members take the progress caption's place, with a person glyph; none, no caption.
 - Unread, downloads, the progress caption and bar are hidden. The spoken label says the
   rank's kind ("number 2 most popular"), the score and the members.
+
+## On the manga detail
+
+Under the synopsis, a Chapters | Community switch picks what the detail lists, Chapters
+first. Community is part of the address (`?tab=community`), so a link or a reload opens
+on it; switching replaces the address rather than adding a step back, and sends nothing,
+since it reads the detail's own request:
+
+- The weighted score beside a dot in its band's colour (it also replaces the score beside the cover and
+  in the desktop side column), members, favourites and the best all-time rank, each shown only when AniList has it.
+- A bar of how readers file it: Reading, Completed, Planning, Paused, Dropped, each with
+  its share, rounded so they add up to 100; under 1% reads "<1%". The spoken label names
+  every share. The best rank is the cards' one: top 100 only.
+- The 3 most helpful reviews (author, their score out of 100, helpful votes, summary),
+  each opening the full review on AniList; "No reviews yet" without any.
+- *Discussions on AniList*, opening the manga's forum threads there, with no count: a
+  count would cost a request of its own.

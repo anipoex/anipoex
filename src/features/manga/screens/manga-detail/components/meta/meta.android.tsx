@@ -39,11 +39,11 @@ export function Meta({ manga }: { manga: MangaDetail }) {
         </Row>
       )}
 
-      {!!manga.averageScore && (
+      {manga.weightedScore != null && (
         <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
           <Icon name={Icons.star} size={12} muted />
           <Text style={BODY} color={m3.onSurfaceVariant}>
-            {manga.averageScore}% community
+            {manga.weightedScore}% weighted score
           </Text>
         </Row>
       )}

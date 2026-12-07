@@ -71,6 +71,8 @@ export function useMangaEntry(id: string) {
   return {
     manga: toDetail(mediaId, media),
     loading: loading && !cached.complete,
+    /** The detail's request is in flight, a first load or a refresh. */
+    fetching: loading || refreshing,
     refreshing,
     refresh,
   };
