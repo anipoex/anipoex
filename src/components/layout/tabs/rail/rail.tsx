@@ -15,7 +15,7 @@ import { SettingsItem } from "./settings-item";
 import { StatsItem } from "./stats-item";
 
 const [HOME, MANGA, EXTENSIONS] = ROUTES;
-// Activity's and Stats' rows own these screens: Settings never reopens on them.
+// Activity's and Stats' rows own these screens: no tab's row reopens on them.
 const OWNED_SCREENS = ["activity", "settings/pending", "stats"];
 
 const MARK = {
@@ -65,20 +65,20 @@ export function Rail({ className }: { className?: string }) {
                 }
               />
             }
-            onClick={press(HOME.name)}
+            onClick={press(HOME.name, OWNED_SCREENS)}
           >
             {HOME.label}
           </NavRail.Item>
           <MangaItem
             item={MANGA}
             focused={lit === MANGA.name}
-            onPress={press(MANGA.name)}
+            onPress={press(MANGA.name, OWNED_SCREENS)}
             switchTo={switchTo}
           />
           <ExtensionsItem
             item={EXTENSIONS}
             focused={lit === EXTENSIONS.name}
-            onPress={press(EXTENSIONS.name)}
+            onPress={press(EXTENSIONS.name, OWNED_SCREENS)}
             switchTo={switchTo}
           />
           <ActivityItem

@@ -1,4 +1,11 @@
-import { Button, HStack, List, Section, Spacer } from "@expo/ui/swift-ui";
+import {
+  Button,
+  HStack,
+  List,
+  Section,
+  Spacer,
+  VStack,
+} from "@expo/ui/swift-ui";
 import {
   buttonStyle,
   controlSize,
@@ -10,6 +17,7 @@ import {
 import { useValue } from "@legendapp/state/react";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { memo, useMemo } from "react";
+import { useWindowDimensions } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import { Dialog } from "@/components/ui/dialog";
@@ -201,39 +209,42 @@ function SectionHeader({
   actions: HeaderAction[];
 }) {
   const font = useFont("subheadline", "medium");
+  // From XXL the title and both buttons no longer fit one row
+  const stacked = useWindowDimensions().fontScale >= 1.2;
+  const buttons = actions.map(({ label, onPress, confirm }) => {
+    const modifiers = [
+      buttonStyle("borderless"),
+      controlSize("small"),
+      font,
+      // Else they share the row's width: "Cancel all" wrapped
+      ...(stacked ? [] : [fixedSize()]),
+    ];
+    return confirm ? (
+      <Dialog key={label} {...confirm} role="destructive" onConfirm={onPress}>
+        <Dialog.Trigger>
+          <Button label={label} modifiers={modifiers} />
+        </Dialog.Trigger>
+      </Dialog>
+    ) : (
+      <Button
+        key={label}
+        label={label}
+        onPress={onPress}
+        modifiers={modifiers}
+      />
+    );
+  });
 
-  return (
+  return stacked ? (
+    <VStack alignment="leading" spacing={4}>
+      <Text>{title}</Text>
+      <HStack>{buttons}</HStack>
+    </VStack>
+  ) : (
     <HStack>
       <Text>{title}</Text>
       <Spacer />
-      {actions.map(({ label, onPress, confirm }) => {
-        const modifiers = [
-          buttonStyle("borderless"),
-          controlSize("small"),
-          font,
-          // Else they share the row's width: "Cancel all" wrapped
-          fixedSize(),
-        ];
-        return confirm ? (
-          <Dialog
-            key={label}
-            {...confirm}
-            role="destructive"
-            onConfirm={onPress}
-          >
-            <Dialog.Trigger>
-              <Button label={label} modifiers={modifiers} />
-            </Dialog.Trigger>
-          </Dialog>
-        ) : (
-          <Button
-            key={label}
-            label={label}
-            onPress={onPress}
-            modifiers={modifiers}
-          />
-        );
-      })}
+      {buttons}
     </HStack>
   );
 }
