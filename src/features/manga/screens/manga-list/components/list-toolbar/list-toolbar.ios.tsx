@@ -25,7 +25,7 @@ import { LIST_ICONS } from "../../constants";
 import { openOptionsSheet } from "../options-sheet";
 import type { ListToolbarProps } from "./list-toolbar";
 
-const openActivity = () => router.push("/settings/activity?filter=scans");
+const openActivity = () => router.push("/activity?filter=scans");
 const openHistory = () => router.push("/manga/history");
 const openCustomLists = () => router.push("/manga/custom-lists");
 

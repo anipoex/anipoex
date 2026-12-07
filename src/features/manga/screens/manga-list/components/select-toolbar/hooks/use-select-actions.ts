@@ -41,7 +41,7 @@ const SAVED: BatchWords = { done: "Saved", one: "change" };
 const REMOVED: BatchWords = { done: "Removed", one: "manga", many: "manga" };
 const ACTIVITY = {
   label: "Activity",
-  onAction: () => router.push("/settings/activity?filter=send"),
+  onAction: () => router.push("/activity?filter=send"),
 };
 
 /**

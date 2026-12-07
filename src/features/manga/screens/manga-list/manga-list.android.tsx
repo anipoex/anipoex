@@ -50,7 +50,7 @@ const openHistory = () => router.push("/manga/history");
 const ACTIVITY_ITEM = {
   label: "Activity",
   icon: Icons.update,
-  onPress: () => router.push("/settings/activity?filter=scans"),
+  onPress: () => router.push("/activity?filter=scans"),
 };
 const SCAN_ITEMS = [
   {
