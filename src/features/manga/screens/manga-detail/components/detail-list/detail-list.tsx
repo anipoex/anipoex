@@ -164,6 +164,27 @@ export function DetailList({
         animated: false,
       });
   }, [tab, headerHeight]);
+
+  // LegendList checks its end only as it scrolls or grows: a refresh that
+  // shortens the reviews under a reader at the end asks for the next page.
+  const reviewCount = reviews.items.length;
+  const counted = useRef(reviewCount);
+  const loadMore = useRef(reviews.loadMore);
+  useEffect(() => {
+    loadMore.current = reviews.loadMore;
+  });
+  useEffect(() => {
+    const shrank = reviewCount < counted.current;
+    counted.current = reviewCount;
+    if (!shrank || tab !== "reviews") return;
+    // Two frames: the list measures the shorter cell in between.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (list.current?.getState().isNearEnd) loadMore.current();
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [reviewCount, tab]);
   const header = (attached: boolean) => (
     <TabsHeader
       total={total}
