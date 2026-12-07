@@ -55,9 +55,10 @@ const sectionIds = (ids: unknown[]) => [...new Set(ids.filter(isSectionId))];
 
 /**
  * A layout saved by another build: unknown ids go, ids it lacks come back
- * hidden at the end.
+ * hidden at the end. With `addReading`, an untouched Balanced or Personal
+ * from before "Your reading" takes it in the preset's place.
  */
-export function normalizeLayout(raw: unknown): HomeLayout {
+export function normalizeLayout(raw: unknown, addReading = false): HomeLayout {
   const { preset, order, on } = (raw ?? {}) as Partial<
     Record<keyof HomeLayout, unknown>
   >;
@@ -68,9 +69,18 @@ export function normalizeLayout(raw: unknown): HomeLayout {
   )
     return withPreset("balanced");
   const known = sectionIds(order);
-  return {
+  const layout: HomeLayout = {
     preset: preset as HomeLayout["preset"],
     order: [...known, ...SECTION_IDS.filter((id) => !known.includes(id))],
     on: sectionIds(on),
   };
+  if (
+    addReading &&
+    (preset === "balanced" || preset === "personal") &&
+    visibleSections(layout).join() ===
+      PRESETS[preset].filter((id) => id !== "reading").join()
+  )
+    return withPreset(preset);
+  // A preset name that no longer matches what Home shows reads as custom
+  return matched(layout);
 }

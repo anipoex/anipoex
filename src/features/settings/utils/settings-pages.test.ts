@@ -37,7 +37,7 @@ describe("pageForPath", () => {
   it("maps a path to the page that owns it", () => {
     expect(pageForPath("/settings/languages")).toBe("sources");
     expect(pageForPath("/settings/layout")).toBe("home");
-    expect(pageForPath("/settings/activity")).toBe("activity");
+    expect(pageForPath("/activity")).toBe("activity");
     expect(pageForPath("/settings/sync")).toBe("sync");
     expect(pageForPath("/settings")).toBeUndefined();
     expect(pageForPath("/manga")).toBeUndefined();

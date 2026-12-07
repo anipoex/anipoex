@@ -21,7 +21,7 @@ export function ActivityRow({ index = 0, count = 1 }: ActivityRowProps) {
       index={index}
       count={count}
       {...row}
-      onPress={() => router.push("/settings/activity")}
+      onPress={() => router.push("/activity")}
     >
       <SegmentedListItem.Leading>
         <LeadingIcon name={Icons.update} />

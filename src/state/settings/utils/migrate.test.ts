@@ -1,6 +1,7 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { observable } from "@legendapp/state";
 import type { Repo } from "@/features/extensions/utils/repo";
+import { PRESETS, SECTION_IDS } from "@/features/home/constants";
 import { withPreset } from "@/features/home/utils/home-layout";
 import { migrateLegacy, moveLegacyIn, normalizeSettings } from "./migrate";
 
@@ -149,4 +150,41 @@ test("normalizeSettings keeps new chapter notifications off and drops a bad valu
   expect(
     normalizeSettings({ device: { newChapterNotifications: "no" } }).device,
   ).toEqual({});
+});
+
+describe("Your reading on an older layout", () => {
+  // As a build before "Your reading" saved a preset
+  const before = (preset: "balanced" | "personal") => {
+    const on = PRESETS[preset].filter((id) => id !== "reading");
+    const order = [
+      ...on,
+      ...SECTION_IDS.filter((id) => id !== "reading" && !on.includes(id)),
+    ];
+    return { preset, order, on };
+  };
+
+  test("goes into an untouched Balanced or Personal, in its place", () => {
+    for (const preset of ["balanced", "personal"] as const) {
+      const { home } = normalizeSettings({ home: before(preset) });
+      expect(home).toEqual(withPreset(preset));
+      expect(home.on[1]).toBe("reading");
+    }
+  });
+
+  test("stays hidden at the end of an edited layout, named custom", () => {
+    const edited = before("balanced");
+    edited.on = edited.on.filter((id) => id !== "new");
+    const { home } = normalizeSettings({ home: edited });
+    expect(home.on).not.toContain("reading");
+    expect(home.order.at(-1)).toBe("reading");
+    expect(home.preset).toBe("custom");
+  });
+
+  test("is added once: off later, or synced from an older build, it stays off", () => {
+    const device = { homeReadingAdded: true };
+    const { home } = normalizeSettings({ home: before("personal"), device });
+    expect(home.on).not.toContain("reading");
+    expect(home.preset).toBe("custom");
+    expect(normalizeSettings({ device }).device).toEqual(device);
+  });
 });

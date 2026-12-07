@@ -45,7 +45,7 @@ const postSummary = (coming: LocalNotification[]) =>
           group: GROUP,
           title: `${all.length} manga with new chapters`,
           body: summaryBody(all.map((n) => n.title)),
-          url: "anipoex://settings/activity?filter=scans",
+          url: "anipoex://activity?filter=scans",
         }
       : undefined;
   });

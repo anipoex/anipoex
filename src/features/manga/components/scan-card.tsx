@@ -22,7 +22,7 @@ export function ScanCard({ viewKey }: { viewKey: string }) {
   const open = () =>
     router.push(
       library
-        ? "/settings/activity?filter=scans"
+        ? "/activity?filter=scans"
         : sourceListHref(view.mangaId),
     );
 

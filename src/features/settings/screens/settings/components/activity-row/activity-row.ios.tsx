@@ -14,7 +14,7 @@ export function ActivityRow() {
   const router = useRouter();
 
   return (
-    <Button onPress={() => router.push("/settings/activity")}>
+    <Button onPress={() => router.push("/activity")}>
       <HStack spacing={8} modifiers={ROW_FILL}>
         <VStack alignment="leading">
           <Text modifiers={[foregroundStyle("primary")]}>Activity</Text>

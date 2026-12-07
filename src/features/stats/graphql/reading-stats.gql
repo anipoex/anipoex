@@ -1,0 +1,35 @@
+query ReadingActivity($userId: Int!, $since: Int!, $until: Int!) {
+  Page(perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    activities(
+      userId: $userId
+      type: MANGA_LIST
+      createdAt_greater: $since
+      createdAt_lesser: $until
+      sort: ID_DESC
+    ) {
+      ... on ListActivity {
+        id
+        status
+        progress
+        createdAt
+      }
+    }
+  }
+}
+
+query ReadingGenres($userId: Int!) {
+  User(id: $userId) {
+    id
+    statistics {
+      manga {
+        genres(sort: [PROGRESS_DESC], limit: 5) {
+          genre
+          chaptersRead
+        }
+      }
+    }
+  }
+}

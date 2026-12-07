@@ -21,6 +21,7 @@ IndexedDB), and nothing persists during web's server render.
 * [Manga list view](manga-list-view.md) - Grid density and title position.
 * [Theme](theme.md) - Theme family and light / dark / system preference.
 * [Home layout](home-layout.md) - Which Home sections show and in what order; a preset or the user's own.
+* [Reading stats](reading-stats.md) - The viewer's reads and top genres from AniList, for Home's streak card and the Stats screen.
 * [Home fetched](home-fetched.md) - When each Home section last came from AniList; only stale ones are asked for again.
 * [Search history](search-history.md) - The last 10 AniList searches submitted, suggested while typing.
 * [Extension installs](extension-installs.md) - The extensions kept on every device; sync installs and removes them to match.

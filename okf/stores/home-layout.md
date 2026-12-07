@@ -15,15 +15,16 @@ Section `home` of [settings](settings.md).
 | `order` | every section id, once | balanced's sections, then the rest | The order sections appear in, shown or not. |
 | `on` | section ids | balanced's sections | The sections Home shows. |
 
-Section ids: `continue`, `trending`, `because`, `genres`, `following`, `releasing`,
+Section ids: `continue`, `reading`, `trending`, `because`, `genres`, `following`, `releasing`,
 `new`, `top`, `manhwa`, `planning`, `global`. `because` is shown as *Read next*
 ([Read next](../metrics/read-next.md)); the id stays so saved layouts keep its place.
+`reading` is *Your reading*, the streak card ([reading streak](../metrics/reading-streak.md)).
 
 | Preset | Sections shown, in order |
 |---|---|
-| `balanced` | continue, trending, because, genres, following, releasing, new |
+| `balanced` | continue, reading, trending, because, genres, following, releasing, new |
 | `discover` | trending, releasing, genres, new, top, manhwa, global |
-| `personal` | continue, because, planning, following, trending |
+| `personal` | continue, reading, because, planning, following, trending |
 
 Picking a preset puts its sections first, in its order, and hides the rest, which follow
 in the list order above. Home shows `order` minus what is off, and asks
@@ -31,6 +32,12 @@ in the list order above. Home shows `order` minus what is off, and asks
 
 A layout saved by another build is read leniently: unknown ids are dropped, missing ones
 come back hidden at the end, and anything unreadable reads as `balanced`.
+
+*Your reading* came after layouts were saved, so once per device a layout that is still
+exactly the old Balanced or Personal (same sections, same order) gets it in its preset
+place; any other layout gets it hidden at the end and shows as `custom` until it matches a
+preset. The device remembers it ran (`device.homeReadingAdded`, not synced), so turning
+the card off sticks and a sync from another device doesn't bring it back.
 
 The user edits it in Settings → Home layout (`/settings/layout`), also reached from
 "Customize home" at the end of Home: a preset, a switch per section, and its place in the

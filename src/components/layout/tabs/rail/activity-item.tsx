@@ -16,7 +16,7 @@ import { route$ } from "../route-sync";
 import { FilterItem } from "./filter-item";
 import { filterHref, useFilterPress } from "./hooks/use-filter-press";
 
-const PATH = "/settings/activity";
+const PATH = "/activity";
 // Keeps the settings split at the index plus one page.
 const reach = (href: string) => openPage(href as SettingsPage["href"]);
 

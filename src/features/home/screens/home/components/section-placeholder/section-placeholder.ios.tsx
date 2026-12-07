@@ -8,6 +8,7 @@ import type { SectionPlaceholderProps } from "./section-placeholder";
 /** Each kind's height while its data loads, so the page doesn't jump. */
 const HEIGHT = {
   continue: 90,
+  reading: 118,
   hero: 210,
   rail: 200,
   "read-next": 178,

@@ -172,7 +172,7 @@ export function startDownloadActivity(onPause: () => void): DownloadActivity {
           postNotification(DownloadNotification, next, {
             id: "downloads",
             ongoing: true,
-            url: "anipoex://settings/activity?filter=downloads",
+            url: "anipoex://activity?filter=downloads",
           }),
         );
       last = next;

@@ -23,6 +23,7 @@ export const THEME_OPTIONS: {
 /** Each setting's supporting line, the same on every platform. */
 export const DESCRIPTIONS = {
   activity: "Scans, downloads and changes waiting to be sent",
+  stats: "Your streak, chapters per week and top genres",
   autoPick: "After a scan, the one with the most new chapters",
   slowSkip: "A source slower than this is left out of a Reading scan",
   newChapters: "One per manga when a scan finds new chapters",

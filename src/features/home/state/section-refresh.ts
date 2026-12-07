@@ -1,6 +1,7 @@
 import { observable } from "@legendapp/state";
 import { syncObservable } from "@legendapp/state/sync";
 import { AppState } from "react-native";
+import { hasReads, refreshReads } from "@/features/stats/state/reading-stats";
 import { cache, client } from "@/graphql/client";
 import { heldUntil, holdFor, rateLimitWait } from "@/graphql/utils";
 import { onReconnect } from "@/state/network";
@@ -65,14 +66,17 @@ async function fetchSection(id: SectionId, userId: number) {
   const key = sectionKey(userId, id);
   fetching.add(key);
   try {
-    await client.query({
-      query: HomeSectionsDocument,
-      variables: variables(id, userId),
-      fetchPolicy: "network-only",
-      // Home shows "Couldn't load Home" when nothing loaded; a stale section
-      // that fails stays as it was.
-      context: { silent: true },
-    });
+    // Your reading pages the viewer's activity, outside Home's query
+    if (id === "reading") await refreshReads(userId, false);
+    else
+      await client.query({
+        query: HomeSectionsDocument,
+        variables: variables(id, userId),
+        fetchPolicy: "network-only",
+        // Home shows "Couldn't load Home" when nothing loaded; a stale section
+        // that fails stays as it was.
+        context: { silent: true },
+      });
     fetchedAt$[id].set(Date.now());
     sectionFailedAt$[key].delete();
   } catch (error) {
@@ -115,10 +119,12 @@ function refresh({ ids, userId }: Shown) {
   void sendFirst().finally(() => {
     if (Date.now() < heldUntil()) return recheckAfterHold();
     const cached = (id: SectionId) =>
-      cache.readQuery({
-        query: HomeSectionsDocument,
-        variables: variables(id, userId),
-      })?.[id as keyof HomeSectionsQuery] !== undefined;
+      id === "reading"
+        ? hasReads(userId)
+        : cache.readQuery({
+            query: HomeSectionsDocument,
+            variables: variables(id, userId),
+          })?.[id as keyof HomeSectionsQuery] !== undefined;
     const failedAt = Object.fromEntries(
       ids.map((id) => [id, sectionFailedAt$[sectionKey(userId, id)].peek()]),
     );

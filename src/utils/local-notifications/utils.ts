@@ -29,3 +29,9 @@ export function routePath(route: Route) {
     .replace(/\[(\w+)\]/g, (_, key: string) => String(params[key]))
     .replace(/\/?index$/, "")}`;
 }
+
+/** A notification's URL as an app path; Activity's old path takes its new one. */
+export const linkHref = (url: string) =>
+  url
+    .replace(/^[\w+.-]+:\/\//, "/")
+    .replace(/^\/settings\/activity(?=$|\?)/, "/activity");

@@ -1,6 +1,6 @@
 import { type Href, router, useNavigationContainerRef } from "expo-router";
 import { useEffect } from "react";
-import { focusedRoutes, routePath } from "../utils";
+import { focusedRoutes, linkHref, routePath } from "../utils";
 
 interface Opener {
   addListener(
@@ -26,7 +26,7 @@ export function useOpenedLinks(native: Opener) {
       if (sheet) router.dismiss();
       // The dismiss is queued, so the screen left on top is the one under it.
       const top = focusedRoutes(navigation.getRootState()).at(sheet ? -2 : -1);
-      const href = url.replace(/^[\w+.-]+:\/\//, "/");
+      const href = linkHref(url);
       const [path, query] = href.split("?");
       // Reuses the screen on top, unless over a sheet: `setParams` isn't
       // queued behind the dismiss, so it would land on the sheet.

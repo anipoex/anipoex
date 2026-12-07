@@ -324,6 +324,16 @@ export const Icons = {
   }),
 
   // Metadata
+  streak: Icon.select({
+    ios: "flame.fill",
+    android: require("@expo/material-symbols/local_fire_department.xml"),
+    web: "flame",
+  }),
+  stats: Icon.select({
+    ios: "chart.bar.fill",
+    android: require("@expo/material-symbols/bar_chart.xml"),
+    web: "chart-no-axes-column",
+  }),
   cover: Icon.select({
     ios: "book",
     android: require("@expo/material-symbols/book.xml"),

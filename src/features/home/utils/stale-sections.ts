@@ -4,7 +4,7 @@ const MINUTE = 60_000;
 
 // The viewer's own list and the activity feeds move by the minute; the
 // catalog rails by the day.
-const SHORT: SectionId[] = ["planning", "following", "global"];
+const SHORT: SectionId[] = ["reading", "planning", "following", "global"];
 
 /** How long a section fetched from AniList stays fresh. */
 export const maxAge = (id: SectionId) =>

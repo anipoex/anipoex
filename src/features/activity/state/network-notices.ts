@@ -9,7 +9,7 @@ const change = debounceNotice(takeAnnounced, (text) =>
   toast(text, {
     action: {
       label: "View",
-      onAction: () => router.push("/settings/activity?filter=send"),
+      onAction: () => router.push("/activity?filter=send"),
     },
   }),
 );

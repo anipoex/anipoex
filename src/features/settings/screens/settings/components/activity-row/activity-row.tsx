@@ -21,7 +21,7 @@ export function ActivityRow(_: ActivityRowProps) {
   const router = useRouter();
 
   return (
-    <Frame.Row chevron onClick={() => router.push("/settings/activity")}>
+    <Frame.Row chevron onClick={() => router.push("/activity")}>
       <Frame.Content>
         <Frame.Title as="p">Activity</Frame.Title>
         <Frame.Description>{DESCRIPTIONS.activity}</Frame.Description>

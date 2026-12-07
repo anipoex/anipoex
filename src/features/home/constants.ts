@@ -2,6 +2,7 @@ import type { SearchParams } from "@/features/manga/utils/search-params";
 
 export type SectionId =
   | "continue"
+  | "reading"
   | "trending"
   | "because"
   | "genres"
@@ -17,6 +18,7 @@ export type Preset = "balanced" | "discover" | "personal";
 
 export const SECTION_IDS: SectionId[] = [
   "continue",
+  "reading",
   "trending",
   "because",
   "genres",
@@ -32,6 +34,7 @@ export const SECTION_IDS: SectionId[] = [
 export const PRESETS: Record<Preset, SectionId[]> = {
   balanced: [
     "continue",
+    "reading",
     "trending",
     "because",
     "genres",
@@ -48,20 +51,35 @@ export const PRESETS: Record<Preset, SectionId[]> = {
     "manhwa",
     "global",
   ],
-  personal: ["continue", "because", "planning", "following", "trending"],
+  personal: [
+    "continue",
+    "reading",
+    "because",
+    "planning",
+    "following",
+    "trending",
+  ],
 };
 
 export const SECTIONS: Record<
   SectionId,
   {
     title: string;
-    kind: "continue" | "hero" | "rail" | "read-next" | "genres" | "activity";
+    kind:
+      | "continue"
+      | "reading"
+      | "hero"
+      | "rail"
+      | "read-next"
+      | "genres"
+      | "activity";
     params?: SearchParams;
     /** Its cards show AniList's score, rank and members, not the viewer's. */
     community?: boolean;
   }
 > = {
   continue: { title: "Continue reading", kind: "continue" },
+  reading: { title: "Your reading", kind: "reading" },
   trending: {
     title: "Trending now",
     kind: "hero",
@@ -116,6 +134,7 @@ export const PRESET_NOTES: Record<Preset | "custom", string> = {
 /** Sections that read the user's AniList account. */
 export const ACCOUNT_SECTIONS: SectionId[] = [
   "continue",
+  "reading",
   "because",
   "following",
   "planning",

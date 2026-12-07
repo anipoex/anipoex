@@ -6,7 +6,7 @@ export function announceScan(label: string) {
   toast.info(label, {
     action: {
       label: "Activity",
-      onAction: () => router.push("/settings/activity?filter=scans"),
+      onAction: () => router.push("/activity?filter=scans"),
     },
   });
 }

@@ -37,7 +37,7 @@ describe("toggled", () => {
     const layout = withPreset("balanced");
     expect(toggled(toggled(layout, "top"), "top").preset).toBe("balanced");
     expect(toggled(toggled(layout, "new"), "new").preset).toBe("balanced");
-    expect(moved(moved(layout, "new", 0), "new", 6).preset).toBe("balanced");
+    expect(moved(moved(layout, "new", 0), "new", 7).preset).toBe("balanced");
   });
 
   it("matches another preset reached by hand", () => {
@@ -83,7 +83,8 @@ describe("normalizeLayout", () => {
       order: ["trending", "bogus"],
       on: ["trending", "bogus"],
     });
-    expect(layout.preset).toBe("balanced");
+    // Home no longer shows Balanced, so the editor mustn't select it
+    expect(layout.preset).toBe("custom");
     expect(layout.on).toEqual(["trending"]);
     expect(layout.order[0]).toBe("trending");
     expect([...layout.order].sort()).toEqual([...SECTION_IDS].sort());

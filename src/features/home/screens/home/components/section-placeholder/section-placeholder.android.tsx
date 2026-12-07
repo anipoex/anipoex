@@ -2,6 +2,8 @@ import { Box, Column, Row } from "@expo/ui/jetpack-compose";
 import {
   background,
   clip,
+  fillMaxWidth,
+  height,
   padding,
   Shapes,
   size,
@@ -25,11 +27,16 @@ export function SectionPlaceholder({ id }: SectionPlaceholderProps) {
         horizontalArrangement={{ spacedBy: 8 }}
         modifiers={[padding(GUTTER, 0, GUTTER, 0)]}
       >
-        {(wide ? [0, 1] : [0, 1, 2, 3]).map((i) => (
+        {(kind === "reading" ? [0] : wide ? [0, 1] : [0, 1, 2, 3]).map((i) => (
           <Box
             key={i}
             modifiers={[
-              wide ? size(296, 184) : size(112, 168),
+              kind === "reading"
+                ? fillMaxWidth()
+                : wide
+                  ? size(296, 184)
+                  : size(112, 168),
+              ...(kind === "reading" ? [height(118)] : []),
               clip(Shapes.RoundedCorner(20)),
               background(m3.surfaceContainer),
             ]}

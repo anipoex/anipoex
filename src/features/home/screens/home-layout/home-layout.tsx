@@ -32,6 +32,7 @@ const PRESETS: Preset[] = ["balanced", "discover", "personal"];
 
 const KIND_LABELS = {
   continue: "Progress rows",
+  reading: "Streak card",
   hero: "Hero carousel",
   rail: "Rail",
   "read-next": "Suggestion cards",

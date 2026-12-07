@@ -64,6 +64,11 @@ export interface Settings {
     updateCheckedAt?: number;
     /** A notification per manga a scan finds new chapters for; on unless turned off. */
     newChapterNotifications?: boolean;
+    /**
+     * "Your reading" went into an untouched Balanced or Personal once, so
+     * turning it off, or a layout synced from an older build, stays as is.
+     */
+    homeReadingAdded?: boolean;
   };
 }
 
@@ -126,7 +131,7 @@ export function normalizeSettings(raw: unknown): Settings {
       family: (theme?.family as ThemeFamilyId) ?? THEME_FAMILIES[0].id,
       preference: (theme?.preference as ThemePreference) ?? "system",
     },
-    home: normalizeLayout(root?.home),
+    home: normalizeLayout(root?.home, device?.homeReadingAdded !== true),
     mangaList: {
       density: (mangaList?.density as Density) ?? DEFAULT_DENSITY,
       title: (mangaList?.title as TitlePosition) ?? "split",
@@ -161,6 +166,7 @@ export function normalizeSettings(raw: unknown): Settings {
       ...(updateCheck !== undefined && { updateCheck }),
       ...(updateCheckedAt !== undefined && { updateCheckedAt }),
       ...(newChapterNotifications !== undefined && { newChapterNotifications }),
+      ...(device?.homeReadingAdded === true && { homeReadingAdded: true }),
     },
   };
 }

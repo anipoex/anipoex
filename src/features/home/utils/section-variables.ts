@@ -2,8 +2,8 @@ import type { SectionId } from "../constants";
 import type { HomeSectionsQueryVariables } from "../graphql/home-sections.generated";
 
 /**
- * `continue` and `because` have no flag: one comes from local reading state,
- * the other (Read next) from a query of its own.
+ * `continue`, `reading` and `because` have no flag: they come from local
+ * reading state, the viewer's activity and Read next's own query.
  */
 export function sectionVariables(
   visible: SectionId[],

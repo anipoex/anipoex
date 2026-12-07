@@ -20,7 +20,8 @@ query HomeSections($userId: Int!, $year: FuzzyDateInt!, $trending: Boolean!, …
   [Home layout](../stores/home-layout.md) from the cache, and asks AniList for each
   missing or stale one alone, with only its flag on ([Home fetched](../stores/home-fetched.md)). *Continue
   reading* has no flag: it comes from what the device read, not from this query; nor
-  has *Read next* (`because`), worked out from cached details ([Read next](../metrics/read-next.md)).
+  has *Read next* (`because`), worked out from cached details ([Read next](../metrics/read-next.md)),
+  nor *Your reading* (`reading`), which asks [ReadingActivity](reading-activity.md) instead.
 - **Variables**: the [viewer](../concepts/viewer.md)'s `id`, `year` as the
   [fuzzy date](../concepts/fuzzy-date.md) int of January 1st of the current year
   (`20260000`), and one flag per section. Skipped until the viewer is known.

@@ -10,6 +10,7 @@ import {
 } from "@/features/settings/utils/settings-pages";
 import { ActivityRow } from "./components/activity-row";
 import { PageRow } from "./components/page-row";
+import { StatsRow } from "./components/stats-row";
 
 const GROUPS = groupPages(visiblePages(isRuntimeAvailable));
 
@@ -24,7 +25,10 @@ export function Settings() {
       {GROUPS.map(({ group, title, pages }) => (
         <Section key={group} modifiers={[rowBackground]} title={title}>
           {group === "status" ? (
-            <ActivityRow />
+            <>
+              <ActivityRow />
+              <StatsRow />
+            </>
           ) : (
             pages.map((page) => <PageRow key={page.id} page={page} />)
           )}

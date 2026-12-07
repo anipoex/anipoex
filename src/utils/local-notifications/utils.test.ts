@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { focusedRoutes, routePath } from "./utils";
+import { focusedRoutes, linkHref, routePath } from "./utils";
 
 describe("focusedRoutes", () => {
   test("walks the focused branch and drops preloaded screens", () => {
@@ -33,12 +33,24 @@ describe("routePath", () => {
   });
 
   test("keeps a static route and ignores query params", () => {
-    expect(
-      routePath({ name: "settings/activity", params: { filter: "scans" } }),
-    ).toBe("/settings/activity");
+    expect(routePath({ name: "activity", params: { filter: "scans" } })).toBe(
+      "/activity",
+    );
   });
 
   test("a root index is the root", () => {
     expect(routePath({ name: "index" })).toBe("/");
+  });
+});
+
+describe("linkHref", () => {
+  test("drops the scheme and moves Activity's old path", () => {
+    expect(linkHref("anipoex://manga/1")).toBe("/manga/1");
+    expect(linkHref("anipoex://settings/activity?filter=send")).toBe(
+      "/activity?filter=send",
+    );
+    expect(linkHref("anipoex://settings/activity-log")).toBe(
+      "/settings/activity-log",
+    );
   });
 });

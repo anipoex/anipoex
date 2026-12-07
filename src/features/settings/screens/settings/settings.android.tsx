@@ -11,6 +11,7 @@ import {
 } from "@/features/settings/utils/settings-pages";
 import { ActivityRow } from "./components/activity-row";
 import { PageRow } from "./components/page-row";
+import { StatsRow } from "./components/stats-row";
 
 const GROUPS = groupPages(visiblePages(isRuntimeAvailable));
 
@@ -26,7 +27,10 @@ export function Settings() {
           <Label>{title}</Label>
           <Column verticalArrangement={{ spacedBy: SEGMENTED_GAP }}>
             {group === "status" ? (
-              <ActivityRow index={0} count={1} />
+              <>
+                <ActivityRow index={0} count={2} />
+                <StatsRow index={1} count={2} />
+              </>
             ) : (
               pages.map((page, i) => (
                 <PageRow

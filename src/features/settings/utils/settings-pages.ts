@@ -33,7 +33,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   {
     id: "activity",
     title: "Activity",
-    href: "/settings/activity",
+    href: "/activity",
     group: "status",
     subpaths: ["/settings/pending"],
   },

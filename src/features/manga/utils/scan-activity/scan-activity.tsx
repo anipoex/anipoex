@@ -85,7 +85,7 @@ const groups = new Map<
   { scans: Scan[]; marks: Record<string, SourceMark>; live?: ScanToast }
 >();
 
-const ACTIVITY = "/settings/activity";
+const ACTIVITY = "/activity";
 
 type ScanToast = ReturnType<typeof scanToast>;
 

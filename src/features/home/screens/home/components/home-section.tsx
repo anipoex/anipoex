@@ -12,6 +12,7 @@ import {
   sectionGenres,
   sectionMedia,
 } from "@/features/home/utils/section-data";
+import { useReadingStats } from "@/features/stats/hooks/use-reading-stats";
 import { session$ } from "@/state/session";
 import { ActivitySection } from "./activity-section";
 import { ContinueSection } from "./continue-section";
@@ -19,6 +20,7 @@ import { GenreSection } from "./genre-section";
 import { HeroSection } from "./hero-section";
 import { RailSection } from "./rail-section";
 import { ReadNextSection } from "./read-next-section";
+import { ReadingSection } from "./reading-section";
 import { SectionPlaceholder } from "./section-placeholder";
 
 export interface HomeSectionProps {
@@ -70,6 +72,8 @@ export const HomeSection = memo(function HomeSection({
   );
   if (kind === "continue") return <ContinueReading />;
   if (kind === "read-next") return <ReadNextSection title={title} />;
+  if (kind === "reading")
+    return <YourReading skeleton={skeleton && viewerId != null && !failed} />;
   // Not in the cache yet (`@include` omits a section just turned on)
   if (list(value) === undefined)
     return skeleton && viewerId != null && !failed ? (
@@ -118,4 +122,11 @@ function ContinueReading() {
   return items.length ? (
     <ContinueSection title={SECTIONS.continue.title} items={items} />
   ) : null;
+}
+
+/** Its own component: it reads the stats only while the section is on. */
+function YourReading({ skeleton }: { skeleton: boolean }) {
+  const stats = useReadingStats();
+  if (!stats) return skeleton ? <SectionPlaceholder id="reading" /> : null;
+  return <ReadingSection title={SECTIONS.reading.title} stats={stats} />;
 }

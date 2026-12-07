@@ -69,7 +69,7 @@ describe("a Scan all's toast", () => {
     expect(shown()).toHaveLength(0);
 
     const covered = start(9104);
-    shownPath$.set("/settings/activity");
+    shownPath$.set("/activity");
     covered.end(1);
     shownPath$.set("/manga");
     expect(success).toHaveBeenCalledTimes(1);

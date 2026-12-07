@@ -452,7 +452,7 @@ export function startLibraryActivity({
   const shown = post(propsOfView(), {
     id: "scan-library",
     ongoing: true,
-    url: "anipoex://settings/activity?filter=scans",
+    url: "anipoex://activity?filter=scans",
   });
   const notification = updates(shown);
 

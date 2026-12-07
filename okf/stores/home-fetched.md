@@ -11,8 +11,8 @@ Key `home-fetched`: `{ [sectionId]: time }`, the last time each [Home section](.
 came from AniList. Kept on this device only; it is not synced.
 
 - **Fresh for**: catalog sections (Trending, Popular releasing, New this year, Top rated,
-  Manhwa, genres) 12 hours; the viewer's Planning, Following and Reading now on AniList
-  10 minutes.
+  Manhwa, genres) 12 hours; the viewer's Planning, Following, Reading now on AniList and
+  Your reading 10 minutes.
 - **Checked** when Home shows, when the app comes back and when the connection returns,
   after the [pending changes](pending-progress.md) are sent. Only a stale section, one
   the cache lacks, or one that failed is asked for again, each in a request of its own.

@@ -12,10 +12,11 @@ import { ActivityItem } from "./activity-item";
 import { ExtensionsItem } from "./extensions-item";
 import { MangaItem } from "./manga-item";
 import { SettingsItem } from "./settings-item";
+import { StatsItem } from "./stats-item";
 
 const [HOME, MANGA, EXTENSIONS] = ROUTES;
-// Activity's row owns these Settings screens: Settings never reopens on them.
-const ACTIVITY_SCREENS = ["settings/activity", "settings/pending"];
+// Activity's and Stats' rows own these screens: Settings never reopens on them.
+const OWNED_SCREENS = ["activity", "settings/pending", "stats"];
 
 const MARK = {
   light: require("@/assets/images/splash-icon.png"),
@@ -43,6 +44,8 @@ export function Rail({ className }: { className?: string }) {
   const inSettings = focused === "settings";
   // Activity lives in Settings' stack but has its own row, lit in place of it.
   const onActivity = inSettings && page === "activity";
+  const onStats =
+    useValue(() => route$.pathname.get() === "/stats") && inSettings;
 
   return (
     <NavRail aria-label="Main" className={className}>
@@ -83,14 +86,19 @@ export function Rail({ className }: { className?: string }) {
             inSettings={inSettings}
             switchTo={switchTo}
           />
+          <StatsItem
+            focused={onStats}
+            inSettings={inSettings}
+            switchTo={switchTo}
+          />
         </NavRail.Group>
       </NavRail.Content>
       <NavRail.Footer>
         <NavRail.Separator className="mb-1" />
         <SettingsItem
           item={SETTINGS_ROUTE}
-          focused={inSettings && !onActivity}
-          onPress={press("settings", ACTIVITY_SCREENS)}
+          focused={inSettings && !onActivity && !onStats}
+          onPress={press("settings", OWNED_SCREENS)}
           switchTo={switchTo}
         />
       </NavRail.Footer>

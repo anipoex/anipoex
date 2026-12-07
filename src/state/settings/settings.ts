@@ -18,6 +18,10 @@ syncObservable(settings$, {
   },
 });
 
+// Loaded above, so "Your reading" is added to a saved layout only this once
+if (!settings$.device.homeReadingAdded.peek())
+  settings$.device.homeReadingAdded.set(true);
+
 // Both persist plugins load a table synchronously, so `peek` reads it.
 moveLegacyIn(settings$, (name) => {
   const table$ = observable<unknown>(undefined);

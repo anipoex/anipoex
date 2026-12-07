@@ -463,10 +463,7 @@ export function startLibraryActivity({
     live.push(props);
   };
   const image = imageLoader(render);
-  const activity = start(
-    propsOfView(),
-    "anipoex://settings/activity?filter=scans",
-  );
+  const activity = start(propsOfView(), "anipoex://activity?filter=scans");
   const live = updates(activity);
   repaints.add(render);
   hold();

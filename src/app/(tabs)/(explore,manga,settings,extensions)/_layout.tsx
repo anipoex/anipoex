@@ -16,9 +16,15 @@ export const unstable_settings = {
 
 // Pending and Languages keep their back: they're pushed even beside the rail's
 // list, from Sources or a toast.
-const SHARED_PAGES = ["sync", "activity", "layout"];
+const SHARED_PAGES = ["settings/sync", "activity", "stats", "settings/layout"];
 // Only Settings opens these, so they sit in its own group: a reload lands there.
-const OWN_PAGES = ["account", "appearance", "about", "sources", "downloads"];
+const OWN_PAGES = [
+  "account",
+  "appearance",
+  "about",
+  "sources",
+  "downloads",
+].map((page) => `settings/${page}`);
 
 /** Every tab's stack holds every shared screen: a push opens in the tab shown. */
 export default function Layout({ segment }: { segment: string }) {
@@ -51,7 +57,7 @@ export default function Layout({ segment }: { segment: string }) {
         (page) => (
           <Stack.Screen
             key={page}
-            name={`settings/${page}`}
+            name={page}
             options={{ headerBackVisible: !split }}
           />
         ),
