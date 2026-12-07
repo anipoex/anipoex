@@ -1,4 +1,11 @@
-import { Box, Column, Row, Shape, Surface } from "@expo/ui/jetpack-compose";
+import {
+  Box,
+  Column,
+  FlowRow,
+  Row,
+  Shape,
+  Surface,
+} from "@expo/ui/jetpack-compose";
 import {
   background,
   clip,
@@ -18,6 +25,7 @@ import { heading } from "@/components/native/jetpack-compose/heading";
 import { role } from "@/components/native/jetpack-compose/role";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
+import { SplitBadge } from "@/components/ui/split-badge";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { openExternal } from "@/utils/open-external";
@@ -77,37 +85,40 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
                 {row.map((stat) => (
                   <Column
                     key={stat.label}
+                    verticalArrangement={{ spacedBy: 4 }}
                     modifiers={[
                       weight(1),
                       semantics({ contentDescription: stat.spoken }),
                     ]}
                   >
-                    <Row
-                      verticalAlignment="center"
-                      horizontalArrangement={{ spacedBy: 6 }}
-                    >
-                      {stat.band && (
-                        <Box
-                          modifiers={[
-                            size(8, 8),
-                            clip(Shapes.Circle),
-                            background(palette[stat.band]),
+                    {stat.badge ? (
+                      <Box modifiers={[clearAndSetSemantics()]}>
+                        <SplitBadge
+                          segments={[
+                            { ...stat.badge, icon: Icons[stat.badge.icon] },
                           ]}
                         />
-                      )}
+                      </Box>
+                    ) : (
                       <Text
-                        style={{ typography: "titleMedium" }}
+                        style={{ typography: "titleSmall" }}
                         modifiers={[clearAndSetSemantics()]}
                       >
                         {stat.value}
                       </Text>
-                    </Row>
+                    )}
+                    <Text
+                      style={{ typography: "titleSmall" }}
+                      modifiers={[clearAndSetSemantics()]}
+                    >
+                      {stat.label}
+                    </Text>
                     <Text
                       style={SMALL}
                       color={m3.onSurfaceVariant}
                       modifiers={[clearAndSetSemantics()]}
                     >
-                      {stat.label}
+                      {stat.note}
                     </Text>
                   </Column>
                 ))}
@@ -237,7 +248,7 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
   );
 }
 
-/** Dots and percentages, three to a row so the names fit a phone. */
+/** Dots and percentages, wrapping by entry. */
 function Legend({
   slices,
   palette,
@@ -247,39 +258,30 @@ function Legend({
   palette: Palette;
   color: string;
 }) {
-  const rows = chunk(slices, 3);
-
   return (
-    <Column
+    <FlowRow
+      horizontalArrangement={{ spacedBy: 12 }}
       verticalArrangement={{ spacedBy: 4 }}
       modifiers={[clearAndSetSemantics()]}
     >
-      {rows.map((row) => (
+      {slices.map((slice) => (
         <Row
-          key={row[0]?.status}
-          horizontalArrangement={{ spacedBy: 12 }}
+          key={slice.status}
           verticalAlignment="center"
+          horizontalArrangement={{ spacedBy: 6 }}
         >
-          {row.map((slice) => (
-            <Row
-              key={slice.status}
-              verticalAlignment="center"
-              horizontalArrangement={{ spacedBy: 6 }}
-            >
-              <Box
-                modifiers={[
-                  size(8, 8),
-                  clip(Shapes.Circle),
-                  background(palette[slice.color]),
-                ]}
-              />
-              <Text style={SMALL} color={color}>
-                {`${slice.label} ${slice.percent}`}
-              </Text>
-            </Row>
-          ))}
+          <Box
+            modifiers={[
+              size(8, 8),
+              clip(Shapes.Circle),
+              background(palette[slice.color]),
+            ]}
+          />
+          <Text style={SMALL} color={color}>
+            {`${slice.label} ${slice.percent}`}
+          </Text>
         </Row>
       ))}
-    </Column>
+    </FlowRow>
   );
 }

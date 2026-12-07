@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { SEMANTIC_COLOR } from "@/components/ui/colors";
 import { Icon, Icons } from "@/components/ui/icon";
+import { SplitBadge } from "@/components/ui/split-badge";
 import { UNLOADED } from "./constants";
 import { useCommunity } from "./hooks/use-community";
 import { forumUrl } from "./utils";
@@ -37,24 +38,34 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
       <Frame.Panel>
         {(stats.length > 0 || distribution.length > 0) && (
           <View className="gap-4 p-4">
-            <View role="list" className="flex-row flex-wrap gap-x-6 gap-y-3">
+            {/* Two to a row on a phone, four on a desktop, one at large
+                text; a lone last tile takes the whole row. */}
+            <View role="list" className="flex-row flex-wrap gap-4">
               {stats.map((stat) => (
-                <View key={stat.label} role="listitem" aria-label={stat.spoken}>
-                  <View className="flex-row items-center gap-1.5" aria-hidden>
-                    {stat.band && (
-                      <View
-                        className={cn(
-                          "size-2 rounded-full",
-                          SEMANTIC_COLOR[stat.band].className.fill,
-                        )}
-                      />
-                    )}
-                    <Typography type="large" weight="semibold">
+                <View
+                  key={stat.label}
+                  role="listitem"
+                  aria-label={stat.spoken}
+                  className="grow basis-32 items-start gap-1"
+                >
+                  {stat.badge ? (
+                    <SplitBadge
+                      segments={[
+                        { ...stat.badge, icon: Icons[stat.badge.icon] },
+                      ]}
+                      solid
+                      className="mb-0.5"
+                    />
+                  ) : (
+                    <Typography type="body-sm" weight="semibold" aria-hidden>
                       {stat.value}
                     </Typography>
-                  </View>
-                  <Typography type="body-xs" muted aria-hidden>
+                  )}
+                  <Typography type="body-sm" weight="medium" aria-hidden>
                     {stat.label}
+                  </Typography>
+                  <Typography type="body-xs" muted aria-hidden>
+                    {stat.note}
                   </Typography>
                 </View>
               ))}

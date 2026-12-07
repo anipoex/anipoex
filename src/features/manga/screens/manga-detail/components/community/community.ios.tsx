@@ -1,6 +1,5 @@
 import {
   Button,
-  Circle,
   HStack,
   Rectangle,
   Spacer,
@@ -21,7 +20,6 @@ import {
   foregroundStyle,
   frame,
   lineLimit,
-  minimumScaleFactor,
   multilineTextAlignment,
   onGeometryChange,
   padding,
@@ -33,6 +31,7 @@ import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { Text } from "@/components/native/swift-ui/text";
 import { Icon, Icons } from "@/components/ui/icon";
+import { SplitBadge } from "@/components/ui/split-badge";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { openExternal } from "@/utils/open-external";
 import type { CommunityProps } from "./community";
@@ -92,36 +91,40 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
                 <VStack
                   key={stat.label}
                   alignment="leading"
-                  spacing={2}
+                  spacing={4}
                   modifiers={[
                     frame({ maxWidth: Infinity, alignment: "leading" }),
                     accessibilityElement("ignore"),
                     accessibilityLabel(stat.spoken),
                   ]}
                 >
-                  <HStack spacing={6}>
-                    {stat.band && (
-                      <Circle
-                        modifiers={[
-                          frame({ width: 8, height: 8 }),
-                          foregroundStyle(palette[stat.band]),
-                        ]}
-                      />
-                    )}
-                    <Text textStyle="headline" modifiers={[WRAP]}>
+                  {stat.badge ? (
+                    <SplitBadge
+                      segments={[
+                        { ...stat.badge, icon: Icons[stat.badge.icon] },
+                      ]}
+                    />
+                  ) : (
+                    <Text textStyle="subheadline" weight="semibold">
                       {stat.value}
                     </Text>
-                  </HStack>
-                  {/* One word never breaks mid-word; two may take two lines. */}
+                  )}
+                  <Text
+                    textStyle="subheadline"
+                    weight="medium"
+                    modifiers={[multilineTextAlignment("leading"), WRAP]}
+                  >
+                    {stat.label}
+                  </Text>
                   <Text
                     textStyle="caption"
                     modifiers={[
                       SECONDARY,
-                      lineLimit(stat.label.includes(" ") ? 2 : 1),
-                      minimumScaleFactor(0.7),
+                      multilineTextAlignment("leading"),
+                      WRAP,
                     ]}
                   >
-                    {stat.label}
+                    {stat.note}
                   </Text>
                 </VStack>
               ))}

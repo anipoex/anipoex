@@ -1,17 +1,18 @@
 import type { DeepPartial } from "@apollo/client/utilities";
 import type { SemanticColor } from "@/components/ui/colors";
+import type { Icons } from "@/components/ui/icon/icons";
+import type { BadgeSegment } from "@/components/ui/split-badge";
 import { MANGA_STATUSES } from "@/features/manga/constants";
 import type { MangaCommunityFragment } from "@/features/manga/graphql/manga-fragments.generated";
 import {
   bestRanking,
   compactCount,
   rankKind,
-  type ScoreBand,
   scoreBand,
   spokenCount,
   top100,
 } from "@/features/manga/utils/community-stats";
-import { MediaListStatus } from "@/graphql/types.generated";
+import { MediaListStatus, MediaRankType } from "@/graphql/types.generated";
 
 type BarColor = Exclude<SemanticColor, "secondary">;
 
@@ -25,10 +26,16 @@ const BAR: [MediaListStatus, BarColor][] = [
 ];
 
 export interface CommunityStat {
+  /**
+   * The cover's pill for it, its icon a key of `Icons` (which tests can't load);
+   * favourites has none and shows `value`.
+   */
+  badge?: Omit<BadgeSegment, "icon"> & { icon: keyof typeof Icons };
   value: string;
   label: string;
-  /** The weighted score's color. */
-  band?: ScoreBand;
+  /** What it counts, one line under the label. */
+  note: string;
+  /** All of it, note included. */
   spoken: string;
 }
 
@@ -62,29 +69,49 @@ export function toCommunity(
   const score = media?.weightedScore;
   if (score != null)
     stats.push({
+      badge: { color: scoreBand(score), icon: "star", label: `${score}%` },
       value: `${score}%`,
-      label: "weighted score",
-      band: scoreBand(score),
-      spoken: `weighted score ${score} percent`,
+      label: "Weighted score",
+      note: "Members' scores, weighted by votes",
+      spoken: `weighted score ${score} percent, members' scores weighted by votes`,
     });
-  const counts: [number | null | undefined, string][] = [
-    [media?.popularity, "members"],
-    [media?.favourites, "favourites"],
-  ];
-  for (const [count, label] of counts) {
-    if (!count) continue;
-    const value = compactCount(count);
-    stats.push({ value, label, spoken: `${spokenCount(value)} ${label}` });
+  const members = media?.popularity;
+  if (members) {
+    const value = compactCount(members);
+    stats.push({
+      badge: { color: "secondary", icon: "person", label: value },
+      value,
+      label: "Members",
+      note: "Have it on an AniList list",
+      spoken: `${spokenCount(value)} members, have it on an AniList list`,
+    });
   }
   const best = top100(
     bestRanking(media?.rankings as MangaCommunityFragment["rankings"]),
   );
-  if (best)
+  if (best) {
+    const rated = best.type === MediaRankType.Rated;
     stats.push({
+      badge: {
+        color: "secondary",
+        icon: rated ? "topRated" : "popular",
+        label: `#${best.rank}`,
+      },
       value: `#${best.rank}`,
-      label: rankKind(best.type),
-      spoken: `number ${best.rank} ${rankKind(best.type)}`,
+      label: rated ? "Top rated" : "Most popular",
+      note: `#${best.rank} of all time on AniList`,
+      spoken: `${rankKind(best.type)}, number ${best.rank} of all time on AniList`,
     });
+  }
+  if (media?.favourites) {
+    const value = compactCount(media.favourites);
+    stats.push({
+      value,
+      label: "Favourites",
+      note: "Marked it as a favourite",
+      spoken: `${spokenCount(value)} favourites, marked it as a favourite`,
+    });
+  }
 
   const amounts = new Map(
     (media?.stats?.statusDistribution ?? []).map((entry) => [
@@ -159,9 +186,8 @@ export function roundTo100(shares: number[]) {
   return floors;
 }
 
-/** Four figures to a row; two, then one, as large text would split words. */
-export const statColumns = (fontScale: number) =>
-  fontScale >= 2.5 ? 1 : fontScale >= 1.5 ? 2 : 4;
+/** Two figures to a row; one at large text, which would split their words. */
+export const statColumns = (fontScale: number) => (fontScale >= 1.5 ? 1 : 2);
 
 export function chunk<T>(items: T[], size: number) {
   const rows: T[][] = [];

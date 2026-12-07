@@ -32,11 +32,23 @@ const media = {
   },
 };
 
-test("stats skip what's missing and band the score", () => {
+test("stats skip what's missing and wear the cover's badges", () => {
   const { stats } = toCommunity(media);
   expect(stats.map((s) => s.value)).toEqual(["72%", "120k", "#40"]);
-  expect(stats[0]).toMatchObject({ band: "warning" });
-  expect(stats[1]?.spoken).toBe("120 thousand members");
+  expect(stats[0]?.badge).toMatchObject({ color: "warning", label: "72%" });
+  expect(stats[2]).toMatchObject({
+    label: "Most popular",
+    note: "#40 of all time on AniList",
+  });
+  expect(stats[1]?.spoken).toBe(
+    "120 thousand members, have it on an AniList list",
+  );
+});
+
+test("favourites come last, with no badge", () => {
+  const { stats } = toCommunity({ ...media, favourites: 1500 });
+  expect(stats.at(-1)).toMatchObject({ value: "1.5k", label: "Favourites" });
+  expect(stats.at(-1)?.badge).toBeUndefined();
 });
 
 test("the bar keeps AniList's order and rounds tiny shares", () => {

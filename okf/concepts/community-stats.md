@@ -44,8 +44,11 @@ first. Community is part of the address (`?tab=community`), so a link or a reloa
 on it; switching replaces the address rather than adding a step back, and sends nothing,
 since it reads the detail's own request:
 
-- The weighted score beside a dot in its band's colour (it also replaces the score beside the cover and
-  in the desktop side column), members, favourites and the best all-time rank, each shown only when AniList has it.
+- The figures, each shown only when AniList has it: the weighted score, members and the
+  best all-time rank, each under the cover's own badge for it (the score's also replaces
+  the score beside the cover and in the desktop side column), then favourites, which the
+  cover doesn't show. Each has its name and a line on what it counts. Two to a row on a
+  phone (four on a desktop, one at large text); a lone last figure takes the whole row.
 - A bar of how readers file it: Reading, Completed, Planning, Paused, Dropped, each with
   its share, rounded so they add up to 100; under 1% reads "<1%". The spoken label names
   every share. The best rank is the cards' one: top 100 only.

@@ -2,6 +2,8 @@
 
 ## 2026-12-07
 
+* **Community figures read as the cover's legend**: each figure sits under the cover's badge for it, with its name and a line on what it counts, two to a row (one at large text). Updated [community stats](concepts/community-stats.md).
+
 * **Community is a tab of the detail**: a Chapters | Community switch under the synopsis, Chapters first; `?tab=community` opens on Community, and switching sends no request. The detail's cover shows the score, rank and members as search's covers do. Discussions is a plain link to AniList's forum, with no thread count. Updated [community stats](concepts/community-stats.md) and [MangaDetail](operations/manga-detail.md).
 
 * **Reading stats**: Home's *Your reading* card (section `reading`, in the Balanced and Personal presets) and a Stats screen at `/stats` show the current reading streak, the last 14 days, chapters per week for 8 weeks and the top genres by chapters read, from the viewer's AniList list activity and statistics. Activity moved from `/settings/activity` to `/activity`; the old path still opens it. Added [ReadingActivity](operations/reading-activity.md), [ReadingGenres](operations/reading-genres.md), [reading stats](stores/reading-stats.md) and [reading streak](metrics/reading-streak.md); updated [Home layout](stores/home-layout.md), [Home fetched](stores/home-fetched.md) and [HomeSections](operations/home-sections.md).
