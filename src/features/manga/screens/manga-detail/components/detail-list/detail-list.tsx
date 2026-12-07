@@ -4,7 +4,6 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { cn } from "panelui-native/utils/cn";
 import { Frame } from "panelui-web/frame";
-import { Tabs } from "panelui-web/tabs";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
@@ -15,8 +14,6 @@ import {
   LegendList,
   type LegendListRef,
 } from "@/components/layout/legend-list";
-import { Badge } from "@/components/ui/badge";
-import { Icon, Icons } from "@/components/ui/icon";
 import { sourceListMangaId } from "@/features/manga/utils/source-list-href";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
@@ -24,7 +21,7 @@ import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import { useScrollSync } from "@/hooks/use-scroll-sync";
 import type { Continue$ } from "../../hooks/use-continue";
 import { useDetailTab } from "../../hooks/use-detail-tab";
-import { DETAIL_TABS, type DetailTab } from "../../utils/detail-tab";
+import type { DetailTab } from "../../utils/detail-tab";
 import { ChapterItem } from "../chapter-item";
 import { Community, type CommunityProps } from "../community";
 import { ContinueButton } from "../continue-button";
@@ -33,6 +30,8 @@ import { DetailSidebar } from "../detail-sidebar";
 import { ART_HEIGHT, Hero } from "../hero";
 import { SourcePicker } from "../source-picker";
 import { useDownloadTarget } from "./hooks/use-download-target";
+import { SeasonRow } from "./season-row";
+import { TabsHeader } from "./tabs-header";
 
 export interface DetailListProps {
   manga: MangaDetail;
@@ -148,7 +147,7 @@ export function DetailList({
       });
   }, [tab, headerHeight]);
   const header = (attached: boolean) => (
-    <ChaptersHeader
+    <TabsHeader
       total={total}
       action={action}
       attached={attached}
@@ -333,98 +332,5 @@ export function DetailList({
         </View>
       </View>
     </View>
-  );
-}
-
-/** Opens or closes another season's chapters below it. */
-function SeasonRow({
-  title,
-  count,
-  open,
-  onToggle,
-}: {
-  title: string;
-  count: number;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <Frame.Row onClick={onToggle} aria-expanded={open}>
-      <Frame.Content>
-        <Frame.Title as="p">
-          {title} <Badge>{count}</Badge>
-        </Frame.Title>
-      </Frame.Content>
-      <Icon name={open ? Icons.collapse : Icons.expand} />
-    </Frame.Row>
-  );
-}
-
-/** The Chapters | Community tabs; `attached` joins it to the rows below. */
-function ChaptersHeader({
-  total,
-  action,
-  attached,
-  tab,
-  onTab,
-  tabId,
-  panelId,
-}: {
-  total: number;
-  action: React.ReactElement;
-  attached: boolean;
-  tab: DetailTab;
-  onTab: (tab: DetailTab) => void;
-  tabId: (tab: DetailTab) => string;
-  /** Community's panel: the chapters are list cells with no parent of their own. */
-  panelId: string;
-}) {
-  return (
-    <Frame
-      className={cn(
-        "gutters mx-gx lg:ml-4",
-        attached && "rounded-b-none border-b-0",
-        "stuck:glass-chrome! stuck:glass-muted stuck:rounded-full stuck:border stuck:shadow-lg",
-        tab === "chapters" && "max-sm:stuck:rounded-3xl",
-      )}
-    >
-      {/* On a phone the source picker gets its own row; one padding for both
-          tabs, so switching doesn't move them. */}
-      <Frame.Header className="flex! flex-wrap items-center justify-between gap-y-2 py-0.75!">
-        <Tabs
-          value={tab}
-          onValueChange={(value) => onTab(value as DetailTab)}
-          className="min-w-0 gap-0 max-sm:w-full"
-          variant="pills"
-        >
-          <Tabs.List
-            aria-label="Manga detail"
-            className="max-w-full overflow-x-auto *:shrink-0"
-          >
-            {DETAIL_TABS.map(({ key, label }) => (
-              <Tabs.Trigger
-                key={key}
-                value={key}
-                id={tabId(key)}
-                aria-controls={
-                  key === "community" && tab === key ? panelId : undefined
-                }
-                aria-label={
-                  key === "chapters" ? `${label}, ${total}` : undefined
-                }
-              >
-                {label}
-                {key === "chapters" && <Tabs.Badge>{total}</Tabs.Badge>}
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
-        </Tabs>
-        {tab === "chapters" && (
-          <Frame.Action className="flex min-w-0 grow basis-20 items-center justify-end max-sm:basis-full">
-            {action}
-          </Frame.Action>
-        )}
-      </Frame.Header>
-    </Frame>
   );
 }

@@ -1,51 +1,32 @@
+import { HStack, List, Section, Spacer, VStack } from "@expo/ui/swift-ui";
 import {
-  Button,
-  HStack,
-  List,
-  Picker,
-  Section,
-  Spacer,
-  VStack,
-} from "@expo/ui/swift-ui";
-import {
-  accessibilityAddTraits,
-  accessibilityValue,
-  buttonStyle,
   listRowBackground,
-  listRowInsets,
   listRowSeparator,
   listSectionMargins,
   listSectionSpacing,
   listStyle,
   offset,
   padding,
-  pickerStyle,
   refreshable,
   scrollContentBackground,
-  tag,
 } from "@expo/ui/swift-ui/modifiers";
 import { cn } from "panelui-native/utils/cn";
-import { useState } from "react";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
-import { ROW_FILL } from "@/components/native/swift-ui/constants";
-import { Text } from "@/components/native/swift-ui/text";
-import { Badge } from "@/components/ui/badge";
 import { Host } from "@/components/ui/host";
-import { Icon, Icons } from "@/components/ui/icon";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useDetailTab } from "../../hooks/use-detail-tab";
-import { DETAIL_TABS, type DetailTab, tabLabels } from "../../utils/detail-tab";
-import type { ChapterItemProps } from "../chapter-item";
 import { ChapterItem } from "../chapter-item";
 import { Community } from "../community";
 import { DetailHeader } from "../detail-header";
 import { ART_HEIGHT, Hero } from "../hero";
 import { SourcePicker } from "../source-picker";
+import { NO_INSETS } from "./constants";
 import type { DetailListProps } from "./detail-list";
 import { useDownloadTarget } from "./hooks/use-download-target";
+import { SeasonGroup } from "./season-group";
+import { TabSwitch } from "./tab-switch";
 
-const NO_INSETS = listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 });
 // insetGrouped's margin above the first section, which the hero must cover.
 const LIST_TOP = 35;
 
@@ -143,21 +124,7 @@ export function DetailList({
         {/* Rows of this List, as the chapters are: another scroll view would
             stop the large title collapsing. */}
         <Section>
-          <Picker
-            selection={tab}
-            onSelectionChange={(next) => setTab(next as DetailTab)}
-            modifiers={[
-              pickerStyle("segmented"),
-              ...bare,
-              padding({ bottom: 16 }),
-            ]}
-          >
-            {tabLabels(total).map((label, index) => (
-              <Text key={label} modifiers={[tag(DETAIL_TABS[index].key)]}>
-                {label}
-              </Text>
-            ))}
-          </Picker>
+          <TabSwitch total={total} tab={tab} onTab={setTab} />
         </Section>
 
         {tab === "community" ? (
@@ -210,54 +177,5 @@ export function DetailList({
         )}
       </List>
     </Host>
-  );
-}
-
-type SeasonGroupProps = Pick<
-  ChapterItemProps,
-  "manga" | "source" | "entryId" | "continue$"
-> & { title: string; chapters: DetailListProps["earlier"] };
-
-/**
- * Another season's rows, closed under a header. Its open state is its own: in
- * the list, a toggle re-ran every chapter row's callback.
- */
-function SeasonGroup({ title, chapters, ...item }: SeasonGroupProps) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <>
-      {/* Not a DisclosureGroup: its row is a stateless heading of its own, a
-          state on the label made a second element and on it reached the rows. */}
-      <Button
-        onPress={() => setOpen(!open)}
-        modifiers={[
-          buttonStyle("plain"),
-          accessibilityAddTraits(["isHeader", "isButton"]),
-          accessibilityValue(open ? "Expanded" : "Collapsed"),
-        ]}
-      >
-        <HStack spacing={8} modifiers={ROW_FILL}>
-          <Text>{title}</Text>
-          <Badge>{chapters.length}</Badge>
-          <Spacer />
-          <Icon
-            name={open ? Icons.chevronDown : Icons.chevronRight}
-            size={14}
-            muted
-          />
-        </HStack>
-      </Button>
-      {/* Mounted only while open: most never open it. */}
-      {open && (
-        <List.ForEach
-          data={chapters}
-          keyExtractor={(chapter) => String(chapter.id)}
-          modifiers={[NO_INSETS]}
-        >
-          {({ item: chapter }) => <ChapterItem chapter={chapter} {...item} />}
-        </List.ForEach>
-      )}
-    </>
   );
 }

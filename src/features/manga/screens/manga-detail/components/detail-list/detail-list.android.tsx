@@ -17,29 +17,16 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { Computed, useObservable } from "@legendapp/state/react";
 import { cn } from "panelui-native/utils/cn";
-import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { GUTTER } from "@/components/native/constants";
-import { ButtonGroup } from "@/components/native/jetpack-compose/button-group";
-import { heading } from "@/components/native/jetpack-compose/heading";
 import { pinnedScrollBehavior } from "@/components/native/jetpack-compose/pinned-scroll-behavior";
-import { role } from "@/components/native/jetpack-compose/role";
-import {
-  SEGMENTED_GAP,
-  SegmentedListItem,
-} from "@/components/native/jetpack-compose/segmented-list-item";
-import { stateDescription } from "@/components/native/jetpack-compose/state-description";
-import { Text } from "@/components/native/jetpack-compose/text";
-import { Badge } from "@/components/ui/badge";
+import { SEGMENTED_GAP } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Host } from "@/components/ui/host";
-import { Icon, Icons } from "@/components/ui/icon";
 import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useDetailTab } from "../../hooks/use-detail-tab";
-import { DETAIL_TABS, tabLabels } from "../../utils/detail-tab";
-import type { ChapterItemProps } from "../chapter-item";
 import { ChapterItem } from "../chapter-item";
 import { Community } from "../community";
 import { ContinueButton } from "../continue-button";
@@ -48,6 +35,8 @@ import { Hero } from "../hero";
 import { SourcePicker } from "../source-picker";
 import type { DetailListProps } from "./detail-list";
 import { useDownloadTarget } from "./hooks/use-download-target";
+import { SeasonGroup } from "./season-group";
+import { TabSwitch } from "./tab-switch";
 
 const SHEET = Shape.RoundedCorner({
   cornerRadii: { topStart: 28, topEnd: 28 },
@@ -120,16 +109,7 @@ export function DetailList({
                   />
                 </Column>
               </Box>
-              {/* A connected group, as iOS's segmented control: M3 lists
-                switching views among its uses, and it needs no new module. */}
-              <Box modifiers={[fillMaxWidth(), padding(start, 0, end, 16)]}>
-                <ButtonGroup
-                  options={tabLabels(total)}
-                  selected={[DETAIL_TABS.findIndex(({ key }) => key === tab)]}
-                  onChange={(index) => setTab(DETAIL_TABS[index].key)}
-                  modifiers={[fillMaxWidth()]}
-                />
-              </Box>
+              <TabSwitch total={total} tab={tab} onTab={setTab} />
               {onCommunity && (
                 <Surface
                   color={sheet}
@@ -165,8 +145,6 @@ export function DetailList({
                   source={downloadSource}
                   entryId={manga.mediaListEntry?.id}
                   continue$={continue$}
-                  start={start}
-                  end={end}
                 />
               )}
               {!onCommunity &&
@@ -210,8 +188,6 @@ export function DetailList({
                   source={downloadSource}
                   entryId={manga.mediaListEntry?.id}
                   continue$={continue$}
-                  start={start}
-                  end={end}
                 />
               )}
               {/* Not contentPadding: the sheet runs under the FAB to the
@@ -241,96 +217,5 @@ export function DetailList({
         )}
       </Box>
     </Host>
-  );
-}
-
-type SeasonGroupProps = Pick<
-  ChapterItemProps,
-  "manga" | "source" | "entryId" | "continue$"
-> & {
-  title: string;
-  chapters: DetailListProps["earlier"];
-  /** Over the season's chapters, so the gap goes below it. */
-  above?: boolean;
-  start: number;
-  end: number;
-};
-
-/**
- * Another season's rows, closed under a header. Its open state is its own: in
- * the list, a toggle re-ran every chapter row's callback.
- */
-function SeasonGroup({
-  title,
-  chapters,
-  above,
-  start,
-  end,
-  ...item
-}: SeasonGroupProps) {
-  const m3 = useThemeM3Colors();
-  const sheet = m3.surfaceContainerLowest;
-  const [open, setOpen] = useState(false);
-  const count = 1 + (open ? chapters.length : 0);
-
-  return (
-    <>
-      <Box
-        modifiers={[
-          background(sheet),
-          padding(start, above ? 0 : 12, end, 0),
-          fillMaxWidth(),
-        ]}
-      >
-        <SegmentedListItem
-          index={0}
-          count={count}
-          colors={{ containerColor: m3.surfaceContainerLow }}
-          onPress={() => setOpen(!open)}
-          modifiers={[
-            role("button"),
-            heading(),
-            stateDescription(open ? "Expanded" : "Collapsed"),
-          ]}
-        >
-          <Row
-            verticalAlignment="center"
-            horizontalArrangement={{ spacedBy: 8 }}
-          >
-            <Text style={{ fontWeight: "500" }}>{title}</Text>
-            <Badge>{chapters.length}</Badge>
-          </Row>
-          <SegmentedListItem.Trailing>
-            <Icon name={open ? Icons.collapse : Icons.expand} />
-          </SegmentedListItem.Trailing>
-        </SegmentedListItem>
-      </Box>
-      {open && (
-        <LazyColumn.Items
-          data={chapters}
-          keyExtractor={(chapter) => String(chapter.id)}
-        >
-          {({ item: chapter, index }) => (
-            <Box
-              modifiers={[
-                background(sheet),
-                padding(start, SEGMENTED_GAP, end, 0),
-                fillMaxWidth(),
-              ]}
-            >
-              <ChapterItem
-                chapter={chapter}
-                {...item}
-                index={index + 1}
-                count={count}
-              />
-            </Box>
-          )}
-        </LazyColumn.Items>
-      )}
-      {above && (
-        <Box modifiers={[fillMaxWidth(), height(12), background(sheet)]} />
-      )}
-    </>
   );
 }
