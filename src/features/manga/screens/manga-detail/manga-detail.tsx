@@ -24,14 +24,14 @@ import { startTitleSearch } from "@/features/manga/state/title-search";
 import { clearNewChapters } from "@/features/manga/utils/new-chapter-notifications";
 import { sourceListHref } from "@/features/manga/utils/source-list-href";
 import { searchTitles } from "@/features/manga/utils/source-match";
-import { cache } from "@/graphql/client";
+import { client } from "@/graphql/client";
 import { useMaxHeaderHeight } from "@/hooks/use-max-header-height";
 import { noop } from "@/utils/utils";
 import { ContinueSync } from "./components/continue-sync";
 import { DetailList } from "./components/detail-list";
 import { DetailToolbar } from "./components/detail-toolbar";
 import type { ContinueAction } from "./hooks/use-continue";
-import { dropReviewPages } from "./utils/reviews";
+import { refreshReviews } from "./utils/reviews";
 
 export function MangaDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -103,7 +103,8 @@ export function MangaDetail() {
       refresh(),
       refreshChapters(),
       refreshInstalled(),
-      dropReviewPages(cache, Number(id)),
+      // The list's footer shows a failure, with its retry.
+      refreshReviews(client, Number(id)).catch(noop),
       pendingId && resume(pendingId),
       // Picks up folders and files changed by hand.
       match && refreshDownloaded(Number(id), match.sourceId).catch(noop),

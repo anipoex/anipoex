@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import { InMemoryCache } from "@apollo/client";
+import { ApolloClient, ApolloLink, InMemoryCache } from "@apollo/client";
+import { of } from "rxjs";
 import {
   MangaReviewsDocument,
   type MangaReviewsQuery,
 } from "@/features/manga/graphql/manga-reviews.generated";
-import { dropReviewPages, toReviews } from "./reviews";
+import { mergeReviewPage, refreshReviews, toReviews } from "./reviews";
 
 const review = (id: number) => ({
   __typename: "Review" as const,
@@ -78,8 +79,45 @@ test("each manga keeps its own pages, kept as the same rows", () => {
   const after = toReviews(read(1)?.nodes ?? []);
   expect(after[0]).toBe(before[0] as (typeof after)[0]);
   expect(after.map((r) => r.id)).toEqual([1, 2, 4]);
+});
 
-  dropReviewPages(cache, 1);
-  expect(read(1)).toBeUndefined();
-  expect(read(2)?.nodes).toHaveLength(1);
+test("a refresh replaces an open tab's pages with page 1, and asks nothing else", async () => {
+  const asked: { mediaId: number; page: number }[] = [];
+  const client = new ApolloClient({
+    cache: new InMemoryCache(),
+    link: new ApolloLink((operation) => {
+      const vars = operation.variables as { mediaId: number; page: number };
+      asked.push(vars);
+      const ids = vars.page === 1 ? [1, 2] : [3, 4];
+      return of({ data: page(vars.mediaId, ids, vars.page === 1) });
+    }),
+  });
+  // Held as the Reviews tab holds it; results reach it a tick after a fetch.
+  const query = client.watchQuery({
+    query: MangaReviewsDocument,
+    variables: { mediaId: 1, page: 1 },
+  });
+  let ids: (number | undefined)[] | undefined;
+  const held = query.subscribe(({ data }) => {
+    ids = data?.Media?.reviews?.nodes?.map((node) => node?.id);
+  });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  await settle();
+  await query.fetchMore({
+    variables: { page: 2 },
+    updateQuery: mergeReviewPage,
+  });
+  await settle();
+  expect(ids).toEqual([1, 2, 3, 4]);
+
+  await refreshReviews(client, 1);
+  await refreshReviews(client, 2);
+  await settle();
+  expect(ids).toEqual([1, 2]);
+  expect(asked.map((v) => `${v.mediaId}:${v.page}`)).toEqual([
+    "1:1",
+    "1:2",
+    "1:1",
+  ]);
+  held.unsubscribe();
 });

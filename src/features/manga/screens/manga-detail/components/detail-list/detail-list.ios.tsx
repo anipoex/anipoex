@@ -55,7 +55,7 @@ export function DetailList({
 }: DetailListProps) {
   const rowBackground = listRowBackground(useThemeColor("surface-secondary"));
   const [tab, setTab] = useDetailTab();
-  const reviews = useReviews(manga.id);
+  const reviews = useReviews(manga.id, tab === "reviews");
   const bare = [
     NO_INSETS,
     listRowBackground("clear"),

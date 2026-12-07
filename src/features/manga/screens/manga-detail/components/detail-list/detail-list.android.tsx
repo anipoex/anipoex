@@ -78,7 +78,7 @@ export function DetailList({
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
   const [tab, setTab] = useDetailTab();
   const onChapters = tab === "chapters";
-  const reviews = useReviews(manga.id);
+  const reviews = useReviews(manga.id, tab === "reviews");
 
   return (
     <Host className={cn("flex-1", className)}>

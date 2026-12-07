@@ -52,8 +52,8 @@ export function TabSwitch({
     >
       <Tabs.List
         aria-label="Manga detail"
-        // Three tabs and a count fit 360 px; more scroll sideways.
-        className="max-w-full overflow-x-auto *:shrink-0 max-sm:gap-0.5 max-sm:*:gap-1! max-sm:*:px-2!"
+        // Three tabs and a 4-digit count fit 360 px; more scroll sideways.
+        className="max-w-full overflow-x-auto *:shrink-0 max-sm:gap-0.5 max-sm:*:gap-1! max-sm:*:px-1.5!"
       >
         {DETAIL_TABS.map(({ key, label }) => (
           <Tabs.Trigger

@@ -57,7 +57,7 @@ Reviews sends a request only when the end of its list shows. Community shows:
   count would cost a request of its own.
 
 Reviews lists the reviews, most helpful first: each shows its summary over its author,
-their score out of 100 (when they gave one) and its helpful votes, and opens the full review on AniList. The
-first 3 come with the detail; the rest load 10 at a time from
+their score out of 100 (when they gave one) and its helpful votes, and opens the full
+review on AniList. The first 3 come with the detail; the rest load 10 at a time from
 [MangaReviews](../operations/manga-reviews.md) as the end of the list comes into view.
 "No reviews yet" without any.

@@ -1,9 +1,10 @@
+import { NetworkStatus } from "@apollo/client";
 import { skipToken, useFragment, useQuery } from "@apollo/client/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MangaCommunityFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
 import { MangaReviewsDocument } from "@/features/manga/graphql/manga-reviews.generated";
 import { announce } from "@/utils/announce";
-import { toReviews } from "../../../utils/reviews";
+import { mergeReviewPage, toReviews } from "../../../utils/reviews";
 
 // The detail query's `reviews(perPage: 3)`: fewer means there are no more.
 const PREVIEW = 3;
@@ -12,7 +13,7 @@ const PREVIEW = 3;
  * The Reviews tab, most helpful first: the detail's 3, then a page of 10 each
  * time `loadMore` runs, which the list calls when its end shows.
  */
-export function useReviews(mangaId: number) {
+export function useReviews(mangaId: number, shown: boolean) {
   const preview = useFragment({
     fragment: MangaCommunityFragmentDoc,
     fragmentName: "MangaCommunity",
@@ -24,7 +25,7 @@ export function useReviews(mangaId: number) {
   // rejects, and the footer, shown as loading for a moment, would ask again.
   const [paging, setPaging] = useState(false);
   const [failed, setFailed] = useState(false);
-  const { data, loading, error, fetchMore, refetch } = useQuery(
+  const { data, loading, error, networkStatus, fetchMore, refetch } = useQuery(
     MangaReviewsDocument,
     asked
       ? {
@@ -36,6 +37,9 @@ export function useReviews(mangaId: number) {
       : skipToken,
   );
   const pages = data?.Media?.reviews;
+  // A refresh (a refetch not ours) starts again from page 1: a failed page is moot.
+  if (failed && !paging && networkStatus === NetworkStatus.refetch)
+    setFailed(false);
 
   const items = useMemo(
     () => toReviews([...(first ?? []), ...(pages?.nodes ?? [])]),
@@ -47,9 +51,15 @@ export function useReviews(mangaId: number) {
     ? !pages || !!pages.pageInfo?.hasNextPage
     : (first?.length ?? 0) >= PREVIEW;
 
+  // A page the list asked for: a refresh's failed page 1 keeps the pages held.
+  const pageFailed = !busy && (failed || (!!error && !pages));
+  const shownNow = useRef(shown);
   useEffect(() => {
-    if (moreFailed) announce("Couldn't load more reviews");
-  }, [moreFailed]);
+    shownNow.current = shown;
+  });
+  useEffect(() => {
+    if (pageFailed && shownNow.current) announce("Couldn't load more reviews");
+  }, [pageFailed]);
 
   const loadMore = () => {
     // A failed page 1 (a refresh) asks again, whatever the pages it kept say.
@@ -61,22 +71,7 @@ export function useReviews(mangaId: number) {
       pages && !error
         ? fetchMore({
             variables: { page: (pages.pageInfo?.currentPage ?? 1) + 1 },
-            updateQuery: (prev, { fetchMoreResult }) => {
-              const more = fetchMoreResult.Media?.reviews;
-              const held = prev.Media?.reviews;
-              if (!more || !prev.Media || !held) return prev;
-              return {
-                ...prev,
-                Media: {
-                  ...prev.Media,
-                  reviews: {
-                    ...more,
-                    // toReviews drops a review a shifted page repeats.
-                    nodes: [...(held.nodes ?? []), ...(more.nodes ?? [])],
-                  },
-                },
-              };
-            },
+            updateQuery: mergeReviewPage,
           })
         : refetch();
     next.then(

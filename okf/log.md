@@ -2,7 +2,7 @@
 
 ## 2026-12-07
 
-* **Reviews pages are each manga's own**: [MangaReviews](operations/manga-reviews.md) pages the manga's reviews rather than a shared page, so one manga's last page no longer ends another's list, and the detail's refresh starts them again from page 1. A review without a score leaves it out. Updated [community stats](concepts/community-stats.md).
+* **Reviews pages are each manga's own**: [MangaReviews](operations/manga-reviews.md) pages the manga's reviews rather than a shared page, so one manga's last page no longer ends another's list, and refreshing the detail after Reviews has loaded asks for page 1 again (one request), which replaces the pages held. A review without a score leaves it out. Updated [community stats](concepts/community-stats.md).
 
 * **Reviews is a tab of the detail**: Chapters | Community | Reviews, `?tab=reviews` opens on it. The detail's 3 most helpful reviews show first at no cost, and the rest load 10 at a time as the end of the list comes into view; Community keeps its figures, the readers' bar and Discussions. Added [MangaReviews](operations/manga-reviews.md); updated [community stats](concepts/community-stats.md) and [MangaDetail](operations/manga-detail.md).
 

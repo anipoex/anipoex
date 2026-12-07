@@ -130,7 +130,7 @@ export function DetailList({
   const hero = <Hero manga={manga} maxHeaderHeight={maxHeaderHeight} />;
   const action = <SourcePicker manga={manga} />;
   const [tab, setTab] = useDetailTab();
-  const reviews = useReviews(manga.id);
+  const reviews = useReviews(manga.id, tab === "reviews");
   const idBase = useId();
   const tabId = (key: DetailTab) => `${idBase}-${key}`;
   const panelId = `${idBase}-panel`;
@@ -293,7 +293,8 @@ export function DetailList({
                   <Community mangaId={manga.id} {...community} />
                 </View>
               ) : item === REVIEWS ? (
-                // One cell, so Reviews has a tabpanel as Community does; rows aren't recycled.
+                // One cell, so Reviews has a tabpanel as Community does;
+                // its rows aren't recycled.
                 <View
                   role="tabpanel"
                   id={panelId}

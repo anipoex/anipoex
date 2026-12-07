@@ -27,9 +27,11 @@ query MangaReviews($mediaId: Int!, $page: Int!) {
   again, never two at once. Page 1 repeats the detail's 3; repeats are dropped.
 - **Paged on the manga**, so each manga keeps its own pages and where they end; `page`
   keeps them apart from the detail's 3. They gather under page 1, which a later visit
-  reads without asking, until the detail's refresh drops them for page 1 again.
+  reads without asking. Refreshing the detail after its Reviews tab has loaded asks for
+  page 1 again, one request that replaces the pages held; before that it sends nothing.
 - **Ends** when `hasNextPage` is false. AniList still says there is more when the reviews
   fill the last page exactly, so that case costs one empty page.
-- Silent: a failed page shows a retry at the end of the list, and says so to a screen
-  reader, instead of a toast.
+- Silent: a failed page shows a retry at the end of the list instead of a toast. A page
+  the list asked for says so to a screen reader while Reviews shows; a failed refresh
+  keeps the pages held and stays quiet.
 - Scores at most 250 of AniList's 500 (sent aliased twice and accepted, 2026-12-07).

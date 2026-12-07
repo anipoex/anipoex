@@ -1,6 +1,7 @@
-import type { ApolloCache } from "@apollo/client";
+import type { ApolloClient } from "@apollo/client";
 import type { DeepPartial } from "@apollo/client/utilities";
 import type { MangaReviewFragment } from "@/features/manga/graphql/manga-fragments.generated";
+import type { MangaReviewsQuery } from "@/features/manga/graphql/manga-reviews.generated";
 
 export interface Review {
   id: number;
@@ -51,11 +52,34 @@ export function toReviews(nodes: (Node | null | undefined)[]) {
   });
 }
 
-/** Drops a manga's loaded pages, so the Reviews tab starts again from AniList. */
-export function dropReviewPages(cache: ApolloCache, mediaId: number) {
-  cache.evict({
-    id: cache.identify({ __typename: "Media", id: mediaId }),
-    fieldName: "reviews",
-    args: { page: 1, perPage: 10, sort: "RATING_DESC" },
-  });
+/** A `fetchMore` page added to the ones held under page 1. */
+export function mergeReviewPage(
+  prev: MangaReviewsQuery,
+  { fetchMoreResult }: { fetchMoreResult: MangaReviewsQuery },
+): MangaReviewsQuery {
+  const more = fetchMoreResult.Media?.reviews;
+  const held = prev.Media?.reviews;
+  if (!more || !prev.Media || !held) return prev;
+  return {
+    ...prev,
+    Media: {
+      ...prev.Media,
+      // toReviews drops a review a shifted page repeats.
+      reviews: {
+        ...more,
+        nodes: [...(held.nodes ?? []), ...(more.nodes ?? [])],
+      },
+    },
+  };
 }
+
+/**
+ * Page 1 again for a manga whose Reviews tab has loaded, replacing the pages
+ * it gathered; nothing is sent when the tab hasn't.
+ */
+export const refreshReviews = (client: ApolloClient, mediaId: number) =>
+  client.refetchQueries({
+    include: "active",
+    onQueryUpdated: (query) =>
+      query.queryName === "MangaReviews" && query.variables.mediaId === mediaId,
+  });
