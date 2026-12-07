@@ -1,24 +1,14 @@
 import TuneIcon from "@expo/material-symbols/tune.xml";
-import {
-  Box,
-  FilledTonalButton,
-  LazyColumn,
-  Row,
-} from "@expo/ui/jetpack-compose";
-import {
-  fillMaxSize,
-  fillMaxWidth,
-  padding,
-} from "@expo/ui/jetpack-compose/modifiers";
+import { Box, LazyColumn } from "@expo/ui/jetpack-compose";
+import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { Stack, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Fragment } from "react";
+import { EndAction } from "@/components/blocks/end-action";
 import { GUTTER } from "@/components/native/constants";
 import { pinnedScrollBehavior } from "@/components/native/jetpack-compose/pinned-scroll-behavior";
-import { Text } from "@/components/native/jetpack-compose/text";
 import { Host } from "@/components/ui/host";
-import { Icon } from "@/components/ui/icon";
 import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
 import { useStackSearchBarTheme } from "@/hooks/use-theme";
 import type { HomeSectionsQuery } from "../../graphql/home-sections.generated";
@@ -86,20 +76,11 @@ function Sections() {
             />
           </Fragment>
         ))}
-        <Box
-          contentAlignment="center"
-          modifiers={[fillMaxWidth(), padding(0, 28, 0, 8)]}
-        >
-          <FilledTonalButton onClick={() => router.push("/settings/layout")}>
-            <Row
-              verticalAlignment="center"
-              horizontalArrangement={{ spacedBy: 8 }}
-            >
-              <Icon name={TuneIcon} size={18} color="inherit" />
-              <Text style={{ typography: "labelLarge" }}>Customize home</Text>
-            </Row>
-          </FilledTonalButton>
-        </Box>
+        <EndAction
+          label="Customize home"
+          icon={TuneIcon}
+          onPress={() => router.push("/settings/layout")}
+        />
       </LazyColumn>
     </Box>
   );

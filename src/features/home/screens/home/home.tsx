@@ -6,10 +6,10 @@ import {
 } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
-import { Button } from "panelui-web/button";
 import { Fragment, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import type { SearchBarCommands } from "react-native-screens";
+import { EndAction } from "@/components/blocks/end-action";
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import { useStackSearchBarTheme } from "@/hooks/use-theme";
@@ -107,14 +107,10 @@ function Sections() {
           </Fragment>
         ))}
         {errorAt === "end" && <SectionsError />}
-        <View className="items-center">
-          <Button
-            variant="ghost"
-            onClick={() => router.push("/settings/layout")}
-          >
-            Customize home
-          </Button>
-        </View>
+        <EndAction
+          label="Customize home"
+          onPress={() => router.push("/settings/layout")}
+        />
       </View>
       {side.length > 0 && (
         // Its sections render nothing when empty: then main takes the width.

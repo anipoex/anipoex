@@ -1,4 +1,4 @@
-import { Box, Button, Column, Row } from "@expo/ui/jetpack-compose";
+import { Box, Column, Row } from "@expo/ui/jetpack-compose";
 import {
   background,
   clip,
@@ -13,12 +13,14 @@ import { BarChart } from "panelui-native/components/bar-chart";
 import { useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { EndAction } from "@/components/blocks/end-action";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { heading } from "@/components/native/jetpack-compose/heading";
 import { SegmentedListItem } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { RNHostView } from "@/components/ui/host";
+import { Icons } from "@/components/ui/icon";
 import { Label } from "@/features/settings/components/label";
 import { SettingsPage } from "@/features/settings/components/settings-page";
 import { useRowProps } from "@/features/settings/hooks/use-row-props";
@@ -53,83 +55,85 @@ export function Stats() {
           )}
         </Box>
       ) : (
-        <Column verticalArrangement={{ spacedBy: 16 }}>
-          <StreakCard
-            stats={reading}
-            dates
-            chart={
-              data.calendar && {
-                view: (
-                  <RNHostView matchContents>
-                    <StreakHeatmap days={data.calendar.days} />
-                  </RNHostView>
-                ),
-                label: data.calendar.label,
+        <>
+          <Column verticalArrangement={{ spacedBy: 16 }}>
+            <StreakCard
+              stats={reading}
+              dates
+              chart={
+                data.calendar && {
+                  view: (
+                    <RNHostView matchContents>
+                      <StreakHeatmap days={data.calendar.days} />
+                    </RNHostView>
+                  ),
+                  label: data.calendar.label,
+                }
               }
-            }
-          />
-          <Weeks data={data} />
-          <Column>
-            <Label>Top genres</Label>
-            {!genres ? (
-              <Box
-                modifiers={[
-                  fillMaxWidth(),
-                  height(120),
-                  ...(failed
-                    ? []
-                    : [semantics({ contentDescription: "Loading genres" })]),
-                ]}
-              >
-                {failed ? (
-                  <EmptyState
-                    compact
-                    title="Couldn't load your genres"
-                    actions={[{ label: "Try again", onPress: retry }]}
-                  />
-                ) : (
-                  <LoadingState />
-                )}
-              </Box>
-            ) : !genres.length ? (
-              <Text
-                color={m3.onSurfaceVariant}
-                modifiers={[padding(24, 8, 24, 8)]}
-              >
-                No chapters read yet
-              </Text>
-            ) : (
-              <Column verticalArrangement={{ spacedBy: 2 }}>
-                {genres.map(({ genre, chapters }, i) => (
-                  <SegmentedListItem
-                    key={genre}
-                    index={i}
-                    count={genres.length}
-                    {...row}
-                    accessibilityLabel={`${genre}: ${chaptersLabel(chapters)}`}
-                  >
-                    <Text>{genre}</Text>
-                    <SegmentedListItem.Trailing>
-                      <Text
-                        style={{ typography: "labelLarge" }}
-                        modifiers={[clearAndSetSemantics()]}
-                      >
-                        {`${chapters.toLocaleString()} ch`}
-                      </Text>
-                    </SegmentedListItem.Trailing>
-                  </SegmentedListItem>
-                ))}
-              </Column>
-            )}
+            />
+            <Weeks data={data} />
+            <Column>
+              <Label>Top genres</Label>
+              {!genres ? (
+                <Box
+                  modifiers={[
+                    fillMaxWidth(),
+                    height(120),
+                    ...(failed
+                      ? []
+                      : [semantics({ contentDescription: "Loading genres" })]),
+                  ]}
+                >
+                  {failed ? (
+                    <EmptyState
+                      compact
+                      title="Couldn't load your genres"
+                      actions={[{ label: "Try again", onPress: retry }]}
+                    />
+                  ) : (
+                    <LoadingState />
+                  )}
+                </Box>
+              ) : !genres.length ? (
+                <Text
+                  color={m3.onSurfaceVariant}
+                  modifiers={[padding(24, 8, 24, 8)]}
+                >
+                  No chapters read yet
+                </Text>
+              ) : (
+                <Column verticalArrangement={{ spacedBy: 2 }}>
+                  {genres.map(({ genre, chapters }, i) => (
+                    <SegmentedListItem
+                      key={genre}
+                      index={i}
+                      count={genres.length}
+                      {...row}
+                      accessibilityLabel={`${genre}: ${chaptersLabel(chapters)}`}
+                    >
+                      <Text>{genre}</Text>
+                      <SegmentedListItem.Trailing>
+                        <Text
+                          style={{ typography: "labelLarge" }}
+                          modifiers={[clearAndSetSemantics()]}
+                        >
+                          {`${chapters.toLocaleString()} ch`}
+                        </Text>
+                      </SegmentedListItem.Trailing>
+                    </SegmentedListItem>
+                  ))}
+                </Column>
+              )}
+            </Column>
           </Column>
           {openAniList && (
-            <Button onClick={openAniList} modifiers={[fillMaxWidth()]}>
-              <Text style={{ typography: "labelLarge" }}>
-                Full stats on AniList
-              </Text>
-            </Button>
+            <EndAction
+              label="Full stats on AniList"
+              icon={Icons.openExternal}
+              onPress={openAniList}
+            />
           )}
-        </Column>
+        </>
       )}
     </SettingsPage>
   );

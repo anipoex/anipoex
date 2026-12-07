@@ -1,23 +1,16 @@
-import {
-  Button,
-  Chart,
-  HStack,
-  Section,
-  Spacer,
-  VStack,
-} from "@expo/ui/swift-ui";
+import { Chart, HStack, Section, Spacer, VStack } from "@expo/ui/swift-ui";
 import {
   accessibilityElement,
   accessibilityLabel,
   foregroundStyle,
   frame,
+  listRowBackground,
 } from "@expo/ui/swift-ui/modifiers";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { EndAction } from "@/components/blocks/end-action";
 import { LoadingState } from "@/components/blocks/loading-state";
-import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text } from "@/components/native/swift-ui/text";
 import { RNHostView } from "@/components/ui/host";
-import { Icon, Icons } from "@/components/ui/icon";
 import { Progress } from "@/components/ui/progress";
 import { SettingsPage } from "@/features/settings/components/settings-page";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -157,16 +150,8 @@ export function Stats() {
         )}
       </Section>
       {openAniList && (
-        <Section>
-          <Button onPress={openAniList}>
-            <HStack modifiers={ROW_FILL}>
-              <Text modifiers={[foregroundStyle(primary)]}>
-                Full stats on AniList
-              </Text>
-              <Spacer />
-              <Icon name={Icons.openExternal} size={15} color={primary} />
-            </HStack>
-          </Button>
+        <Section modifiers={[listRowBackground("clear")]}>
+          <EndAction label="Full stats on AniList" onPress={openAniList} />
         </Section>
       )}
     </SettingsPage>

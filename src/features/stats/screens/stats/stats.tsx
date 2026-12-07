@@ -1,12 +1,11 @@
-import { Stack } from "expo-router";
 import { Typography } from "panelui-native/components/typography";
 import { BarChart } from "panelui-web/bar-chart";
 import { Frame } from "panelui-web/frame";
 import { useState } from "react";
 import { View } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { EndAction } from "@/components/blocks/end-action";
 import { LoadingState } from "@/components/blocks/loading-state";
-import { Toolbar } from "@/components/layout/toolbar";
 import { Progress } from "@/components/ui/progress";
 import { SettingsPage } from "@/features/settings/components/settings-page";
 import { StreakCard } from "../../components/streak-card";
@@ -23,15 +22,6 @@ export function Stats() {
 
   return (
     <SettingsPage title="Stats" large>
-      {openAniList && (
-        <Toolbar>
-          <Stack.Toolbar placement="right">
-            <Stack.Toolbar.Button onPress={openAniList}>
-              Full stats on AniList
-            </Stack.Toolbar.Button>
-          </Stack.Toolbar>
-        </Toolbar>
-      )}
       {!reading ? (
         failed ? (
           <EmptyState
@@ -60,6 +50,9 @@ export function Stats() {
           <Genres data={data} />
           <Weeks data={data} />
         </View>
+      )}
+      {reading && openAniList && (
+        <EndAction label="Full stats on AniList" onPress={openAniList} />
       )}
     </SettingsPage>
   );

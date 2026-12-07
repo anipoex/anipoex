@@ -1,11 +1,11 @@
-import { Button, LazyVStack, ScrollView } from "@expo/ui/swift-ui";
-import { buttonStyle, frame, padding } from "@expo/ui/swift-ui/modifiers";
+import { LazyVStack, ScrollView } from "@expo/ui/swift-ui";
+import { padding } from "@expo/ui/swift-ui/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { Stack, useRouter } from "expo-router";
 import { Fragment, useRef } from "react";
 import type { SearchBarCommands } from "react-native-screens";
+import { EndAction } from "@/components/blocks/end-action";
 import { GUTTER } from "@/components/native/constants";
-import { useFont } from "@/components/native/swift-ui/text";
 import { Host } from "@/components/ui/host";
 import { useStackSearchBarTheme } from "@/hooks/use-theme";
 import type { HomeSectionsQuery } from "../../graphql/home-sections.generated";
@@ -57,7 +57,6 @@ function Sections() {
   const visible = useVisibleSections();
   const { data, error } = useHomeSections(visible);
   useErrorAnnouncement(error, !!data);
-  const buttonFont = useFont("body");
 
   if (!visible.length) return <NothingOnHome />;
   const errorAt = error ? visible.find(fromAniList) : undefined;
@@ -78,14 +77,9 @@ function Sections() {
             />
           </Fragment>
         ))}
-        <Button
-          label="Customize Home"
+        <EndAction
+          label="Customize home"
           onPress={() => router.push("/settings/layout")}
-          modifiers={[
-            buttonStyle("borderless"),
-            buttonFont,
-            frame({ maxWidth: Infinity }),
-          ]}
         />
       </LazyVStack>
     </ScrollView>
