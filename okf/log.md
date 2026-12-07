@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-06
+
+* **Offline from the system is checked again**: a reported loss of network counts only if the device still reports it after the grace, and while it does the device is asked again with each retry, so Android's off-screen block no longer leaves "You're offline" on a working Wi-Fi ([offline](concepts/offline.md)).
+
 ## 2026-12-03
 
 * **iOS filters sheet confirms**: its OK applies the filters; Cancel or a swipe down drops the change, as the app's other iOS sheets do ([manga-search](operations/manga-search.md)).

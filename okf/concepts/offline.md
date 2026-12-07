@@ -12,7 +12,10 @@ last time it was asked. Either failing makes it offline.
 
 # What counts
 
-- **The system**: no network is offline at once. When it comes back the app checks that
+- **The system**: no network is offline after a 5-second grace, if the device still reports
+  none when asked again. While it reports none, it is asked again every 30 seconds and when
+  the app returns to the foreground: Android reports none for an app it blocks off screen
+  and says nothing when it lifts the block. When it comes back the app checks that
   AniList answers before it says online. A network the device reports as having no internet
   is not trusted on its own (the device's check can be blocked while AniList works): the app
   asks AniList, and its answer decides.

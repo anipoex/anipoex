@@ -13,7 +13,7 @@ import {
   networkFailed,
   setSystem,
 } from "./network";
-import { failureCounts } from "./utils";
+import { dropOutcome, failureCounts, retryCheck } from "./utils";
 
 const POLL_MS = 30_000;
 // Shorter than a request's, yet past the 4.7–6.4 s the first request took
@@ -59,17 +59,28 @@ export function ping() {
 }
 
 let drop: ReturnType<typeof setTimeout> | undefined;
+let connects = 0;
+
+// The event may be from before Android lifted a background block: read again.
+function confirmDrop() {
+  drop = undefined;
+  const seen = connects;
+  const settle = (state: NetworkState) => {
+    const outcome = dropOutcome(state.isConnected, connects !== seen);
+    if (outcome === "offline") setSystem(false);
+    else if (outcome === "apply") apply(state);
+  };
+  getNetworkStateAsync().then(settle, () => settle({ isConnected: false }));
+}
 
 // Android's "no internet" means Google's check failed, which a blocked check
 // or some VPNs and private DNS also cause: AniList's answer decides instead.
 function apply({ isConnected, isInternetReachable }: NetworkState) {
   if (isConnected === false) {
-    drop ??= setTimeout(() => {
-      drop = undefined;
-      setSystem(false);
-    }, DROP_GRACE_MS);
+    drop ??= setTimeout(confirmDrop, DROP_GRACE_MS);
     return;
   }
+  connects++;
   clearTimeout(drop);
   drop = undefined;
   const wasConnected = network$.system.peek();
@@ -78,8 +89,10 @@ function apply({ isConnected, isInternetReachable }: NetworkState) {
 }
 
 function retry() {
-  const { system, reachable } = network$.peek();
-  if (AppState.currentState === "active" && system && !reachable) void ping();
+  if (AppState.currentState !== "active") return;
+  const check = retryCheck(network$.peek());
+  if (check === "system") getNetworkStateAsync().then(apply, () => {});
+  else if (check === "anilist") void ping();
 }
 
 // The static web render has no `window`, and expo-network reports offline there.
