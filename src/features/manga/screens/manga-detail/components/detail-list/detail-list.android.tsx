@@ -24,6 +24,7 @@ import { GUTTER } from "@/components/native/constants";
 import { pinnedScrollBehavior } from "@/components/native/jetpack-compose/pinned-scroll-behavior";
 import { SEGMENTED_GAP } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Host } from "@/components/ui/host";
+import { ListFooter } from "@/features/manga/components/list-footer";
 import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useDetailTab } from "../../hooks/use-detail-tab";
@@ -32,9 +33,12 @@ import { Community } from "../community";
 import { ContinueButton } from "../continue-button";
 import { DetailHeader } from "../detail-header";
 import { Hero } from "../hero";
+import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
 import type { DetailListProps } from "./detail-list";
 import { useDownloadTarget } from "./hooks/use-download-target";
+import { useReviews } from "./hooks/use-reviews";
+import { ReviewsState } from "./reviews-state";
 import { SeasonGroup } from "./season-group";
 import { TabSwitch } from "./tab-switch";
 
@@ -73,7 +77,8 @@ export function DetailList({
   const sheet = m3.surfaceContainerLowest;
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
   const [tab, setTab] = useDetailTab();
-  const onCommunity = tab === "community";
+  const onChapters = tab === "chapters";
+  const reviews = useReviews(manga.id);
 
   return (
     <Host className={cn("flex-1", className)}>
@@ -110,7 +115,7 @@ export function DetailList({
                 </Column>
               </Box>
               <TabSwitch total={total} tab={tab} onTab={setTab} />
-              {onCommunity && (
+              {tab === "community" && (
                 <Surface
                   color={sheet}
                   shape={SHEET}
@@ -121,7 +126,59 @@ export function DetailList({
                   </Column>
                 </Surface>
               )}
-              {!onCommunity && (
+              {tab === "reviews" && (
+                <Surface
+                  color={sheet}
+                  shape={SHEET}
+                  modifiers={[fillMaxWidth()]}
+                >
+                  <Column modifiers={[padding(start, 20, end, 0)]}>
+                    {reviews.items.length === 0 && (
+                      <ReviewsState
+                        complete={reviews.complete}
+                        {...community}
+                      />
+                    )}
+                  </Column>
+                </Surface>
+              )}
+              {tab === "reviews" && (
+                <LazyColumn.Items
+                  data={reviews.items}
+                  keyExtractor={(review) => String(review.id)}
+                >
+                  {({ item, index }) => (
+                    <Box
+                      modifiers={[
+                        background(sheet),
+                        padding(start, index === 0 ? 0 : SEGMENTED_GAP, end, 0),
+                        fillMaxWidth(),
+                      ]}
+                    >
+                      <ReviewItem
+                        review={item}
+                        index={index}
+                        count={reviews.items.length}
+                      />
+                    </Box>
+                  )}
+                </LazyColumn.Items>
+              )}
+              {tab === "reviews" && reviews.items.length > 0 && (
+                <Box
+                  key={String(reviews.busy)}
+                  modifiers={[fillMaxWidth(), background(sheet)]}
+                >
+                  <ListFooter
+                    loadingMore={reviews.busy}
+                    moreFailed={reviews.moreFailed}
+                    ended={reviews.ended}
+                    failedText="Couldn't load more reviews"
+                    onLoadMore={reviews.loadMore}
+                  />
+                </Box>
+              )}
+              {onChapters && (
                 <Surface
                   color={sheet}
                   shape={SHEET}
@@ -136,7 +193,7 @@ export function DetailList({
                   </Row>
                 </Surface>
               )}
-              {!onCommunity && next.length > 0 && (
+              {onChapters && next.length > 0 && (
                 <SeasonGroup
                   title="Next season"
                   chapters={next}
@@ -147,13 +204,13 @@ export function DetailList({
                   continue$={continue$}
                 />
               )}
-              {!onCommunity &&
+              {onChapters &&
                 chapters.length + earlier.length + next.length === 0 && (
                   <Box modifiers={[fillMaxWidth(), background(sheet)]}>
                     {loading ? <LoadingState /> : <EmptyState {...empty} />}
                   </Box>
                 )}
-              {!onCommunity && (
+              {onChapters && (
                 <LazyColumn.Items
                   data={chapters}
                   keyExtractor={(chapter) => String(chapter.id)}
@@ -180,7 +237,7 @@ export function DetailList({
                   )}
                 </LazyColumn.Items>
               )}
-              {!onCommunity && earlier.length > 0 && (
+              {onChapters && earlier.length > 0 && (
                 <SeasonGroup
                   title="Earlier seasons"
                   chapters={earlier}
@@ -202,7 +259,7 @@ export function DetailList({
             </LazyColumn>
           </Box>
         </PullToRefreshBox>
-        {!onCommunity && (
+        {onChapters && (
           <Box modifiers={[padding(0, 0, end, 16)]}>
             <Computed>
               {() => (

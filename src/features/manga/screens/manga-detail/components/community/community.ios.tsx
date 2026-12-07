@@ -8,7 +8,6 @@ import {
   VStack,
 } from "@expo/ui/swift-ui";
 import {
-  accessibilityAddTraits,
   accessibilityElement,
   accessibilityHidden,
   accessibilityHint,
@@ -19,7 +18,6 @@ import {
   fixedSize,
   foregroundStyle,
   frame,
-  lineLimit,
   multilineTextAlignment,
   onGeometryChange,
   padding,
@@ -45,9 +43,9 @@ const WRAP = fixedSize({ horizontal: false, vertical: true });
 type Palette = Record<CommunitySlice["color"], string>;
 const GAP = 2;
 
-/** The Community tab's cards; reviews and threads open AniList. */
+/** The Community tab's cards; threads open AniList. */
 export function Community({ mangaId, loading, onRetry }: CommunityProps) {
-  const { stats, distribution, distributionLabel, reviews, complete } =
+  const { stats, distribution, distributionLabel, complete } =
     useCommunity(mangaId);
   const [card, primary, success, info, warning, destructive] = useThemeColor([
     "surface-secondary",
@@ -142,68 +140,6 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
             </VStack>
           )}
         </VStack>
-      )}
-
-      <Text
-        textStyle="headline"
-        modifiers={[accessibilityAddTraits(["isHeader"])]}
-      >
-        Reviews
-      </Text>
-      {reviews.length ? (
-        reviews.map((review) => (
-          <Button
-            key={review.id}
-            onPress={() => openExternal(review.url)}
-            modifiers={[
-              buttonStyle("plain"),
-              accessibilityLabel(review.spoken),
-              accessibilityHint("Opens on AniList"),
-            ]}
-          >
-            <VStack
-              alignment="leading"
-              spacing={6}
-              modifiers={[
-                padding({ all: 16 }),
-                frame({ maxWidth: Infinity, alignment: "leading" }),
-                cardBackground,
-              ]}
-            >
-              <Text
-                textStyle="subheadline"
-                weight="semibold"
-                modifiers={[multilineTextAlignment("leading"), WRAP]}
-              >
-                {`${review.author} · ${review.score}/100 · ${review.votes} helpful`}
-              </Text>
-              <Text
-                textStyle="subheadline"
-                modifiers={[
-                  SECONDARY,
-                  multilineTextAlignment("leading"),
-                  lineLimit(4),
-                  WRAP,
-                ]}
-              >
-                {review.summary}
-              </Text>
-              <HStack spacing={4}>
-                <Text
-                  textStyle="footnote"
-                  modifiers={[foregroundStyle(primary)]}
-                >
-                  Read on AniList
-                </Text>
-                <Icon name={Icons.openExternal} size={12} color={primary} />
-              </HStack>
-            </VStack>
-          </Button>
-        ))
-      ) : (
-        <Text textStyle="subheadline" modifiers={[SECONDARY]}>
-          No reviews yet
-        </Text>
       )}
 
       <Button

@@ -14,16 +14,20 @@ import { cn } from "panelui-native/utils/cn";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { Host } from "@/components/ui/host";
+import { ListFooter } from "@/features/manga/components/list-footer";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useDetailTab } from "../../hooks/use-detail-tab";
 import { ChapterItem } from "../chapter-item";
 import { Community } from "../community";
 import { DetailHeader } from "../detail-header";
 import { ART_HEIGHT, Hero } from "../hero";
+import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
 import { NO_INSETS } from "./constants";
 import type { DetailListProps } from "./detail-list";
 import { useDownloadTarget } from "./hooks/use-download-target";
+import { useReviews } from "./hooks/use-reviews";
+import { ReviewsState } from "./reviews-state";
 import { SeasonGroup } from "./season-group";
 import { TabSwitch } from "./tab-switch";
 
@@ -51,6 +55,7 @@ export function DetailList({
 }: DetailListProps) {
   const rowBackground = listRowBackground(useThemeColor("surface-secondary"));
   const [tab, setTab] = useDetailTab();
+  const reviews = useReviews(manga.id);
   const bare = [
     NO_INSETS,
     listRowBackground("clear"),
@@ -134,6 +139,34 @@ export function DetailList({
               <Community mangaId={manga.id} {...community} />
             </VStack>
           </Section>
+        ) : tab === "reviews" ? (
+          reviews.items.length === 0 ? (
+            <Section modifiers={[listRowBackground("clear")]}>
+              <ReviewsState complete={reviews.complete} {...community} />
+            </Section>
+          ) : (
+            <>
+              <Section modifiers={[rowBackground]}>
+                <List.ForEach
+                  data={reviews.items}
+                  keyExtractor={(review) => String(review.id)}
+                  modifiers={[NO_INSETS]}
+                >
+                  {({ item: review }) => <ReviewItem review={review} />}
+                </List.ForEach>
+              </Section>
+              <Section modifiers={[listRowBackground("clear")]}>
+                <ListFooter
+                  key={String(reviews.busy)}
+                  loadingMore={reviews.busy}
+                  moreFailed={reviews.moreFailed}
+                  ended={reviews.ended}
+                  failedText="Couldn't load more reviews"
+                  onLoadMore={reviews.loadMore}
+                />
+              </Section>
+            </>
+          )
         ) : chapters.length + earlier.length + next.length === 0 ? (
           <Section
             header={sectionHeader}

@@ -7,12 +7,12 @@ import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
 import { LegendList } from "@/components/layout/legend-list";
+import { ListFooter } from "@/features/manga/components/list-footer";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import type { useMangaHistory } from "../../hooks/use-manga-history";
 import { DayRow } from "../day-row";
 import { FilterCard } from "../filter-card";
 import { HistoryRow } from "../history-row";
-import { ListFooter } from "../list-footer";
 import { PendingRows } from "../pending-rows";
 
 export interface HistoryListProps {
@@ -74,6 +74,8 @@ export function HistoryList({ history, mediaId }: HistoryListProps) {
             loadingMore={history.loadingMore}
             moreFailed={history.moreFailed}
             ended={!history.hasMore}
+            failedText="Couldn't load older activity"
+            endText="That's all since you joined AniList"
             onLoadMore={history.loadMore}
           />
         ) : null

@@ -17,19 +17,6 @@ const media = {
       { status: MediaListStatus.Dropped, amount: 4 },
     ],
   },
-  reviews: {
-    nodes: [
-      {
-        id: 9,
-        summary: "Good",
-        score: 80,
-        rating: 12,
-        siteUrl: "https://example.com/review/9",
-        user: { id: 1, name: "user_a" },
-      },
-      { id: 10, summary: "No link", siteUrl: null },
-    ],
-  },
 };
 
 test("stats skip what's missing and wear the cover's badges", () => {
@@ -61,8 +48,7 @@ test("the bar keeps AniList's order and rounds tiny shares", () => {
   expect(distributionLabel).toBe("Reading 70%, Planning 30%, Dropped <1%");
 });
 
-test("reviews need a link", () => {
-  expect(toCommunity(media).reviews.map((r) => r.id)).toEqual([9]);
+test("nothing loaded, no figures", () => {
   expect(toCommunity(undefined).stats).toEqual([]);
 });
 

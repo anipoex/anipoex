@@ -49,18 +49,6 @@ export interface CommunitySlice {
   percent: string;
 }
 
-export interface CommunityReview {
-  id: number;
-  author: string;
-  /** The author's score out of 100. */
-  score: number;
-  /** "Helpful" votes. */
-  votes: number;
-  summary: string;
-  url: string;
-  spoken: string;
-}
-
 /** What the detail's Community tab shows, from its fragment. */
 export function toCommunity(
   media: DeepPartial<MangaCommunityFragment> | undefined,
@@ -136,34 +124,12 @@ export function toCommunity(
     percent: rounded[i] ? `${rounded[i]}%` : "<1%",
   }));
 
-  const reviews = (media?.reviews?.nodes ?? []).flatMap(
-    (review): CommunityReview[] => {
-      if (!review?.id || !review.siteUrl) return [];
-      const author = review.user?.name ?? "Someone";
-      const score = review.score ?? 0;
-      const votes = review.rating ?? 0;
-      const summary = review.summary ?? "";
-      return [
-        {
-          id: review.id,
-          author,
-          score,
-          votes,
-          summary,
-          url: review.siteUrl,
-          spoken: `${author}, scored ${score} out of 100, ${votes} found it helpful. ${summary}`,
-        },
-      ];
-    },
-  );
-
   return {
     stats,
     distribution,
     distributionLabel: distribution
       .map(({ label, percent }) => `${label} ${percent}`)
       .join(", "),
-    reviews,
   };
 }
 

@@ -1,17 +1,19 @@
-export type DetailTab = "chapters" | "community";
+export type DetailTab = "chapters" | "community" | "reviews";
 
 export const DETAIL_TABS: { key: DetailTab; label: string }[] = [
   { key: "chapters", label: "Chapters" },
   { key: "community", label: "Community" },
+  { key: "reviews", label: "Reviews" },
 ];
 
-/** `?tab=community` opens Community; anything else is Chapters. */
+/** `?tab=community` or `?tab=reviews` opens that tab; anything else Chapters. */
 export const toTab = (param: string | string[] | undefined): DetailTab =>
-  param === "community" ? "community" : "chapters";
+  DETAIL_TABS.find(({ key }) => key !== "chapters" && key === param)?.key ??
+  "chapters";
 
 /** For `router.setParams`: Chapters leaves `tab` out of the URL. */
 export const tabParams = (tab: DetailTab) => ({
-  tab: tab === "community" ? tab : undefined,
+  tab: tab === "chapters" ? undefined : tab,
 });
 
 /** The native switch's labels: Chapters carries the count its heading had. */

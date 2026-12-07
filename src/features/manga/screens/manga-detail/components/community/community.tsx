@@ -19,9 +19,9 @@ export interface CommunityProps {
   onRetry?: () => void;
 }
 
-/** What AniList's readers say: figures, how they file it, reviews, threads. */
+/** What AniList's readers say: figures, how they file it, threads. */
 export function Community({ mangaId, loading, onRetry }: CommunityProps) {
-  const { stats, distribution, distributionLabel, reviews, complete } =
+  const { stats, distribution, distributionLabel, complete } =
     useCommunity(mangaId);
   if (!complete)
     return loading ? (
@@ -111,41 +111,6 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
             )}
           </View>
         )}
-        <Frame.Section title="Reviews">
-          {reviews.length ? (
-            reviews.map((review) => (
-              <Frame.Row
-                key={review.id}
-                href={review.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${review.spoken}, opens on AniList`}
-              >
-                <Frame.Content>
-                  <Frame.Title as="p">
-                    {review.author} · {review.score}/100 · {review.votes}{" "}
-                    helpful
-                  </Frame.Title>
-                  <Frame.Description className="whitespace-normal!">
-                    {review.summary}
-                  </Frame.Description>
-                  <Frame.Description className="text-primary">
-                    Read on AniList
-                  </Frame.Description>
-                </Frame.Content>
-                <Frame.Actions>
-                  <Icon name={Icons.openExternal} size={16} muted />
-                </Frame.Actions>
-              </Frame.Row>
-            ))
-          ) : (
-            <Frame.Row>
-              <Frame.Content>
-                <Frame.Description>No reviews yet</Frame.Description>
-              </Frame.Content>
-            </Frame.Row>
-          )}
-        </Frame.Section>
         <Frame.Row
           href={forumUrl(mangaId)}
           target="_blank"

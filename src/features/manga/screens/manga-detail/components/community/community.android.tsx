@@ -21,7 +21,6 @@ import { useWindowDimensions } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
-import { heading } from "@/components/native/jetpack-compose/heading";
 import { role } from "@/components/native/jetpack-compose/role";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
@@ -40,9 +39,9 @@ const CARD = Shape.RoundedCorner({
 const SMALL = { typography: "bodySmall" } as const;
 type Palette = Record<CommunitySlice["color"], string>;
 
-/** The Community tab's tonal cards; reviews and threads open AniList. */
+/** The Community tab's tonal cards; threads open AniList. */
 export function Community({ mangaId, loading, onRetry }: CommunityProps) {
-  const { stats, distribution, distributionLabel, reviews, complete } =
+  const { stats, distribution, distributionLabel, complete } =
     useCommunity(mangaId);
   const m3 = useThemeM3Colors();
   const [success, info, warning] = useThemeColor([
@@ -158,61 +157,6 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
             )}
           </Column>
         </Surface>
-      )}
-
-      <Text style={{ typography: "titleMedium" }} modifiers={[heading()]}>
-        Reviews
-      </Text>
-      {reviews.length ? (
-        reviews.map((review) => (
-          <Surface
-            key={review.id}
-            color={m3.surfaceContainerLow}
-            shape={CARD}
-            onClick={() => openExternal(review.url)}
-            modifiers={[
-              fillMaxWidth(),
-              role("button"),
-              semantics({
-                contentDescription: `${review.spoken}, opens on AniList`,
-              }),
-            ]}
-          >
-            <Column
-              verticalArrangement={{ spacedBy: 6 }}
-              modifiers={[
-                fillMaxWidth(),
-                padding(16, 16, 16, 16),
-                clearAndSetSemantics(),
-              ]}
-            >
-              <Text style={{ typography: "titleSmall" }}>
-                {`${review.author} · ${review.score}/100 · ${review.votes} helpful`}
-              </Text>
-              <Text
-                style={{ typography: "bodyMedium" }}
-                color={m3.onSurfaceVariant}
-                maxLines={4}
-                overflow="ellipsis"
-              >
-                {review.summary}
-              </Text>
-              <Row
-                verticalAlignment="center"
-                horizontalArrangement={{ spacedBy: 4 }}
-              >
-                <Text style={{ typography: "labelLarge" }} color={m3.primary}>
-                  Read on AniList
-                </Text>
-                <Icon name={Icons.openExternal} size={14} color={m3.primary} />
-              </Row>
-            </Column>
-          </Surface>
-        ))
-      ) : (
-        <Text style={{ typography: "bodyMedium" }} color={m3.onSurfaceVariant}>
-          No reviews yet
-        </Text>
       )}
 
       <Surface

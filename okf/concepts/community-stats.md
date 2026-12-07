@@ -39,10 +39,10 @@ The detail's own cover carries them too, from the detail's request.
 
 ## On the manga detail
 
-Under the synopsis, a Chapters | Community switch picks what the detail lists, Chapters
-first. Community is part of the address (`?tab=community`), so a link or a reload opens
-on it; switching replaces the address rather than adding a step back, and sends nothing,
-since it reads the detail's own request:
+Under the synopsis, a Chapters | Community | Reviews switch picks what the detail lists,
+Chapters first. The tab is part of the address (`?tab=community`, `?tab=reviews`), so a
+link or a reload opens on it; switching replaces the address rather than adding a step
+back, and sends nothing, since it reads the detail's own request. Community shows:
 
 - The figures, each shown only when AniList has it: the weighted score, members and the
   best all-time rank, each under the cover's own badge for it (the score's also replaces
@@ -52,7 +52,11 @@ since it reads the detail's own request:
 - A bar of how readers file it: Reading, Completed, Planning, Paused, Dropped, each with
   its share, rounded so they add up to 100; under 1% reads "<1%". The spoken label names
   every share. The best rank is the cards' one: top 100 only.
-- The 3 most helpful reviews (author, their score out of 100, helpful votes, summary),
-  each opening the full review on AniList; "No reviews yet" without any.
 - *Discussions on AniList*, opening the manga's forum threads there, with no count: a
   count would cost a request of its own.
+
+Reviews lists the reviews, most helpful first: each shows its summary over its author,
+their score out of 100 and its helpful votes, and opens the full review on AniList. The
+first 3 come with the detail; the rest load 10 at a time from
+[MangaReviews](../operations/manga-reviews.md) as the end of the list comes into view.
+"No reviews yet" without any.

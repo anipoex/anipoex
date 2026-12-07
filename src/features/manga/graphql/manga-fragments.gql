@@ -106,16 +106,20 @@ fragment MangaCommunity on Media {
   }
   reviews(perPage: 3, sort: RATING_DESC) {
     nodes {
-      id
-      summary
-      score
-      rating
-      siteUrl
-      user {
-        id
-        name
-      }
+      ...MangaReview
     }
+  }
+}
+
+fragment MangaReview on Review {
+  id
+  summary
+  score
+  rating
+  siteUrl
+  user {
+    id
+    name
   }
 }
 

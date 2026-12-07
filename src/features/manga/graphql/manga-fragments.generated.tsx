@@ -305,6 +305,16 @@ export type MangaCommunityFragment = {
   } | null> | null;
 };
 
+export type MangaReviewFragment = {
+  __typename: "Review";
+  id: number;
+  summary: string | null;
+  score: number | null;
+  rating: number | null;
+  siteUrl: string | null;
+  user: { __typename: "User"; id: number; name: string } | null;
+};
+
 export type MangaRecommendationsFragment = {
   __typename: "Media";
   recommendations: {
@@ -786,6 +796,40 @@ export const MangaDetailFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<MangaDetailFragment, unknown>;
+export const MangaReviewFragmentDoc = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaReview" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Review" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "summary" } },
+          { kind: "Field", name: { kind: "Name", value: "score" } },
+          { kind: "Field", name: { kind: "Name", value: "rating" } },
+          { kind: "Field", name: { kind: "Name", value: "siteUrl" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "user" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "name" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<MangaReviewFragment, unknown>;
 export const MangaCommunityFragmentDoc = {
   kind: "Document",
   definitions: [
@@ -854,36 +898,9 @@ export const MangaCommunityFragmentDoc = {
                   selectionSet: {
                     kind: "SelectionSet",
                     selections: [
-                      { kind: "Field", name: { kind: "Name", value: "id" } },
                       {
-                        kind: "Field",
-                        name: { kind: "Name", value: "summary" },
-                      },
-                      { kind: "Field", name: { kind: "Name", value: "score" } },
-                      {
-                        kind: "Field",
-                        name: { kind: "Name", value: "rating" },
-                      },
-                      {
-                        kind: "Field",
-                        name: { kind: "Name", value: "siteUrl" },
-                      },
-                      {
-                        kind: "Field",
-                        name: { kind: "Name", value: "user" },
-                        selectionSet: {
-                          kind: "SelectionSet",
-                          selections: [
-                            {
-                              kind: "Field",
-                              name: { kind: "Name", value: "id" },
-                            },
-                            {
-                              kind: "Field",
-                              name: { kind: "Name", value: "name" },
-                            },
-                          ],
-                        },
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "MangaReview" },
                       },
                     ],
                   },
@@ -916,6 +933,35 @@ export const MangaCommunityFragmentDoc = {
                 { kind: "Field", name: { kind: "Name", value: "rank" } },
                 { kind: "Field", name: { kind: "Name", value: "type" } },
                 { kind: "Field", name: { kind: "Name", value: "allTime" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "MangaReview" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Review" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "summary" } },
+          { kind: "Field", name: { kind: "Name", value: "score" } },
+          { kind: "Field", name: { kind: "Name", value: "rating" } },
+          { kind: "Field", name: { kind: "Name", value: "siteUrl" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "user" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "name" } },
               ],
             },
           },

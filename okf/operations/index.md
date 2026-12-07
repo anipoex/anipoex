@@ -16,6 +16,7 @@ all of them:
 * [MangaList](manga-list.md) - One list status of the viewer's manga, or the whole collection for a custom list, as cards.
 * [MangaListCounts](manga-list-counts.md) - Entry ids per list, to count each status.
 * [MangaDetail](manga-detail.md) - One manga with its detail fields and full list entry, and the recommendations Read next suggests from.
+* [MangaReviews](manga-reviews.md) - One manga's reviews, most helpful first, a page at a time past the detail's 3.
 * [Prequels](prequels.md) - A prequel's relations, to follow a sequel's prequels past the nearest.
 * [HomeSections](home-sections.md) - Every visible Home section in one request.
 * [MangaSearch](manga-search.md) - One page of AniList manga matching a submitted search.

@@ -11,13 +11,13 @@ import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { useFont } from "@/components/native/swift-ui/text";
 import { Host } from "@/components/ui/host";
+import { ListFooter } from "@/features/manga/components/list-footer";
 import type { HistoryActivityFragment } from "@/features/manga/graphql/manga-history.generated";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { daySections } from "../../utils/history-rows";
 import { filterBy } from "../../utils/row-menu";
 import { FilterCard } from "../filter-card";
 import { HistoryRow } from "../history-row";
-import { ListFooter } from "../list-footer";
 import { PendingRows } from "../pending-rows";
 import type { HistoryListProps } from "./history-list";
 
@@ -76,6 +76,8 @@ export function HistoryList({ history, mediaId }: HistoryListProps) {
             loadingMore={history.loadingMore}
             moreFailed={history.moreFailed}
             ended={!history.hasMore}
+            failedText="Couldn't load older activity"
+            endText="That's all since you joined AniList"
             onLoadMore={history.loadMore}
           />
         </Section>

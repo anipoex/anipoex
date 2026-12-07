@@ -13,7 +13,13 @@ import type { ListFooterProps } from "./list-footer";
  * The list's last item: in view, it asks for the next page
  * (`onVisibilityChanged`, since `LazyColumn` has no end-reached event).
  */
-export function ListFooter({ moreFailed, ended, onLoadMore }: ListFooterProps) {
+export function ListFooter({
+  moreFailed,
+  ended,
+  failedText,
+  endText,
+  onLoadMore,
+}: ListFooterProps) {
   const m3 = useThemeM3Colors();
   const muted = {
     style: { typography: "bodyMedium" as const },
@@ -26,21 +32,21 @@ export function ListFooter({ moreFailed, ended, onLoadMore }: ListFooterProps) {
         horizontalAlignment="center"
         modifiers={[fillMaxWidth(), padding(16, 16, 16, 24)]}
       >
-        <Text {...muted}>Couldn't load older activity</Text>
+        <Text {...muted}>{failedText}</Text>
         <TextButton onClick={onLoadMore}>
           <Text style={{ typography: "labelLarge" }}>Retry</Text>
         </TextButton>
       </Column>
     );
   if (ended)
-    return (
+    return endText ? (
       <Column
         horizontalAlignment="center"
         modifiers={[fillMaxWidth(), padding(16, 16, 16, 24)]}
       >
-        <Text {...muted}>That's all since you joined AniList</Text>
+        <Text {...muted}>{endText}</Text>
       </Column>
-    );
+    ) : null;
   return (
     <Box
       contentAlignment="center"

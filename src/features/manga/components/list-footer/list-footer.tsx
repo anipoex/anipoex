@@ -8,6 +8,10 @@ export interface ListFooterProps {
   moreFailed: boolean;
   /** No page after the last one loaded. */
   ended: boolean;
+  /** Over the retry: "Couldn't load older activity". */
+  failedText: string;
+  /** Under the last row; left out, nothing. */
+  endText?: string;
   /** Loads the next page; also its retry. */
   onLoadMore: () => void;
 }
@@ -17,6 +21,8 @@ export function ListFooter({
   loadingMore,
   moreFailed,
   ended,
+  failedText,
+  endText,
   onLoadMore,
 }: ListFooterProps) {
   return (
@@ -26,15 +32,15 @@ export function ListFooter({
       ) : moreFailed ? (
         <>
           <Typography type="body-sm" muted>
-            Couldn't load older activity
+            {failedText}
           </Typography>
           <Button size="sm" variant="outline" onClick={onLoadMore}>
             Retry
           </Button>
         </>
-      ) : ended ? (
+      ) : ended && endText ? (
         <Typography type="body-sm" muted>
-          That's all since you joined AniList
+          {endText}
         </Typography>
       ) : null}
     </View>

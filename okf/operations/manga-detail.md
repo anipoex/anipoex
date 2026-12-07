@@ -1,7 +1,7 @@
 ---
 type: GraphQL Query
 title: MangaDetail
-description: One manga by AniList id, with the detail fields, the viewer's full list entry, its Community tab (reader stats, the most helpful reviews), AniList's top 10 recommendations, which Read next reads, and its relations, for a sequel's prequels.
+description: One manga by AniList id, with the detail fields, the viewer's full list entry, its Community tab (reader stats), the first 3 rows of its Reviews tab, AniList's top 10 recommendations, which Read next reads, and its relations, for a sequel's prequels.
 resource: ../../src/features/manga/graphql/manga-detail.gql
 tags: [manga, detail, recommendations, community]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
@@ -25,7 +25,8 @@ query MangaDetail($id: Int!) {
   suggests from, which is why opening a manga makes it a pick.
 - **Community**: favourites, how many readers file it under each status, and the 3 most
   helpful reviews (votes first) with their summary, author, author's score, votes and
-  link. No forum threads: a second root field would make the query two AniList requests.
+  link, which open the Reviews tab; [MangaReviews](manga-reviews.md) brings the rest. No
+  forum threads: a second root field would make the query two AniList requests.
 - **Relations**: each with its type, format, chapters, titles and start and end dates; the
   nearest prequel in print that started before the manga starts its
   [season offsets](../stores/season-offsets.md), and further ones come from

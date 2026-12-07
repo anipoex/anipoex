@@ -13,13 +13,19 @@ import type { ListFooterProps } from "./list-footer";
  * The list's last row: shown, it asks for the next page (`onAppear`, since
  * SwiftUI's `List` has no end-reached event).
  */
-export function ListFooter({ moreFailed, ended, onLoadMore }: ListFooterProps) {
+export function ListFooter({
+  moreFailed,
+  ended,
+  failedText,
+  endText,
+  onLoadMore,
+}: ListFooterProps) {
   const fill = frame({ maxWidth: Infinity });
   if (moreFailed)
     return (
       <VStack spacing={6} modifiers={[fill]}>
         <Text textStyle="footnote" modifiers={[foregroundStyle("secondary")]}>
-          Couldn't load older activity
+          {failedText}
         </Text>
         <Button
           label="Retry"
@@ -29,14 +35,14 @@ export function ListFooter({ moreFailed, ended, onLoadMore }: ListFooterProps) {
       </VStack>
     );
   if (ended)
-    return (
+    return endText ? (
       <Text
         textStyle="footnote"
         modifiers={[foregroundStyle("secondary"), fill]}
       >
-        That's all since you joined AniList
+        {endText}
       </Text>
-    );
+    ) : null;
   return (
     <HStack modifiers={[fill, onAppear(onLoadMore)]}>
       <Loader />

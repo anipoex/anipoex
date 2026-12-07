@@ -14,6 +14,7 @@ import {
   LegendList,
   type LegendListRef,
 } from "@/components/layout/legend-list";
+import { ListFooter } from "@/features/manga/components/list-footer";
 import { sourceListMangaId } from "@/features/manga/utils/source-list-href";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
@@ -22,14 +23,18 @@ import { useScrollSync } from "@/hooks/use-scroll-sync";
 import type { Continue$ } from "../../hooks/use-continue";
 import { useDetailTab } from "../../hooks/use-detail-tab";
 import type { DetailTab } from "../../utils/detail-tab";
+import type { Review } from "../../utils/reviews";
 import { ChapterItem } from "../chapter-item";
 import { Community, type CommunityProps } from "../community";
 import { ContinueButton } from "../continue-button";
 import { DetailHeader } from "../detail-header";
 import { DetailSidebar } from "../detail-sidebar";
 import { ART_HEIGHT, Hero } from "../hero";
+import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
 import { useDownloadTarget } from "./hooks/use-download-target";
+import { useReviews } from "./hooks/use-reviews";
+import { ReviewsState } from "./reviews-state";
 import { SeasonRow } from "./season-row";
 import { TabsHeader } from "./tabs-header";
 
@@ -68,8 +73,11 @@ const EARLIER = "earlier" as const;
 const NEXT = "next" as const;
 const COMMUNITY = "community" as const;
 const EMPTY = "empty" as const;
+const NO_REVIEWS = "no-reviews" as const;
 type Row =
   | Chapter
+  | Review
+  | typeof NO_REVIEWS
   | typeof HEADER
   | typeof EARLIER
   | typeof NEXT
@@ -117,6 +125,7 @@ export function DetailList({
   const hero = <Hero manga={manga} maxHeaderHeight={maxHeaderHeight} />;
   const action = <SourcePicker manga={manga} />;
   const [tab, setTab] = useDetailTab();
+  const reviews = useReviews(manga.id);
   const idBase = useId();
   const tabId = (key: DetailTab) => `${idBase}-${key}`;
   const panelId = `${idBase}-panel`;
@@ -162,16 +171,18 @@ export function DetailList({
   const rows: Row[] =
     tab === "community"
       ? [HEADER, COMMUNITY]
-      : listed
-        ? [
-            HEADER,
-            ...(next.length > 0 ? [NEXT] : []),
-            ...(nextOpen ? next : []),
-            ...chapters,
-            ...(earlier.length > 0 ? [EARLIER] : []),
-            ...(earlierOpen ? earlier : []),
-          ]
-        : [HEADER, EMPTY];
+      : tab === "reviews"
+        ? [HEADER, ...(reviews.items.length ? reviews.items : [NO_REVIEWS])]
+        : listed
+          ? [
+              HEADER,
+              ...(next.length > 0 ? [NEXT] : []),
+              ...(nextOpen ? next : []),
+              ...chapters,
+              ...(earlier.length > 0 ? [EARLIER] : []),
+              ...(earlierOpen ? earlier : []),
+            ]
+          : [HEADER, EMPTY];
   const last = rows.length - 1;
   // Next season ends a card of its own, so this season's rows start a new one.
   const nextEnd = next.length > 0 ? 1 + (nextOpen ? next.length : 0) : -1;
@@ -226,9 +237,26 @@ export function DetailList({
             onScrollBeginDrag={() => {
               listSync.setActive();
             }}
+            onEndReached={
+              tab === "reviews" && !reviews.moreFailed
+                ? reviews.loadMore
+                : undefined
+            }
             data={rows}
-            keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
-            getItemType={(row) => (typeof row === "string" ? row : "chapter")}
+            keyExtractor={(row) =>
+              typeof row === "string"
+                ? row
+                : "author" in row
+                  ? `review-${row.id}`
+                  : row.id
+            }
+            getItemType={(row) =>
+              typeof row === "string"
+                ? row
+                : "author" in row
+                  ? "review"
+                  : "chapter"
+            }
             // Rows redraw only when this changes: a first save gives the entry
             // an id, the last row's rounding follows the count.
             extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}:${tab}:${loading}:${empty.title}:${community.loading}`}
@@ -253,7 +281,11 @@ export function DetailList({
             }
             renderItem={({ item, index }) =>
               item === HEADER ? (
-                header(tab === "chapters" && listed)
+                header(
+                  tab === "chapters"
+                    ? listed
+                    : tab === "reviews" && reviews.items.length > 0,
+                )
               ) : item === COMMUNITY ? (
                 <View
                   role="tabpanel"
@@ -263,6 +295,8 @@ export function DetailList({
                 >
                   <Community mangaId={manga.id} {...community} />
                 </View>
+              ) : item === NO_REVIEWS ? (
+                <ReviewsState complete={reviews.complete} {...community} />
               ) : item === EMPTY ? (
                 loading ? (
                   <LoadingState />
@@ -300,6 +334,8 @@ export function DetailList({
                         open={nextOpen}
                         onToggle={() => setNextOpen((open) => !open)}
                       />
+                    ) : "author" in item ? (
+                      <ReviewItem review={item} />
                     ) : (
                       <ChapterItem
                         chapter={item}
@@ -313,8 +349,20 @@ export function DetailList({
                 </Frame>
               )
             }
-            // Room for the floating Continue over the last row.
-            ListFooterComponent={<View className="h-16 lg:hidden" />}
+            // The reviews' next page; elsewhere, room for the floating Continue.
+            ListFooterComponent={
+              tab === "reviews" && reviews.items.length > 0 ? (
+                <ListFooter
+                  loadingMore={reviews.busy}
+                  moreFailed={reviews.moreFailed}
+                  ended={reviews.ended}
+                  failedText="Couldn't load more reviews"
+                  onLoadMore={reviews.loadMore}
+                />
+              ) : (
+                <View className="h-16 lg:hidden" />
+              )
+            }
           />
           {!wide && tab === "chapters" && (
             // Above the floating tab bar; desktop shows it in the side column.
