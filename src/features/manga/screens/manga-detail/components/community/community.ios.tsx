@@ -70,7 +70,7 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
     ) : (
       <EmptyState
         {...UNLOADED}
-        actions={[{ label: "Try again", onPress: onRetry }]}
+        actions={onRetry && [{ label: "Try again", onPress: onRetry }]}
       />
     );
 
@@ -112,12 +112,12 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
                       {stat.value}
                     </Text>
                   </HStack>
-                  {/* A narrow column broke "favourites" mid-word. */}
+                  {/* One word never breaks mid-word; two may take two lines. */}
                   <Text
                     textStyle="caption"
                     modifiers={[
                       SECONDARY,
-                      lineLimit(1),
+                      lineLimit(stat.label.includes(" ") ? 2 : 1),
                       minimumScaleFactor(0.7),
                     ]}
                   >

@@ -20,7 +20,7 @@ import { ScrimGradient } from "@/components/ui/scrim";
 import { SplitBadge } from "@/components/ui/split-badge";
 import type { MediaStatus } from "@/graphql/types.generated";
 import { CoverImage } from "./cover-image";
-import { type CornerMark, cornerBadge, countSegments } from "./utils";
+import { type CornerMark, cornerBadge, countSegments } from "./utils/badges";
 
 /** The cover's corners as a theme token, also for its placeholders. */
 export const COVER_ROUNDED = "rounded-lg";
@@ -260,16 +260,15 @@ export function MangaCard({
             )}
           </View>
         ) : (
-          <>
-            {corner && !selecting && (
-              <Badge
-                color={corner.color}
-                icon={corner.icon}
-                className="absolute top-2 left-2"
-              />
+          // As above: a corner with no room beside the counts wraps away.
+          <View
+            className={cn(
+              "absolute inset-x-2 top-2 flex-row-reverse flex-wrap justify-between gap-x-1 overflow-hidden",
+              scanning ? "h-6" : "h-5",
             )}
+          >
             {scanning ? (
-              <View className="bg-popover absolute top-2 right-2 size-6 items-center justify-center rounded-full">
+              <View className="bg-popover size-6 items-center justify-center rounded-full">
                 <Loader size="sm" />
               </View>
             ) : (
@@ -278,14 +277,18 @@ export function MangaCard({
                   segments={counts}
                   solid
                   // Secondary is see-through (made for rows); a cover needs it solid.
-                  className={cn(
-                    "absolute top-2 right-2",
-                    unread === 0 && "bg-surface-secondary",
-                  )}
+                  className={cn(unread === 0 && "bg-surface-secondary")}
                 />
               )
             )}
-          </>
+            {corner && !selecting && (
+              <Badge
+                color={corner.color}
+                icon={corner.icon}
+                className="me-auto"
+              />
+            )}
+          </View>
         )}
         {split && (
           <View className="absolute inset-x-0 bottom-2 items-center">

@@ -15,7 +15,7 @@ import {
   testID as testIDModifier,
   width as widthModifier,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { StyleSheet } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { linearGradient } from "@/components/native/jetpack-compose/linear-gradient";
 import { Text } from "@/components/native/jetpack-compose/text";
@@ -26,18 +26,23 @@ import { Icon, Icons } from "@/components/ui/icon";
 import { Loader } from "@/components/ui/loader";
 import { Progress } from "@/components/ui/progress";
 import { SplitBadge } from "@/components/ui/split-badge";
-import { rankFits } from "@/features/manga/utils/community-stats";
 import { ramp } from "@/utils/ramp";
 import { COVER_RADIUS } from "./constants";
 import { CoverImage } from "./cover-image";
 import type { MangaCardProps } from "./manga-card";
-import { cornerBadge, countSegments } from "./utils";
+import {
+  badgeWidth,
+  fitsBeside,
+  ICON_BADGE,
+  LOADER_BADGE,
+} from "./utils/badge-fit";
+import { cornerBadge, countSegments } from "./utils/badges";
 
 /** Legible on any cover: a light caption over the dark wash. */
 const SHADOW = { color: "#000000b3", offsetX: 0, offsetY: 1, blurRadius: 3 };
 const SCRIM = ramp("#000000");
-/** The badges' caption text, for whether the rank fits beside the score. */
-const PILL = { padding: 8, char: 6, icon: 13, inset: 8 };
+/** `SplitBadge`'s sizes, for what fits along the top. */
+const BADGE = { padding: 4, icon: 11, gap: 2, font: 11, inset: 8 };
 
 /**
  * Compose card, meant to sit inside a Host. Standalone it brings its own,
@@ -75,10 +80,18 @@ export function MangaCard({
   const { content: scoreInk } = useColors(score?.color ?? "secondary");
   const flat = StyleSheet.flatten(style) ?? {};
   const width = typeof flat.width === "number" ? flat.width : undefined;
+  const { fontScale } = useWindowDimensions();
+  // The score's ring adds 1 on each side.
+  const right = score
+    ? badgeWidth([{ ...score, icon: Icons.star }], BADGE, fontScale) + 2
+    : scanning
+      ? LOADER_BADGE
+      : badgeWidth(counts, BADGE, fontScale);
+  const fits = (left: number) => fitsBeside(width, left, right, BADGE.inset);
   const showRank =
-    !!rank &&
-    !selecting &&
-    (!score || !width || rankFits(width, rank.label, score.label, PILL));
+    !!rank && !selecting && fits(badgeWidth([rank], BADGE, fontScale));
+  const showCorner =
+    !showRank && !score && !!corner && !selecting && fits(ICON_BADGE);
   const caption = labelIcon ? (
     <SplitBadge
       segments={[{ color: "secondary", icon: labelIcon, label: label ?? "" }]}
@@ -124,7 +137,7 @@ export function MangaCard({
           <Icon name={Icons.cover} size={22} muted />
         )}
       </Box>
-      {(showRank || (!score && corner && !selecting)) && (
+      {(showRank || showCorner) && (
         <Box modifiers={[align("topStart"), padding(8, 8, 8, 8)]}>
           {showRank ? (
             <SplitBadge segments={[{ color: "secondary", ...rank }]} />

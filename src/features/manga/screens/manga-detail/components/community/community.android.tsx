@@ -56,7 +56,7 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
     ) : (
       <EmptyState
         {...UNLOADED}
-        actions={[{ label: "Try again", onPress: onRetry }]}
+        actions={onRetry && [{ label: "Try again", onPress: onRetry }]}
       />
     );
 

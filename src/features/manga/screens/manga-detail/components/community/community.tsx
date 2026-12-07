@@ -14,8 +14,8 @@ export interface CommunityProps {
   mangaId: number;
   /** The detail's request is in flight. */
   loading: boolean;
-  /** Asks AniList for the detail again. */
-  onRetry: () => void;
+  /** Asks AniList again; none while a change to this manga waits to be sent. */
+  onRetry?: () => void;
 }
 
 /** What AniList's readers say: figures, how they file it, reviews, threads. */
@@ -28,7 +28,7 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
     ) : (
       <EmptyState
         {...UNLOADED}
-        actions={[{ label: "Try again", onPress: onRetry }]}
+        actions={onRetry && [{ label: "Try again", onPress: onRetry }]}
       />
     );
 

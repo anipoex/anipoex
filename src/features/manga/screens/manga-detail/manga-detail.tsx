@@ -34,7 +34,8 @@ import type { ContinueAction } from "./hooks/use-continue";
 export function MangaDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const maxHeaderHeight = useMaxHeaderHeight();
-  const { manga, loading, fetching, refreshing, refresh } = useMangaEntry(id);
+  const { manga, loading, fetching, refreshing, refresh, queued } =
+    useMangaEntry(id);
   const sources = useAllInstalledSources();
   const { match, matching } = useSourceMatch(Number(id));
   // Web: the header shows the title once it scrolls away.
@@ -208,7 +209,10 @@ export function MangaDetail() {
         continue$={continue$}
         onContinue={openContinue}
         titleOut$={titleOut$}
-        community={{ loading: fetching, onRetry: refresh }}
+        community={{
+          loading: fetching,
+          onRetry: queued ? undefined : refresh,
+        }}
       />
       <DetailToolbar
         id={id}

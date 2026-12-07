@@ -90,23 +90,3 @@ export function communityBadges(
       .join(", "),
   };
 }
-
-/** A pill's width on a platform: its padding, one digit, its icon. */
-export interface PillMetrics {
-  padding: number;
-  char: number;
-  icon: number;
-  /** Space between the cover's edge and a corner badge, on each side. */
-  inset: number;
-}
-
-/** Whether the rank still fits beside the score, each with its icon. */
-export function rankFits(
-  width: number,
-  rank: string,
-  score: string,
-  { padding, char, icon, inset }: PillMetrics,
-) {
-  const pill = (text: string) => padding + text.length * char;
-  return pill(rank) + pill(score) + icon * 2 + 4 <= width - inset * 2;
-}

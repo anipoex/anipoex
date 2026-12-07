@@ -4,7 +4,6 @@ import {
   bestRanking,
   communityBadges,
   compactCount,
-  rankFits,
   rankLabel,
   scoreBand,
 } from "./community-stats";
@@ -114,15 +113,5 @@ describe("communityBadges", () => {
       members: undefined,
       spoken: "no score",
     });
-  });
-});
-
-describe("rankFits", () => {
-  const metrics = { padding: 12, char: 6.5, icon: 12, inset: 8 };
-
-  test("drops a two-digit rank beside the score on a narrow cover", () => {
-    expect(rankFits(95, "#2", "84", metrics)).toBe(true);
-    expect(rankFits(95, "#84", "84", metrics)).toBe(false);
-    expect(rankFits(120, "#84", "84%", metrics)).toBe(true);
   });
 });

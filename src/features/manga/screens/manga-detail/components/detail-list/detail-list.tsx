@@ -385,17 +385,22 @@ function ChaptersHeader({
         "gutters mx-gx lg:ml-4",
         attached && "rounded-b-none border-b-0",
         "stuck:glass-chrome! stuck:glass-muted stuck:rounded-full stuck:border stuck:shadow-lg",
+        tab === "chapters" && "max-sm:stuck:rounded-3xl",
       )}
     >
-      {/* The source picker truncates, then wraps under the tabs; one padding
-          for both tabs, so switching doesn't move them. */}
+      {/* On a phone the source picker gets its own row; one padding for both
+          tabs, so switching doesn't move them. */}
       <Frame.Header className="flex! flex-wrap items-center justify-between gap-y-2 py-0.75!">
         <Tabs
           value={tab}
           onValueChange={(value) => onTab(value as DetailTab)}
-          className="shrink-0 gap-0"
+          className="min-w-0 gap-0 max-sm:w-full"
+          variant="pills"
         >
-          <Tabs.List aria-label="Manga detail">
+          <Tabs.List
+            aria-label="Manga detail"
+            className="max-w-full overflow-x-auto *:shrink-0"
+          >
             {DETAIL_TABS.map(({ key, label }) => (
               <Tabs.Trigger
                 key={key}
@@ -415,7 +420,7 @@ function ChaptersHeader({
           </Tabs.List>
         </Tabs>
         {tab === "chapters" && (
-          <Frame.Action className="flex min-w-0 grow basis-20 items-center justify-end">
+          <Frame.Action className="flex min-w-0 grow basis-20 items-center justify-end max-sm:basis-full">
             {action}
           </Frame.Action>
         )}

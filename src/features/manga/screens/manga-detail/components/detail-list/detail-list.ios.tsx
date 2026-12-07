@@ -28,7 +28,6 @@ import { cn } from "panelui-native/utils/cn";
 import { useState } from "react";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
-import { GUTTER } from "@/components/native/constants";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text } from "@/components/native/swift-ui/text";
 import { Badge } from "@/components/ui/badge";
@@ -150,7 +149,7 @@ export function DetailList({
             modifiers={[
               pickerStyle("segmented"),
               ...bare,
-              padding({ horizontal: GUTTER, bottom: 16 }),
+              padding({ bottom: 16 }),
             ]}
           >
             {tabLabels(total).map((label, index) => (
@@ -163,9 +162,8 @@ export function DetailList({
 
         {tab === "community" ? (
           <Section>
-            <VStack
-              modifiers={[...bare, padding({ horizontal: GUTTER, bottom: 24 })]}
-            >
+            {/* The section's own margins, as the chapters' card has. */}
+            <VStack modifiers={[...bare, padding({ bottom: 24 })]}>
               <Community mangaId={manga.id} {...community} />
             </VStack>
           </Section>

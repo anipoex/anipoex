@@ -37,18 +37,21 @@ import { Icon, Icons } from "@/components/ui/icon";
 import { Loader } from "@/components/ui/loader";
 import { Progress } from "@/components/ui/progress";
 import { SplitBadge } from "@/components/ui/split-badge";
-import { rankFits } from "@/features/manga/utils/community-stats";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { ramp } from "@/utils/ramp";
 import { COVER_RADIUS } from "./constants";
 import type { MangaCardProps } from "./manga-card";
-import { cornerBadge, countSegments } from "./utils";
+import {
+  badgeWidth,
+  fitsBeside,
+  ICON_BADGE,
+  LOADER_BADGE,
+} from "./utils/badge-fit";
+import { cornerBadge, countSegments } from "./utils/badges";
 
 const SCRIM = ramp("#000000");
-/** The badges' caption text at the default size, for whether the rank fits. */
-const PILL = { padding: 12, char: 6.5, icon: 12, inset: 8 };
-/** The scan loader's circle, as Android's contained indicator. */
-const RING = 24;
+/** `SplitBadge`'s sizes, for what fits along the top. */
+const BADGE = { padding: 6, icon: 10, gap: 2, font: 12, inset: 8 };
 /** Legible on any cover: a light caption over the dark wash. */
 const OVER_COVER = [
   multilineTextAlignment("center"),
@@ -104,16 +107,17 @@ export function MangaCard({
       : width
         ? width * (3 / 2)
         : undefined;
+  // The score's ring adds 1 on each side.
+  const right = score
+    ? badgeWidth([{ ...score, icon: Icons.star }], BADGE, fontScale) + 2
+    : scanning
+      ? LOADER_BADGE
+      : badgeWidth(counts, BADGE, fontScale);
+  const fits = (left: number) => fitsBeside(width, left, right, BADGE.inset);
   const showRank =
-    !!rank &&
-    !selecting &&
-    (!score ||
-      !width ||
-      rankFits(width, rank.label, score.label, {
-        ...PILL,
-        char: PILL.char * fontScale,
-        icon: PILL.icon * fontScale,
-      }));
+    !!rank && !selecting && fits(badgeWidth([rank], BADGE, fontScale));
+  const showCorner =
+    !showRank && !score && !!corner && !selecting && fits(ICON_BADGE);
   const caption = labelIcon ? (
     <SplitBadge
       segments={[{ color: "secondary", icon: labelIcon, label: label ?? "" }]}
@@ -163,7 +167,7 @@ export function MangaCard({
           ]}
         />
       )}
-      {(showRank || (!score && corner && !selecting)) && (
+      {(showRank || showCorner) && (
         <HStack
           modifiers={[
             padding({ all: 8 }),
@@ -219,7 +223,7 @@ export function MangaCard({
             {scanning ? (
               <ZStack
                 modifiers={[
-                  frame({ width: RING, height: RING }),
+                  frame({ width: LOADER_BADGE, height: LOADER_BADGE }),
                   background(popover),
                   clipShape("circle"),
                 ]}

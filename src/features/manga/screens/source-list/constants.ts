@@ -1,5 +1,5 @@
 import { Icons } from "@/components/ui/icon";
-import type { CornerMark } from "@/features/manga/components/manga-card/utils";
+import type { CornerMark } from "@/features/manga/components/manga-card/utils/badges";
 
 /** The current match's corner badge, where the list shows release status. */
 export const CURRENT_MARK: CornerMark = {

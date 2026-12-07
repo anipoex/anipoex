@@ -21,13 +21,14 @@ export function SourcePicker({ manga }: SourcePickerProps) {
   const picker = useSourcePicker(manga);
 
   return (
-    <ButtonGroup aria-label="Source" className="min-w-0">
+    // On a phone it fills its row under the tabs, as a select would.
+    <ButtonGroup aria-label="Source" className="min-w-0 max-sm:flex-1">
       <Button
         variant="secondary"
         size="sm"
         shape="pill"
         onClick={picker.open}
-        className="min-w-0 shrink"
+        className="min-w-0 shrink max-sm:flex-1 max-sm:justify-start"
       >
         {/* A long source name gives way to the detail's tabs beside it. */}
         <Typography

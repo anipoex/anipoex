@@ -1,0 +1,22 @@
+import { describe, expect, test } from "bun:test";
+import { badgeWidth, fitsBeside } from "./badge-fit";
+
+const M = { padding: 4, icon: 11, gap: 2, font: 11, inset: 8 };
+
+describe("cover badges", () => {
+  test("a label is 0.6em a character, grown with the font size", () => {
+    expect(badgeWidth([{ label: "92" }], M, 1)).toBeCloseTo(8 + 13.2);
+    expect(badgeWidth([{ label: "92", icon: "star" }], M, 1.5)).toBeCloseTo(
+      8 + 13 + 19.8,
+    );
+  });
+
+  test("the rank leaves when it can't sit beside the right badge", () => {
+    const rank = badgeWidth([{ label: "#1", icon: "trophy" }], M, 1);
+    const score = badgeWidth([{ label: "92", icon: "star" }], M, 1);
+    expect(fitsBeside(90, rank, score, M.inset)).toBe(true);
+    expect(fitsBeside(80, rank, score, M.inset)).toBe(false);
+    expect(fitsBeside(80, rank, 0, M.inset)).toBe(true);
+    expect(fitsBeside(undefined, rank, score, M.inset)).toBe(true);
+  });
+});

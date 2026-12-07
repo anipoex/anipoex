@@ -4,6 +4,7 @@ import {
   useFragment,
   useQuery,
 } from "@apollo/client/react";
+import { useValue } from "@legendapp/state/react";
 import { useCallback, useState } from "react";
 import { session$ } from "@/state/session";
 import { MangaDetailDocument } from "../graphql/manga-detail.generated";
@@ -68,6 +69,9 @@ export function useMangaEntry(id: string) {
   // the query's `@nonreactive` data never sees a later save.
   const media = cached.complete ? cached.data : (data?.Media ?? cached.data);
 
+  // A retry then skips the cache, so it could never fill what's missing.
+  const queued = useValue(() => pendingEntries$[mediaId].get() != null);
+
   return {
     manga: toDetail(mediaId, media),
     loading: loading && !cached.complete,
@@ -75,5 +79,7 @@ export function useMangaEntry(id: string) {
     fetching: loading || refreshing,
     refreshing,
     refresh,
+    /** A change to this entry waits to be sent. */
+    queued,
   };
 }

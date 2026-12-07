@@ -3,7 +3,7 @@ import type { IconName } from "@/components/ui/icon";
 import type { BadgeSegment } from "@/components/ui/split-badge";
 import { downloadSegment } from "@/features/downloads/utils/download-segment";
 import type { MediaStatus } from "@/graphql/types.generated";
-import { STATUS_COLOR, STATUS_ICON } from "./constants";
+import { STATUS_COLOR, STATUS_ICON } from "../constants";
 
 /** A badge in the cover's corner: icon and colour. */
 export interface CornerMark {
