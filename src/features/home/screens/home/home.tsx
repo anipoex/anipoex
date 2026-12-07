@@ -1,5 +1,9 @@
 import { useValue } from "@legendapp/state/react";
-import { Stack, useRouter } from "expo-router";
+import {
+  type NativeStackNavigationOptions,
+  Stack,
+  useRouter,
+} from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { Button } from "panelui-web/button";
@@ -21,6 +25,13 @@ import { SectionsError } from "./components/sections-error";
 import { useErrorAnnouncement } from "./hooks/use-error-announcement";
 import { useHomeSearch } from "./hooks/use-home-search";
 
+/** Home's sections cap here and center; the header lines up with them. */
+const MAX_WIDTH = 1800;
+/** The header reads it as a screen option, as it does `searchText`. */
+const SCREEN_OPTIONS = {
+  contentMaxWidth: MAX_WIDTH,
+} as NativeStackNavigationOptions;
+
 /** What the desktop side column holds, in its own order. */
 const SIDE: SectionId[] = ["genres", "following", "global"];
 
@@ -40,6 +51,7 @@ export function Home() {
 
   return (
     <>
+      <Stack.Screen options={SCREEN_OPTIONS} />
       <Stack.Title large={!drafting}>Home</Stack.Title>
       <Stack.SearchBar
         ref={searchBar}
@@ -83,7 +95,10 @@ function Sections() {
   );
 
   return (
-    <View className="w-full max-w-450 flex-row items-start gap-4 self-center pt-4">
+    <View
+      className="w-full flex-row items-start gap-4 self-center pt-4"
+      style={{ maxWidth: MAX_WIDTH }}
+    >
       <View className="min-w-0 flex-1 gap-4">
         {main.map((id) => (
           <Fragment key={id}>

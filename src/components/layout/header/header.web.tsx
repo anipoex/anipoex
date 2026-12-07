@@ -88,6 +88,8 @@ export function Header({ options, back, navigation }: NativeStackHeaderProps) {
   const search = options.headerSearchBarOptions;
   // A screen's own option: the field's text, open from the start.
   const searchText = (options as { searchText?: string }).searchText;
+  // A screen whose content is capped and centered: the header lines up with it
+  const { contentMaxWidth } = options as { contentMaxWidth?: number };
   const tintColor = options.headerTintColor;
   const title = getHeaderTitle(options, "");
   const showBack = !!back && options.headerBackVisible !== false;
@@ -214,111 +216,120 @@ export function Header({ options, back, navigation }: NativeStackHeaderProps) {
           options.headerShadowVisible && blur !== "none" && "glass-edge",
         )}
       />
-      <LayoutAnimationConfig skipEntering>
-        <View className="h-14 flex-row items-center gap-4">
-          <ButtonGroup className={cn(GLASS_GROUP, "items-center empty:hidden")}>
-            {showBack && (
-              <Button
-                variant="ghost"
-                shape="pill"
-                size={isMinimalBack || !backLabel ? "icon" : "md"}
-                onClick={navigation.goBack}
-                aria-label={backLabel ?? "Back"}
-              >
-                <Icon name={Icons.back} />
-                {!isMinimalBack && backLabel}
-              </Button>
-            )}
-            {options.headerLeft?.({ tintColor, canGoBack: !!back })}
-          </ButtonGroup>
-
-          {/* Back once the field is gone, or it takes half the row at once. */}
-          {!(isLarge || isSearching || shown) && (
-            <Animated.View
-              entering={TITLE_IN}
-              exiting={FadeOut}
-              className="min-w-0 flex-1 flex-row items-center"
+      <View
+        className="w-full self-center"
+        style={{ maxWidth: contentMaxWidth }}
+      >
+        <LayoutAnimationConfig skipEntering>
+          <View className="h-14 flex-row items-center gap-4">
+            <ButtonGroup
+              className={cn(GLASS_GROUP, "items-center empty:hidden")}
             >
-              {titleNode}
-            </Animated.View>
-          )}
+              {showBack && (
+                <Button
+                  variant="ghost"
+                  shape="pill"
+                  size={isMinimalBack || !backLabel ? "icon" : "md"}
+                  onClick={navigation.goBack}
+                  aria-label={backLabel ?? "Back"}
+                >
+                  <Icon name={Icons.back} />
+                  {!isMinimalBack && backLabel}
+                </Button>
+              )}
+              {options.headerLeft?.({ tintColor, canGoBack: !!back })}
+            </ButtonGroup>
 
-          {hasField && (
-            <Animated.View
-              style={fieldStyle}
-              // Below a grow of 1, ms-auto takes the rest: it grows leftward.
-              className="ms-auto max-w-xl min-w-0 basis-0 flex-row items-center"
-            >
-              {searchField}
-            </Animated.View>
-          )}
-
-          <ButtonGroup
-            className={cn(
-              GLASS_GROUP,
-              "min-w-0 items-center empty:hidden",
-              !hasField && "ms-auto",
-            )}
-          >
-            {isInline && (
-              <Button
-                variant="ghost"
-                size="icon"
-                shape="pill"
-                onClick={isSearching ? closeSearch : openSearch}
-                aria-label={
-                  isSearching
-                    ? (search.cancelButtonText ?? "Cancel")
-                    : (search.placeholder ?? "Search")
-                }
+            {/* Back once the field is gone, or it takes half the row at once. */}
+            {!(isLarge || isSearching || shown) && (
+              <Animated.View
+                entering={TITLE_IN}
+                exiting={FadeOut}
+                className="min-w-0 flex-1 flex-row items-center"
               >
-                <Icon name={isSearching ? Icons.close : Icons.search} />
-              </Button>
+                {titleNode}
+              </Animated.View>
             )}
-            {options.headerRight?.({ tintColor, canGoBack: !!back })}
-          </ButtonGroup>
-        </View>
-      </LayoutAnimationConfig>
 
-      {/* Kept mounted and clipped: max-h animates, auto height can't. */}
-      {canBeLarge && (
-        <View
-          aria-hidden={!isLarge}
-          style={{ maxHeight: isLarge ? LARGE_TITLE_HEIGHT : 0 }}
-          className={cn(
-            "overflow-hidden",
-            reduced ? "transition-none" : "transition-[max-height]",
-            COLLAPSE,
-          )}
-        >
-          {/* Rises as it closes: `max-height` alone reads as a crop. */}
-          <View
-            className={cn(
-              reduced ? "transition-opacity" : "transition-[opacity,transform]",
-              HANDOVER,
-              isLarge ? ARRIVING : LEAVING,
-              !reduced && (isLarge ? "translate-y-0" : "-translate-y-2"),
+            {hasField && (
+              <Animated.View
+                style={fieldStyle}
+                // Below a grow of 1, ms-auto takes the rest: it grows leftward.
+                className="ms-auto max-w-xl min-w-0 basis-0 flex-row items-center"
+              >
+                {searchField}
+              </Animated.View>
             )}
-          >
-            <Typography
-              type="h1"
-              numberOfLines={1}
-              style={[
-                { color: tintColor },
-                options.headerLargeTitleStyle as StyleProp<TextStyle>,
-              ]}
+
+            <ButtonGroup
               className={cn(
-                "pt-3 leading-[normal]",
-                options.headerTitleAlign === "center" && "text-center",
+                GLASS_GROUP,
+                "min-w-0 items-center empty:hidden",
+                !hasField && "ms-auto",
               )}
             >
-              {title}
-            </Typography>
+              {isInline && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  shape="pill"
+                  onClick={isSearching ? closeSearch : openSearch}
+                  aria-label={
+                    isSearching
+                      ? (search.cancelButtonText ?? "Cancel")
+                      : (search.placeholder ?? "Search")
+                  }
+                >
+                  <Icon name={isSearching ? Icons.close : Icons.search} />
+                </Button>
+              )}
+              {options.headerRight?.({ tintColor, canGoBack: !!back })}
+            </ButtonGroup>
           </View>
-        </View>
-      )}
+        </LayoutAnimationConfig>
 
-      {isStacked && <View className="mt-3 flex-row">{searchField}</View>}
+        {/* Kept mounted and clipped: max-h animates, auto height can't. */}
+        {canBeLarge && (
+          <View
+            aria-hidden={!isLarge}
+            style={{ maxHeight: isLarge ? LARGE_TITLE_HEIGHT : 0 }}
+            className={cn(
+              "overflow-hidden",
+              reduced ? "transition-none" : "transition-[max-height]",
+              COLLAPSE,
+            )}
+          >
+            {/* Rises as it closes: `max-height` alone reads as a crop. */}
+            <View
+              className={cn(
+                reduced
+                  ? "transition-opacity"
+                  : "transition-[opacity,transform]",
+                HANDOVER,
+                isLarge ? ARRIVING : LEAVING,
+                !reduced && (isLarge ? "translate-y-0" : "-translate-y-2"),
+              )}
+            >
+              <Typography
+                type="h1"
+                numberOfLines={1}
+                style={[
+                  { color: tintColor },
+                  options.headerLargeTitleStyle as StyleProp<TextStyle>,
+                ]}
+                className={cn(
+                  "pt-3 leading-[normal]",
+                  options.headerTitleAlign === "center" && "text-center",
+                )}
+              >
+                {title}
+              </Typography>
+            </View>
+          </View>
+        )}
+
+        {isStacked && <View className="mt-3 flex-row">{searchField}</View>}
+      </View>
     </View>
   );
 }
