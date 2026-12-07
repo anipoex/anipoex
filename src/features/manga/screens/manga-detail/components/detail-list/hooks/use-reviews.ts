@@ -37,7 +37,8 @@ export function useReviews(mangaId: number, shown: boolean) {
       : skipToken,
   );
   const pages = data?.Media?.reviews;
-  // A refresh (a refetch not ours) starts again from page 1: a failed page is moot.
+  // A refresh (a refetch not ours) starts again from page 1, so a failed page
+  // no longer matters.
   if (failed && !paging && networkStatus === NetworkStatus.refetch)
     setFailed(false);
 

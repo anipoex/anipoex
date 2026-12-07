@@ -29,6 +29,9 @@ query MangaReviews($mediaId: Int!, $page: Int!) {
   keeps them apart from the detail's 3. They gather under page 1, which a later visit
   reads without asking. Refreshing the detail after its Reviews tab has loaded asks for
   page 1 again, one request that replaces the pages held; before that it sends nothing.
+  A reader at the end of the list still sees its end after that, so the next page, if
+  there is one, follows right away: on web the list checks for its end once the shorter list is laid out,
+  and on iOS and Android the footer at the end asks again.
 - **Ends** when `hasNextPage` is false. AniList still says there is more when the reviews
   fill the last page exactly, so that case costs one empty page.
 - Silent: a failed page shows a retry at the end of the list instead of a toast. A page
