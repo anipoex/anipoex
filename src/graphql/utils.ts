@@ -78,6 +78,18 @@ export function isTransient(error: unknown): boolean {
   return error.statusCode === 429 || error.statusCode >= 500;
 }
 
+/**
+ * Worth asking once more: no answer while AniList is `reachable`, or its server
+ * failing. A 4xx (a refused token, the rate limit) would only fail again.
+ */
+export function shouldRetry(
+  error: unknown,
+  reachable: () => Promise<boolean>,
+): boolean | Promise<boolean> {
+  if (isNetworkError(error)) return reachable();
+  return !ServerError.is(error) || error.statusCode >= 500;
+}
+
 const RATE_LIMIT_WAIT_MS = 60_000;
 
 /** How long AniList asks to wait after its rate limit; undefined for any other error. */

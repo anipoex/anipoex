@@ -15,7 +15,12 @@ import { toast } from "@/components/ui/toast";
 import { network$, networkAnswered } from "@/state/network";
 import { ping } from "@/state/network/system";
 import { session$ } from "@/state/session";
-import { fetchOrNetworkError, isNetworkError, shouldToast } from "./utils";
+import {
+  fetchOrNetworkError,
+  isNetworkError,
+  shouldRetry,
+  shouldToast,
+} from "./utils";
 
 const GRAPHQL_URL = process.env.EXPO_PUBLIC_ANILIST_GRAPHQL_URL;
 
@@ -76,7 +81,7 @@ const retryLink = new RetryLink({
   attempts: {
     max: 2,
     retryIf: (error) =>
-      !isNetworkError(error) || ping().then(() => network$.online.peek()),
+      shouldRetry(error, () => ping().then(() => network$.online.peek())),
   },
 });
 

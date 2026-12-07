@@ -6,6 +6,7 @@ import {
   isTransient,
   NetworkError,
   rateLimitWait,
+  shouldRetry,
   shouldToast,
 } from "./utils";
 
@@ -165,5 +166,25 @@ describe("fetchOrNetworkError", () => {
     globalThis.fetch = (() =>
       Promise.resolve(response)) as unknown as typeof fetch;
     expect(await fetchOrNetworkError("https://example.com")).toBe(response);
+  });
+});
+
+describe("shouldRetry", () => {
+  const reachable = () => Promise.resolve(true);
+
+  it("asks again for a server failure or a dropped answer AniList still answers", async () => {
+    expect(shouldRetry(status(500), reachable)).toBe(true);
+    expect(shouldRetry(status(503), reachable)).toBe(true);
+    expect(await shouldRetry(offline, reachable)).toBe(true);
+    expect(await shouldRetry(offline, () => Promise.resolve(false))).toBe(
+      false,
+    );
+  });
+
+  it("doesn't ask again for a refused token, a refused change or the rate limit", () => {
+    expect(shouldRetry(status(400), reachable)).toBe(false);
+    expect(shouldRetry(status(401), reachable)).toBe(false);
+    expect(shouldRetry(status(404), reachable)).toBe(false);
+    expect(shouldRetry(status(429), reachable)).toBe(false);
   });
 });
