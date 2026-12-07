@@ -2,6 +2,8 @@
 
 ## 2026-12-07
 
+* **Reviews pages are each manga's own**: [MangaReviews](operations/manga-reviews.md) pages the manga's reviews rather than a shared page, so one manga's last page no longer ends another's list, and the detail's refresh starts them again from page 1. A review without a score leaves it out. Updated [community stats](concepts/community-stats.md).
+
 * **Reviews is a tab of the detail**: Chapters | Community | Reviews, `?tab=reviews` opens on it. The detail's 3 most helpful reviews show first at no cost, and the rest load 10 at a time as the end of the list comes into view; Community keeps its figures, the readers' bar and Discussions. Added [MangaReviews](operations/manga-reviews.md); updated [community stats](concepts/community-stats.md) and [MangaDetail](operations/manga-detail.md).
 
 * **Stats by period**: the Stats screen shows Week (last 7 days) or Month (last 28), each against the days just before it: chapters, days read, finished and the streak with its best run in 56 days, a chapters chart of now against before, each top genre's share of all chapters read, and the five most recently updated entries from the cached list. The 8-week calendar and chapters per week are gone; Stats keeps 56 days of reads. Updated [reading streak](metrics/reading-streak.md), [reading stats](stores/reading-stats.md), [ReadingActivity](operations/reading-activity.md) and [ReadingGenres](operations/reading-genres.md).

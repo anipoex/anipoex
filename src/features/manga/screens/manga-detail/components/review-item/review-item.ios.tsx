@@ -1,15 +1,17 @@
-import { Button, HStack, Spacer, VStack } from "@expo/ui/swift-ui";
+import { Button, HStack, VStack } from "@expo/ui/swift-ui";
 import {
   accessibilityHint,
   accessibilityLabel,
   buttonStyle,
   fixedSize,
   foregroundStyle,
+  frame,
   lineLimit,
   multilineTextAlignment,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
 import { memo } from "react";
+import { useWindowDimensions } from "react-native";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text } from "@/components/native/swift-ui/text";
 import { Icon, Icons } from "@/components/ui/icon";
@@ -21,6 +23,8 @@ import { reviewMeta } from "./utils";
 export const ReviewItem = memo(function ReviewItem({
   review,
 }: ReviewItemProps) {
+  // From AX1 (1.79) a summary of 4 lines holds only a few words.
+  const whole = useWindowDimensions().fontScale >= 1.5;
   return (
     <Button
       onPress={() => openExternal(review.url)}
@@ -34,12 +38,16 @@ export const ReviewItem = memo(function ReviewItem({
         spacing={8}
         modifiers={[padding({ vertical: 16, horizontal: 16 }), ...ROW_FILL]}
       >
-        <VStack alignment="leading" spacing={4}>
+        <VStack
+          alignment="leading"
+          spacing={4}
+          modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+        >
           <Text
             weight="medium"
             modifiers={[
               multilineTextAlignment("leading"),
-              lineLimit(4),
+              ...(whole ? [] : [lineLimit(4)]),
               fixedSize({ horizontal: false, vertical: true }),
             ]}
           >
@@ -55,7 +63,6 @@ export const ReviewItem = memo(function ReviewItem({
             {reviewMeta(review)}
           </Text>
         </VStack>
-        <Spacer />
         <Icon name={Icons.openExternal} size={14} muted />
       </HStack>
     </Button>

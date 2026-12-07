@@ -11,14 +11,14 @@ import { reviewMeta } from "./utils";
 export const ReviewItem = memo(function ReviewItem({
   review,
   index = 0,
-  count = 1,
+  last = true,
 }: ReviewItemProps) {
   const m3 = useThemeM3Colors();
 
   return (
     <SegmentedListItem
       index={index}
-      count={count}
+      count={last ? index + 1 : index + 2}
       colors={{ containerColor: m3.surfaceContainerLow }}
       onPress={() => openExternal(review.url)}
       accessibilityLabel={`${review.spoken}, opens on AniList`}

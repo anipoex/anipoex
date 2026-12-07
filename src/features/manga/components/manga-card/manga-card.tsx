@@ -244,7 +244,8 @@ export function MangaCard({
               segments={[{ ...score, icon: Icons.star }]}
               solid
               className={cn(
-                "inset-ring inset-ring-current",
+                // Over the segment's fill, which covers an inset ring of its own.
+                "relative after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:inset-ring after:inset-ring-current",
                 SEMANTIC_COLOR[score.color].className.label,
               )}
             />

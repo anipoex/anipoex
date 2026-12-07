@@ -13,7 +13,7 @@ export interface TabSwitchProps {
    */
   tabId?: (tab: DetailTab) => string;
   /**
-   * Community's panel: the chapters are list cells with no parent of their own.
+   * Community's or Reviews' panel: the chapters are list cells with no parent.
    * @platform web
    */
   panelId?: string;
@@ -52,7 +52,8 @@ export function TabSwitch({
     >
       <Tabs.List
         aria-label="Manga detail"
-        className="max-w-full overflow-x-auto *:shrink-0"
+        // Three tabs and a count fit 360 px; more scroll sideways.
+        className="max-w-full overflow-x-auto *:shrink-0 max-sm:gap-0.5 max-sm:*:gap-1! max-sm:*:px-2!"
       >
         {DETAIL_TABS.map(({ key, label }) => (
           <Tabs.Trigger
@@ -60,12 +61,16 @@ export function TabSwitch({
             value={key}
             id={tabId?.(key)}
             aria-controls={
-              key === "community" && tab === key ? panelId : undefined
+              key !== "chapters" && tab === key ? panelId : undefined
             }
-            aria-label={key === "chapters" ? `${label}, ${total}` : undefined}
+            aria-label={
+              key === "chapters" && total > 0 ? `${label}, ${total}` : undefined
+            }
           >
             {label}
-            {key === "chapters" && <Tabs.Badge>{total}</Tabs.Badge>}
+            {key === "chapters" && total > 0 && (
+              <Tabs.Badge>{total}</Tabs.Badge>
+            )}
           </Tabs.Trigger>
         ))}
       </Tabs.List>

@@ -158,7 +158,7 @@ export function DetailList({
                       <ReviewItem
                         review={item}
                         index={index}
-                        count={reviews.items.length}
+                        last={index === reviews.items.length - 1}
                       />
                     </Box>
                   )}
@@ -174,6 +174,7 @@ export function DetailList({
                     moreFailed={reviews.moreFailed}
                     ended={reviews.ended}
                     failedText="Couldn't load more reviews"
+                    endText="No more reviews"
                     onLoadMore={reviews.loadMore}
                   />
                 </Box>

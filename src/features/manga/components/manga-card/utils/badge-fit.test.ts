@@ -4,10 +4,10 @@ import { badgeWidth, fitsBeside } from "./badge-fit";
 const M = { padding: 4, icon: 11, gap: 2, font: 11, inset: 8 };
 
 describe("cover badges", () => {
-  test("a label is 0.6em a character, grown with the font size", () => {
+  test("a label is 0.6em a character, it and the icon grown with the font size", () => {
     expect(badgeWidth([{ label: "92" }], M, 1)).toBeCloseTo(8 + 13.2);
     expect(badgeWidth([{ label: "92", icon: "star" }], M, 1.5)).toBeCloseTo(
-      8 + 13 + 19.8,
+      8 + 16.5 + 2 + 19.8,
     );
   });
 

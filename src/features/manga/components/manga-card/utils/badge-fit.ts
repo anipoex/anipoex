@@ -20,7 +20,7 @@ const DOT = 6;
 export const ICON_BADGE = 20;
 export const LOADER_BADGE = 24;
 
-/** A split badge's width, its text grown with the system font size. */
+/** A split badge's width, its text and icons grown with the system font size. */
 export const badgeWidth = (
   segments: Pick<BadgeSegment, "icon" | "label" | "dot">[],
   { padding, icon, gap, font }: BadgeMetrics,
@@ -31,7 +31,7 @@ export const badgeWidth = (
       sum +
       padding * 2 +
       (segment.dot ? DOT + gap : 0) +
-      (segment.icon ? icon + gap : 0) +
+      (segment.icon ? icon * fontScale + gap : 0) +
       segment.label.length * font * ADVANCE * fontScale,
     0,
   );

@@ -221,10 +221,10 @@ function Legend({
           key={`${slice.status}-dot`}
           modifiers={[foregroundStyle(palette[slice.color])]}
         >
-          {"● "}
+          {"●\u00A0"}
         </Span>,
         <Span key={slice.status} modifiers={[SECONDARY]}>
-          {`${slice.label} ${slice.percent}${i < slices.length - 1 ? "   " : ""}`}
+          {`${slice.label}\u00A0${slice.percent}${i < slices.length - 1 ? "   " : ""}`}
         </Span>,
       ])}
     </Text>

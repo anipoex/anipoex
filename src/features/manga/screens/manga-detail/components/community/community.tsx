@@ -49,13 +49,14 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
                   className="grow basis-32 items-start gap-1"
                 >
                   {stat.badge ? (
-                    <SplitBadge
-                      segments={[
-                        { ...stat.badge, icon: Icons[stat.badge.icon] },
-                      ]}
-                      solid
-                      className="mb-0.5"
-                    />
+                    <View aria-hidden className="mb-0.5">
+                      <SplitBadge
+                        segments={[
+                          { ...stat.badge, icon: Icons[stat.badge.icon] },
+                        ]}
+                        solid
+                      />
+                    </View>
                   ) : (
                     <Typography type="body-sm" weight="semibold" aria-hidden>
                       {stat.value}

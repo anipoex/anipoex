@@ -4,7 +4,14 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { cn } from "panelui-native/utils/cn";
 import { Frame } from "panelui-web/frame";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { ScrollView, View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 import { EmptyState } from "@/components/blocks/empty-state";
@@ -23,7 +30,6 @@ import { useScrollSync } from "@/hooks/use-scroll-sync";
 import type { Continue$ } from "../../hooks/use-continue";
 import { useDetailTab } from "../../hooks/use-detail-tab";
 import type { DetailTab } from "../../utils/detail-tab";
-import type { Review } from "../../utils/reviews";
 import { ChapterItem } from "../chapter-item";
 import { Community, type CommunityProps } from "../community";
 import { ContinueButton } from "../continue-button";
@@ -73,11 +79,10 @@ const EARLIER = "earlier" as const;
 const NEXT = "next" as const;
 const COMMUNITY = "community" as const;
 const EMPTY = "empty" as const;
-const NO_REVIEWS = "no-reviews" as const;
+const REVIEWS = "reviews" as const;
 type Row =
   | Chapter
-  | Review
-  | typeof NO_REVIEWS
+  | typeof REVIEWS
   | typeof HEADER
   | typeof EARLIER
   | typeof NEXT
@@ -138,6 +143,8 @@ export function DetailList({
     setTab(next);
   };
   const shownTab = useRef(tab);
+  const root = useRef<View>(null);
+  const rootView = root as unknown as RefObject<HTMLElement | null>;
   // Chapters come back where left; switched while pinned, a tab opens at its top.
   useEffect(() => {
     const state = list.current?.getState();
@@ -148,7 +155,9 @@ export function DetailList({
         offset: chaptersScroll.current,
         animated: false,
       });
-    else if (state.activeStickyIndex === 0)
+    // Pinned as `useStuck` marks it: the sticky index alone also holds before
+    // the tabs pin on desktop, and scrolled the hero away.
+    else if (rootView.current?.querySelector("[data-stuck]"))
       void list.current?.scrollToIndex({
         index: 0,
         viewOffset: headerHeight,
@@ -172,7 +181,7 @@ export function DetailList({
     tab === "community"
       ? [HEADER, COMMUNITY]
       : tab === "reviews"
-        ? [HEADER, ...(reviews.items.length ? reviews.items : [NO_REVIEWS])]
+        ? [HEADER, REVIEWS]
         : listed
           ? [
               HEADER,
@@ -194,7 +203,7 @@ export function DetailList({
   const listSync = useScrollSync({ syncKey, syncType: "relative" });
 
   return (
-    <View className={cn("flex-1", className)}>
+    <View ref={root} className={cn("flex-1", className)}>
       {wide && (
         <View pointerEvents="none" className="absolute inset-x-0 top-0">
           {hero}
@@ -243,23 +252,11 @@ export function DetailList({
                 : undefined
             }
             data={rows}
-            keyExtractor={(row) =>
-              typeof row === "string"
-                ? row
-                : "author" in row
-                  ? `review-${row.id}`
-                  : row.id
-            }
-            getItemType={(row) =>
-              typeof row === "string"
-                ? row
-                : "author" in row
-                  ? "review"
-                  : "chapter"
-            }
+            keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
+            getItemType={(row) => (typeof row === "string" ? row : "chapter")}
             // Rows redraw only when this changes: a first save gives the entry
             // an id, the last row's rounding follows the count.
-            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}:${tab}:${loading}:${empty.title}:${community.loading}`}
+            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}:${tab}:${loading}:${empty.title}:${community.loading}:${reviews.items.length}:${reviews.complete}`}
             itemLayoutAnimation={LinearTransition}
             stickyHeaderIndices={STICKY}
             stickyHeaderConfig={{ offset: headerHeight }}
@@ -295,8 +292,25 @@ export function DetailList({
                 >
                   <Community mangaId={manga.id} {...community} />
                 </View>
-              ) : item === NO_REVIEWS ? (
-                <ReviewsState complete={reviews.complete} {...community} />
+              ) : item === REVIEWS ? (
+                // One cell, so Reviews has a tabpanel as Community does; rows aren't recycled.
+                <View
+                  role="tabpanel"
+                  id={panelId}
+                  aria-labelledby={tabId("reviews")}
+                >
+                  {reviews.items.length > 0 ? (
+                    <Frame className="gutters mx-gx rounded-t-none border-t-0 lg:ml-4">
+                      <Frame.Panel data-attached="column">
+                        {reviews.items.map((review) => (
+                          <ReviewItem key={review.id} review={review} />
+                        ))}
+                      </Frame.Panel>
+                    </Frame>
+                  ) : (
+                    <ReviewsState complete={reviews.complete} {...community} />
+                  )}
+                </View>
               ) : item === EMPTY ? (
                 loading ? (
                   <LoadingState />
@@ -334,8 +348,6 @@ export function DetailList({
                         open={nextOpen}
                         onToggle={() => setNextOpen((open) => !open)}
                       />
-                    ) : "author" in item ? (
-                      <ReviewItem review={item} />
                     ) : (
                       <ChapterItem
                         chapter={item}
@@ -357,6 +369,7 @@ export function DetailList({
                   moreFailed={reviews.moreFailed}
                   ended={reviews.ended}
                   failedText="Couldn't load more reviews"
+                  endText="No more reviews"
                   onLoadMore={reviews.loadMore}
                 />
               ) : (

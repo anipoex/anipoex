@@ -8,6 +8,7 @@ import {
   semantics,
   size,
 } from "@expo/ui/jetpack-compose/modifiers";
+import { useWindowDimensions } from "react-native";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { useColors } from "../badge/badge.android";
 import { EnsureHost } from "../host";
@@ -18,6 +19,8 @@ import type { BadgeSegment, SplitBadgeProps } from "./split-badge";
 function Segment({ color, icon, label, dot }: BadgeSegment) {
   const { container, content } = useColors(color);
   const { container: dotColor } = useColors(dot ?? color);
+  // Grows with the label beside it, as `badgeWidth` counts it.
+  const iconSize = 11 * useWindowDimensions().fontScale;
   return (
     <Row
       verticalAlignment="center"
@@ -33,7 +36,7 @@ function Segment({ color, icon, label, dot }: BadgeSegment) {
           modifiers={[size(6, 6), clip(Shapes.Circle), background(dotColor)]}
         />
       )}
-      {icon && <Icon name={icon} size={11} color={content} />}
+      {icon && <Icon name={icon} size={iconSize} color={content} />}
       {/* Drawn even empty: its line sets the pill's height for every segment. */}
       <Text style={{ typography: "labelSmall" }} color={content} maxLines={1}>
         {label}

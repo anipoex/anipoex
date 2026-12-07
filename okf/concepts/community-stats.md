@@ -42,7 +42,8 @@ The detail's own cover carries them too, from the detail's request.
 Under the synopsis, a Chapters | Community | Reviews switch picks what the detail lists,
 Chapters first. The tab is part of the address (`?tab=community`, `?tab=reviews`), so a
 link or a reload opens on it; switching replaces the address rather than adding a step
-back, and sends nothing, since it reads the detail's own request. Community shows:
+back. Chapters and Community send nothing, since they read the detail's own request;
+Reviews sends a request only when the end of its list shows. Community shows:
 
 - The figures, each shown only when AniList has it: the weighted score, members and the
   best all-time rank, each under the cover's own badge for it (the score's also replaces
@@ -56,7 +57,7 @@ back, and sends nothing, since it reads the detail's own request. Community show
   count would cost a request of its own.
 
 Reviews lists the reviews, most helpful first: each shows its summary over its author,
-their score out of 100 and its helpful votes, and opens the full review on AniList. The
+their score out of 100 (when they gave one) and its helpful votes, and opens the full review on AniList. The
 first 3 come with the detail; the rest load 10 at a time from
 [MangaReviews](../operations/manga-reviews.md) as the end of the list comes into view.
 "No reviews yet" without any.

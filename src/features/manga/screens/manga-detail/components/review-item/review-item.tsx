@@ -11,8 +11,11 @@ export interface ReviewItemProps {
    * @platform android
    */
   index?: number;
-  /** @platform android */
-  count?: number;
+  /**
+   * Ends the group: a boolean, so a new page re-renders only the old last row.
+   * @platform android
+   */
+  last?: boolean;
 }
 
 /** A review's summary over who wrote it and how it scored; opens AniList. */

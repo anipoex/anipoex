@@ -1,13 +1,17 @@
 # The Reviews tab's pages past the 3 the detail brings, most helpful first.
-# A `Page` root, not `Media.reviews`: the detail's 3 keep their own slot.
+# Paged on the manga, so each keeps its own pages; `page` keeps them apart
+# from the detail's `reviews(perPage: 3)`.
 query MangaReviews($mediaId: Int!, $page: Int!) {
-  Page(page: $page, perPage: 10) {
-    pageInfo {
-      currentPage
-      hasNextPage
-    }
-    reviews(mediaId: $mediaId, sort: RATING_DESC) {
-      ...MangaReview
+  Media(id: $mediaId) {
+    id
+    reviews(page: $page, perPage: 10, sort: RATING_DESC) {
+      pageInfo {
+        currentPage
+        hasNextPage
+      }
+      nodes {
+        ...MangaReview
+      }
     }
   }
 }

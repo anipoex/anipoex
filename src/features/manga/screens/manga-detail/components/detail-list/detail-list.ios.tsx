@@ -162,6 +162,7 @@ export function DetailList({
                   moreFailed={reviews.moreFailed}
                   ended={reviews.ended}
                   failedText="Couldn't load more reviews"
+                  endText="No more reviews"
                   onLoadMore={reviews.loadMore}
                 />
               </Section>

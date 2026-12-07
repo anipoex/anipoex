@@ -10,6 +10,7 @@ import {
   minimumScaleFactor,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
+import { useWindowDimensions } from "react-native";
 import { Text } from "@/components/native/swift-ui/text";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { SEMANTIC_COLOR } from "../colors";
@@ -19,6 +20,8 @@ import type { SplitBadgeProps } from "./split-badge";
 
 /** Square segments in one capsule: only its ends round. */
 export function SplitBadge({ segments, accessibilityLabel }: SplitBadgeProps) {
+  // Grows with the caption beside it, as `badgeWidth` counts it.
+  const iconSize = 10 * useWindowDimensions().fontScale;
   const colors = useThemeColor(
     segments.flatMap(({ color, dot }) => [
       SEMANTIC_COLOR[color].token.fill,
@@ -58,7 +61,9 @@ export function SplitBadge({ segments, accessibilityLabel }: SplitBadgeProps) {
                 ]}
               />
             )}
-            {icon && <Icon name={icon} size={10} color={colors[i * 3 + 1]} />}
+            {icon && (
+              <Icon name={icon} size={iconSize} color={colors[i * 3 + 1]} />
+            )}
             <Text
               textStyle="caption"
               weight="medium"

@@ -9,9 +9,12 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T00:00:00Z }
 
 ```graphql
 query MangaReviews($mediaId: Int!, $page: Int!) {
-  Page(page: $page, perPage: 10) {
-    pageInfo { currentPage hasNextPage }
-    reviews(mediaId: $mediaId, sort: RATING_DESC) { ...MangaReview }
+  Media(id: $mediaId) {
+    id
+    reviews(page: $page, perPage: 10, sort: RATING_DESC) {
+      pageInfo { currentPage hasNextPage }
+      nodes { ...MangaReview }
+    }
   }
 }
 ```
@@ -22,9 +25,11 @@ query MangaReviews($mediaId: Int!, $page: Int!) {
 - **Sent** only when the end of the Reviews tab comes into view and those 3 were a full
   set (fewer means there are no more), then one page more each time the end shows
   again, never two at once. Page 1 repeats the detail's 3; repeats are dropped.
-- **A `Page` root**, not the manga's own `reviews`: the detail's 3 keep their place in
-  the cache, and the pages gather under page 1, which a later visit reads without asking.
+- **Paged on the manga**, so each manga keeps its own pages and where they end; `page`
+  keeps them apart from the detail's 3. They gather under page 1, which a later visit
+  reads without asking, until the detail's refresh drops them for page 1 again.
 - **Ends** when `hasNextPage` is false. AniList still says there is more when the reviews
   fill the last page exactly, so that case costs one empty page.
-- Silent: a failed page shows a retry at the end of the list instead of a toast.
+- Silent: a failed page shows a retry at the end of the list, and says so to a screen
+  reader, instead of a toast.
 - Scores at most 250 of AniList's 500 (sent aliased twice and accepted, 2026-12-07).

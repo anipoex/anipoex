@@ -8,28 +8,33 @@ export type Incremental<T> =
     };
 
 import type { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/core";
+import * as Types from "@/graphql/types.generated";
 export type MangaReviewsQueryVariables = Exact<{
   mediaId: number;
   page: number;
 }>;
 
 export type MangaReviewsQuery = {
-  Page: {
-    __typename: "Page";
-    pageInfo: {
-      __typename: "PageInfo";
-      currentPage: number | null;
-      hasNextPage: boolean | null;
+  Media: {
+    __typename: "Media";
+    id: number;
+    reviews: {
+      __typename: "ReviewConnection";
+      pageInfo: {
+        __typename: "PageInfo";
+        currentPage: number | null;
+        hasNextPage: boolean | null;
+      } | null;
+      nodes: Array<{
+        __typename: "Review";
+        id: number;
+        summary: string | null;
+        score: number | null;
+        rating: number | null;
+        siteUrl: string | null;
+        user: { __typename: "User"; id: number; name: string } | null;
+      } | null> | null;
     } | null;
-    reviews: Array<{
-      __typename: "Review";
-      id: number;
-      summary: string | null;
-      score: number | null;
-      rating: number | null;
-      siteUrl: string | null;
-      user: { __typename: "User"; id: number; name: string } | null;
-    } | null> | null;
   } | null;
 };
 
@@ -66,53 +71,37 @@ export const MangaReviewsDocument = {
         selections: [
           {
             kind: "Field",
-            name: { kind: "Name", value: "Page" },
+            name: { kind: "Name", value: "Media" },
             arguments: [
               {
                 kind: "Argument",
-                name: { kind: "Name", value: "page" },
+                name: { kind: "Name", value: "id" },
                 value: {
                   kind: "Variable",
-                  name: { kind: "Name", value: "page" },
+                  name: { kind: "Name", value: "mediaId" },
                 },
-              },
-              {
-                kind: "Argument",
-                name: { kind: "Name", value: "perPage" },
-                value: { kind: "IntValue", value: "10" },
               },
             ],
             selectionSet: {
               kind: "SelectionSet",
               selections: [
-                {
-                  kind: "Field",
-                  name: { kind: "Name", value: "pageInfo" },
-                  selectionSet: {
-                    kind: "SelectionSet",
-                    selections: [
-                      {
-                        kind: "Field",
-                        name: { kind: "Name", value: "currentPage" },
-                      },
-                      {
-                        kind: "Field",
-                        name: { kind: "Name", value: "hasNextPage" },
-                      },
-                    ],
-                  },
-                },
+                { kind: "Field", name: { kind: "Name", value: "id" } },
                 {
                   kind: "Field",
                   name: { kind: "Name", value: "reviews" },
                   arguments: [
                     {
                       kind: "Argument",
-                      name: { kind: "Name", value: "mediaId" },
+                      name: { kind: "Name", value: "page" },
                       value: {
                         kind: "Variable",
-                        name: { kind: "Name", value: "mediaId" },
+                        name: { kind: "Name", value: "page" },
                       },
+                    },
+                    {
+                      kind: "Argument",
+                      name: { kind: "Name", value: "perPage" },
+                      value: { kind: "IntValue", value: "10" },
                     },
                     {
                       kind: "Argument",
@@ -124,8 +113,34 @@ export const MangaReviewsDocument = {
                     kind: "SelectionSet",
                     selections: [
                       {
-                        kind: "FragmentSpread",
-                        name: { kind: "Name", value: "MangaReview" },
+                        kind: "Field",
+                        name: { kind: "Name", value: "pageInfo" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "currentPage" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "hasNextPage" },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "nodes" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "FragmentSpread",
+                              name: { kind: "Name", value: "MangaReview" },
+                            },
+                          ],
+                        },
                       },
                     ],
                   },
