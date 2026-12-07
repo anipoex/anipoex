@@ -32,8 +32,11 @@ interface Reads {
 
 interface UserStats {
   reads?: Reads;
-  /** `total`: all-time chapters read, each counted once, for each genre's share. */
-  genres?: { at: number; list: Genre[]; total?: number };
+  /**
+   * `total`: all-time chapters read, each counted once, for each genre's share;
+   * null when AniList had no statistics.
+   */
+  genres?: { at: number; list: Genre[]; total?: number | null };
 }
 
 const MAX_AGE = 10 * 60_000;
@@ -206,7 +209,8 @@ export function refreshGenres(userId: number) {
     readingStats$[userId].genres.set({
       at: Date.now(),
       list,
-      total: manga?.chaptersRead,
+      // null, not undefined: an answer without statistics still waits 12 hours
+      total: manga?.chaptersRead ?? null,
     });
   });
 }

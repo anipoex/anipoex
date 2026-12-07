@@ -287,4 +287,15 @@ describe("refreshGenres", () => {
       ],
     });
   });
+
+  it("waits 12 hours after an answer without statistics", async () => {
+    readingStats$[USER].genres.set(undefined);
+    const run = refreshGenres(USER);
+    await tick();
+    asked[0].reply({ User: { id: USER, statistics: null } });
+    await run;
+    expect(readingStats$[USER].genres.peek()?.total).toBeNull();
+    await refreshGenres(USER);
+    expect(asked).toHaveLength(1);
+  });
 });

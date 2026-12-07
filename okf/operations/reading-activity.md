@@ -20,7 +20,8 @@ query ReadingActivity($userId: Int!, $since: Int!, $until: Int!) {
 ```
 
 - **Asks for** each list activity's id, time, `status` text and `progress` text; an
-  activity with progress (a read or a reread) or a completion counts as a read
+  activity with a chapter number in its progress (a read or a reread) or a completion
+  counts as a read
   ([reading streak](../metrics/reading-streak.md)). Not `User.stats.activityHistory`:
   deprecated, and it mixes in anime.
 - **Pages by time, not by number**: each next page asks for what's older than the last

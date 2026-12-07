@@ -2,6 +2,8 @@
 
 ## 2026-12-07
 
+* **Stats, reviewed**: the chart's series are "Last 7 days" and "7 days before" (28 for Month), since Week is rolling days, not Home's week from Monday; a read needs a chapter number in its progress, so one without it counts only as a completion; an answer without statistics keeps genres for 12 hours like any other; Recently updated no longer has "View all". Updated [reading streak](metrics/reading-streak.md), [ReadingActivity](operations/reading-activity.md) and [reading stats](stores/reading-stats.md).
+
 * **Reviews pages are each manga's own**: [MangaReviews](operations/manga-reviews.md) pages the manga's reviews rather than a shared page, so one manga's last page no longer ends another's list, and refreshing the detail after Reviews has loaded asks for page 1 again (one request), which replaces the pages held. A review without a score leaves it out. Updated [community stats](concepts/community-stats.md).
 
 * **Reviews is a tab of the detail**: Chapters | Community | Reviews, `?tab=reviews` opens on it. The detail's 3 most helpful reviews show first at no cost, and the rest load 10 at a time as the end of the list comes into view; Community keeps its figures, the readers' bar and Discussions. Added [MangaReviews](operations/manga-reviews.md); updated [community stats](concepts/community-stats.md) and [MangaDetail](operations/manga-detail.md).

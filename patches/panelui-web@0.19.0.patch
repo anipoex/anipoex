@@ -1,0 +1,13 @@
+diff --git a/dist/components/bar-chart/index.js b/dist/components/bar-chart/index.js
+index 159a4d06b05aca07e6f925198e43d8b722942a51..78f465a859fe35644dd7697af0f8c187496aa49c 100644
+--- a/dist/components/bar-chart/index.js
++++ b/dist/components/bar-chart/index.js
+@@ -322,6 +322,8 @@ const BarChartRoot = forwardRef(function BarChartRoot({ data, xDataKey = 'name',
+         const readout = tooltip
+             ? {
+                 use: chartTooltip,
++                // Series order, not bar height: rows kept swapping with the values
++                sort: 'color-domain',
+                 className: tooltip.className,
+                 content(points) {
+                     const { formatValue, formatX, labels } = tooltip.latest.current;

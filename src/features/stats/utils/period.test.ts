@@ -38,6 +38,7 @@ describe("delta", () => {
     expect(delta(3, 0, "7 days", true)).toMatchObject({
       text: "New",
       trend: "up",
+      spoken: "up from none the 7 days before",
     });
   });
 

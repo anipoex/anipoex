@@ -1,5 +1,4 @@
 import {
-  Button,
   HStack,
   Picker,
   RoundedRectangle,
@@ -10,11 +9,10 @@ import {
 import {
   accessibilityAddTraits,
   accessibilityElement,
+  accessibilityHidden,
   accessibilityLabel,
   background,
-  buttonStyle,
   clipShape,
-  contentShape,
   cornerRadius,
   fixedSize,
   foregroundStyle,
@@ -23,9 +21,9 @@ import {
   listRowBackground,
   listRowInsets,
   onTapGesture,
+  opacity,
   padding,
   pickerStyle,
-  shapes,
   tag,
 } from "@expo/ui/swift-ui/modifiers";
 import { useRouter } from "expo-router";
@@ -41,11 +39,11 @@ import { Icon, type IconName, Icons } from "@/components/ui/icon";
 import { Progress } from "@/components/ui/progress";
 import { SettingsPage } from "@/features/settings/components/settings-page";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import type { Delta, Period, PeriodStats } from "../../utils/period";
+import type { Delta, PeriodStats } from "../../utils/period";
 import { chaptersLabel } from "../../utils/reading-stats";
 import { type RecentRow, useRecent } from "./hooks/use-recent";
-import { type StatsData, useStats } from "./hooks/use-stats";
-import { openRecent, type StatusTone } from "./utils";
+import { type StatsData, usePeriod, useStats } from "./hooks/use-stats";
+import type { StatusTone } from "./utils";
 
 const CHART = 150;
 const SPARK = 28;
@@ -54,10 +52,13 @@ const ARROWS = { up: "▲ ", down: "▼ ", flat: "" };
 /** Theme colors are #rrggbb: a 16% wash for pills, 40% for the period before. */
 const wash = (color: string, alpha: string) => `${color}${alpha}`;
 
-/** Past 1.3× text, or on a narrow phone: one KPI a row, short header actions. */
+/**
+ * From XXL text (1.24×), or on a narrow phone: one KPI a row, stacked rows
+ * and short labels.
+ */
 function useCompact() {
   const { fontScale, width } = useWindowDimensions();
-  return fontScale >= 1.3 || width < 340;
+  return fontScale >= 1.2 || width < 340;
 }
 
 function usePalette() {
@@ -74,8 +75,7 @@ function usePalette() {
 
 export function Stats() {
   const data = useStats();
-  const { reading, failed, retry, openAniList, stats, period, setPeriod } =
-    data;
+  const { reading, failed, retry, openAniList } = data;
   const { card } = usePalette();
   const row = [listRowBackground(card)];
 
@@ -104,23 +104,7 @@ export function Stats() {
           listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 }),
         ]}
       >
-        <VStack alignment="leading" spacing={12}>
-          <Text
-            textStyle="subheadline"
-            modifiers={[foregroundStyle("secondary")]}
-          >
-            {stats?.range ?? " "}
-          </Text>
-          <Picker
-            selection={period}
-            onSelectionChange={(next) => setPeriod(next as Period)}
-            modifiers={[pickerStyle("segmented")]}
-          >
-            <Text modifiers={[tag("week")]}>Week</Text>
-            <Text modifiers={[tag("month")]}>Month</Text>
-          </Picker>
-          {stats ? <Kpis data={data} stats={stats} /> : <LoadingState />}
-        </VStack>
+        <PeriodSection data={data} />
       </Section>
       <Section modifiers={row}>
         <Chapters data={data} />
@@ -136,13 +120,63 @@ export function Stats() {
   );
 }
 
-/** A card's title row: the title, then an action that may shorten. */
+/** The range, the period picker and the KPIs it changes. */
+function PeriodSection({ data }: { data: StatsData }) {
+  const { stats, period, setPeriod } = usePeriod(data);
+  const { failed, retry } = data;
+  return (
+    <VStack alignment="leading" spacing={12}>
+      <Text
+        textStyle="subheadline"
+        // Clear of the row's rounded corner, which still clips: it cut a "1"
+        modifiers={[foregroundStyle("secondary"), padding({ top: 10 })]}
+      >
+        {stats?.range ?? " "}
+      </Text>
+      <Picker
+        selection={period}
+        onSelectionChange={(next) => setPeriod(next as typeof period)}
+        modifiers={[pickerStyle("segmented")]}
+      >
+        <Text modifiers={[tag("week")]}>Week</Text>
+        <Text modifiers={[tag("month")]}>Month</Text>
+      </Picker>
+      {stats ? (
+        <Kpis data={data} stats={stats} />
+      ) : failed ? (
+        <EmptyState
+          compact
+          title="Couldn't load your reading"
+          actions={[{ label: "Try again", onPress: retry }]}
+        />
+      ) : (
+        <LoadingState />
+      )}
+    </VStack>
+  );
+}
+
+/** A card's title row: the title, then a note; stacked at large text. */
 function CardHeader({ title, action }: { title: string; action?: ReactNode }) {
+  const compact = useCompact();
+  const heading = (
+    <Text
+      textStyle="headline"
+      modifiers={[accessibilityAddTraits(["isHeader"])]}
+    >
+      {title}
+    </Text>
+  );
+  if (compact)
+    return (
+      <VStack alignment="leading" spacing={4}>
+        {heading}
+        {action}
+      </VStack>
+    );
   return (
     <HStack>
-      <Text textStyle="headline" modifiers={[lineLimit(1)]}>
-        {title}
-      </Text>
+      {heading}
       <Spacer />
       {action}
     </HStack>
@@ -188,7 +222,7 @@ function Kpis({
       value={String(streak.count)}
       unit={streak.count === 1 ? "day" : "days"}
       badge={streak.best}
-      spoken={`${streak.label}${streak.best ? `, ${streak.best.toLowerCase()}` : ""}`}
+      spoken={streak.spoken}
       chart={<Strip days={reading.days} />}
     />,
     <KpiCard
@@ -269,7 +303,10 @@ function KpiCard({
           {value}
         </Text>
         {unit && (
-          <Text textStyle="caption" modifiers={[foregroundStyle("secondary")]}>
+          <Text
+            textStyle="caption"
+            modifiers={[foregroundStyle("secondary"), fixedSize()]}
+          >
             {unit}
           </Text>
         )}
@@ -355,10 +392,11 @@ function Strip({ days }: { days: boolean[] }) {
   );
 }
 
+/** Hidden from VoiceOver: the chart's label names both series. */
 function Legend({ now, before }: { now: string; before: string }) {
   const { primary } = usePalette();
   return (
-    <HStack spacing={10}>
+    <HStack spacing={10} modifiers={[accessibilityHidden(true)]}>
       {(
         [
           [primary, now],
@@ -382,11 +420,9 @@ function Legend({ now, before }: { now: string; before: string }) {
   );
 }
 
-function Chapters({
-  data: { stats, legend, failed, retry },
-}: {
-  data: StatsData;
-}) {
+function Chapters({ data }: { data: StatsData }) {
+  const { stats, legend } = usePeriod(data);
+  const { failed, retry } = data;
   const compact = useCompact();
   const { primary } = usePalette();
   const groups = stats?.groups ?? [];
@@ -406,9 +442,9 @@ function Chapters({
         }
       />
       {stats ? (
-        <HStack
-          alignment="bottom"
-          spacing={0}
+        <VStack
+          alignment="leading"
+          spacing={4}
           modifiers={[
             accessibilityElement("ignore"),
             accessibilityLabel(
@@ -416,47 +452,53 @@ function Chapters({
             ),
           ]}
         >
-          {groups.map((group) => (
-            <VStack
-              key={group.name}
-              spacing={6}
-              modifiers={[frame({ maxWidth: Infinity })]}
-            >
-              <HStack
-                alignment="bottom"
-                spacing={3}
-                modifiers={[frame({ height: CHART, alignment: "bottom" })]}
+          <Scale max={max} />
+          <HStack alignment="bottom" spacing={0}>
+            {groups.map((group) => (
+              <VStack
+                key={group.name}
+                spacing={6}
+                modifiers={[frame({ maxWidth: Infinity })]}
               >
-                {[
-                  [group.before, wash(primary, "66")],
-                  [group.now, primary],
-                ].map(([value, color]) => (
-                  <RoundedRectangle
-                    key={color as string}
-                    cornerRadius={4}
-                    modifiers={[
-                      foregroundStyle(color as string),
-                      frame({
-                        width: bar,
-                        height: Math.max(2, (CHART * (value as number)) / max),
-                      }),
-                    ]}
-                  />
-                ))}
-              </HStack>
-              <Text
-                textStyle="caption2"
-                modifiers={[
-                  foregroundStyle("secondary"),
-                  lineLimit(1),
-                  fixedSize(),
-                ]}
-              >
-                {group.label}
-              </Text>
-            </VStack>
-          ))}
-        </HStack>
+                <HStack
+                  alignment="bottom"
+                  spacing={3}
+                  modifiers={[frame({ height: CHART, alignment: "bottom" })]}
+                >
+                  {[
+                    [group.before, wash(primary, "66")],
+                    [group.now, primary],
+                  ].map(([value, color]) => (
+                    <RoundedRectangle
+                      key={color as string}
+                      cornerRadius={4}
+                      modifiers={[
+                        foregroundStyle(color as string),
+                        frame({
+                          width: bar,
+                          height: Math.max(
+                            2,
+                            (CHART * (value as number)) / max,
+                          ),
+                        }),
+                      ]}
+                    />
+                  ))}
+                </HStack>
+                <Text
+                  textStyle="caption2"
+                  modifiers={[
+                    foregroundStyle("secondary"),
+                    lineLimit(1),
+                    fixedSize(),
+                  ]}
+                >
+                  {compact ? group.short : group.label}
+                </Text>
+              </VStack>
+            ))}
+          </HStack>
+        </VStack>
       ) : failed ? (
         <EmptyState
           compact
@@ -467,6 +509,28 @@ function Chapters({
         <LoadingState />
       )}
     </VStack>
+  );
+}
+
+/** The tallest bar's value on a rule at its height: the chart's one scale. */
+function Scale({ max }: { max: number }) {
+  return (
+    <HStack spacing={6}>
+      <Text
+        textStyle="caption2"
+        modifiers={[foregroundStyle("secondary"), fixedSize()]}
+      >
+        {max.toLocaleString()}
+      </Text>
+      <RoundedRectangle
+        cornerRadius={0}
+        modifiers={[
+          foregroundStyle("secondary"),
+          opacity(0.3),
+          frame({ maxWidth: Infinity, minHeight: 1, maxHeight: 1 }),
+        ]}
+      />
+    </HStack>
   );
 }
 
@@ -520,13 +584,22 @@ function Genres({
                 ),
               ]}
             >
-              <HStack>
-                <Text modifiers={[lineLimit(1)]}>{genre}</Text>
-                <Spacer />
-                <Text modifiers={[foregroundStyle("secondary"), fixedSize()]}>
-                  {`${chapters.toLocaleString()} ch`}
-                </Text>
-              </HStack>
+              {compact ? (
+                <VStack alignment="leading" spacing={2}>
+                  <Text>{genre}</Text>
+                  <Text modifiers={[foregroundStyle("secondary")]}>
+                    {chaptersLabel(chapters)}
+                  </Text>
+                </VStack>
+              ) : (
+                <HStack>
+                  <Text modifiers={[lineLimit(1)]}>{genre}</Text>
+                  <Spacer />
+                  <Text modifiers={[foregroundStyle("secondary"), fixedSize()]}>
+                    {`${chapters.toLocaleString()} ch`}
+                  </Text>
+                </HStack>
+              )}
               <Progress value={chapters} maxValue={top} size="sm" />
               {share && (
                 <Text
@@ -545,44 +618,21 @@ function Genres({
 }
 
 function Recent() {
-  const { rows, failed } = useRecent();
+  const { rows, failed, retry } = useRecent();
   const compact = useCompact();
-  const { card, primary } = usePalette();
+  const { card } = usePalette();
   if (rows && !rows.length) return null;
 
   return (
     <Section modifiers={[listRowBackground(card)]}>
-      <CardHeader
-        title="Recently updated"
-        action={
-          <Button
-            onPress={openRecent}
-            modifiers={[
-              buttonStyle("borderless"),
-              fixedSize(),
-              ...(compact ? [accessibilityLabel("View all")] : []),
-            ]}
-          >
-            {compact ? (
-              <Icon
-                name={Icons.chevronRight}
-                size={15}
-                color={primary}
-                // A borderless button hit-tests only its glyph
-                modifiers={[
-                  frame({ width: 44, height: 32, alignment: "trailing" }),
-                  contentShape(shapes.rectangle()),
-                ]}
-              />
-            ) : (
-              <Text modifiers={[foregroundStyle(primary)]}>View all</Text>
-            )}
-          </Button>
-        }
-      />
+      <CardHeader title="Recently updated" />
       {!rows ? (
         failed ? (
-          <EmptyState compact title="Couldn't load your list" />
+          <EmptyState
+            compact
+            title="Couldn't load your list"
+            actions={[{ label: "Try again", onPress: retry }]}
+          />
         ) : (
           <LoadingState />
         )
@@ -631,17 +681,21 @@ function RecentItem({ row, compact }: { row: RecentRow; compact: boolean }) {
       ) : (
         <Spacer modifiers={[frame({ width: 38, height: 54 })]} />
       )}
-      <VStack alignment="leading" spacing={2}>
-        <Text modifiers={[lineLimit(1)]}>{row.title}</Text>
+      <VStack
+        alignment="leading"
+        spacing={2}
+        // The whole row's width: beside a Spacer it got half and wrapped early
+        modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+      >
+        <Text modifiers={[lineLimit(compact ? 3 : 1)]}>{row.title}</Text>
         <Text
           textStyle="subheadline"
-          modifiers={[foregroundStyle("secondary"), lineLimit(1)]}
+          modifiers={[foregroundStyle("secondary"), lineLimit(compact ? 2 : 1)]}
         >
           {row.detail}
         </Text>
         {compact && pill}
       </VStack>
-      <Spacer />
       {!compact && pill}
     </HStack>
   );

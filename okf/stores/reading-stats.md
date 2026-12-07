@@ -16,7 +16,7 @@ is not synced.
 | `reads.from` | The oldest moment fetched: every read after it is in the list, so a streak that reaches it isn't final, and a window that starts after it is covered. |
 | `reads.to` | The newest activity seen: the next refresh asks from a day before it. |
 | `genres.list` | The top genres from [ReadingGenres](../operations/reading-genres.md), with chapters read. |
-| `genres.total` | All chapters read, all time: a genre's share of them. Genres saved without it are asked for again. |
+| `genres.total` | All chapters read, all time: a genre's share of them. `null` when AniList answered without statistics, which still keeps for 12 hours; genres saved without the field are asked for again. |
 | `reads.at`, `genres.at` | When each came from AniList; reads are fresh for 10 minutes, genres for 12 hours. |
 
 Reads older than both the 56 days and the streak's end are dropped after each refresh.

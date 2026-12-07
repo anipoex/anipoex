@@ -1,4 +1,4 @@
-import { useValue } from "@legendapp/state/react";
+import { useObservable, useValue } from "@legendapp/state/react";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { heldUntil, holdFor, rateLimitWait } from "@/graphql/utils";
@@ -14,9 +14,16 @@ import {
 import { type Period, periodStats } from "../../../utils/period";
 import {
   anilistStatsUrl,
+  daysLabel,
   longestRun,
   streakLabel,
 } from "../../../utils/reading-stats";
+
+/** Week's are rolling days, not Home's "this week" from Monday. */
+const LEGENDS: Record<Period, { now: string; before: string }> = {
+  week: { now: "Last 7 days", before: "7 days before" },
+  month: { now: "Last 28 days", before: "28 days before" },
+};
 
 /** The Stats screen's data, asked for on focus when it's older than 10 min. */
 export function useStats() {
@@ -26,7 +33,8 @@ export function useStats() {
   const genres = useValue(() =>
     userId == null ? undefined : readingStats$[userId].genres.get(),
   );
-  const [period, setPeriod] = useState<Period>("week");
+  // An observable: only what the period changes reads it (`usePeriod`)
+  const period$ = useObservable<Period>("week");
   const [failed, setFailed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -55,31 +63,21 @@ export function useStats() {
     }, [load]),
   );
 
-  // Home's 14 days hold a week and the one before; a month waits for 56
   const all = !!reading && covers(reading.reads, reading.now, true);
-  const shown = reading && (period === "week" || all);
-  const best = all ? longestRun(reading.reads.list) : undefined;
+  const longest = all ? longestRun(reading.reads.list) : undefined;
+  const best =
+    reading && longest !== undefined
+      ? `Best ${Math.max(longest, reading.streak.count)}`
+      : undefined;
 
   return {
     reading,
-    period,
-    setPeriod,
-    stats: shown
-      ? periodStats(reading.reads.list, reading.now, period)
-      : undefined,
+    period$,
     streak: reading && {
-      label: streakLabel(reading.streak),
       count: reading.streak.count,
       /** "Best 11", once the 56 days are in. */
-      best:
-        best === undefined
-          ? undefined
-          : `Best ${Math.max(best, reading.streak.count)}`,
-    },
-    /** "This week" in the legend, "Now" where the header is short of room. */
-    legend: {
-      now: period === "week" ? "This week" : "This month",
-      before: "Previous",
+      best,
+      spoken: `${streakLabel(reading.streak)}${best ? `, ${best.toLowerCase()}` : ""}. ${daysLabel(reading.days)}`,
     },
     genres: genres?.list,
     /** All-time chapters, each counted once: a genre's share of them. */
@@ -91,3 +89,20 @@ export function useStats() {
 }
 
 export type StatsData = ReturnType<typeof useStats>;
+
+/** The period picked and its figures, for the parts it changes. */
+export function usePeriod({ reading, period$ }: StatsData) {
+  const period = useValue(period$);
+  // Home's 14 days hold a week and the one before; a month waits for 56
+  const shown =
+    reading && (period === "week" || covers(reading.reads, reading.now, true));
+  return {
+    period,
+    setPeriod: (next: Period) => period$.set(next),
+    stats: shown
+      ? periodStats(reading.reads.list, reading.now, period)
+      : undefined,
+    /** The chart's series; "Now" and "Before" where the header is short. */
+    legend: LEGENDS[period],
+  };
+}

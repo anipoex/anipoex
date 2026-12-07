@@ -1,4 +1,4 @@
-import { Box, Column, Row, Spacer, TextButton } from "@expo/ui/jetpack-compose";
+import { Box, Column, Row, Spacer } from "@expo/ui/jetpack-compose";
 import {
   align,
   background,
@@ -29,14 +29,13 @@ import {
 } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
-import { Progress } from "@/components/ui/progress";
 import { SettingsPage } from "@/features/settings/components/settings-page";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { Delta, Period, PeriodStats } from "../../utils/period";
 import { chaptersLabel } from "../../utils/reading-stats";
 import { type RecentRow, useRecent } from "./hooks/use-recent";
-import { type StatsData, useStats } from "./hooks/use-stats";
-import { openRecent, type StatusTone } from "./utils";
+import { type StatsData, usePeriod, useStats } from "./hooks/use-stats";
+import type { StatusTone } from "./utils";
 
 const CHART = 150;
 const SPARK = 28;
@@ -50,6 +49,29 @@ type M3 = ReturnType<typeof useThemeM3Colors>;
 
 /** M3 colors are #rrggbbaa: a new alpha byte makes a wash of one. */
 const wash = (color: string, alpha: string) => `${color.slice(0, 7)}${alpha}`;
+/** The period before, as on iOS and web: primaryContainer read 1.1:1. */
+const BEFORE = "47";
+
+/**
+ * Tones M3 lacks, each the primary of a scheme seeded from the theme's own
+ * color, so it fits the light or dark surface.
+ */
+function useTones() {
+  return {
+    success: useThemeM3Colors("success").primary,
+    warning: useThemeM3Colors("warning").primary,
+    info: useThemeM3Colors("info").primary,
+  };
+}
+
+/**
+ * Semantics of the node alone: its children cleared, so it's a leaf TalkBack
+ * reaches in reading order (a parent label skipped the order).
+ */
+const described = (contentDescription: string) => [
+  semantics({ contentDescription }),
+  clearAndSetSemantics(),
+];
 
 /** A font scale of 1.3 or more: one KPI a row, short header actions. */
 function useCompact() {
@@ -66,9 +88,7 @@ const cardModifiers = (m3: M3) => [
 
 export function Stats() {
   const data = useStats();
-  const m3 = useThemeM3Colors();
-  const { reading, failed, retry, openAniList, stats, period, setPeriod } =
-    data;
+  const { reading, failed, retry, openAniList } = data;
 
   return (
     <SettingsPage title="Stats">
@@ -86,27 +106,7 @@ export function Stats() {
       ) : (
         <>
           <Column verticalArrangement={{ spacedBy: 16 }}>
-            <Column verticalArrangement={{ spacedBy: 12 }}>
-              <Text
-                style={{ typography: "bodyMedium" }}
-                color={m3.onSurfaceVariant}
-              >
-                {stats?.range ?? " "}
-              </Text>
-              <ButtonGroup
-                options={PERIODS.map(([, label]) => label)}
-                selected={[PERIODS.findIndex(([value]) => value === period)]}
-                onChange={(index) => setPeriod(PERIODS[index][0])}
-                modifiers={[fillMaxWidth()]}
-              />
-            </Column>
-            {stats ? (
-              <Kpis data={data} stats={stats} />
-            ) : (
-              <Box modifiers={[fillMaxWidth(), height(200)]}>
-                <LoadingState />
-              </Box>
-            )}
+            <PeriodSection data={data} />
             <Chapters data={data} />
             <Genres data={data} />
             <Recent />
@@ -124,15 +124,67 @@ export function Stats() {
   );
 }
 
-/** A card's title row: the title, then an action that may shorten. */
-function CardHeader({ title, action }: { title: string; action?: ReactNode }) {
+/** The range, the period picker and the KPIs it changes. */
+function PeriodSection({ data }: { data: StatsData }) {
+  const m3 = useThemeM3Colors();
+  const { stats, period, setPeriod } = usePeriod(data);
+  const { failed, retry } = data;
+  return (
+    <Column verticalArrangement={{ spacedBy: 16 }}>
+      <Column verticalArrangement={{ spacedBy: 12 }}>
+        <Text style={{ typography: "bodyMedium" }} color={m3.onSurfaceVariant}>
+          {stats?.range ?? " "}
+        </Text>
+        <ButtonGroup
+          options={PERIODS.map(([, label]) => label)}
+          selected={[PERIODS.findIndex(([value]) => value === period)]}
+          onChange={(index) => setPeriod(PERIODS[index][0])}
+          modifiers={[fillMaxWidth()]}
+        />
+      </Column>
+      {stats ? (
+        <Kpis data={data} stats={stats} />
+      ) : (
+        <Box modifiers={[fillMaxWidth(), height(200)]}>
+          {failed ? (
+            <EmptyState
+              compact
+              title="Couldn't load your reading"
+              actions={[{ label: "Try again", onPress: retry }]}
+            />
+          ) : (
+            <LoadingState />
+          )}
+        </Box>
+      )}
+    </Column>
+  );
+}
+
+/**
+ * A card's title row: the title, then a note that may shorten. `label` reads
+ * the note with the title, so it isn't a stop of its own.
+ */
+function CardHeader({
+  title,
+  action,
+  label,
+}: {
+  title: string;
+  action?: ReactNode;
+  label?: string;
+}) {
   return (
     <Row verticalAlignment="center">
       <Text
         style={{ typography: "titleMedium" }}
         maxLines={1}
         overflow="ellipsis"
-        modifiers={[weight(1), heading()]}
+        modifiers={[
+          weight(1),
+          heading(),
+          ...(label ? [semantics({ contentDescription: label })] : []),
+        ]}
       >
         {title}
       </Text>
@@ -150,12 +202,14 @@ function Kpis({
 }) {
   const compact = useCompact();
   const m3 = useThemeM3Colors();
+  const { success } = useTones();
   if (!streak || !reading) return null;
   const { chapters, daysRead, finished, days } = stats;
 
   const cards = [
     <KpiCard
       key="chapters"
+      up={success}
       icon={Icons.cover}
       title="Chapters"
       value={chapters.value.toLocaleString()}
@@ -165,6 +219,7 @@ function Kpis({
     />,
     <KpiCard
       key="days"
+      up={success}
       icon={Icons.calendar}
       title="Days read"
       value={String(daysRead.value)}
@@ -180,17 +235,18 @@ function Kpis({
       value={String(streak.count)}
       unit={streak.count === 1 ? "day" : "days"}
       badge={streak.best}
-      spoken={`${streak.label}${streak.best ? `, ${streak.best.toLowerCase()}` : ""}`}
+      spoken={streak.spoken}
       chart={<Strip days={reading.days} />}
     />,
     <KpiCard
       key="finished"
+      up={success}
       icon={Icons.finished}
       title="Finished"
       value={String(finished.value)}
       delta={finished.delta}
       spoken={`${finished.value} finished`}
-      chart={<Spark values={days.map((d) => d.finished)} color={m3.tertiary} />}
+      chart={<Spark values={days.map((d) => d.finished)} color={success} />}
     />,
   ];
 
@@ -220,6 +276,7 @@ function KpiCard({
   badge,
   spoken,
   chart,
+  up,
 }: {
   icon: IconName;
   title: string;
@@ -229,10 +286,14 @@ function KpiCard({
   badge?: string;
   spoken: string;
   chart: ReactNode;
+  /** The color of a rise, green as on iOS and web. */
+  up?: string;
 }) {
   const m3 = useThemeM3Colors();
   const tone = delta
-    ? { up: m3.primary, down: m3.error, flat: m3.onSurfaceVariant }[delta.trend]
+    ? { up: up ?? m3.primary, down: m3.error, flat: m3.onSurfaceVariant }[
+        delta.trend
+      ]
     : m3.onSurfaceVariant;
 
   return (
@@ -241,16 +302,10 @@ function KpiCard({
       modifiers={[
         ...cardModifiers(m3).slice(0, 3),
         padding(14, 14, 14, 14),
-        semantics({
-          contentDescription: `${title}: ${spoken}${delta ? `, ${delta.spoken}` : ""}`,
-        }),
+        ...described(`${title}: ${spoken}${delta ? `, ${delta.spoken}` : ""}`),
       ]}
     >
-      <Row
-        verticalAlignment="center"
-        horizontalArrangement={{ spacedBy: 6 }}
-        modifiers={[clearAndSetSemantics()]}
-      >
+      <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 6 }}>
         <Icon name={icon} size={16} color={m3.onSurfaceVariant} />
         <Text
           style={{ typography: "labelLarge" }}
@@ -261,7 +316,7 @@ function KpiCard({
           {title}
         </Text>
       </Row>
-      <Row verticalAlignment="center" modifiers={[clearAndSetSemantics()]}>
+      <Row verticalAlignment="center">
         <Text style={{ typography: "headlineMedium" }} maxLines={1}>
           {value}
         </Text>
@@ -282,7 +337,7 @@ function KpiCard({
           />
         ) : null}
       </Row>
-      <Box modifiers={[clearAndSetSemantics()]}>{chart}</Box>
+      {chart}
     </Column>
   );
 }
@@ -368,7 +423,7 @@ function Legend({ now, before }: { now: string; before: string }) {
       {(
         [
           [m3.primary, now],
-          [m3.primaryContainer, before],
+          [wash(m3.primary, BEFORE), before],
         ] as const
       ).map(([color, label]) => (
         <Row
@@ -392,11 +447,9 @@ function Legend({ now, before }: { now: string; before: string }) {
   );
 }
 
-function Chapters({
-  data: { stats, legend, failed, retry },
-}: {
-  data: StatsData;
-}) {
+function Chapters({ data }: { data: StatsData }) {
+  const { stats, legend } = usePeriod(data);
+  const { failed, retry } = data;
   const compact = useCompact();
   const m3 = useThemeM3Colors();
   const groups = stats?.groups ?? [];
@@ -419,55 +472,58 @@ function Chapters({
         }
       />
       {stats ? (
-        <Row
-          verticalAlignment="bottom"
+        <Column
+          verticalArrangement={{ spacedBy: 4 }}
           modifiers={[
             fillMaxWidth(),
-            semantics({
-              contentDescription: `${stats.summary}. ${groups.map((g) => g.spoken).join(", ")}`,
-            }),
+            ...described(
+              `${stats.summary}. ${groups.map((g) => g.spoken).join(", ")}`,
+            ),
           ]}
         >
-          {groups.map((group) => (
-            <Column
-              key={group.name}
-              horizontalAlignment="center"
-              verticalArrangement={{ spacedBy: 6 }}
-              modifiers={[weight(1), clearAndSetSemantics()]}
-            >
-              <Row
-                verticalAlignment="bottom"
-                horizontalArrangement={{ spacedBy: 3 }}
-                modifiers={[height(CHART)]}
+          <Scale max={max} />
+          <Row verticalAlignment="bottom" modifiers={[fillMaxWidth()]}>
+            {groups.map((group) => (
+              <Column
+                key={group.name}
+                horizontalAlignment="center"
+                verticalArrangement={{ spacedBy: 6 }}
+                modifiers={[weight(1)]}
               >
-                {(
-                  [
-                    [group.before, m3.primaryContainer],
-                    [group.now, m3.primary],
-                  ] as const
-                ).map(([value, color]) => (
-                  <Box
-                    key={color}
-                    modifiers={[
-                      width(bar),
-                      height(Math.max(2, (CHART * value) / max)),
-                      clip(Shapes.RoundedCorner(4)),
-                      background(color),
-                    ]}
-                  />
-                ))}
-              </Row>
-              <Text
-                style={{ typography: "labelSmall" }}
-                color={m3.onSurfaceVariant}
-                softWrap={false}
-                overflow="visible"
-              >
-                {group.label}
-              </Text>
-            </Column>
-          ))}
-        </Row>
+                <Row
+                  verticalAlignment="bottom"
+                  horizontalArrangement={{ spacedBy: 3 }}
+                  modifiers={[height(CHART)]}
+                >
+                  {(
+                    [
+                      [group.before, wash(m3.primary, BEFORE)],
+                      [group.now, m3.primary],
+                    ] as const
+                  ).map(([value, color]) => (
+                    <Box
+                      key={color}
+                      modifiers={[
+                        width(bar),
+                        height(Math.max(2, (CHART * value) / max)),
+                        clip(Shapes.RoundedCorner(4)),
+                        background(color),
+                      ]}
+                    />
+                  ))}
+                </Row>
+                <Text
+                  style={{ typography: "labelSmall" }}
+                  color={m3.onSurfaceVariant}
+                  softWrap={false}
+                  overflow="visible"
+                >
+                  {compact ? group.short : group.label}
+                </Text>
+              </Column>
+            ))}
+          </Row>
+        </Column>
       ) : (
         <Box modifiers={[fillMaxWidth(), height(CHART)]}>
           {failed ? (
@@ -482,6 +538,51 @@ function Chapters({
         </Box>
       )}
     </Column>
+  );
+}
+
+/** The tallest bar's value on a rule at its height: the chart's one scale. */
+function Scale({ max }: { max: number }) {
+  const m3 = useThemeM3Colors();
+  return (
+    <Row
+      verticalAlignment="center"
+      horizontalArrangement={{ spacedBy: 6 }}
+      modifiers={[fillMaxWidth()]}
+    >
+      <Text
+        style={{ typography: "labelSmall" }}
+        color={m3.onSurfaceVariant}
+        softWrap={false}
+      >
+        {max.toLocaleString()}
+      </Text>
+      <Box modifiers={[weight(1), height(1), background(m3.outlineVariant)]} />
+    </Row>
+  );
+}
+
+/** A flat bar, the share of `max`. */
+function Bar({ value, max }: { value: number; max: number }) {
+  const m3 = useThemeM3Colors();
+  return (
+    <Box
+      modifiers={[
+        fillMaxWidth(),
+        height(8),
+        clip(Shapes.RoundedCorner(4)),
+        background(m3.surfaceContainerHighest),
+      ]}
+    >
+      <Box
+        modifiers={[
+          fillMaxWidth(Math.max(0.01, value / max)),
+          height(8),
+          clip(Shapes.RoundedCorner(4)),
+          background(m3.primary),
+        ]}
+      />
+    </Box>
   );
 }
 
@@ -501,11 +602,13 @@ function Genres({
     >
       <CardHeader
         title="Top genres"
+        label="Top genres, all time"
         action={
           <Text
             style={{ typography: "labelLarge" }}
             color={m3.onSurfaceVariant}
             softWrap={false}
+            modifiers={[clearAndSetSemantics()]}
           >
             {compact ? "All" : "All time"}
           </Text>
@@ -534,13 +637,11 @@ function Genres({
             <Column
               key={genre}
               verticalArrangement={{ spacedBy: 6 }}
-              modifiers={[
-                semantics({
-                  contentDescription: `${genre}: ${chaptersLabel(chapters)}${share ? `, ${share}` : ""}`,
-                }),
-              ]}
+              modifiers={described(
+                `${genre}: ${chaptersLabel(chapters)}${share ? `, ${share}` : ""}`,
+              )}
             >
-              <Row modifiers={[clearAndSetSemantics()]}>
+              <Row>
                 <Text maxLines={1} overflow="ellipsis" modifiers={[weight(1)]}>
                   {genre}
                 </Text>
@@ -551,14 +652,11 @@ function Genres({
                   {`${chapters.toLocaleString()} ch`}
                 </Text>
               </Row>
-              <Box modifiers={[clearAndSetSemantics()]}>
-                <Progress value={chapters} maxValue={top} size="sm" />
-              </Box>
+              <Bar value={chapters} max={top} />
               {share ? (
                 <Text
                   style={{ typography: "bodySmall" }}
                   color={m3.onSurfaceVariant}
-                  modifiers={[clearAndSetSemantics()]}
                 >
                   {share}
                 </Text>
@@ -572,9 +670,9 @@ function Genres({
 }
 
 function Recent() {
-  const { rows, failed } = useRecent();
+  const { rows, failed, retry } = useRecent();
   const compact = useCompact();
-  const m3 = useThemeM3Colors();
+  const tones = useTones();
   if (rows && !rows.length) return null;
 
   return (
@@ -591,25 +689,15 @@ function Recent() {
         >
           Recently updated
         </Text>
-        <TextButton
-          onClick={openRecent}
-          modifiers={
-            compact ? [semantics({ contentDescription: "View all" })] : []
-          }
-        >
-          {compact ? (
-            <Icon name={Icons.chevronRight} color={m3.primary} />
-          ) : (
-            <Text style={{ typography: "labelLarge" }} color={m3.primary}>
-              View all
-            </Text>
-          )}
-        </TextButton>
       </Row>
       {!rows ? (
         <Box modifiers={[fillMaxWidth(), height(120)]}>
           {failed ? (
-            <EmptyState compact title="Couldn't load your list" />
+            <EmptyState
+              compact
+              title="Couldn't load your list"
+              actions={[{ label: "Try again", onPress: retry }]}
+            />
           ) : (
             <LoadingState />
           )}
@@ -622,6 +710,7 @@ function Recent() {
             index={i}
             count={rows.length}
             compact={compact}
+            tones={tones}
           />
         ))
       )}
@@ -634,19 +723,19 @@ function RecentItem({
   index,
   count,
   compact,
+  tones,
 }: {
   row: RecentRow;
   index: number;
   count: number;
   compact: boolean;
+  tones: ReturnType<typeof useTones>;
 }) {
   const m3 = useThemeM3Colors();
   const color: Record<StatusTone, string> = {
     primary: m3.primary,
-    success: m3.tertiary,
-    warning: m3.secondary,
-    info: m3.secondary,
     muted: m3.onSurfaceVariant,
+    ...tones,
   };
   const pill = <Pill text={row.status} color={color[row.tone]} />;
 

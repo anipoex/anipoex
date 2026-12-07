@@ -57,7 +57,12 @@ export function delta(
 ): Delta {
   const than = `the ${span} before`;
   if (percent && !before && now)
-    return { value: 1, text: "New", trend: "up", spoken: `none ${than}` };
+    return {
+      value: 1,
+      text: "New",
+      trend: "up",
+      spoken: `up from none ${than}`,
+    };
   const diff = percent
     ? Math.round(((now - before) / (before || 1)) * 100)
     : now - before;
@@ -96,6 +101,7 @@ function groupsOf(now: Day[], before: Day[], period: Period) {
   if (period === "week")
     return now.map((day, i) => ({
       label: weekday(day.date, "narrow"),
+      short: weekday(day.date, "narrow"),
       name: `${weekday(day.date, "long")}, ${shortDate(day.date)}`,
       now: day.chapters,
       before: before[i].chapters,
@@ -106,6 +112,8 @@ function groupsOf(now: Day[], before: Day[], period: Period) {
       i === 0 || start.getMonth() !== now[first - 7].date.getMonth();
     return {
       label: turns ? shortDate(start) : String(start.getDate()),
+      /** The day alone, where large text leaves no room for the month. */
+      short: String(start.getDate()),
       name: `${shortDate(start)} – ${shortDate(now[first + 6].date)}`,
       now: sum(now.slice(first, first + 7), "chapters"),
       before: sum(before.slice(first, first + 7), "chapters"),

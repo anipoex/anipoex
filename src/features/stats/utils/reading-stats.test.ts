@@ -36,6 +36,8 @@ describe("chaptersOf", () => {
     expect(isRead({ status: "reread chapter", progress: "4" })).toBe(true);
     expect(isRead({ status: "completed", progress: null })).toBe(true);
     expect(isRead({ status: "plans to read", progress: null })).toBe(false);
+    // A read whose progress has no chapter number reads nothing
+    expect(isRead({ status: "read chapter", progress: "?" })).toBe(false);
   });
 });
 

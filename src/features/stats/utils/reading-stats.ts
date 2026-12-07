@@ -3,11 +3,14 @@ import { timeAgo } from "@/utils/time-ago";
 /** A read on AniList: when (Unix seconds), chapters, the activity's id. */
 export type Read = [createdAt: number, chapters: number, id: number];
 
-/** A list activity with progress (a read or reread) or a completion. */
+/**
+ * A list activity with a chapter in its progress (a read or reread) or a
+ * completion, so a read without chapters is always a completion.
+ */
 export const isRead = (activity: {
   status: string | null;
   progress: string | null;
-}) => !!activity.progress || activity.status === "completed";
+}) => /\d/.test(activity.progress ?? "") || activity.status === "completed";
 
 export const DAY_COUNT = 14;
 /** Stats' Month and the 28 days before it. */

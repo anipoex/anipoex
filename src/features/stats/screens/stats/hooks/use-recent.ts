@@ -17,7 +17,7 @@ const COUNT = 5;
  */
 export function useRecent() {
   const userId = useValue(() => session$.user.get()?.id);
-  const { data, error } = useQuery(
+  const { data, error, refetch } = useQuery(
     MangaListDocument,
     userId == null
       ? skipToken
@@ -39,7 +39,8 @@ export function useRecent() {
     })),
   });
 
-  if (!data) return { rows: undefined, failed: !!error };
+  const retry = () => void refetch();
+  if (!data) return { rows: undefined, failed: !!error, retry };
   const now = Date.now();
   const rows = entries.map((entry, i) => {
     const status = entry.status as MediaListStatus;
@@ -61,7 +62,7 @@ export function useRecent() {
       spoken: `${title}, ${MANGA_STATUSES[status]}, ${detail.replace("Ch.", "chapter").replace(" · ", ", ")}`,
     };
   });
-  return { rows, failed: false };
+  return { rows, failed: false, retry };
 }
 
 export type RecentRow = NonNullable<

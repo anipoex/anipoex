@@ -4,7 +4,6 @@ import { Typography } from "panelui-native/components/typography";
 import { cn } from "panelui-native/utils/cn";
 import { Badge } from "panelui-web/badge";
 import { BarChart } from "panelui-web/bar-chart";
-import { Button } from "panelui-web/button";
 import { Frame } from "panelui-web/frame";
 import { Kpi } from "panelui-web/kpi";
 import { Tabs } from "panelui-web/tabs";
@@ -19,8 +18,8 @@ import { SettingsPage } from "@/features/settings/components/settings-page";
 import type { Delta, Period } from "../../utils/period";
 import { chaptersLabel } from "../../utils/reading-stats";
 import { type RecentRow, useRecent } from "./hooks/use-recent";
-import { type StatsData, useStats } from "./hooks/use-stats";
-import { openRecent, type StatusTone } from "./utils";
+import { type StatsData, usePeriod, useStats } from "./hooks/use-stats";
+import type { StatusTone } from "./utils";
 
 const PERIODS = [
   ["week", "Week"],
@@ -30,8 +29,14 @@ const PERIODS = [
 // Literal classes, as Tailwind finds them in the source
 const FITS = {
   11: { long: "@max-[11rem]:hidden", short: "hidden @max-[11rem]:flex" },
-  14.5: { long: "@max-[14.5rem]:hidden", short: "hidden @max-[14.5rem]:flex" },
-  15: { long: "@max-[15rem]:hidden", short: "hidden @max-[15rem]:flex" },
+  20: { long: "@max-[20rem]:hidden", short: "hidden @max-[20rem]:flex" },
+};
+
+// The success and destructive tints alone read 2.2:1 and 3.1:1 in light mode
+const TREND_TEXT = {
+  up: "text-[color-mix(in_oklab,var(--color-success)_55%,var(--color-foreground))]!",
+  down: "text-[color-mix(in_oklab,var(--color-destructive)_55%,var(--color-foreground))]!",
+  flat: undefined,
 };
 
 const BADGES: Record<
@@ -65,7 +70,7 @@ export function Stats() {
         <>
           <PeriodRow data={data} />
           <Kpis data={data} />
-          <View className="gap-4 md:grid md:grid-cols-5 md:items-start">
+          <View className="gap-4 md:grid md:grid-cols-5">
             <Chapters data={data} />
             <Genres data={data} />
           </View>
@@ -79,11 +84,8 @@ export function Stats() {
   );
 }
 
-function PeriodRow({
-  data: { stats, period, setPeriod },
-}: {
-  data: StatsData;
-}) {
+function PeriodRow({ data }: { data: StatsData }) {
+  const { stats, period, setPeriod } = usePeriod(data);
   return (
     <View className="flex-row flex-wrap items-center justify-between gap-3">
       <Typography type="body-sm" muted>
@@ -133,12 +135,22 @@ function Header({
   );
 }
 
-function Kpis({ data: { stats, streak, reading } }: { data: StatsData }) {
+function Kpis({ data }: { data: StatsData }) {
+  const { stats } = usePeriod(data);
+  const { streak, reading, failed, retry } = data;
   if (!stats || !streak || !reading)
     return (
       <Frame variant="band">
         <Frame.Panel className="p-4">
-          <LoadingState />
+          {failed ? (
+            <EmptyState
+              compact
+              title="Couldn't load your reading"
+              actions={[{ label: "Try again", onPress: retry }]}
+            />
+          ) : (
+            <LoadingState />
+          )}
         </Frame.Panel>
       </Frame>
     );
@@ -154,14 +166,7 @@ function Kpis({ data: { stats, streak, reading } }: { data: StatsData }) {
           value={chapters.value.toLocaleString()}
           delta={chapters.delta}
           spoken={chaptersLabel(chapters.value)}
-          chart={
-            <Kpi.Chart
-              data={days.map((d) => d.chapters)}
-              filled
-              height={34}
-              aria-hidden
-            />
-          }
+          chart={<Spark data={days.map((d) => d.chapters)} />}
         />
         <KpiCard
           icon={Icons.calendar}
@@ -180,7 +185,7 @@ function Kpis({ data: { stats, streak, reading } }: { data: StatsData }) {
           value={String(streak.count)}
           unit={streak.count === 1 ? "day" : "days"}
           badge={streak.best}
-          spoken={`${streak.label}${streak.best ? `, ${streak.best.toLowerCase()}` : ""}. ${reading.days.filter(Boolean).length} of the last 14 days`}
+          spoken={streak.spoken}
           chart={<Strip days={reading.days} />}
         />
         <KpiCard
@@ -189,15 +194,7 @@ function Kpis({ data: { stats, streak, reading } }: { data: StatsData }) {
           value={String(finished.value)}
           delta={finished.delta}
           spoken={`${finished.value} finished`}
-          chart={
-            <Kpi.Chart
-              data={days.map((d) => d.finished)}
-              color="success"
-              filled
-              height={34}
-              aria-hidden
-            />
-          }
+          chart={<Spark data={days.map((d) => d.finished)} color="success" />}
         />
       </View>
     </View>
@@ -229,14 +226,15 @@ function KpiCard({
       role="group"
       aria-label={`${title}: ${spoken}${delta ? `, ${delta.spoken}` : ""}`}
     >
-      <Frame.Header>
+      {/* The group's label already says the title */}
+      <Frame.Header aria-hidden>
         <Frame.Title className="text-muted-foreground flex flex-row items-center gap-1.5 font-normal">
           <Icon name={icon} size={14} inline />
           {title}
         </Frame.Title>
       </Frame.Header>
       <Frame.Panel className="gap-2 p-3" aria-hidden>
-        <View className="flex-row items-center justify-between gap-2">
+        <View className="flex-row flex-wrap items-center justify-between gap-2">
           <View className="flex-row items-baseline gap-1">
             <Kpi.Value className="text-3xl">{value}</Kpi.Value>
             {unit && (
@@ -250,6 +248,7 @@ function KpiCard({
               value={delta.value}
               variant="badge"
               format={() => delta.text}
+              className={TREND_TEXT[delta.trend]}
             />
           ) : (
             badge && <Badge variant="secondary">{badge}</Badge>
@@ -259,6 +258,12 @@ function KpiCard({
       </Frame.Panel>
     </Frame>
   );
+}
+
+/** Mini area of the period, or nothing over an empty one: no line on 0. */
+function Spark({ data, color }: { data: number[]; color?: "success" }) {
+  if (!data.some(Boolean)) return <View className="h-[34px]" />;
+  return <Kpi.Chart data={data} color={color} filled height={34} aria-hidden />;
 }
 
 /** A cell per day: read in primary, not read faint. */
@@ -284,11 +289,9 @@ function Strip({ days }: { days: boolean[] }) {
   );
 }
 
-function Chapters({
-  data: { stats, legend, failed, retry },
-}: {
-  data: StatsData;
-}) {
+function Chapters({ data }: { data: StatsData }) {
+  const { stats, legend } = usePeriod(data);
+  const { failed, retry } = data;
   const legendOf = (now: string, before: string) => (
     <View className="flex-row gap-3" aria-hidden>
       {(
@@ -311,7 +314,7 @@ function Chapters({
     <Frame variant="band" className="md:col-span-3">
       <Header
         title="Chapters"
-        fit={15}
+        fit={20}
         long={legendOf(legend.now, legend.before)}
         short={legendOf("Now", "Before")}
       />
@@ -403,7 +406,9 @@ function Genres({
                     {`${chapters.toLocaleString()} ch`}
                   </Typography>
                 </View>
-                <Progress value={chapters} maxValue={top} size="sm" />
+                <View aria-hidden>
+                  <Progress value={chapters} maxValue={top} size="sm" />
+                </View>
                 {share && (
                   <Typography type="body-xs" muted aria-hidden>
                     {share}
@@ -419,35 +424,23 @@ function Genres({
 }
 
 function Recent() {
-  const { rows, failed } = useRecent();
+  const { rows, failed, retry } = useRecent();
   if (rows && !rows.length) return null;
 
   return (
     <Frame variant="band">
-      <Header
-        title="Recently updated"
-        fit={14.5}
-        long={
-          <Button variant="ghost" size="sm" onClick={openRecent}>
-            View all
-          </Button>
-        }
-        short={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="View all"
-            onClick={openRecent}
-          >
-            <Icon name={Icons.chevronRight} size={16} />
-          </Button>
-        }
-      />
+      <Frame.Header>
+        <Frame.Title>Recently updated</Frame.Title>
+      </Frame.Header>
       {/* Past 18rem the pill goes under the title, which keeps its room */}
       <Frame.Panel className="@container">
         {!rows ? (
           failed ? (
-            <EmptyState compact title="Couldn't load your list" />
+            <EmptyState
+              compact
+              title="Couldn't load your list"
+              actions={[{ label: "Try again", onPress: retry }]}
+            />
           ) : (
             <LoadingState />
           )
