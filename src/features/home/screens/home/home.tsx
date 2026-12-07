@@ -67,7 +67,7 @@ function Sections() {
   const expanded = useBreakpoint().isAtLeast("lg");
   const visible = useVisibleSections();
   const { data, error } = useHomeSections(visible);
-  useErrorAnnouncement(error);
+  useErrorAnnouncement(error, !!data);
   if (!visible.length) return <NothingOnHome />;
   const side = expanded ? SIDE.filter((id) => visible.includes(id)) : [];
   const main = visible.filter((id) => !side.includes(id));

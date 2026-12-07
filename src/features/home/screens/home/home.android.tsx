@@ -65,7 +65,7 @@ function Sections() {
   const router = useRouter();
   const visible = useVisibleSections();
   const { data, error } = useHomeSections(visible);
-  useErrorAnnouncement(error);
+  useErrorAnnouncement(error, !!data);
   const setHeaderScrolled = useSetHeaderScrolled();
 
   if (!visible.length) return <NothingOnHome />;

@@ -2,6 +2,7 @@ import { skipToken, useQuery } from "@apollo/client/react";
 import { useValue } from "@legendapp/state/react";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo } from "react";
+import { viewer$ } from "@/features/auth/state/viewer";
 import { sendPending } from "@/features/manga/state/send-pending";
 import { session$ } from "@/state/session";
 import type { SectionId } from "../constants";
@@ -25,7 +26,7 @@ sendFirstWith(sendPending);
  */
 export function useHomeSections(visible: SectionId[]): {
   data: HomeSectionsQuery | undefined;
-  /** Every AniList section shown failed and none is cached. */
+  /** Every AniList section shown failed and none is cached, or no viewer. */
   error: boolean;
 } {
   const userId = useValue(session$.user)?.id;
@@ -65,9 +66,15 @@ export function useHomeSections(visible: SectionId[]): {
     );
   });
 
+  // The first sign-in couldn't load the viewer: no section can be asked for
+  const noViewer = useValue(
+    () =>
+      !!session$.token.get() && !session$.user.get() && !!viewer$.failed.get(),
+  );
+
   const loaded = data && Object.keys(data).length > 0;
   return {
     data: (loaded ? data : undefined) as HomeSectionsQuery | undefined,
-    error: failed && !loaded,
+    error: (failed && !loaded) || noViewer,
   };
 }

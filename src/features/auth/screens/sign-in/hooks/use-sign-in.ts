@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { session$ } from "@/state/session";
+import { loadViewer } from "../../../state/viewer";
 import { anilist } from "../../../trackers/anilist";
 
 function close() {
@@ -26,8 +27,7 @@ export function useSignIn() {
       session$.token.set(result.accessToken);
 
       try {
-        const user = await anilist.fetchViewer();
-        session$.user.set(user);
+        await loadViewer();
       } catch (cause) {
         toast.warning(
           `Signed in, but we couldn't load your profile: ${cause instanceof Error ? cause.message : cause}`,

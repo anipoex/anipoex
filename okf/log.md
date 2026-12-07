@@ -2,6 +2,8 @@
 
 ## 2026-12-06
 
+* **A viewer whose first load failed is loaded again**: on reconnect, and from Home's "Couldn't reach AniList" Try again, which Home now shows when there's a token but no viewer; a token AniList turns down shows "Couldn't load your AniList profile" with Sign in again instead. Updated [viewer](concepts/viewer.md).
+
 * **Offline from the system is checked again**: a reported loss of network counts only if the device still reports it after the grace, and while it does the device is asked again with each retry, so Android's off-screen block no longer leaves "You're offline" on a working Wi-Fi ([offline](concepts/offline.md)).
 
 ## 2026-12-03

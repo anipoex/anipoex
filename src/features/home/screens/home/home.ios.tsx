@@ -56,7 +56,7 @@ function Sections() {
   const router = useRouter();
   const visible = useVisibleSections();
   const { data, error } = useHomeSections(visible);
-  useErrorAnnouncement(error);
+  useErrorAnnouncement(error, !!data);
   const buttonFont = useFont("body");
 
   if (!visible.length) return <NothingOnHome />;

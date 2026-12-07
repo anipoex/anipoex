@@ -20,8 +20,14 @@ in the [session](../stores/session.md), so later launches have it without a requ
 
 # Backfill
 
-A viewer persisted before `scoreFormat` existed has it null. On launch, if there is a
-token and no `scoreFormat`, the viewer is fetched again in the background. Until it
-lands, the score can't be edited ([score format](score-format.md)). A failed fetch, at
-sign-in or in the backfill, is not retried until the next launch, so the score stays
-disabled for the rest of that session; the backfill itself fails silently.
+A viewer persisted before `scoreFormat` existed has it null, and one whose load failed at
+sign-in (offline, AniList down) is missing. On launch, if there is a token and no
+`scoreFormat`, the viewer is fetched again in the background. Until it lands, the score
+can't be edited ([score format](score-format.md)). A failed fetch is tried again when the
+connection comes back ([offline](offline.md)). A load that ends after a sign-out, or
+after a sign-in to another account, is dropped. With no viewer at all, Home can't ask
+for its sections: it shows "Couldn't reach AniList" with Try again, which loads the
+viewer, and Home fills once it lands. When AniList turns the token down (a 400 or 401),
+trying again can't help: Home shows "Couldn't load your AniList profile" with Sign in
+again, which signs out, and a reconnect doesn't ask again; a new launch does. Any other
+failure (a block page, a reply that isn't AniList's) keeps Try again.
