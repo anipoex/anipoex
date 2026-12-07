@@ -4,6 +4,7 @@ import {
   DEFAULT_LIST_OPTIONS,
   type FilterKey,
   type ListOptions,
+  type ListSort,
   nextTriState,
   pickSort,
   type SortKey,
@@ -34,6 +35,10 @@ export function cycleFilter(key: FilterKey) {
 export function chooseSort(by: SortKey) {
   const options = listOptions$.peek();
   save({ ...options, sort: pickSort(options.sort, by) });
+}
+
+export function setSort(sort: ListSort) {
+  save({ ...listOptions$.peek(), sort });
 }
 
 export function clearFilters() {

@@ -2,6 +2,8 @@
 
 ## 2026-12-07
 
+* **Stats by period**: the Stats screen shows Week (last 7 days) or Month (last 28), each against the days just before it: chapters, days read, finished and the streak with its best run in 56 days, a chapters chart of now against before, each top genre's share of all chapters read, and the five most recently updated entries from the cached list. The 8-week calendar and chapters per week are gone; Stats keeps 56 days of reads. Updated [reading streak](metrics/reading-streak.md), [reading stats](stores/reading-stats.md), [ReadingActivity](operations/reading-activity.md) and [ReadingGenres](operations/reading-genres.md).
+
 * **Community figures read as the cover's legend**: each figure sits under the cover's badge for it, with its name and a line on what it counts, two to a row (one at large text). Updated [community stats](concepts/community-stats.md).
 
 * **Community is a tab of the detail**: a Chapters | Community switch under the synopsis, Chapters first; `?tab=community` opens on Community, and switching sends no request. The detail's cover shows the score, rank and members as search's covers do. Discussions is a plain link to AniList's forum, with no thread count. Updated [community stats](concepts/community-stats.md) and [MangaDetail](operations/manga-detail.md).

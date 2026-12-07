@@ -45,6 +45,7 @@ export type ReadingGenresQuery = {
       __typename: "UserStatisticTypes";
       manga: {
         __typename: "UserStatistics";
+        chaptersRead: number;
         genres: Array<{
           __typename: "UserGenreStatistic";
           genre: string | null;
@@ -262,6 +263,10 @@ export const ReadingGenresDocument = {
                         selectionSet: {
                           kind: "SelectionSet",
                           selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "chaptersRead" },
+                            },
                             {
                               kind: "Field",
                               name: { kind: "Name", value: "genres" },

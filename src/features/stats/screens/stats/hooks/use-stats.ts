@@ -6,17 +6,16 @@ import { session$ } from "@/state/session";
 import { openExternal } from "@/utils/open-external";
 import { useReadingStats } from "../../../hooks/use-reading-stats";
 import {
+  covers,
   readingStats$,
   refreshGenres,
   refreshReads,
 } from "../../../state/reading-stats";
+import { type Period, periodStats } from "../../../utils/period";
 import {
   anilistStatsUrl,
-  calendarLabel,
-  chaptersLabel,
-  weekLabels,
-  weekName,
-  weeksSummary,
+  longestRun,
+  streakLabel,
 } from "../../../utils/reading-stats";
 
 /** The Stats screen's data, asked for on focus when it's older than 10 min. */
@@ -25,11 +24,11 @@ export function useStats() {
   const name = useValue(() => session$.user.get()?.name);
   const reading = useReadingStats();
   const genres = useValue(() =>
-    userId == null ? undefined : readingStats$[userId].genres.list.get(),
+    userId == null ? undefined : readingStats$[userId].genres.get(),
   );
+  const [period, setPeriod] = useState<Period>("week");
   const [failed, setFailed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const labels = reading && weekLabels(reading.weeks.map((week) => week.start));
 
   const load = useCallback(() => {
     if (userId == null) return;
@@ -56,29 +55,35 @@ export function useStats() {
     }, [load]),
   );
 
+  // Home's 14 days hold a week and the one before; a month waits for 56
+  const all = !!reading && covers(reading.reads, reading.now, true);
+  const shown = reading && (period === "week" || all);
+  const best = all ? longestRun(reading.reads.list) : undefined;
+
   return {
     reading,
-    /** Home's 14 days don't fill the chart: it waits for the 8 weeks. */
-    weeks: reading?.allWeeks
-      ? reading.weeks.map((week, i, all) => {
-          const name = weekName(week.start, i === all.length - 1);
-          return {
-            ...week,
-            label: labels?.[i] ?? "",
-            current: i === all.length - 1,
-            /** "Week of Nov 9", or "This week" */
-            name,
-            /** "Week of Nov 9: 39 chapters" */
-            spoken: `${name}: ${chaptersLabel(week.chapters)}`,
-          };
-        })
+    period,
+    setPeriod,
+    stats: shown
+      ? periodStats(reading.reads.list, reading.now, period)
       : undefined,
-    weeksSummary: reading?.allWeeks ? weeksSummary(reading.weeks) : undefined,
-    /** The 8 weeks' days for the streak's calendar, once they're all in. */
-    calendar: reading?.allWeeks
-      ? { days: reading.calendar, label: calendarLabel(reading.calendar) }
-      : undefined,
-    genres,
+    streak: reading && {
+      label: streakLabel(reading.streak),
+      count: reading.streak.count,
+      /** "Best 11", once the 56 days are in. */
+      best:
+        best === undefined
+          ? undefined
+          : `Best ${Math.max(best, reading.streak.count)}`,
+    },
+    /** "This week" in the legend, "Now" where the header is short of room. */
+    legend: {
+      now: period === "week" ? "This week" : "This month",
+      before: "Previous",
+    },
+    genres: genres?.list,
+    /** All-time chapters, each counted once: a genre's share of them. */
+    genresTotal: genres?.total,
     failed,
     retry: load,
     openAniList: name ? () => openExternal(anilistStatsUrl(name)) : undefined,

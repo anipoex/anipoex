@@ -1,10 +1,10 @@
 ---
 type: GraphQL Query
 title: ReadingActivity
-description: The viewer's manga list activity between two dates, newest first, for the reading streak, the calendar and chapters per week.
+description: The viewer's manga list activity between two dates, newest first, for the reading streak and the Stats screen's week and month figures.
 resource: ../../src/features/stats/graphql/reading-stats.gql
 tags: [stats, activity]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-06T00:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T00:00:00Z }
 ---
 
 ```graphql
@@ -34,8 +34,8 @@ query ReadingActivity($userId: Int!, $since: Int!, $until: Int!) {
   would cost more than starting over, so the refresh asks cold. Reads saved before they
   carried activity ids (no newest-activity time) are dropped when they load and fetched
   again.
-- **Window**: what the Home card or the Stats screen shows (14 days, or 8 weeks back to
-  a Monday), always paged in full. Behind it, up to a year more, read only while the
+- **Window**: what the Home card or the Stats screen shows (14 days, or the 56 days a month
+  and the month before it take), always paged in full. Behind it, up to a year more, read only while the
   streak still runs, at most 10 pages: a longer streak shows as "N+ days".
 - **Each page is one request** against AniList's per-minute limit (complexity is far
   below 500: one root field, five scalar fields). Sent by the Stats screen when it shows

@@ -1,4 +1,4 @@
-import { Box, Column, Row, Spacer } from "@expo/ui/jetpack-compose";
+import { Box, Column, Row } from "@expo/ui/jetpack-compose";
 import {
   background,
   clickable,
@@ -15,24 +15,13 @@ import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
-import {
-  addDays,
-  daysLabel,
-  shortDate,
-  streakLabel,
-} from "../../utils/reading-stats";
+import { daysLabel, streakLabel } from "../../utils/reading-stats";
 import type { StreakCardProps } from "./streak-card";
 
-export function StreakCard({
-  stats,
-  caption,
-  dates,
-  chart,
-  onPress,
-}: StreakCardProps) {
+export function StreakCard({ stats, caption, onPress }: StreakCardProps) {
   const m3 = useThemeM3Colors();
   const { days } = stats;
-  const label = `${streakLabel(stats.streak)} reading streak${caption ? `, ${caption}` : ""}. ${chart?.label ?? daysLabel(days)}`;
+  const label = `${streakLabel(stats.streak)} reading streak${caption ? `, ${caption}` : ""}. ${daysLabel(days)}`;
 
   return (
     <Column
@@ -74,54 +63,23 @@ export function StreakCard({
         </Column>
         {onPress && <Icon name={Icons.chevronRight} muted />}
       </Row>
-      {chart && (
-        <>
-          <Box modifiers={[clearAndSetSemantics()]}>{chart.view}</Box>
-          <Text
-            style={{ typography: "bodyMedium" }}
-            color={m3.onSurfaceVariant}
-            modifiers={[clearAndSetSemantics()]}
-          >
-            {chart.label}
-          </Text>
-        </>
-      )}
-      {!chart && (
-        <Row
-          horizontalArrangement={{ spacedBy: 4 }}
-          modifiers={[fillMaxWidth(), clearAndSetSemantics()]}
-        >
-          {days.map((read, i) => (
-            <Box
-              // biome-ignore lint/suspicious/noArrayIndexKey: the index is the day
-              key={i}
-              modifiers={[
-                weight(1),
-                height(6),
-                clip(Shapes.RoundedCorner(3)),
-                background(read ? m3.primary : m3.surfaceContainerHighest),
-              ]}
-            />
-          ))}
-        </Row>
-      )}
-      {dates && !chart && (
-        <Row modifiers={[fillMaxWidth(), clearAndSetSemantics()]}>
-          <Text
-            style={{ typography: "labelSmall" }}
-            color={m3.onSurfaceVariant}
-          >
-            {shortDate(addDays(new Date(), 1 - days.length))}
-          </Text>
-          <Spacer modifiers={[weight(1)]} />
-          <Text
-            style={{ typography: "labelSmall" }}
-            color={m3.onSurfaceVariant}
-          >
-            Today
-          </Text>
-        </Row>
-      )}
+      <Row
+        horizontalArrangement={{ spacedBy: 4 }}
+        modifiers={[fillMaxWidth(), clearAndSetSemantics()]}
+      >
+        {days.map((read, i) => (
+          <Box
+            // biome-ignore lint/suspicious/noArrayIndexKey: the index is the day
+            key={i}
+            modifiers={[
+              weight(1),
+              height(6),
+              clip(Shapes.RoundedCorner(3)),
+              background(read ? m3.primary : m3.surfaceContainerHighest),
+            ]}
+          />
+        ))}
+      </Row>
     </Column>
   );
 }

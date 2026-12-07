@@ -22,7 +22,13 @@ const activity = (
 
 type Activity = ReturnType<typeof activity>;
 type Page = { activities: Activity[]; next: boolean };
-type Asked = { since: number; until: number; answer: (page: Page) => void };
+type Asked = {
+  since: number;
+  until: number;
+  answer: (page: Page) => void;
+  /** Any other query's answer, as AniList sends it. */
+  reply: (data: unknown) => void;
+};
 /** Each query waits until the test answers it with a page. */
 const asked: Asked[] = [];
 const query = ({
@@ -37,6 +43,7 @@ const query = ({
         resolve({
           data: { Page: { pageInfo: { hasNextPage: next }, activities } },
         }),
+      reply: (data) => resolve({ data }),
     }),
   );
 
@@ -115,7 +122,7 @@ describe("refreshReads", () => {
     );
   });
 
-  it("pages until the 8 weeks are in, then 10 more for the streak at most", async () => {
+  it("pages until the 56 days are in, then 10 more for the streak at most", async () => {
     // A read every 6 hours, 50 to a page: 12.5 days a page, the streak never ends
     const pages: Activity[][] = [];
     const run = refreshReads(USER, true);
@@ -161,11 +168,11 @@ describe("refreshReads", () => {
       [11, 1],
       [10, 3],
     ]);
-    // Home's 14 days never shrink Stats' 8 weeks
+    // Home's 14 days never shrink Stats' 56 days
     expect(reads()?.from).toBe(saved.from);
   });
 
-  it("after Home's 14 days, Stats asks only for the older weeks", async () => {
+  it("after Home's 14 days, Stats asks only for the older days", async () => {
     const home = refreshReads(USER, false);
     const stats = refreshReads(USER, true);
     await tick();
@@ -219,7 +226,7 @@ describe("refreshReads", () => {
     expect(reads()?.list).toHaveLength(2);
   });
 
-  it("Home after Stats' weeks sends nothing", async () => {
+  it("Home after Stats' days sends nothing", async () => {
     await answer(refreshReads(USER, true), [
       { activities: [activity(0)], next: false },
     ]);
@@ -243,8 +250,41 @@ describe("dropUnkeyed", () => {
 
 describe("refreshGenres", () => {
   it("keeps genres for 12 hours", async () => {
-    readingStats$[USER].genres.set({ at: Date.now() - 11 * 60_000, list: [] });
+    readingStats$[USER].genres.set({
+      at: Date.now() - 11 * 60_000,
+      list: [],
+      total: 10,
+    });
     await refreshGenres(USER);
     expect(asked).toHaveLength(0);
+  });
+
+  it("asks again for genres saved without the total, and keeps it", async () => {
+    readingStats$[USER].genres.set({ at: Date.now(), list: [] });
+    const run = refreshGenres(USER);
+    await tick();
+    expect(asked).toHaveLength(1);
+    asked[0].reply({
+      User: {
+        id: USER,
+        statistics: {
+          manga: {
+            chaptersRead: 90,
+            genres: [
+              { genre: "Drama", chaptersRead: 20 },
+              { genre: "Action", chaptersRead: 60 },
+            ],
+          },
+        },
+      },
+    });
+    await run;
+    expect(readingStats$[USER].genres.peek()).toMatchObject({
+      total: 90,
+      list: [
+        { genre: "Action", chapters: 60 },
+        { genre: "Drama", chapters: 20 },
+      ],
+    });
   });
 });

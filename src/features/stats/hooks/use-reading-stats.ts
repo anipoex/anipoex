@@ -1,15 +1,15 @@
 import { useValue } from "@legendapp/state/react";
 import { session$ } from "@/state/session";
-import { covers, readingStats$ } from "../state/reading-stats";
+import { readingStats$ } from "../state/reading-stats";
 import { today$ } from "../state/today";
 import {
-  dailyChapters,
+  chaptersSince,
   lastDays,
   streak,
-  weeklyChapters,
+  weekStart,
 } from "../utils/reading-stats";
 
-/** The viewer's streak, last 14 days and weeks; undefined until fetched. */
+/** The viewer's streak, last 14 days and this week; undefined until fetched. */
 export function useReadingStats() {
   const userId = useValue(() => session$.user.get()?.id);
   const reads = useValue(() =>
@@ -18,16 +18,12 @@ export function useReadingStats() {
   const today = useValue(today$);
   if (!reads) return undefined;
   const now = new Date(today);
-  const weeks = weeklyChapters(reads.list, now);
   return {
     streak: streak(reads.list, now, reads.from),
     days: lastDays(reads.list, now),
-    weeks,
-    thisWeek: weeks[weeks.length - 1].chapters,
-    /** Every day of the 8 weeks, for Stats' calendar. */
-    calendar: dailyChapters(reads.list, now),
-    /** Whether `weeks` holds all 8 weeks, not only Home's 14 days. */
-    allWeeks: covers(reads, now, true),
+    thisWeek: chaptersSince(reads.list, weekStart(now)),
+    reads,
+    now,
   };
 }
 

@@ -32,7 +32,8 @@ interface Reads {
 
 interface UserStats {
   reads?: Reads;
-  genres?: { at: number; list: Genre[] };
+  /** `total`: all-time chapters read, each counted once, for each genre's share. */
+  genres?: { at: number; list: Genre[]; total?: number };
 }
 
 const MAX_AGE = 10 * 60_000;
@@ -76,9 +77,9 @@ function once(key: string, run: () => Promise<void>) {
 const fresh = (at: number | undefined, maxAge = MAX_AGE) =>
   at !== undefined && Date.now() - at < maxAge && Date.now() >= at;
 
-/** Whether the reads reach back to the Stats screen's 8 weeks, or Home's 14 days. */
-export const covers = (reads: Reads, now: Date, weeks: boolean) =>
-  reads.from <= windowStart(now, weeks).getTime() / 1000;
+/** Whether the reads reach back to the Stats screen's 56 days, or Home's 14. */
+export const covers = (reads: Reads, now: Date, stats: boolean) =>
+  reads.from <= windowStart(now, stats).getTime() / 1000;
 
 export const hasReads = (userId: number) =>
   !!readingStats$[userId].reads.peek();
@@ -103,9 +104,9 @@ async function activityPage(userId: number, since: number, until: number) {
  * Asks only for activities newer than the saved ones, then back in time until
  * the window is in and the streak has ended. Throws as AniList does, 429s too.
  */
-async function fetchReads(userId: number, weeks: boolean) {
+async function fetchReads(userId: number, stats: boolean) {
   const now = new Date();
-  const start = windowStart(now, weeks).getTime() / 1000;
+  const start = windowStart(now, stats).getTime() / 1000;
   const floor = Math.floor(start - LOOKBACK);
   const saved = readingStats$[userId].reads.peek();
   const reads = new Map<number, Read>();
@@ -155,7 +156,7 @@ async function fetchReads(userId: number, weeks: boolean) {
       since = floor;
     }
   }
-  // What's left is the 8 weeks and the streak: older reads change neither
+  // What's left is the 56 days and the streak: older reads change neither
   const sorted = list();
   const cut = Math.max(
     from,
@@ -172,20 +173,22 @@ async function fetchReads(userId: number, weeks: boolean) {
   });
 }
 
-/** Home's 14 days, or the Stats screen's 8 weeks (`weeks`), at most every 10 min. */
-export function refreshReads(userId: number, weeks: boolean): Promise<void> {
+/** Home's 14 days, or the Stats screen's 56 (`stats`), at most every 10 min. */
+export function refreshReads(userId: number, stats: boolean): Promise<void> {
   const reads = readingStats$[userId].reads.peek();
-  if (reads && fresh(reads.at) && covers(reads, new Date(), weeks))
+  if (reads && fresh(reads.at) && covers(reads, new Date(), stats))
     return Promise.resolve();
   const current = running.get(`reads:${userId}`);
-  // Stats' 8 weeks after Home's 14 days ask only for the weeks still missing
-  if (current) return current.then(() => refreshReads(userId, weeks));
-  return once(`reads:${userId}`, () => fetchReads(userId, weeks));
+  // Stats' 56 days after Home's 14 ask only for the days still missing
+  if (current) return current.then(() => refreshReads(userId, stats));
+  return once(`reads:${userId}`, () => fetchReads(userId, stats));
 }
 
 /** All-time genres by chapters read: the Stats screen only, every 12 hours. */
 export function refreshGenres(userId: number) {
-  if (fresh(readingStats$[userId].genres.at.peek(), GENRES_MAX_AGE))
+  const saved = readingStats$[userId].genres.peek();
+  // Genres saved before the total came with them are asked for again once
+  if (saved?.total !== undefined && fresh(saved.at, GENRES_MAX_AGE))
     return Promise.resolve();
   return once(`genres:${userId}`, async () => {
     const { data } = await client.query({
@@ -194,11 +197,16 @@ export function refreshGenres(userId: number) {
       fetchPolicy: "no-cache",
       context: { silent: true },
     });
-    const list = (data?.User?.statistics?.manga?.genres ?? [])
+    const manga = data?.User?.statistics?.manga;
+    const list = (manga?.genres ?? [])
       .flatMap((g) =>
         g?.genre ? [{ genre: g.genre, chapters: g.chaptersRead }] : [],
       )
       .sort((a, b) => b.chapters - a.chapters);
-    readingStats$[userId].genres.set({ at: Date.now(), list });
+    readingStats$[userId].genres.set({
+      at: Date.now(),
+      list,
+      total: manga?.chaptersRead,
+    });
   });
 }

@@ -21,7 +21,7 @@ all of them:
 * [MangaSearch](manga-search.md) - One page of AniList manga matching a submitted search.
 * [MangaReadDates](manga-read-dates.md) - The viewer's list activity for one manga, to date a late Completed.
 * [MangaHistory](manga-history.md) - The viewer's list activity, a page at a time, for every manga or one.
-* [ReadingActivity](reading-activity.md) - The viewer's manga list activity since a date, for the reading streak and chapters per week.
+* [ReadingActivity](reading-activity.md) - The viewer's manga list activity since a date, for the reading streak and the Stats screen's week and month figures.
 * [ReadingGenres](reading-genres.md) - The viewer's five genres with the most chapters read, all time.
 
 # Mutations

@@ -1,16 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
   addDays,
-  calendarLabel,
   chaptersOf,
-  dailyChapters,
+  chaptersSince,
   isRead,
   lastDays,
+  longestRun,
   type Read,
   streak,
   streakLabel,
-  weekLabels,
-  weeklyChapters,
+  updatedLabel,
   weekStart,
   windowStart,
 } from "./reading-stats";
@@ -88,42 +87,29 @@ describe("weeks", () => {
     );
   });
 
-  test("sum chapters per week, oldest first", () => {
-    const weeks = weeklyChapters(
-      [at(0, 12, 7), at(2, 12, 3), at(3, 12, 5), at(60, 12, 9)],
-      NOW,
-    );
-    expect(weeks).toHaveLength(8);
-    expect(weeks[7]).toEqual({ start: new Date(2026, 10, 30), chapters: 10 });
-    expect(weeks[6].chapters).toBe(5);
-    expect(weeks[0].start).toEqual(new Date(2026, 9, 12));
+  test("this week's chapters start on Monday", () => {
+    const reads = [at(0, 12, 7), at(2, 0, 3), at(3, 23, 5)];
+    expect(chaptersSince(reads, weekStart(NOW))).toBe(10);
   });
 
-  test("the Stats window starts on the oldest week's Monday", () => {
-    expect(windowStart(NOW, true)).toEqual(new Date(2026, 9, 12));
+  test("Home reads 14 days, Stats 56, both to local midnight", () => {
     expect(windowStart(NOW, false)).toEqual(new Date(2026, 10, 19));
+    expect(windowStart(NOW, true)).toEqual(new Date(2026, 9, 8));
   });
 });
 
-test("the calendar has each day from the oldest Monday to today", () => {
-  const days = dailyChapters([at(0, 12, 7), at(1, 12, 0), at(3)], NOW);
-  expect(days[0].date).toEqual(new Date(2026, 9, 12));
-  expect(days.at(-1)).toEqual({ date: new Date(2026, 11, 2), count: 7 });
-  expect(days).toHaveLength(52);
-  // A completion with no chapters still marks its day
-  expect(days.at(-2)?.count).toBe(1);
-  expect(calendarLabel(days)).toBe(
-    "Read on 3 of the last 52 days, longest run 2 days",
-  );
+test("an update reads as time ago within a day, then Yesterday by local day", () => {
+  const sec = (day: number, hour: number) =>
+    new Date(2026, 11, 2 - day, hour).getTime() / 1000;
+  const now = NOW.getTime();
+  expect(updatedLabel(sec(1, 20), now)).not.toBe("Yesterday");
+  expect(updatedLabel(sec(1, 1), now)).toBe("Yesterday");
+  expect(updatedLabel(sec(2, 23), now)).toBe("Nov 30");
 });
 
-test("week labels name the month where it turns", () => {
-  const starts = weeklyChapters([], NOW).map((week) => week.start);
-  const labels = weekLabels(starts);
-  expect(labels[0]).toContain("12");
-  expect(labels.slice(1, 3)).toEqual(["19", "26"]);
-  expect(labels[3]).not.toBe("2");
-  expect(labels[7]).toBe("This week");
+test("the longest run counts days in a row among the reads", () => {
+  expect(longestRun([])).toBe(0);
+  expect(longestRun([at(0), at(1), at(5), at(6, 1), at(6, 23), at(7)])).toBe(3);
 });
 
 describe("across a daylight-saving change", () => {
@@ -146,9 +132,8 @@ describe("across a daylight-saving change", () => {
     expect(new Date(2026, 10, 2).getTimezoneOffset()).not.toBe(
       new Date(2026, 9, 31).getTimezoneOffset(),
     );
-    const weeks = weeklyChapters(reads, now);
-    expect(weeks[7]).toEqual({ start: new Date(2026, 10, 2), chapters: 7 });
-    expect(weeks[6]).toEqual({ start: new Date(2026, 9, 26), chapters: 2 });
+    expect(chaptersSince(reads, weekStart(now))).toBe(7);
+    expect(longestRun(reads)).toBe(3);
     expect(streak(reads, now, 0).count).toBe(3);
     expect(lastDays(reads, now).slice(-3)).toEqual([true, true, true]);
   });

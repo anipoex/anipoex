@@ -25,6 +25,7 @@ query ReadingGenres($userId: Int!) {
     id
     statistics {
       manga {
+        chaptersRead
         genres(sort: [PROGRESS_DESC], limit: 5) {
           genre
           chaptersRead

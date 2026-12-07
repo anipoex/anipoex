@@ -9,7 +9,6 @@ import {
 import {
   accessibilityAddTraits,
   accessibilityElement,
-  accessibilityHidden,
   accessibilityLabel,
   contentShape,
   foregroundStyle,
@@ -23,21 +22,10 @@ import {
 import { Text } from "@/components/native/swift-ui/text";
 import { Icon, Icons } from "@/components/ui/icon";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import {
-  addDays,
-  daysLabel,
-  shortDate,
-  streakLabel,
-} from "../../utils/reading-stats";
+import { daysLabel, streakLabel } from "../../utils/reading-stats";
 import type { StreakCardProps } from "./streak-card";
 
-export function StreakCard({
-  stats,
-  caption,
-  dates,
-  chart,
-  onPress,
-}: StreakCardProps) {
+export function StreakCard({ stats, caption, onPress }: StreakCardProps) {
   const primary = useThemeColor("primary");
   const { days } = stats;
   const label = `${streakLabel(stats.streak)} reading streak${caption ? `, ${caption}` : ""}`;
@@ -88,56 +76,30 @@ export function StreakCard({
         <Spacer />
         {onPress && <Icon name={Icons.chevronRight} size={13} muted />}
       </HStack>
-      {chart && (
-        <VStack modifiers={[accessibilityHidden()]}>{chart.view}</VStack>
-      )}
-      {chart && (
-        <Text
-          textStyle="subheadline"
-          modifiers={[foregroundStyle("secondary")]}
-        >
-          {chart.label}
-        </Text>
-      )}
-      {!chart && (
-        <HStack
-          spacing={4}
-          modifiers={
-            onPress
-              ? []
-              : [
-                  accessibilityElement("ignore"),
-                  accessibilityLabel(daysLabel(days)),
-                ]
-          }
-        >
-          {days.map((read, i) => (
-            <Capsule
-              // biome-ignore lint/suspicious/noArrayIndexKey: the index is the day
-              key={i}
-              modifiers={[
-                frame({ maxWidth: Infinity, minHeight: 6, maxHeight: 6 }),
-                foregroundStyle(
-                  read
-                    ? primary
-                    : { type: "hierarchical", style: "quaternary" },
-                ),
-              ]}
-            />
-          ))}
-        </HStack>
-      )}
-      {dates && !chart && (
-        <HStack modifiers={[accessibilityHidden()]}>
-          <Text textStyle="caption" modifiers={[foregroundStyle("secondary")]}>
-            {shortDate(addDays(new Date(), 1 - days.length))}
-          </Text>
-          <Spacer />
-          <Text textStyle="caption" modifiers={[foregroundStyle("secondary")]}>
-            Today
-          </Text>
-        </HStack>
-      )}
+      <HStack
+        spacing={4}
+        modifiers={
+          onPress
+            ? []
+            : [
+                accessibilityElement("ignore"),
+                accessibilityLabel(daysLabel(days)),
+              ]
+        }
+      >
+        {days.map((read, i) => (
+          <Capsule
+            // biome-ignore lint/suspicious/noArrayIndexKey: the index is the day
+            key={i}
+            modifiers={[
+              frame({ maxWidth: Infinity, minHeight: 6, maxHeight: 6 }),
+              foregroundStyle(
+                read ? primary : { type: "hierarchical", style: "quaternary" },
+              ),
+            ]}
+          />
+        ))}
+      </HStack>
     </VStack>
   );
 }
