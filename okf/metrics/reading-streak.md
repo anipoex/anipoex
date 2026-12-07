@@ -33,12 +33,12 @@ needs 56 days of reads. Its range shows as "Dec 1 – Dec 7, 2026".
   56 days (never less than the current one).
 - **Chapters chart**: the period against the one before, a bar pair per day for Week and
   per 7 days for Month. Its series are "Last 7 days" and "7 days before" (28 for Month;
-  rolling days, not Home's week from Monday). Spoken as a summary, "Chapters, last 7 days: 22; the 7 days
-  before: 45", then each day or block.
+  rolling days, not Home's week from Monday). Spoken as a summary, "Chapters, last 7
+  days: 22; the 7 days before: 45", then each day or block.
 
 Home's *Your reading* card shows the streak, chapters this week and the 14 days, and
 opens Stats (`/stats`). The Stats screen adds the period figures, the top genres
 ([ReadingGenres](../operations/reading-genres.md)) with each one's share of all chapters
 read, the five entries most recently updated in the viewer's list (from the cached
-[MangaList](../operations/manga-list.md) collection, no request of its own), and a link to the viewer's full stats on
-AniList.
+[MangaList](../operations/manga-list.md) collection, no request of its own), and a link
+to the viewer's full stats on AniList.
