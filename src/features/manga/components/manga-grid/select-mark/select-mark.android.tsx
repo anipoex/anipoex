@@ -4,8 +4,11 @@ import {
   clip,
   matchParentSize,
   paddingAll,
+  Shapes,
   semantics,
   size,
+  testID as testIDModifier,
+  toggleable,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { COVER_RADIUS } from "@/features/manga/components/manga-card/constants";
@@ -16,10 +19,10 @@ import type { SelectMarkProps } from "./select-mark";
 const radius = COVER_RADIUS.android;
 
 /**
- * Last in the cover's box, over its badges: it takes the tap in the Over layout;
- * in Split and Below the card's ripple layer above it does, with the same toggle.
+ * Over the cover, sized to it: it takes the tap in the Over layout; in Split
+ * and Below the card's ripple layer above it does, with the same toggle.
  */
-export function SelectMark({ id, label }: SelectMarkProps) {
+export function SelectMark({ id, label, testID }: SelectMarkProps) {
   const selected = useValue(() => !!select$.ids[id].get());
   const primary = useThemeColor("primary");
   const corners = {
@@ -34,11 +37,13 @@ export function SelectMark({ id, label }: SelectMarkProps) {
       color="#00000000"
       shape={Shape.RoundedCorner({ cornerRadii: corners })}
       border={selected ? { width: 3, color: primary } : undefined}
-      checked={selected}
-      onCheckedChange={() => toggleSelect(id)}
       modifiers={[
         matchParentSize(),
         ...(label ? [semantics({ contentDescription: label })] : []),
+        ...(testID ? [testIDModifier(testID)] : []),
+        // A checked Surface has no role: TalkBack never said "Check box".
+        clip(Shapes.RoundedCorner(radius)),
+        toggleable(selected, () => toggleSelect(id), { role: "checkbox" }),
       ]}
     >
       {/* The Surface stretches this Box over the cover; the inner one hugs. */}

@@ -8,6 +8,11 @@ export interface SelectMarkProps {
   id: number;
   /** What a screen reader calls the card's checkbox. */
   label?: string;
+  /**
+   * The card's test ID, on the one node TalkBack keeps in select mode.
+   * @platform android
+   */
+  testID?: string;
 }
 
 /**

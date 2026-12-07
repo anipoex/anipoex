@@ -145,6 +145,7 @@ export const GridItem = memo(function GridItem({
     .filter(Boolean)
     .join(", ");
   const toggle = () => toggleSelect(item.id);
+  const testID = `manga-card-${item.id}`;
 
   const card = (
     <MangaCard
@@ -155,7 +156,9 @@ export const GridItem = memo(function GridItem({
       status={item.status === MediaStatus.Releasing ? undefined : item.status}
       selecting={selecting}
       overlay={
-        selecting ? <SelectMark id={item.id} label={spoken} /> : undefined
+        selecting ? (
+          <SelectMark id={item.id} label={spoken} testID={testID} />
+        ) : undefined
       }
       title={title}
       {...(badges
@@ -171,7 +174,7 @@ export const GridItem = memo(function GridItem({
       titlePosition={titlePosition}
       tilt
       accessibilityLabel={spoken}
-      testID={`manga-card-${item.id}`}
+      testID={testID}
       onPress={selecting ? toggle : () => router.push(`/manga/${item.id}`)}
     />
   );

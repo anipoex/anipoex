@@ -120,11 +120,17 @@ export function MangaCard({
     ...(testID ? [testIDModifier(testID)] : []),
   ];
   const press = [...named, ...click(true)];
+  // In select mode the mark is the card's one TalkBack stop, as on iOS.
+  const hidden = selectOverlay ? [clearAndSetSemantics()] : [];
 
   const content = (
     <Box
       contentAlignment="center"
-      modifiers={[fillMaxSize(), clip(Shapes.RoundedCorner(radius))]}
+      modifiers={[
+        fillMaxSize(),
+        clip(Shapes.RoundedCorner(radius)),
+        ...(titlePosition === "over" ? hidden : []),
+      ]}
     >
       <Box contentAlignment="center" modifiers={[matchParentSize()]}>
         {cover ? (
@@ -203,7 +209,6 @@ export function MangaCard({
       {titlePosition === "over" && (
         <Box modifiers={[matchParentSize(), ...press]} />
       )}
-      {selectOverlay}
     </Box>
   );
 
@@ -224,16 +229,15 @@ export function MangaCard({
       <Box
         modifiers={[
           ...(width ? [widthModifier(width)] : []),
-          ...named,
-          ...click(false),
+          ...(selectOverlay ? [] : [...named, ...click(false)]),
           // Last, so it keeps the label and click: the badges and title would
-          // follow the label. The select mark keeps its own checked state.
+          // follow the label.
           ...(accessibilityLabel && !selectOverlay
             ? [clearAndSetSemantics()]
             : []),
         ]}
       >
-        <Column verticalArrangement={{ spacedBy: 6 }}>
+        <Column verticalArrangement={{ spacedBy: 6 }} modifiers={hidden}>
           <Column modifiers={sized}>{content}</Column>
           <Text
             style={{ typography: "bodyMedium", fontWeight: "600" }}
@@ -247,6 +251,7 @@ export function MangaCard({
           {label && titlePosition === "below" && caption}
           {progress != null && <Progress value={progress * 100} size="sm" />}
         </Column>
+        {selectOverlay && <Box modifiers={sized}>{selectOverlay}</Box>}
         {/* Takes touch and draws the rounded ripple, so the bar isn't clipped;
             TalkBack uses the card's own click. */}
         {(onPress || onLongPress) && (
@@ -261,7 +266,10 @@ export function MangaCard({
         )}
       </Box>
     ) : (
-      <Column modifiers={sized}>{content}</Column>
+      <Box modifiers={sized}>
+        {content}
+        {selectOverlay}
+      </Box>
     );
 
   if (isInsideHost) return body;
