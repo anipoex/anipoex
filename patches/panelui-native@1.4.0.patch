@@ -1,0 +1,39 @@
+diff --git a/lib/typescript/src/components/toast/toast-store.d.ts b/lib/typescript/src/components/toast/toast-store.d.ts
+index 69d9896a80ce83fb748093e7dca83fb935cc0bcc..5a17abc1f079b3dca5b89f9a8730924d3a45d6ed 100644
+--- a/lib/typescript/src/components/toast/toast-store.d.ts
++++ b/lib/typescript/src/components/toast/toast-store.d.ts
+@@ -29,6 +29,8 @@ export interface ToastOptions {
+     closable?: boolean;
+     /** Milliseconds before auto-dismiss. `0` keeps it up until dismissed. */
+     duration?: number;
++    /** Motion as with Reduce Motion on (a fade, no travel) for this toast only. */
++    still?: boolean;
+     /** Fully custom rendering. Receives the same handle as action callbacks. */
+     component?: (handle: ToastHandle) => ReactNode;
+ }
+diff --git a/src/components/toast/index.tsx b/src/components/toast/index.tsx
+index bf60f60a17cde858ed8782b2eb5c24fe3196ef0d..945a24e5ba7eacd0bbb1d5423be720edcaade968 100644
+--- a/src/components/toast/index.tsx
++++ b/src/components/toast/index.tsx
+@@ -354,7 +354,7 @@ function ToastSlot({
+   const placement = item.placement ?? 'bottom';
+   const translateY = useSharedValue(0);
+   const scale = useSharedValue(1);
+-  const reducedMotion = useReducedMotion();
++  const reducedMotion = useReducedMotion() || !!item.still;
+   const hide = useCallback(() => toastStore.hide(item.id), [item.id]);
+ 
+   // Drop this toast's measurement when it leaves, so the map cannot grow
+diff --git a/src/components/toast/toast-store.ts b/src/components/toast/toast-store.ts
+index aff11db25102fd99ad3fa1b94abf4f315986c5e1..b82947787023467250fb48ab34c0035fa4a74965 100644
+--- a/src/components/toast/toast-store.ts
++++ b/src/components/toast/toast-store.ts
+@@ -32,6 +32,8 @@ export interface ToastOptions {
+   closable?: boolean;
+   /** Milliseconds before auto-dismiss. `0` keeps it up until dismissed. */
+   duration?: number;
++  /** Motion as with Reduce Motion on (a fade, no travel) for this toast only. */
++  still?: boolean;
+   /** Fully custom rendering. Receives the same handle as action callbacks. */
+   component?: (handle: ToastHandle) => ReactNode;
+ }

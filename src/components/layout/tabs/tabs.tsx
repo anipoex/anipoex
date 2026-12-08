@@ -2,6 +2,7 @@ import { useValue } from "@legendapp/state/react";
 import { usePathname } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { Platform } from "react-native";
+import { useToastInset } from "@/components/ui/toast";
 import { badgeCount } from "@/features/activity/utils/badge-count";
 import { updateCount } from "@/features/extensions";
 import { ContinueAccessory } from "@/features/manga/components/continue-accessory";
@@ -10,6 +11,9 @@ import { openOptionsSheet } from "@/features/manga/screens/manga-list/components
 import { continueReading$ } from "@/features/manga/state/continue-reading";
 import { select$ } from "@/features/manga/state/select-mode";
 import { useNativeTabsTheme } from "@/hooks/use-theme";
+
+// M3's navigation bar.
+const NAV_BAR_HEIGHT = 80;
 
 export function Tabs() {
   const tabTheme = useNativeTabsTheme();
@@ -21,17 +25,19 @@ export function Tabs() {
   // Hidden while the manga list selects: its toolbar takes the bar's place.
   const selecting = useValue(select$.active);
 
+  const hidden =
+    selecting ||
+    (Platform.OS === "android"
+      ? // Android hides the bar on any page pushed into Manga or Settings.
+        /^\/(manga|settings)\/./.test(pathname)
+      : pathname.endsWith("/reader"));
+  useToastInset(Platform.OS === "android" && !hidden ? NAV_BAR_HEIGHT : 0);
+
   return (
     <NativeTabs
       minimizeBehavior="onScrollDown"
       sidebarAdaptable
-      hidden={
-        selecting ||
-        (Platform.OS === "android"
-          ? // Android hides the bar on any page pushed into Manga or Settings.
-            /^\/(manga|settings)\/./.test(pathname)
-          : pathname.endsWith("/reader"))
-      }
+      hidden={hidden}
       {...tabTheme}
     >
       {HAS_ACCESSORY && continuing && (

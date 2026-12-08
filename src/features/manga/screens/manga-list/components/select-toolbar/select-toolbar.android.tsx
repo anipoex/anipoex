@@ -4,10 +4,10 @@ import {
 } from "@expo/ui/jetpack-compose";
 import { align, padding } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
-import { useEffect } from "react";
+import { useIsFocused } from "expo-router";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
 import { Menu, type MenuItem, type MenuSelection } from "@/components/ui/menu";
-import { toastInset$ } from "@/components/ui/toast";
+import { useToastInset } from "@/components/ui/toast";
 import { select$ } from "@/features/manga/state/select-mode";
 import { useConfirmDialog } from "./hooks/use-confirm-dialog";
 import { useSelectActions } from "./hooks/use-select-actions";
@@ -46,10 +46,7 @@ export function SelectToolbar() {
 function FloatingBar() {
   const { confirm, dialog } = useConfirmDialog();
   const menus = selectMenus(useSelectFacts(), useSelectActions(confirm));
-  useEffect(() => {
-    toastInset$.set(TOAST_INSET);
-    return () => toastInset$.set(0);
-  }, []);
+  useToastInset(useIsFocused() ? TOAST_INSET : 0);
 
   const action = (
     label: string,

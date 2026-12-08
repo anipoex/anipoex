@@ -26,7 +26,7 @@ import { LinearWavyProgressIndicator } from "@/components/native/jetpack-compose
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { Host } from "../host";
 import type { ShowProgressToast, ShowToast, Toast } from "./toast";
-import { toastInset$ } from "./utils";
+import { screenReaderOn, toastInset$ } from "./utils";
 
 const SafeAreaView = withUniwind(SafeAreaViewBase);
 // M3's snackbar: extra-small corners.
@@ -150,7 +150,11 @@ const show: ShowToast = (message, options) => {
       withDismissAction: true,
       // Compose keeps an action snackbar until dismissed, queuing later ones
       // behind it. `long` is ACTION_TOAST_MS, the other platforms' timeout.
-      duration: options?.action ? "long" : "short",
+      duration: options?.action
+        ? screenReaderOn()
+          ? "indefinite"
+          : "long"
+        : "short",
     })
     .then((result) => {
       if (result === "actionPerformed") options?.action?.onAction();

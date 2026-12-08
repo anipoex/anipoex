@@ -7,6 +7,7 @@ import {
   foregroundStyle,
   frame,
   glassEffect,
+  labelStyle,
   lineLimit,
   offset,
   opacity,
@@ -15,17 +16,22 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { observable } from "@legendapp/state";
 import { Computed, useValue } from "@legendapp/state/react";
+import { usePathname } from "expo-router";
 import {
   toast as panelToast,
   ToastViewport,
 } from "panelui-native/components/toast";
 import { PortalHost, PortalProvider } from "panelui-native/primitives/portal";
 import { type ReactNode, useEffect } from "react";
-import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { AccessibilityInfo, useWindowDimensions } from "react-native";
+import {
+  SafeAreaInsetsContext,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Host } from "../host";
-import { Icon, Icons } from "../icon";
+import { Icon, Icons, sfSymbol } from "../icon";
 import { ACTION_TOAST_MS } from "./constants";
 import type {
   ShowProgressToast,
@@ -35,6 +41,7 @@ import type {
   Toast,
   ToastVariant,
 } from "./toast";
+import { screenReaderOn } from "./utils";
 
 // A native sheet covers the root view: while one hosts, the root's host hides.
 const sheetHosts$ = observable(0);
@@ -42,6 +49,12 @@ const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 // PanelUI's toast life and exit, which the SwiftUI exit below copies.
 const TOAST_MS = 4000;
 const EXIT_MS = 240;
+// iOS 26's navigation bar under the status bar, measured on an iPhone.
+// shortcut: an iPad's or a landscape bar is shorter; read it if one needs it.
+const NAV_BAR_HEIGHT = 54;
+// Screens whose bar holds no button where the toast sits: Home, Settings.
+// shortcut: the reader's bar has buttons while shown; it's hidden mostly.
+const BARE = /^\/(settings)?$|\/reader$/;
 
 // Its viewport sits at the root; its host may be in a sheet.
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -50,12 +63,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 // The viewport never unmounts: its cleanup pauses every toast's timer.
 export function ToastHost() {
-  const covered = useValue(() => sheetHosts$.get() > 0);
   return (
     <>
       <ToastViewport />
-      {!covered && <PortalHost />}
+      <RootPortalHost />
     </>
+  );
+}
+
+/** Below the bar's buttons: over them, the bar took the taps meant for Undo. */
+function RootPortalHost() {
+  const covered = useValue(() => sheetHosts$.get() > 0);
+  const insets = useSafeAreaInsets();
+  const bar = BARE.test(usePathname()) ? 0 : NAV_BAR_HEIGHT;
+  return (
+    <SafeAreaInsetsContext.Provider
+      value={{ ...insets, top: insets.top + bar }}
+    >
+      {!covered && <PortalHost />}
+    </SafeAreaInsetsContext.Provider>
   );
 }
 
@@ -80,6 +106,8 @@ interface ToastContentProps extends Omit<ShowToastOptions, "variant"> {
   value?: number;
   /** Plays the exit: SwiftUI fades and lifts it out. */
   leaving?: boolean;
+  /** A Close button: with VoiceOver on, an action toast has no timer. */
+  closable?: boolean;
   hide: () => void;
 }
 
@@ -89,9 +117,12 @@ function ToastContent({
   action,
   value,
   leaving = false,
+  closable = false,
   hide,
 }: ToastContentProps) {
   const buttonFont = useFont("body", "medium");
+  // Accessibility sizes: the message wraps in full and the buttons go below.
+  const large = useWindowDimensions().fontScale >= 1.5;
 
   const [
     muted,
@@ -145,13 +176,41 @@ function ToastContent({
     progress: <ProgressView />,
   };
 
+  const buttons = (action || closable) && (
+    <>
+      {action && (
+        <Button
+          label={action.label}
+          onPress={() => {
+            hide();
+            action.onAction();
+          }}
+          modifiers={[
+            buttonStyle("glass"),
+            buttonFont,
+            foregroundStyle("primary"),
+          ]}
+        />
+      )}
+      {closable && (
+        <Button
+          label="Close"
+          systemImage={sfSymbol(Icons.close)}
+          onPress={hide}
+          modifiers={[buttonStyle("glass"), labelStyle("iconOnly")]}
+        />
+      )}
+    </>
+  );
+
   return (
     <Host
       matchContents={{ vertical: true }}
       ignoreSafeArea="all"
       className="w-full"
     >
-      <HStack
+      <VStack
+        alignment="leading"
         spacing={12}
         modifiers={[
           padding({ horizontal: 16, vertical: 12 }),
@@ -170,41 +229,31 @@ function ToastContent({
           animation(Animation.easeOut({ duration: EXIT_MS / 1000 }), leaving),
         ]}
       >
-        {icons[variant]}
-        <VStack alignment="leading" spacing={8}>
-          <Text
-            modifiers={[
-              lineLimit(3),
-              frame({ maxWidth: Infinity, alignment: "leading" }),
-              ...(foregrounds[variant]
-                ? [foregroundStyle(foregrounds[variant])]
-                : []),
-            ]}
-          >
-            {label}
-          </Text>
-          {value != null && (
-            <ProgressView
-              value={value}
-              modifiers={[animation(Animation.default, value)]}
-            />
-          )}
-        </VStack>
-        {action && (
-          <Button
-            label={action.label}
-            onPress={() => {
-              hide();
-              action.onAction();
-            }}
-            modifiers={[
-              buttonStyle("glass"),
-              buttonFont,
-              foregroundStyle("primary"),
-            ]}
-          />
-        )}
-      </HStack>
+        <HStack spacing={12}>
+          {icons[variant]}
+          <VStack alignment="leading" spacing={8}>
+            <Text
+              modifiers={[
+                ...(large ? [] : [lineLimit(3)]),
+                frame({ maxWidth: Infinity, alignment: "leading" }),
+                ...(foregrounds[variant]
+                  ? [foregroundStyle(foregrounds[variant])]
+                  : []),
+              ]}
+            >
+              {label}
+            </Text>
+            {value != null && (
+              <ProgressView
+                value={value}
+                modifiers={[animation(Animation.default, value)]}
+              />
+            )}
+          </VStack>
+          {!large && buttons}
+        </HStack>
+        {large && buttons && <HStack spacing={12}>{buttons}</HStack>}
+      </VStack>
     </Host>
   );
 }
@@ -226,6 +275,10 @@ function present(
     placement: "top",
     // Our own timer: PanelUI's pauses while its viewport is off screen.
     duration: 0,
+    // A Host slid in keeps its mid-slide spot for VoiceOver: frames sat above.
+    // shortcut: Voice Control and Switch Control read frames too; RN can't tell.
+    // shortcut: a stacked toast moved to the front keeps frames ~10pt low.
+    still: screenReaderOn(),
     component: () => (
       <Computed>
         {() => render({ leaving: leaving$.get(), hide: leave })}
@@ -238,9 +291,19 @@ function present(
 
 /** Shows a transient message — `toast.error` and friends pick the variant. */
 const show: ShowToast = (label, options) => {
+  const action = options?.action;
+  // Not a live region: VoiceOver hears it only announced.
+  AccessibilityInfo.announceForAccessibility(
+    action
+      ? `${/[.!?]$/.test(label) ? label : `${label}.`} ${action.label} button.`
+      : label,
+  );
+  const closable = !!action && screenReaderOn();
   present(
-    (props) => <ToastContent {...options} {...props} label={label} />,
-    options?.action ? ACTION_TOAST_MS : TOAST_MS,
+    (props) => (
+      <ToastContent {...options} {...props} label={label} closable={closable} />
+    ),
+    closable ? 0 : action ? ACTION_TOAST_MS : TOAST_MS,
   );
 };
 
@@ -250,6 +313,7 @@ const progress: ShowProgressToast = (label, { bar = true } = {}) => {
     label,
     value: bar ? 0 : undefined,
   });
+  AccessibilityInfo.announceForAccessibility(label);
   const leave = present(
     (props) => <ToastContent {...state$.get()} {...props} variant="progress" />,
     0,
