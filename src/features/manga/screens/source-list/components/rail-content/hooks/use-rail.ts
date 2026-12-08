@@ -25,8 +25,8 @@ export function useRail(
   const rail = useValue(titleSearch$[mangaKey][sourceId]);
   const manual = useValue(manualMatches$[mangaKey][sourceId]);
   // The page the source matched before, which its stored chapters came from.
-  const stored = useValue(() =>
-    chapters$[chaptersKey(mangaId, sourceId)].manga.get(),
+  const stored = useValue(
+    () => chapters$[chaptersKey(mangaId, sourceId)].get()?.manga,
   );
   // A probe in flight would land over a match change: match actions wait.
   const scanning = useValue(() => scanning$[mangaKey][sourceId].get() === true);

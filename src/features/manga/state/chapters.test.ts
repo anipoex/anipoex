@@ -1,4 +1,5 @@
 import { describe, expect, it, mock } from "bun:test";
+import { internal } from "@legendapp/state";
 import { memoryStorage } from "../utils/chapter-storage/chapter-storage.mock";
 
 mock.module("../utils/chapter-storage", () => memoryStorage);
@@ -17,7 +18,7 @@ mock.module("@/state/observable-persist", () => ({
   },
 }));
 
-const { chapters$, readChapters } = await import("./chapters");
+const { chapters$, readChapters, setChapters } = await import("./chapters");
 const { exclusions$ } = await import("./exclusions");
 
 // Manga ids from 100 up: chapters in memory are shared with other state tests.
@@ -43,7 +44,7 @@ describe("chapters$", () => {
     const value = { manga: { url: "/2", title: "Two" }, chapters: [] };
     await readChapters(102, "b");
     writes.length = 0;
-    chapters$["102/b"].set(value);
+    setChapters(102, "b", value);
     await flush();
     expect(writes).toEqual([["102/b", value]]);
     expect(await readChapters(102, "b")).toEqual(value);
@@ -52,7 +53,7 @@ describe("chapters$", () => {
   it("writes an entry it never read", async () => {
     const value = { manga: { url: "/6", title: "Six" }, chapters: [] };
     writes.length = 0;
-    chapters$["106/a"].set(value);
+    setChapters(106, "a", value);
     await flush();
     expect(writes).toEqual([["106/a", value]]);
     expect(await readChapters(106, "a")).toEqual(value);
@@ -81,5 +82,31 @@ describe("chapters$", () => {
     exclusions$["105"].set({ a: { reason: "other", updatedAt: 1 } });
     await flush();
     expect(writes).toEqual([["105/a", undefined]]);
+  });
+
+  it("keeps no node per field of an entry, read or set", async () => {
+    const nodes = (key: string) => internal.getNode(chapters$[key]).children;
+    await readChapters(101, "a");
+    chapters$["101/a"].get();
+    expect(nodes("101/a")).toBeUndefined();
+    setChapters(107, "a", {
+      manga: { url: "/7", title: "Seven" },
+      chapters: [],
+    });
+    chapters$["107/a"].get();
+    expect(nodes("107/a")).toBeUndefined();
+  });
+
+  it("leaves an entry alone when it's set to an equal list", async () => {
+    const value = { manga: { url: "/8", title: "Eight" }, chapters: [] };
+    setChapters(108, "a", value);
+    await flush();
+    let changes = 0;
+    chapters$["108/a"].onChange(() => changes++);
+    writes.length = 0;
+    setChapters(108, "a", structuredClone(value));
+    await flush();
+    expect(changes).toBe(0);
+    expect(writes).toEqual([]);
   });
 });

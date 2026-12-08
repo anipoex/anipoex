@@ -124,6 +124,7 @@ describe("startTitleSearch", () => {
       hasNextPage: false,
     });
     await done;
+    await flush();
     expect(memoryStorage.entries["2010/x"].manga.thumbnailUrl).toBe("/m.jpg");
   });
 

@@ -27,6 +27,7 @@ Legend State v3 docs for LLMs: [llms.txt](https://www.legendapp.com/open-source/
 Legend State gotchas:
 
 - Never hide a subtree that reads observables with `<Activity hidden>`: it unsubscribes every `useValue`/`Computed` inside, and Legend never checks what changed meanwhile, so a `memo` row came back with the old value (the list's `+N`). Hide it with Suspense, which keeps passive effects: `Frozen` (`src/components/layout/frozen.tsx`), as the web `LegendList` does.
+- Every object set or loaded into an observable keeps a node per field, nested ones included, for the whole session: the chapter lists left ~112,000 (~11 MB in use on a dev build). Bulk data read whole goes in as `ObservableHint.opaque`, written through one setter, and its readers take `get()?.field`, never a child observable (`setChapters` in `src/features/manga/state/chapters.ts`).
 - `useObservable` with a computed at its root freezes under Fast Refresh: put computeds under a plain root, `useObservable({ canAdd: () => … })` (see `use-manga-list.ts`).
 - `@expo/ui` native `Text` takes only a string child: wrap the whole `Text` in `Computed`, never its content.
 - To reset state when an observable changes, use `useObserve(obs$, reaction)`, not a `useEffect` keyed on its value: `bun run check:fix` (Biome, unsafe) silently drops deps the effect body doesn't read (`use-title-mode.ts`).

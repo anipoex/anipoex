@@ -6,7 +6,7 @@ How much memory the app uses on Android, iOS and desktop, what we fixed, and wha
 
 - **The app's memory grows most during a source scan,** above all "Scan all sources" followed by "Search titles → Search all". It reads every source's chapters and searches every source's catalog at once.
 - **Most of that growth isn't data the app keeps.** The JavaScript engine (Hermes) reserves room for the busiest moment and doesn't give it back afterwards. The real fix is to make that busiest moment lighter.
-- **Seven fixes landed:**
+- **Eight fixes landed:**
   - **Scan all and Search all:** they ask 3 sources at a time instead of 10, so the engine's busiest moment is smaller (on Android, about 30 MB less kept after Scan all and Search all together, about 21 MB after Scan all alone).
   - **Covers on Android:** they're freed once they stop showing.
   - **Covers on iOS:** they're decoded at the size they're shown.
@@ -14,6 +14,7 @@ How much memory the app uses on Android, iOS and desktop, what we fixed, and wha
   - **Extension runtime (iOS and desktop):** it gives memory back after a scan.
   - **Desktop anti-bot pages:** they close sooner.
   - **Continue reading:** a change to one manga no longer redraws every card.
+  - **Chapter lists:** the app no longer keeps a tracked value for every field of every chapter list it reads (~112,000 of them), about 11 MB less JavaScript memory in use on a dev build.
 - **Android's native memory isn't leaking.** What a scan adds is mostly old copies of the screen's layout, freed only when the JavaScript engine cleans up, and React Native never tells it how big they are. A memory warning from Android makes it clean up, and about 80 MB comes back.
 - **Typical numbers:**
   - **Android phone:** about 670 MB at startup and about 1 GB after a heavy scan.
@@ -101,7 +102,7 @@ The extension runtime gives memory back on desktop too (294 → 133 MB after the
 
 ## Still open
 
-- **The engine keeps its peak.** Asking fewer sources at once helped (above). What's left at the busiest moment is mostly the app's own bookkeeping: every field of every chapter list read is kept as a separate tracked value (~128,000 of them, ~12 MB, in a dev build), and that stays for good.
+- **The engine keeps its peak.** Asking fewer sources at once helped (above). Dropping the chapter lists' bookkeeping (below) lowered what stays in use, but not the engine's reserve after a scan: the burst still sets it.
 - **Android's native memory after a scan** (~340 MB). Covers are ~120 MB of it, the JavaScript engine ~45 MB. Most of the rest is old copies of the layout of screens drawn with @expo/ui: each update inside one copies its views again. JavaScript holds those copies until the engine collects them, and React Native doesn't tell the engine their size, so it waits. Android's memory warnings make it collect (~80 MB back), so nothing is lost for good. What's ours: fewer updates inside large @expo/ui screens while a scan runs.
 Working notes live in bead `anipoex-fn4e`.
 
@@ -176,7 +177,17 @@ A first run had up to 360 MB in swap and isn't in the table. Views: ~3250 at Hom
 - Hermes' allocated peak (`js_peakAllocatedBytes`) went 146.9 → 103.2 MB and its live peak after a GC 88 → 82 MB: the scan's own data barely changed, the burst did. Its reserve follows the burst and isn't given back (trim: 159 → 155).
 - A run at 3 in batches (each batch waiting for its slowest source) gave about the same: 134 MB reserved and 883 PSS at step 4.
 - **Reading scan time** (Settings → Activity → Scan Reading, 76 manga, every source stale: the second run's build had `RECENT_SCAN_MS` at one minute so the first run's reads didn't count as recent): 236 s at 10, 287 s at 3. Both read all 76 and found 31 with new chapters. The library already overlaps up to 4 manga (`OVERLAP` in `utils/library-run.ts`), so it keeps one limit.
-- **What the heap holds** (dev snapshots, sheet open vs Home): Legend State keeps a node for every field of an object set into an observable, so the chapter lists read for the grid and the sheet leave ~128,000 permanent nodes (of 183,000, ~12.5 MB with their maps). `ObservableHint.opaque` would stop that for a chapter entry, but readers of `chapters$[key].manga` would need `get()?.manga`.
+- **What the heap holds** (dev snapshots, sheet open vs Home): Legend State keeps a node for every field of an object set into an observable, so the chapter lists read for the grid and the sheet leave ~128,000 permanent nodes (of 183,000, ~12.5 MB with their maps). Each stored entry is now `ObservableHint.opaque`: one node per entry. Dev build, same scenario, one run each (Hermes MB, and nodes under `chapters$`):
+
+  | Step | Before: reserved / live peak | After: reserved / live peak | Nodes before → after |
+  |---|---|---|---|
+  | 1. Home | 116 / 73.1 | 108 / 65.7 | 97,844 → 88 |
+  | 2. Reading grid, end | 132 / 94.4 | 128 / 88.4 | 97,844 → 88 |
+  | Sources sheet open | 176 / 132.7 | 164 / 119.8 | 112,466 → 121 |
+  | 3. Scan all + Search all | 280 / 161.1 | 284 / 151.4 | 112,515 → 123 |
+  | 4. Home, then a forced GC: in use | 135.5 | 124.2 | |
+
+  The reserve after the scan doesn't move: the scan's burst sets it, not what stays. The after run's Scan all read 17 sources, the before run's 34 (the rest were read minutes earlier), so step 3 isn't like for like.
 - **Logging Hermes in release:** a temporary `setInterval` that `console.log`s `HermesInternal.getInstrumentedStats()` shows up in `adb logcat -s ReactNativeJS:I`; `js_totalAllocatedBytes` between two lines gives the allocation in a step.
 
 **Graphics** (`dumpsys meminfo`'s Graphics = `EGL mtrack` + `GL mtrack`; `dumpsys gfxinfo` lists Skia's GPU cache). Release, cold start, then each tab in turn:
@@ -205,7 +216,8 @@ EGL is the window's buffers at 1440×3088 and doesn't move. GL is HWUI's texture
 
 - **expo-modules-core** is the shadow node of every Expo view (@expo/ui's Compose views and our local modules), in Fabric's shadow tree. After the scan, 56,875 of its nodes were Yoga clones (`yogaNodeCloneCallbackConnector` → `cloneChildInPlace` → `clone`, 920 B each, 50 MB). Another 8,556 were nodes JS created (1,744 B each, 14 MB). At Home it was 6,189 clones and 3,109 nodes.
 - **Why they stay:** each JS node wrapper keeps an old tree revision, children and layout clones included, until Hermes collects it. React Native 0.88.1 never calls `setExternalMemoryPressure` for them (`ShadowNodeWrapper` in `react/renderer/core/ShadowNode.h`). So Hermes sees a small heap and rarely collects. A GC frees them: step 5 took 81 MB of malloc back, 61 MB of it not covers. RN runs that GC only on `RUNNING_CRITICAL`, `MODERATE`, `BACKGROUND` and `COMPLETE` (`ReactInstance::handleMemoryPressureJs`), so it ignores `UI_HIDDEN` when the app leaves the screen.
-- **Small:** ~10,000 garbage `AnimationFrameCallback`s (react-native-worklets, one per frame of a running `requestAnimationFrame` loop) at an idle Home. Something animates there while nothing moves.
+- **Small:** ~10,000 garbage `AnimationFrameCallback`s at an idle Home. Not the app: react-native-worklets 0.13's UI-runtime `requestAnimationFrame` polyfill asks for the next frame on every frame, queued callbacks or not (`runLoop/uiRuntime/requestAnimationFrame.js`), and each ask makes one. A probe on the UI runtime's `requestAnimationFrame` saw no caller in 10 s of idle Home. 0.14.1 asks only while callbacks wait, but Reanimated 4.7 takes 0.13.x only: it goes away with the Reanimated upgrade that moves to 0.14.
+- **Commits during a scan** (dev, Kagurabachi's sheet over its detail, the counter from "How to measure: Android"): one Scan all of 17 sources is 19 commits, all inside a `Host`. Each source's row renders twice (scanning, then its result), as it should. The detail's `SourcePicker` under the sheet rendered once per source with its whole Switch to menu, though its rows didn't change: it now selects them as a string (`use-source-picker.ts`), 17 renders → 0, and menu items rendered in the scan 520 → 401.
 
 Release APK at `debf4ce7`, no list filters, PSS / RSS MB:
 

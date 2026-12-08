@@ -37,19 +37,23 @@ export function useSourcePicker(manga: SourcePickerManga) {
   const read = useTrackingEntry(manga.mediaListEntry?.id)?.progress ?? 0;
   const source = sources.find((entry) => entry.id === match?.sourceId);
   const ahead = useValue(() => chaptersAheadOf(manga.id, read));
-  const others = useValue(() => {
+  // A string: a scan's probes re-render the picker only when its rows change.
+  const othersKey = useValue(() => {
     const key = mediaKey(manga.id);
-    return match
-      ? switchItems(
-          sources,
-          match.sourceId,
-          latestChapterOf(manga.id, read),
-          read,
-          exclusions$[key].get() ?? {},
-          countedProbes(key, probes$[key].get() ?? {}),
-        )
-      : [];
+    return JSON.stringify(
+      match
+        ? switchItems(
+            sources,
+            match.sourceId,
+            latestChapterOf(manga.id, read),
+            read,
+            exclusions$[key].get() ?? {},
+            countedProbes(key, probes$[key].get() ?? {}),
+          )
+        : [],
+    );
   });
+  const others = JSON.parse(othersKey) as ReturnType<typeof switchItems>;
 
   const openOffset = useOpenOffsetSheet(manga.id);
   const webManga = source ? match?.manga : undefined;

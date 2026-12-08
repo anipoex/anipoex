@@ -10,6 +10,7 @@ import {
   chapters$,
   chaptersKey,
   readChapters,
+  setChapters,
 } from "@/features/manga/state/chapters";
 import { showLast } from "@/features/manga/state/next-seasons";
 import { recordProbe, rejectPrequelPage } from "@/features/manga/state/probes";
@@ -118,7 +119,7 @@ export function useSourceChapters(
           manga: { url, title, thumbnailUrl, memo },
           chapters,
         };
-        chapters$[chaptersKey(mangaId, sourceId)].set(written.current);
+        setChapters(mangaId, sourceId, written.current);
         const count = countWith(mangaId, sourceId, title, chapters);
         recordProbe(mangaId, source, {
           chapters: toChapters(chapters, title, count.offset, count.end),

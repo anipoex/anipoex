@@ -1,4 +1,10 @@
-import { observable, syncState, when } from "@legendapp/state";
+import {
+  ObservableHint,
+  type OpaqueObject,
+  observable,
+  syncState,
+  when,
+} from "@legendapp/state";
 import { synced } from "@legendapp/state/sync";
 import {
   readStoredChapters,
@@ -13,16 +19,36 @@ export const chaptersKey = (mangaId: number | string, sourceId: string) =>
   `${mangaId}/${sourceId}`;
 
 /**
- * Per manga and source, the chapters it last answered with; each entry is
- * read from storage on first use.
+ * Per manga and source, the chapters it last answered with, read on first use.
+ * Opaque, or Legend keeps a node per chapter field for good: see `setChapters`.
  */
-export const chapters$ = observable<Record<string, StoredChapters | undefined>>(
-  (key: string) =>
-    synced<StoredChapters | undefined>({
-      get: () => readStoredChapters(key),
-      set: ({ value }) => writeStoredChapters(key, value),
-    }),
+export const chapters$ = observable<
+  Record<string, OpaqueObject<StoredChapters> | undefined>
+>((key: string) =>
+  synced<StoredChapters | undefined, OpaqueObject<StoredChapters> | undefined>({
+    get: () => readStoredChapters(key),
+    set: ({ value }) => writeStoredChapters(key, value),
+    transform: { load: (value) => value && ObservableHint.opaque(value) },
+  }),
 );
+
+export function setChapters(
+  mangaId: number | string,
+  sourceId: string,
+  value: StoredChapters,
+) {
+  const entry$ = chapters$[chaptersKey(mangaId, sourceId)];
+  const old = entry$.peek();
+  // Legend's own diff stops at an opaque value: an equal list would notify.
+  // Cheap checks first, so a changed list skips stringifying both.
+  if (
+    old?.chapters.length === value.chapters.length &&
+    JSON.stringify(old.manga) === JSON.stringify(value.manga) &&
+    JSON.stringify(old.chapters) === JSON.stringify(value.chapters)
+  )
+    return;
+  entry$.set(ObservableHint.opaque(value));
+}
 
 /**
  * The stored chapters once storage answers; undefined when there are none or

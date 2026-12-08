@@ -44,7 +44,13 @@ import {
 } from "../utils/with-timeout";
 import { teeActivity, trackActiveScan } from "./active-scans";
 import { challenged$, recordChallenges } from "./challenged";
-import { chapters$, chaptersKey, dropChapters, readChapters } from "./chapters";
+import {
+  chapters$,
+  chaptersKey,
+  dropChapters,
+  readChapters,
+  setChapters,
+} from "./chapters";
 import { exclusions$, pins$ } from "./exclusions";
 import { clearManual, readManual } from "./manual-matches";
 import { furthestReach, readNewChapters } from "./new-chapters";
@@ -308,7 +314,7 @@ export async function probeSource(
       if (manual) clearManual(mangaId, source.id);
       return toProbe(source, "no-match", Date.now());
     }
-    chapters$[chaptersKey(mangaId, source.id)].set({
+    setChapters(mangaId, source.id, {
       manga: {
         url: manga.url,
         title: manga.title,

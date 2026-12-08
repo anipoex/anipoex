@@ -8,6 +8,6 @@ export const useMatchUrl = (mangaKey: string, sourceId: string) =>
     () =>
       (
         manualMatches$[mangaKey][sourceId].get() ??
-        chapters$[chaptersKey(mangaKey, sourceId)].manga.get()
+        chapters$[chaptersKey(mangaKey, sourceId)].get()?.manga
       )?.url,
   );
