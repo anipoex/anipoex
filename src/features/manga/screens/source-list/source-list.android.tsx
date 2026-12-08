@@ -355,8 +355,8 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
                       read={read}
                       openedAt={openedAt}
                       selected={item.row.source.id === selectedId}
-                      index={item.index}
-                      count={item.count}
+                      first={item.first}
+                      last={item.last}
                       actions={actions}
                       onSelect={onSelect}
                     />
@@ -365,8 +365,8 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
                       source={item.row.source}
                       reason={item.row.reason}
                       pinned={item.row.pinned}
-                      index={item.index}
-                      count={item.count}
+                      first={item.first}
+                      last={item.last}
                       mangaKey={key}
                       actions={actions}
                     />

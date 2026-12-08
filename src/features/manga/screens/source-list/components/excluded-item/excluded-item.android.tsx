@@ -16,6 +16,7 @@ import { useMatchUrl } from "../../hooks/use-match-url";
 import { useSearching } from "../../hooks/use-searching";
 import { excludedBy } from "../../utils/row-content";
 import { excludedRowMenu } from "../../utils/row-menu";
+import { segmentOf } from "../../utils/sheet-items";
 import { Rail } from "../rail";
 import { Tile } from "../tile";
 import type { ExcludedItemProps } from "./excluded-item";
@@ -24,8 +25,8 @@ export const ExcludedItem = memo(function ExcludedItem({
   source,
   reason,
   pinned,
-  index = 0,
-  count = 1,
+  first = true,
+  last = true,
   mangaKey,
   actions,
 }: ExcludedItemProps) {
@@ -50,15 +51,12 @@ export const ExcludedItem = memo(function ExcludedItem({
   });
 
   return (
-    <Column
-      modifiers={[padding(GUTTER, index > 0 ? SEGMENTED_GAP : 0, GUTTER, 0)]}
-    >
+    <Column modifiers={[padding(GUTTER, first ? 0 : SEGMENTED_GAP, GUTTER, 0)]}>
       {/* No tap of its own: a tap opens the menu as a long press does. */}
       <ContextMenu items={menu}>
         <SegmentedListItem
-          index={index}
           // Its rail takes the group's closing corners when it shows.
-          count={searching ? count + 1 : count}
+          {...segmentOf(first, last && !searching)}
         >
           <SegmentedListItem.Leading>
             <Tile source={source} loading={scanning} />
@@ -100,7 +98,7 @@ export const ExcludedItem = memo(function ExcludedItem({
         source={source}
         actions={actions}
         selected={false}
-        last={index === count - 1}
+        last={last}
       />
     </Column>
   );

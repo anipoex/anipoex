@@ -27,6 +27,7 @@ import {
   statusDetail,
 } from "../../utils/row-content";
 import { availableRowMenu } from "../../utils/row-menu";
+import { segmentOf } from "../../utils/sheet-items";
 import { sourceStatus } from "../../utils/source-status";
 import { CloudflareLogo } from "../cloudflare-logo";
 import { Rail } from "../rail";
@@ -40,8 +41,8 @@ export const AvailableItem = memo(function AvailableItem({
   read,
   openedAt,
   selected,
-  index = 0,
-  count = 1,
+  first = true,
+  last = true,
   actions,
   onSelect,
 }: AvailableItemProps) {
@@ -84,14 +85,11 @@ export const AvailableItem = memo(function AvailableItem({
   });
 
   return (
-    <Column
-      modifiers={[padding(GUTTER, index > 0 ? SEGMENTED_GAP : 0, GUTTER, 0)]}
-    >
+    <Column modifiers={[padding(GUTTER, first ? 0 : SEGMENTED_GAP, GUTTER, 0)]}>
       <ContextMenu items={menu}>
         <SegmentedListItem
-          index={index}
           // Its rail takes the group's closing corners when it shows.
-          count={searching ? count + 1 : count}
+          {...segmentOf(first, last && !searching)}
           selected={selected}
           onPress={() => onSelect(source.id)}
           accessibilityLabel={rowLabel(
@@ -145,7 +143,7 @@ export const AvailableItem = memo(function AvailableItem({
         source={source}
         actions={actions}
         selected={selected}
-        last={index === count - 1}
+        last={last}
       />
     </Column>
   );

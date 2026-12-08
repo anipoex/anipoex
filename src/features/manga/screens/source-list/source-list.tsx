@@ -303,7 +303,7 @@ function ListBody({
                 </Typography>
               ) : (
                 <>
-                  {item.index > 0 && (
+                  {!item.first && (
                     <View role="separator" className="bg-border mx-4 h-px" />
                   )}
                   {item.kind === "available" ? (

@@ -23,12 +23,12 @@ export interface ExcludedItemProps {
   reason: ExcludeReason;
   pinned: boolean;
   /**
-   * Its place in its section, for the group's rounded ends.
+   * Whether it opens or closes its section, for the group's rounded ends.
    * @platform android
    */
-  index?: number;
+  first?: boolean;
   /** @platform android */
-  count?: number;
+  last?: boolean;
   mangaKey: string;
   actions: SourceActions;
   /** iOS: See error shows the message in the sheet's dialog. */
