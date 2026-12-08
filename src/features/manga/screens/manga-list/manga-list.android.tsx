@@ -1,7 +1,13 @@
 import { Box, IconButton } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import { useObservable, useValue } from "@legendapp/state/react";
-import { router, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import {
+  router,
+  Stack,
+  useIsFocused,
+  useLocalSearchParams,
+  useRouter,
+} from "expo-router";
 import { useEffect, useState } from "react";
 import { BackHandler } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -195,20 +201,22 @@ export function MangaList() {
   );
 
   const selecting = useValue(select$.active);
+  const focused = useIsFocused();
 
   const select = (key: ListKey) => {
     exitSelect();
     router.setParams({ list: key });
   };
 
+  // A detail opened over select mode (a link) pops on Back.
   useEffect(() => {
-    if (!selecting) return;
+    if (!(selecting && focused)) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       exitSelect();
       return true;
     });
     return () => sub.remove();
-  }, [selecting]);
+  }, [selecting, focused]);
 
   useEffect(() => {
     if (!lists$[status].peek()) lists$[status].set(emptyMangaList());
