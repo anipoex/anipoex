@@ -11,6 +11,7 @@ import {
   chaptersKey,
   readChapters,
 } from "@/features/manga/state/chapters";
+import { showLast } from "@/features/manga/state/next-seasons";
 import { recordProbe, rejectPrequelPage } from "@/features/manga/state/probes";
 import {
   chapterOffset,
@@ -191,6 +192,10 @@ export function useSourceChapters(
         }
       : { all, season: all, earlier: NONE, next: NONE };
   }, [shown.chapters, title, offset, end]);
+  const last = Math.floor(Math.max(0, ...rows.next.map((c) => c.sequel ?? 0)));
+  useEffect(() => {
+    if (last && sourceId) showLast(mangaId, sourceId, last);
+  }, [mangaId, sourceId, last]);
   return {
     ...shown,
     chapters: rows.all,

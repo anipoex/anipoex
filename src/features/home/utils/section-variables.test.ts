@@ -3,7 +3,7 @@ import { SECTION_IDS } from "../constants";
 import { sectionVariables } from "./section-variables";
 
 const NOW = new Date(2026, 10, 5);
-const UNFLAGGED = ["continue", "reading", "because"];
+const UNFLAGGED = ["continue", "seasons", "reading", "because"];
 
 describe("sectionVariables", () => {
   it("flags exactly the visible sections", () => {
@@ -14,7 +14,7 @@ describe("sectionVariables", () => {
       );
   });
 
-  it("has no flag for continue, Your reading or Read next", () => {
+  it("has no flag for continue, New seasons, Your reading or Read next", () => {
     const vars = sectionVariables(SECTION_IDS, 1, NOW);
     for (const id of UNFLAGGED) expect(id in vars).toBe(false);
   });

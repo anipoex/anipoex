@@ -7,6 +7,7 @@ import { coverCard } from "../utils/cover-card";
 import { ContinueButton } from "./continue-button";
 import type { DetailListProps } from "./detail-list";
 import { metaLines } from "./meta/utils";
+import { SeasonCard } from "./season-card";
 import { Tracking } from "./tracking";
 
 /** The desktop side column beside the chapters: cover, actions, facts. */
@@ -42,6 +43,7 @@ export function DetailSidebar({
       />
       <ContinueButton continue$={continue$} onPress={onContinue} />
       <Tracking manga={manga} />
+      <SeasonCard manga={manga} />
       <View
         role="list"
         className="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-6"

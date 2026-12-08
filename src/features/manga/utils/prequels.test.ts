@@ -22,6 +22,8 @@ const node = (
   type: MediaType.Manga,
   format: MediaFormat.Manga,
   chapters,
+  status: null,
+  coverImage: null,
   title: {
     __typename: "MediaTitle",
     userPreferred: `Romaji ${id}`,

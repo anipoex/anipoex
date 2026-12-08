@@ -14,6 +14,7 @@ import { useThemeColor } from "@/hooks/use-theme-color";
 import { coverCard } from "../../utils/cover-card";
 import { ContinueButton } from "../continue-button";
 import { Meta } from "../meta";
+import { SeasonCard } from "../season-card";
 import { Synopsis } from "../synopsis";
 import { Tracking } from "../tracking";
 import type { DetailHeaderProps } from "./detail-header";
@@ -94,6 +95,7 @@ export function DetailHeader({
         ]}
       >
         <Tracking manga={manga} />
+        <SeasonCard manga={manga} />
         <Synopsis text={manga.description} />
       </VStack>
     </VStack>

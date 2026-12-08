@@ -389,7 +389,12 @@ export type MangaPrequelsFragment = {
         type: Types.MediaType | null;
         format: Types.MediaFormat | null;
         chapters: number | null;
+        status: Types.MediaStatus | null;
         synonyms: Array<string | null> | null;
+        coverImage: {
+          __typename: "MediaCoverImage";
+          medium: string | null;
+        } | null;
         title: {
           __typename: "MediaTitle";
           userPreferred: string | null;
@@ -1345,6 +1350,23 @@ export const MangaPrequelsFragmentDoc = {
                             {
                               kind: "Field",
                               name: { kind: "Name", value: "chapters" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "status" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "coverImage" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "medium" },
+                                  },
+                                ],
+                              },
                             },
                             {
                               kind: "Field",

@@ -37,6 +37,8 @@ export const cache = new InMemoryCache({
     // A user's avatar has no id: merge the sizes each query asks for
     // (large for the viewer, medium in activity) instead of replacing them.
     UserAvatar: { merge: true },
+    // A cover has no id either: a sequel's thumbnail keeps its detail's sizes.
+    MediaCoverImage: { merge: true },
     // Nor has a Page: a later query with other fields completes it.
     Page: { merge: true },
     // A detail asks for the year, a recommendation for the whole date.

@@ -27,13 +27,18 @@ query MangaDetail($id: Int!) {
   helpful reviews (votes first) with their summary, author, author's score, votes and
   link, which open the Reviews tab; [MangaReviews](manga-reviews.md) brings the rest. No
   forum threads: a second root field would make the query two AniList requests.
-- **Relations**: each with its type, format, chapters, titles and start and end dates; the
-  nearest prequel in print that started before the manga starts its
-  [season offsets](../stores/season-offsets.md), and further ones come from
-  [Prequels](prequels.md). The manga's own start and end are whole dates, since their days
-  date a season's pace. The query scores 191 of AniList's 500 (measured 2026-12-07, Apollo's `__typename` included).
+- **Relations**: each with its type, format, chapters, publication status, smallest cover,
+  titles and start and end dates; the nearest prequel in print that started before the
+  manga starts its [season offsets](../stores/season-offsets.md), and further ones come from
+  [Prequels](prequels.md). A finished manga's sequel, with its status and cover, is what
+  its [next seasons](../stores/next-seasons.md) card, notice and Home row show, at no request
+  of their own. The manga's own start and end are whole dates, since their days date a
+  season's pace. The query scores 196 of AniList's 500 (measured 2026-12-07, Apollo's
+  `__typename` included; 192 before the relations' status and cover).
 - **Cache first**: the screen paints from the cache at once, with what
   [MangaList](manga-list.md) already fetched, and the query fills in what is missing. A
-  detail cached before recommendations or relations were asked for is fetched once more.
+  detail cached before recommendations, relations or the relations' status and cover were
+  asked for is fetched once more as it opens. A relation's cover merges with the sizes
+  other queries cached for the same manga, so neither replaces the other.
 - Pull to refresh always hits the network.
 - Error toast: "Couldn't load this manga".

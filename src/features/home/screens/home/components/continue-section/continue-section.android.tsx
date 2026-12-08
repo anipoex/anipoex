@@ -1,5 +1,5 @@
 import { useFragment } from "@apollo/client/react";
-import { Box, Column, LazyRow, Row } from "@expo/ui/jetpack-compose";
+import { Box, Column, FlowRow, LazyRow, Row } from "@expo/ui/jetpack-compose";
 import {
   align,
   background,
@@ -149,13 +149,17 @@ function Card({
         >
           {name}
         </Text>
-        <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 6 }}>
+        {/* Wraps at a large font: in a row the last count was cut to "+". */}
+        <FlowRow
+          horizontalArrangement={{ spacedBy: 6 }}
+          verticalArrangement={{ spacedBy: 2 }}
+        >
           <Text style={{ typography: "bodySmall" }} color={m3.onSurfaceVariant}>
             Read
           </Text>
           <Badge>c.{read}</Badge>
           <Badge color="primary">+{unread}</Badge>
-        </Row>
+        </FlowRow>
         <Box modifiers={[padding(0, 8, 0, 0)]}>
           <Progress value={(read / (read + unread)) * 100} size="sm" />
         </Box>

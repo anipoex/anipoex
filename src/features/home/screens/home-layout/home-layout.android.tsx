@@ -24,13 +24,13 @@ import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { settings$ } from "@/state/settings";
 import {
-  ACCOUNT_SECTIONS,
   PRESET_LABELS,
   PRESET_NOTES,
   PRESETS,
   type Preset,
   SECTIONS,
   type SectionId,
+  sourceOf,
 } from "../../constants";
 import { moved, toggled, withPreset } from "../../utils/home-layout";
 import { useSectionOrder } from "./hooks/use-section-order";
@@ -150,9 +150,9 @@ const SectionRow = memo(function SectionRow({
         onPress={toggle}
       >
         <Text>{SECTIONS[id].title}</Text>
-        {ACCOUNT_SECTIONS.includes(id) && (
+        {!!sourceOf(id) && (
           <SegmentedListItem.Supporting>
-            <Text style={{ typography: "bodyMedium" }}>AniList account</Text>
+            <Text style={{ typography: "bodyMedium" }}>{sourceOf(id)}</Text>
           </SegmentedListItem.Supporting>
         )}
       </SegmentedListItem>

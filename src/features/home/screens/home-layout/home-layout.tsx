@@ -18,12 +18,12 @@ import {
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import { settings$ } from "@/state/settings";
 import {
-  ACCOUNT_SECTIONS,
   PRESET_LABELS,
   PRESET_NOTES,
   type Preset,
   SECTIONS,
   type SectionId,
+  sourceOf,
 } from "../../constants";
 import { moved, toggled, withPreset } from "../../utils/home-layout";
 import { useSectionOrder } from "./hooks/use-section-order";
@@ -32,6 +32,7 @@ const PRESETS: Preset[] = ["balanced", "discover", "personal"];
 
 const KIND_LABELS = {
   continue: "Progress rows",
+  seasons: "Rail",
   reading: "Streak card",
   hero: "Hero carousel",
   rail: "Rail",
@@ -138,8 +139,7 @@ const SectionRow = memo(function SectionRow({
         </Frame.Media>
         <Frame.Content>
           <Frame.Title as="p">
-            {title}{" "}
-            {ACCOUNT_SECTIONS.includes(id) && <Badge>AniList account</Badge>}
+            {title} {sourceOf(id) && <Badge>{sourceOf(id)}</Badge>}
           </Frame.Title>
           <Frame.Description>{KIND_LABELS[kind]}</Frame.Description>
         </Frame.Content>

@@ -3,6 +3,7 @@ import { installs$ } from "@/features/extensions/state/installs";
 import { cachedProgress } from "@/features/manga/state/cached-progress";
 import { exclusions$, pins$ } from "@/features/manga/state/exclusions";
 import { manualMatches$ } from "@/features/manga/state/manual-matches";
+import { sequelMarks$ } from "@/features/manga/state/next-seasons";
 import { probes$ } from "@/features/manga/state/probes";
 import { readingPositions$ } from "@/features/manga/state/reading-positions";
 import { searchHistory$ } from "@/features/manga/state/search-history";
@@ -53,6 +54,8 @@ export const TABLES: SyncTable[] = [
   // So a device that never opened the detail numbers a sequel's page too.
   table("prequels", prequels$, 1),
   table("chapter-offsets", chapterOffsets$, 2),
+  // Hidden or announced once, a sequel is so on every device.
+  table("sequel-marks", sequelMarks$, 2),
   table("exclusions", exclusions$, 2, {
     local: (value) => field(value, "reason") === "error-found",
   }),

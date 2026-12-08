@@ -18,13 +18,13 @@ import { Host } from "@/components/ui/host";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { settings$ } from "@/state/settings";
 import {
-  ACCOUNT_SECTIONS,
   PRESET_LABELS,
   PRESET_NOTES,
   PRESETS,
   type Preset,
   SECTIONS,
   type SectionId,
+  sourceOf,
 } from "../../constants";
 import { moved, toggled, withPreset } from "../../utils/home-layout";
 import { useSectionOrder } from "./hooks/use-section-order";
@@ -105,8 +105,8 @@ const SectionRow = memo(function SectionRow({ id }: { id: SectionId }) {
       modifiers={[...ROW_FILL, onTapGesture(toggle)]}
     >
       <Text>{SECTIONS[id].title}</Text>
-      {ACCOUNT_SECTIONS.includes(id) && (
-        <Text modifiers={[foregroundStyle("secondary")]}>AniList account</Text>
+      {!!sourceOf(id) && (
+        <Text modifiers={[foregroundStyle("secondary")]}>{sourceOf(id)}</Text>
       )}
     </Toggle>
   );

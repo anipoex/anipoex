@@ -1,5 +1,6 @@
 import { Button, HStack, Spacer, VStack } from "@expo/ui/swift-ui";
 import {
+  buttonBorderShape,
   buttonStyle,
   foregroundStyle,
   padding,
@@ -20,10 +21,15 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
   const fgPrimary = foregroundStyle("primary");
 
   return (
-    <>
+    // One slot in the header's stack: the sheet alone took a gap of its own.
+    <VStack spacing={0}>
       <Button
         onPress={() => setIsPresented(true)}
-        modifiers={[buttonStyle("glass")]}
+        // The season card's corner under it, not a capsule.
+        modifiers={[
+          buttonStyle("glass"),
+          buttonBorderShape("roundedRectangle", 24),
+        ]}
       >
         {label ? (
           <VStack
@@ -65,6 +71,6 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
         tracking={tracking}
         onDismiss={() => setIsPresented(false)}
       />
-    </>
+    </VStack>
   );
 }

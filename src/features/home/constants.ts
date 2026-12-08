@@ -2,6 +2,7 @@ import type { SearchParams } from "@/features/manga/utils/search-params";
 
 export type SectionId =
   | "continue"
+  | "seasons"
   | "reading"
   | "trending"
   | "because"
@@ -18,6 +19,7 @@ export type Preset = "balanced" | "discover" | "personal";
 
 export const SECTION_IDS: SectionId[] = [
   "continue",
+  "seasons",
   "reading",
   "trending",
   "because",
@@ -34,6 +36,7 @@ export const SECTION_IDS: SectionId[] = [
 export const PRESETS: Record<Preset, SectionId[]> = {
   balanced: [
     "continue",
+    "seasons",
     "reading",
     "trending",
     "because",
@@ -53,6 +56,7 @@ export const PRESETS: Record<Preset, SectionId[]> = {
   ],
   personal: [
     "continue",
+    "seasons",
     "reading",
     "because",
     "planning",
@@ -67,6 +71,7 @@ export const SECTIONS: Record<
     title: string;
     kind:
       | "continue"
+      | "seasons"
       | "reading"
       | "hero"
       | "rail"
@@ -76,9 +81,12 @@ export const SECTIONS: Record<
     params?: SearchParams;
     /** Its cards show AniList's score, rank and members, not the viewer's. */
     community?: boolean;
+    /** Where it comes from, in Home layout, in place of "AniList account". */
+    source?: string;
   }
 > = {
   continue: { title: "Continue reading", kind: "continue" },
+  seasons: { title: "New seasons", kind: "seasons", source: "From your scans" },
   reading: { title: "Your reading", kind: "reading" },
   trending: {
     title: "Trending now",
@@ -139,3 +147,8 @@ export const ACCOUNT_SECTIONS: SectionId[] = [
   "following",
   "planning",
 ];
+
+/** What a section reads beyond the catalog, for Home layout's rows. */
+export const sourceOf = (id: SectionId) =>
+  SECTIONS[id].source ??
+  (ACCOUNT_SECTIONS.includes(id) ? "AniList account" : undefined);

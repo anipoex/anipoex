@@ -67,6 +67,7 @@ export function MangaCard({
   mark,
   title,
   label,
+  subtitle,
   labelIcon,
   rank,
   score,
@@ -378,6 +379,19 @@ export function MangaCard({
           </Button>
         ) : (
           titleText
+        )}
+        {/* At AX sizes a card fits ~4 letters a line: the label says it. */}
+        {subtitle && titlePosition === "below" && fontScale < 1.5 && (
+          <Text
+            textStyle="caption"
+            modifiers={[
+              foregroundStyle("secondary"),
+              fixedSize({ horizontal: false, vertical: true }),
+              lineLimit({ min: 2, max: 2 }),
+            ]}
+          >
+            {subtitle}
+          </Text>
         )}
         {label && titlePosition === "below" && caption}
         {progress != null && <Progress value={progress * 100} size="sm" />}

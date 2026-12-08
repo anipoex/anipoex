@@ -37,7 +37,7 @@ describe("toggled", () => {
     const layout = withPreset("balanced");
     expect(toggled(toggled(layout, "top"), "top").preset).toBe("balanced");
     expect(toggled(toggled(layout, "new"), "new").preset).toBe("balanced");
-    expect(moved(moved(layout, "new", 0), "new", 7).preset).toBe("balanced");
+    expect(moved(moved(layout, "new", 0), "new", 8).preset).toBe("balanced");
   });
 
   it("matches another preset reached by hand", () => {

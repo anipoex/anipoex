@@ -7,6 +7,8 @@ import { EnsureHost } from "../host";
 import { Icon } from "../icon";
 import type { BadgeProps } from "./badge";
 
+const SHORT_TEXT = 4;
+
 /**
  * The scheme's roles where M3 has one; `success`, `warning` and `info` seed
  * their own scheme, harmonized with the theme as M3 builds custom colors.
@@ -34,6 +36,8 @@ export function Badge({
   testID,
 }: BadgeProps) {
   const { container, content } = useColors(color);
+  // Only a label ends in "…": a count must read whole, even at a large font.
+  const long = typeof children === "string" && children.length > SHORT_TEXT;
 
   return (
     <EnsureHost matchContents>
@@ -46,7 +50,11 @@ export function Badge({
           <Icon name={icon} size={12} color={content} />
         ) : children == null ? null : (
           // What the BadgeView itself sets: @expo/ui's Text never reads it.
-          <Text style={{ typography: "labelSmall" }} maxLines={1}>
+          <Text
+            style={{ typography: "labelSmall" }}
+            maxLines={1}
+            overflow={long ? "ellipsis" : undefined}
+          >
             {children}
           </Text>
         )}

@@ -39,6 +39,11 @@ export interface MangaCardProps {
   title?: string | null;
   label?: string | null;
   /**
+   * Muted text under `title` (`below`), two lines tall so a row stays even.
+   * iOS drops it at accessibility text sizes: say it in `accessibilityLabel`.
+   */
+  subtitle?: string;
+  /**
    * `over` keeps `title` and `label` on a scrim over the cover; `split` puts
    * only `label` on it, at its foot.
    * @default "split"
@@ -115,7 +120,7 @@ const cardStyles = tv({
         // Always two lines tall, so captions and bars line up across a row.
         title: "order-first min-h-10 leading-5",
         label:
-          "bg-secondary text-secondary-foreground self-start rounded-full px-1.5 py-0.5 font-medium",
+          "bg-secondary text-secondary-foreground max-w-full self-start truncate rounded-full px-1.5 py-0.5 font-medium",
       },
       over: {
         card: "bg-card relative aspect-2/3 overflow-hidden shadow-(color:--glare) shadow-md",
@@ -172,6 +177,7 @@ export function MangaCard({
   mark,
   title,
   label,
+  subtitle,
   labelIcon,
   rank,
   score,
@@ -343,16 +349,20 @@ export function MangaCard({
       <TiltCard.Title as="p" className={css.title()}>
         {title}
       </TiltCard.Title>
+      {below && subtitle && (
+        <TiltCard.Description className="text-muted-foreground line-clamp-2 min-h-8 text-xs leading-4">
+          {subtitle}
+        </TiltCard.Description>
+      )}
       {below && progress != null && (
         <Progress value={progress * 100} size="sm" />
       )}
     </Layer>
   );
 
-  // Below, a column outside the card holds its id, size and colors.
+  // Below, a column outside the card holds its size and colors.
   const box = tilt ? (
     <TiltCard
-      data-testid={below ? undefined : testID}
       className="rounded-[inherit]"
       cardClassName={cardClassName}
       color="primary"
@@ -364,7 +374,6 @@ export function MangaCard({
     </TiltCard>
   ) : (
     <View
-      testID={below ? undefined : testID}
       className={cn("rounded-[inherit]", cardClassName)}
       style={below ? undefined : (flatStyle as ViewStyle)}
     >
@@ -374,11 +383,7 @@ export function MangaCard({
     </View>
   );
   const card = below ? (
-    <View
-      testID={testID}
-      className="gap-2 rounded-[inherit]"
-      style={flatStyle as ViewStyle}
-    >
+    <View className="gap-2 rounded-[inherit]" style={flatStyle as ViewStyle}>
       {box}
       {text}
     </View>
@@ -395,6 +400,7 @@ export function MangaCard({
       <View
         role={accessibilityLabel ? "img" : undefined}
         aria-label={accessibilityLabel}
+        testID={testID}
         style={corners}
         data-title={titlePosition}
         className={cn("group", rounded)}
@@ -412,6 +418,7 @@ export function MangaCard({
       // Selecting, the overlay's checkbox is the control: a button can't hold it.
       accessibilityRole={selecting ? "none" : "button"}
       accessibilityLabel={selecting ? undefined : accessibilityLabel}
+      testID={testID}
       tabIndex={selecting ? -1 : undefined}
       style={corners}
       data-title={titlePosition}

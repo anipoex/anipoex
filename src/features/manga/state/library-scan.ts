@@ -303,7 +303,10 @@ export async function scanReading({
                 : [];
             }),
           );
-          return prepareNewChapterPosts(list.filter((m) => m !== undefined));
+          return prepareNewChapterPosts(
+            list.filter((m) => m !== undefined),
+            { scanned: [...entries.values()] },
+          );
         },
       }),
       stopped: () => stopped,

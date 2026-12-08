@@ -20,6 +20,7 @@ export function toProbe(
   const failed = typeof read === "object" && "error" in read;
   const numbers = chapters.map((c) => c.number);
   const latest = Math.max(0, ...numbers);
+  const beyond = Math.floor(Math.max(0, ...chapters.map((c) => c.sequel ?? 0)));
   const gaps = chapterGaps(numbers, latest);
   return {
     provider: source.id,
@@ -32,6 +33,7 @@ export function toProbe(
     ...(counted && chapters.length > 0 && { offset: counted.offset }),
     ...(counted && chapters.length > 0 && counted.unsure && { unsure: true }),
     ...(counted && chapters.length > 0 && counted.end && { end: counted.end }),
+    ...(beyond > 0 && { beyond }),
     ...(failed && {
       error:
         read.error instanceof Error ? read.error.message : String(read.error),
@@ -53,6 +55,10 @@ export function capProbe(probe: ProviderProbe, end: number): ProviderProbe {
     // shortcut: the rows at or below the end aren't known here; only 0 counts.
     count: Math.min(probe.count, end),
     end,
+    ...(probe.latest > end && {
+      // An already capped `latest` is the old end: keep the furthest known.
+      beyond: Math.max(probe.beyond ?? 0, Math.floor(probe.latest)),
+    }),
     ...(kept.length > 0 && { gaps: kept }),
   };
 }

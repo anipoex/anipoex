@@ -69,6 +69,8 @@ export interface Settings {
      * turning it off, or a layout synced from an older build, stays as is.
      */
     homeReadingAdded?: boolean;
+    /** "New seasons" went into an untouched Balanced or Personal once, likewise. */
+    homeSeasonsAdded?: boolean;
   };
 }
 
@@ -131,7 +133,13 @@ export function normalizeSettings(raw: unknown): Settings {
       family: (theme?.family as ThemeFamilyId) ?? THEME_FAMILIES[0].id,
       preference: (theme?.preference as ThemePreference) ?? "system",
     },
-    home: normalizeLayout(root?.home, device?.homeReadingAdded !== true),
+    home: normalizeLayout(root?.home, [
+      // A layout from before New seasons may predate Your reading too.
+      ...(device?.homeReadingAdded === true && device?.homeSeasonsAdded === true
+        ? []
+        : ["reading" as const]),
+      ...(device?.homeSeasonsAdded === true ? [] : ["seasons" as const]),
+    ]),
     mangaList: {
       density: (mangaList?.density as Density) ?? DEFAULT_DENSITY,
       title: (mangaList?.title as TitlePosition) ?? "split",
@@ -167,6 +175,7 @@ export function normalizeSettings(raw: unknown): Settings {
       ...(updateCheckedAt !== undefined && { updateCheckedAt }),
       ...(newChapterNotifications !== undefined && { newChapterNotifications }),
       ...(device?.homeReadingAdded === true && { homeReadingAdded: true }),
+      ...(device?.homeSeasonsAdded === true && { homeSeasonsAdded: true }),
     },
   };
 }

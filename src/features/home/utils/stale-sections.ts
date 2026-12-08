@@ -10,9 +10,9 @@ const SHORT: SectionId[] = ["reading", "planning", "following", "global"];
 export const maxAge = (id: SectionId) =>
   SHORT.includes(id) ? 10 * MINUTE : 12 * 60 * MINUTE;
 
-/** Continue reading and Read next are worked out on the device. */
+/** Continue reading, New seasons and Read next are worked out on the device. */
 export const fromAniList = (id: SectionId) =>
-  id !== "continue" && id !== "because";
+  id !== "continue" && id !== "seasons" && id !== "because";
 
 /** How long a section that failed waits before it is asked for again. */
 export const RETRY_AFTER_MS = MINUTE;

@@ -39,6 +39,8 @@ export interface ProviderProbe extends TimestampMeta {
   offset?: number;
   /** anipoex-only, not in MSU: the finished manga's end it was counted with. */
   end?: number;
+  /** anipoex-only, not in MSU: the last whole chapter past `end`, its sequel's. */
+  beyond?: number;
   /** Counted from 1 because neither AniList nor the page title could tell. */
   unsure?: true;
 }

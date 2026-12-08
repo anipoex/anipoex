@@ -11,6 +11,7 @@ const HEIGHT = {
   reading: 118,
   hero: 210,
   rail: 200,
+  seasons: 200,
   "read-next": 178,
   genres: 138,
   activity: 180,

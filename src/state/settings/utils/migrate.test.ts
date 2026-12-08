@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { observable } from "@legendapp/state";
 import type { Repo } from "@/features/extensions/utils/repo";
-import { PRESETS, SECTION_IDS } from "@/features/home/constants";
+import {
+  PRESETS,
+  SECTION_IDS,
+  type SectionId,
+} from "@/features/home/constants";
 import { withPreset } from "@/features/home/utils/home-layout";
 import { migrateLegacy, moveLegacyIn, normalizeSettings } from "./migrate";
 
@@ -167,7 +171,7 @@ describe("Your reading on an older layout", () => {
     for (const preset of ["balanced", "personal"] as const) {
       const { home } = normalizeSettings({ home: before(preset) });
       expect(home).toEqual(withPreset(preset));
-      expect(home.on[1]).toBe("reading");
+      expect(home.on[2]).toBe("reading");
     }
   });
 
@@ -181,10 +185,66 @@ describe("Your reading on an older layout", () => {
   });
 
   test("is added once: off later, or synced from an older build, it stays off", () => {
-    const device = { homeReadingAdded: true };
+    const device = { homeReadingAdded: true, homeSeasonsAdded: true };
     const { home } = normalizeSettings({ home: before("personal"), device });
     expect(home.on).not.toContain("reading");
     expect(home.preset).toBe("custom");
     expect(normalizeSettings({ device }).device).toEqual(device);
+  });
+});
+
+describe("New seasons on an older layout", () => {
+  // As a build with "Your reading" but before "New seasons" saved a preset
+  const before = (preset: "balanced" | "personal") => {
+    const on = PRESETS[preset].filter((id) => id !== "seasons");
+    const order = [
+      ...on,
+      ...SECTION_IDS.filter((id) => id !== "seasons" && !on.includes(id)),
+    ];
+    return { preset, order, on };
+  };
+  const device = { homeReadingAdded: true };
+
+  test("goes after Continue reading in an untouched Balanced or Personal", () => {
+    for (const preset of ["balanced", "personal"] as const) {
+      const { home } = normalizeSettings({ home: before(preset), device });
+      expect(home).toEqual(withPreset(preset));
+      expect(home.on.slice(0, 2)).toEqual(["continue", "seasons"]);
+    }
+  });
+
+  test("comes with Your reading into a Balanced or Personal older than both", () => {
+    for (const preset of ["balanced", "personal"] as const) {
+      const on: SectionId[] = PRESETS[preset].filter(
+        (id) => id !== "seasons" && id !== "reading",
+      );
+      const order = [...on, ...SECTION_IDS.filter((id) => !on.includes(id))];
+      const { home } = normalizeSettings({
+        home: { preset, order, on },
+        device,
+      });
+      expect(home).toEqual(withPreset(preset));
+    }
+  });
+
+  test("stays off in Discover and in an edited layout", () => {
+    const discover = normalizeSettings({
+      home: withPreset("discover"),
+      device,
+    });
+    expect(discover.home).toEqual(withPreset("discover"));
+    const edited = before("balanced");
+    edited.on = edited.on.filter((id) => id !== "new");
+    const { home } = normalizeSettings({ home: edited, device });
+    expect(home.on).not.toContain("seasons");
+    expect(home.preset).toBe("custom");
+  });
+
+  test("is added once", () => {
+    const { home } = normalizeSettings({
+      home: before("balanced"),
+      device: { ...device, homeSeasonsAdded: true },
+    });
+    expect(home.on).not.toContain("seasons");
   });
 });

@@ -26,6 +26,7 @@ import { Icon, Icons } from "@/components/ui/icon";
 import { Loader } from "@/components/ui/loader";
 import { Progress } from "@/components/ui/progress";
 import { SplitBadge } from "@/components/ui/split-badge";
+import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { ramp } from "@/utils/ramp";
 import { COVER_RADIUS } from "./constants";
 import { CoverImage } from "./cover-image";
@@ -56,6 +57,7 @@ export function MangaCard({
   mark,
   title,
   label,
+  subtitle,
   labelIcon,
   rank,
   score,
@@ -77,6 +79,7 @@ export function MangaCard({
   const isInsideHost = useIsInsideHost();
   const corner = cornerBadge(status, mark);
   const counts = countSegments(downloads, unread, ahead);
+  const m3 = useThemeM3Colors();
   const { content: scoreInk } = useColors(score?.color ?? "secondary");
   const flat = StyleSheet.flatten(style) ?? {};
   const width = typeof flat.width === "number" ? flat.width : undefined;
@@ -248,6 +251,18 @@ export function MangaCard({
           >
             {title}
           </Text>
+          {subtitle && titlePosition === "below" && (
+            <Text
+              style={{ typography: "bodySmall" }}
+              color={m3.onSurfaceVariant}
+              maxLines={2}
+              minLines={2}
+              overflow="ellipsis"
+              modifiers={[fillMaxWidth()]}
+            >
+              {subtitle}
+            </Text>
+          )}
           {label && titlePosition === "below" && caption}
           {progress != null && <Progress value={progress * 100} size="sm" />}
         </Column>

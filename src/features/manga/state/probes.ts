@@ -500,15 +500,18 @@ export async function scanSources(args: {
       only || args.activity || !name
         ? undefined
         : async () => {
-            if (result.grew === undefined) return;
-            const found = await readNewChapters(
-              { mangaId, name, cover: args.cover, read: read() },
-              result.grew,
-              sources,
-              countedProbes(key, probes$[key].peek() ?? {}),
-            );
+            const found =
+              result.grew === undefined
+                ? undefined
+                : await readNewChapters(
+                    { mangaId, name, cover: args.cover, read: read() },
+                    result.grew,
+                    sources,
+                    countedProbes(key, probes$[key].peek() ?? {}),
+                  );
             return prepareNewChapterPosts(found ? [found] : [], {
               offScreen: true,
+              scanned: [{ mangaId, name }],
             });
           },
   };

@@ -167,6 +167,11 @@ fragment MangaPrequels on Media {
         type
         format
         chapters
+        # A sequel's card: its run and a thumbnail, merged with other sizes.
+        status
+        coverImage {
+          medium
+        }
         # All four, as MangaBase: a title object has no id, so a smaller
         # selection replaces the one the cache holds and loses fields.
         title {

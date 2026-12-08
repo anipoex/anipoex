@@ -18,6 +18,7 @@ import { ActivitySection } from "./activity-section";
 import { ContinueSection } from "./continue-section";
 import { GenreSection } from "./genre-section";
 import { HeroSection } from "./hero-section";
+import { NewSeasonsSection } from "./new-seasons-section";
 import { RailSection } from "./rail-section";
 import { ReadNextSection } from "./read-next-section";
 import { ReadingSection } from "./reading-section";
@@ -72,6 +73,7 @@ export const HomeSection = memo(function HomeSection({
   );
   if (kind === "continue") return <ContinueReading />;
   if (kind === "read-next") return <ReadNextSection title={title} />;
+  if (kind === "seasons") return <NewSeasonsSection title={title} />;
   if (kind === "reading")
     return <YourReading skeleton={skeleton && viewerId != null && !failed} />;
   // Not in the cache yet (`@include` omits a section just turned on)

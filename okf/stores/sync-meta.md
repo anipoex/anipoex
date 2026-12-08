@@ -18,6 +18,7 @@ The synced stores and what one record of each is:
 | `manual-matches` | [Manual matches](manual-matches.md) | one manga on one source |
 | `prequels` | [Season offsets](season-offsets.md) | one manga |
 | `chapter-offsets` | [Season offsets](season-offsets.md) | one manga on one source |
+| `sequel-marks` | [Next seasons](next-seasons.md) | one field of a sequel |
 | `exclusions` | [Source exclusions](source-exclusions.md) | one manga on one source |
 | `pins` | [Source pins](source-pins.md) | one manga on one source |
 | `probes` | [Source probes](source-probes.md) | one manga on one source |

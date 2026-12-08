@@ -13,8 +13,8 @@ query Prequels($id: Int!) {
 }
 ```
 
-- **Returns** the manga's relations, each with its type, format, chapters, titles and start
-  and end dates (a prequel that started after the one it precedes is a spin-off, skipped; its
+- **Returns** the manga's relations, each with its type, format, chapters, status, smallest
+  cover, titles and start and end dates (a prequel that started after the one it precedes is a spin-off, skipped; its
   run from start to end sets the pace a sequel is expected to keep): the
   same selection [MangaDetail](manga-detail.md) brings for the manga itself.
 - Asked once for each prequel kept, the nearest included, for that prequel's own prequel,
@@ -24,3 +24,7 @@ query Prequels($id: Int!) {
   was.
 - One step at a time, not nested: three nested levels score 175 of AniList's 500, but every
   detail would carry each relation's relations twice over.
+- Also asked, cache first, for a finished manga's sequel when a source runs past that
+  sequel's total too, to find the season after it ([next seasons](../stores/next-seasons.md)):
+  only from the open detail, one step per sequel passed, three at most. Home and the
+  scan's notice never ask: they read what is cached.

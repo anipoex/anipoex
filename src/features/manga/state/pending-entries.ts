@@ -54,6 +54,12 @@ syncObservable(pendingEntries$, {
   persist: { name: "pending-progress", plugin: ObservablePersist },
 });
 
+/** An add waiting to be sent: no entry yet, not a removal. Tracked. */
+export function queuedAdd(id: number) {
+  const pending = pendingEntries$[id].get();
+  return !!pending && !pending.remove && !pending.entryId;
+}
+
 export interface Kept {
   previous?: PendingEntry;
   kept: PendingEntry;

@@ -7,6 +7,7 @@ import { MangaCard } from "@/features/manga/components/manga-card";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { coverCard } from "../../utils/cover-card";
 import { Meta } from "../meta";
+import { SeasonCard } from "../season-card";
 import { Synopsis } from "../synopsis";
 import { Tracking } from "../tracking";
 import type { DetailHeaderProps } from "./detail-header";
@@ -67,6 +68,7 @@ export function DetailHeader({ manga }: DetailHeaderProps) {
         modifiers={[padding(start, hasGenres ? 0 : 24, end, 24)]}
       >
         <Tracking manga={manga} />
+        <SeasonCard manga={manga} />
         <Synopsis text={manga.description} />
       </Column>
     </Column>

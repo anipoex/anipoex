@@ -45,6 +45,32 @@ export const prequelOf = (media: Relations, start?: number) =>
   })?.node ?? undefined;
 
 /**
+ * The sequel in print a finished manga's chapters run on into: a "sequel" that
+ * started before the manga (`start`) is a spin-off, as in `prequelOf`.
+ */
+export const sequelOf = (media: Relations, start?: number) =>
+  media?.relations?.edges
+    ?.filter((edge) => {
+      const node = edge?.node;
+      const from = dayOf(node?.startDate);
+      return (
+        edge?.relationType === MediaRelation.Sequel &&
+        node?.type === MediaType.Manga &&
+        node.format !== MediaFormat.Novel &&
+        node.format !== MediaFormat.OneShot &&
+        (start === undefined || from === undefined || from >= start)
+      );
+    })
+    .map((edge) => edge?.node)
+    .filter((node): node is PrequelNode => !!node)
+    // The first to start, an unknown start last.
+    .sort(
+      (a, b) =>
+        (dayOf(a.startDate) ?? Number.POSITIVE_INFINITY) -
+        (dayOf(b.startDate) ?? Number.POSITIVE_INFINITY),
+    )[0];
+
+/**
  * Whether AniList lists a sequel in print: only then are a finished manga's
  * chapters past its total another season's, not extras or a wrong total.
  */

@@ -134,6 +134,9 @@ a change of offset does. A probe with no list here stops at the end (its gaps an
 it dropped), so a page carrying the sequel never reads as further ahead; it waits for its
 next read when the end moves on.
 
+What the page carries past the end is how the app finds the sequel to suggest: its
+detail card, the scan's notice and Home's *New seasons* ([next seasons](next-seasons.md)).
+
 Searching by title tries the prequels' titles last (two at most, the nearest's first),
 matching only those, so a manga's own page always wins.
 

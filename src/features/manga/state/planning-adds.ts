@@ -8,7 +8,7 @@ import { succeeded } from "@/utils/haptics";
 import { MangaMediaFragmentDoc } from "../graphql/manga-fragments.generated";
 import { removeTracking, saveTracking } from "../utils/save-tracking";
 import { toSaveVariables, toTrackingForm } from "../utils/tracking-form";
-import { pendingEntries$ } from "./pending-entries";
+import { pendingEntries$, queuedAdd } from "./pending-entries";
 import { discardPending, queueEdit, queueRemoval } from "./queue-entry";
 
 /** Manga being filed as Planning: hidden at once, before AniList answers. */
@@ -61,6 +61,10 @@ async function unfile(mediaId: number, added: Added) {
     if (isTransient(error)) queueRemoval(mediaId, added.entryId);
   }
 }
+
+/** Added offline, or on its way: tracked. */
+export const isAdding = (id: number) =>
+  !!planningAdds$[id].get() || queuedAdd(id);
 
 /** A module function, so the toast's Undo still works with the card gone. */
 export async function addToPlanning(mediaId: number) {

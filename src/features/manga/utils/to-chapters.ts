@@ -57,9 +57,9 @@ export interface Chapter {
   prequel?: true;
   /**
    * Past a finished manga's total, so its sequel's: unread, and numbered -1
-   * so nothing counts it.
+   * so nothing counts it. Its number in this manga's count (82 after 81).
    */
-  sequel?: true;
+  sequel?: number;
   /** Numbered on from a prequel: `number` is AniList's, not the source's. */
   renumbered?: true;
 }
@@ -458,7 +458,7 @@ export function toChapters(
           ? { renumbered: true as const }
           : parsed - offset < 1
             ? { prequel: true as const }
-            : { sequel: true as const })),
+            : { sequel: Number((parsed - offset).toFixed(3)) })),
     };
   });
 }
