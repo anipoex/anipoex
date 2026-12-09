@@ -25,6 +25,7 @@ import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
 import { NO_INSETS } from "./constants";
 import type { DetailListProps } from "./detail-list";
+import { HiddenSequels } from "./hidden-sequels";
 import { useDownloadTarget } from "./hooks/use-download-target";
 import { useReviews } from "./hooks/use-reviews";
 import { ReviewsState } from "./reviews-state";
@@ -181,7 +182,9 @@ export function DetailList({
                 season's rows; the header stays on top, as on Android. */}
             {next.length > 0 && (
               <Section header={sectionHeader} modifiers={[rowBackground]}>
-                <SeasonGroup title="Next season" chapters={next} {...item} />
+                <SeasonGroup title="Next season" chapters={next} {...item}>
+                  <HiddenSequels manga={manga} />
+                </SeasonGroup>
               </Section>
             )}
             {chapters.length + earlier.length > 0 && (

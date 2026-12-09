@@ -46,7 +46,9 @@ Two stores:
 
 - **Sequel marks** (key `sequel-marks`): `{ [anilistId]: { hiddenAt?, noticedAt? } }`, in
   epoch ms. `hiddenAt`: the user hid it, from the card's ✕ or Home's *Not interested*; Undo
-  removes it, and a hidden sequel stays under the manga's "Next season" chapters.
+  removes it, and so does *Show* on the quiet row under the manga's "Next season" chapters,
+  "Hidden: <title>" (or "Hidden: N sequels" with their titles), which brings them back to
+  the card. A hidden sequel on the list stays on the card and is not in that row.
   `noticedAt`: a scan posted its notice. Survives sign-out and [syncs](sync-meta.md) per
   field, so a sequel hidden or announced on one device is so on all.
 - **Asked** (key `sequel-details-asked`): `{ [anilistId]: true }`, the finished manga a

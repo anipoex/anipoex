@@ -17,7 +17,12 @@ import type { SeasonGroupProps } from "./season-group";
  * Another season's rows, closed under a header. Its open state is its own: in
  * the list, a toggle re-ran every chapter row's callback.
  */
-export function SeasonGroup({ title, chapters, ...item }: SeasonGroupProps) {
+export function SeasonGroup({
+  title,
+  chapters,
+  children,
+  ...item
+}: SeasonGroupProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -53,6 +58,7 @@ export function SeasonGroup({ title, chapters, ...item }: SeasonGroupProps) {
           {({ item: chapter }) => <ChapterItem chapter={chapter} {...item} />}
         </List.ForEach>
       )}
+      {children}
     </>
   );
 }

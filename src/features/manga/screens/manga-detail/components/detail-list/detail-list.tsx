@@ -38,6 +38,7 @@ import { DetailSidebar } from "../detail-sidebar";
 import { ART_HEIGHT, Hero } from "../hero";
 import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
+import { HiddenSequels } from "./hidden-sequels";
 import { useDownloadTarget } from "./hooks/use-download-target";
 import { useReviews } from "./hooks/use-reviews";
 import { ReviewsState } from "./reviews-state";
@@ -224,7 +225,12 @@ export function DetailList({
   const listSync = useScrollSync({ syncKey, syncType: "relative" });
 
   return (
-    <View ref={root} className={cn("flex-1", className)}>
+    <View
+      ref={root}
+      // The hidden row's Show finds the card's rows within this detail only.
+      {...{ dataSet: { detail: manga.id } }}
+      className={cn("flex-1", className)}
+    >
       {wide && (
         <View pointerEvents="none" className="absolute inset-x-0 top-0">
           {hero}
@@ -380,6 +386,7 @@ export function DetailList({
                       />
                     )}
                   </Frame.Panel>
+                  {index === nextEnd && <HiddenSequels manga={manga} />}
                 </Frame>
               )
             }

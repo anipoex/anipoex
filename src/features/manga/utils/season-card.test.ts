@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { MediaListStatus, MediaStatus } from "@/graphql/types.generated";
 import type { NextSeason } from "./next-seasons";
 import type { PrequelNode } from "./prequels";
-import { seasonCard } from "./season-card";
+import { hiddenRow, hiddenSequels, seasonCard } from "./season-card";
 
 const season = (
   id: number,
@@ -99,5 +99,65 @@ describe("seasonCard", () => {
         () => true,
       ),
     ).toBeUndefined();
+  });
+});
+
+describe("hiddenSequels", () => {
+  const chain = [
+    season(2, MediaStatus.Finished, 82, 102, 21),
+    season(3, MediaStatus.Releasing, 103, 114, 12),
+  ];
+
+  it("lists the hidden ones the card leaves out", () => {
+    expect(hiddenSequels(chain, none, (id) => id === 3)).toEqual([
+      { id: 3, title: "Season 3" },
+    ]);
+  });
+
+  it("is empty when nothing is hidden", () => {
+    expect(hiddenSequels(chain, none, shown)).toEqual([]);
+  });
+
+  it("takes every season when all are hidden, and the card has none", () => {
+    const all = () => true;
+    expect(seasonCard(chain, none, all)).toBeUndefined();
+    expect(hiddenSequels(chain, none, all).map((s) => s.id)).toEqual([2, 3]);
+  });
+
+  it("skips a hidden sequel on the list, which the card still shows", () => {
+    const listed = (id: number) =>
+      id === 2 ? { status: MediaListStatus.Planning, progress: 0 } : undefined;
+    expect(hiddenSequels(chain, listed, () => true)).toEqual([
+      { id: 3, title: "Season 3" },
+    ]);
+  });
+});
+
+describe("hiddenRow", () => {
+  it("names one sequel", () => {
+    expect(hiddenRow(["A"])).toEqual({
+      text: "A",
+      titles: undefined,
+      spoken: "Hidden: A",
+      label: "Show A",
+      shown: "A is back in Next season",
+    });
+  });
+
+  it("counts two and lists them", () => {
+    expect(hiddenRow(["A", "B"])).toEqual({
+      text: "2 sequels",
+      titles: "A\u00a0· B",
+      spoken: "Hidden: 2 sequels: A and B",
+      label: "Show A and B",
+      shown: "A and B are back in Next season",
+    });
+  });
+
+  it("joins three or more with commas and a last and", () => {
+    const row = hiddenRow(["A", "B", "C"]);
+    expect(row.text).toBe("3 sequels");
+    expect(row.titles).toBe("A\u00a0· B\u00a0· C");
+    expect(row.label).toBe("Show A, B and C");
   });
 });

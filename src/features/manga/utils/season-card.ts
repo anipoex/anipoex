@@ -88,3 +88,32 @@ export function seasonCard(
     target,
   };
 }
+
+/** The sequels the card leaves out as hidden, for the row that shows them. */
+export const hiddenSequels = (
+  seasons: NextSeason[],
+  listed: (id: number) => Listed | undefined,
+  hidden: (id: number) => boolean,
+) =>
+  seasons
+    .filter((s) => hidden(s.node.id) && !listed(s.node.id))
+    .map((s) => ({ id: s.node.id, title: s.node.title?.userPreferred ?? "" }));
+
+/** The hidden row's words: what it says, Show's label and what's announced. */
+export function hiddenRow(titles: string[]) {
+  const one = titles.length === 1;
+  const names = one
+    ? titles[0]
+    : `${titles.slice(0, -1).join(", ")} and ${titles.at(-1)}`;
+  const text = one ? titles[0] : `${titles.length} sequels`;
+  return {
+    text,
+    /** Under the text when it counts them; no line break before a dot. */
+    titles: one ? undefined : titles.join("\u00a0· "),
+    /** The text read as one element. */
+    spoken: one ? `Hidden: ${names}` : `Hidden: ${text}: ${names}`,
+    label: `Show ${names}`,
+    /** In Show's place once they're back, and announced. */
+    shown: `${names} ${one ? "is" : "are"} back in Next season`,
+  };
+}

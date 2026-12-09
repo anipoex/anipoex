@@ -36,6 +36,7 @@ import { Hero } from "../hero";
 import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
 import type { DetailListProps } from "./detail-list";
+import { HiddenSequels } from "./hidden-sequels";
 import { useDownloadTarget } from "./hooks/use-download-target";
 import { useReviews } from "./hooks/use-reviews";
 import { ReviewsState } from "./reviews-state";
@@ -203,7 +204,9 @@ export function DetailList({
                   source={downloadSource}
                   entryId={manga.mediaListEntry?.id}
                   continue$={continue$}
-                />
+                >
+                  <HiddenSequels manga={manga} />
+                </SeasonGroup>
               )}
               {onChapters &&
                 chapters.length + earlier.length + next.length === 0 && (

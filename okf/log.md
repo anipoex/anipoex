@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-08
+
+* **Hidden sequels come back from the detail**: under a finished manga's "Next season" chapters, a quiet row names the sequels hidden from its card ("Hidden: <title>", or "Hidden: N sequels" with their titles), and *Show* clears their hidden marks on every device, so the card shows them again. No request. Updated [next seasons](stores/next-seasons.md).
+
 ## 2026-12-07
 
 * **Next seasons**: a finished manga whose sources run past its total suggests the sequel they carry: a card on its detail under Tracking (Add to Planning, hide with ✕; a listed sequel shows its status and progress; up to three entries when sources pass a sequel's total too), a notice from a scan ("New season of …", which the manga's own notice no longer counts), and Home's *New seasons* row, on in Balanced and Personal. All read the cache: the detail's relations now bring each one's status and smallest cover (196 of 500), and a scan asks a missing detail at most once per device and one per scan, only on screen. Probes keep the last chapter past the end, and a chapter list opened since launch counts too for the card and Home, so they match the list's Next season rows (notices still count from scans only). Hidden and announced sequels are one synced store, so a hide or a notice holds on every device; an offline Add to Planning waiting to be sent counts as added. Added [next seasons](stores/next-seasons.md); updated [MangaDetail](operations/manga-detail.md), [Prequels](operations/prequels.md), [HomeSections](operations/home-sections.md), [Home layout](stores/home-layout.md), [season offsets](stores/season-offsets.md), [source probe](concepts/source-probe.md), [settings](stores/settings.md) and [sync](stores/sync-meta.md).

@@ -30,6 +30,7 @@ export function SeasonGroup({
   title,
   chapters,
   above,
+  children,
   ...item
 }: SeasonGroupProps) {
   const m3 = useThemeM3Colors();
@@ -94,6 +95,17 @@ export function SeasonGroup({
             </Box>
           )}
         </LazyColumn.Items>
+      )}
+      {children && (
+        <Box
+          modifiers={[
+            background(sheet),
+            padding(start, 0, end, 0),
+            fillMaxWidth(),
+          ]}
+        >
+          {children}
+        </Box>
       )}
       {above && (
         <Box modifiers={[fillMaxWidth(), height(12), background(sheet)]} />
