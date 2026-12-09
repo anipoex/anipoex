@@ -67,6 +67,11 @@ const { dropUnkeyed, readingStats$, refreshGenres, refreshReads } =
   await import("./reading-stats");
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const reads = () => readingStats$[USER].reads.peek();
+const savedReads = () => {
+  const saved = reads();
+  if (!saved) throw new Error("No reads saved");
+  return saved;
+};
 /** Answers each query in turn with the next page, until the run ends. */
 async function answer(run: Promise<void>, pages: Page[]) {
   for (const page of pages) {
@@ -147,7 +152,7 @@ describe("refreshReads", () => {
     await answer(refreshReads(USER, true), [
       { activities: [activity(1, "read chapter", "4", 10)], next: false },
     ]);
-    const saved = reads()!;
+    const saved = savedReads();
     readingStats$[USER].reads.at.set(Date.now() - 11 * 60_000);
     asked.length = 0;
 
@@ -178,7 +183,7 @@ describe("refreshReads", () => {
     await tick();
     asked[0].answer({ activities: [activity(0), activity(20)], next: true });
     await home;
-    const from = reads()!.from;
+    const { from } = savedReads();
     await tick();
 
     expect(asked).toHaveLength(2);
@@ -212,7 +217,7 @@ describe("refreshReads", () => {
     await answer(refreshReads(USER, true), [
       { activities: [activity(30, "read chapter", "2", 100)], next: false },
     ]);
-    const saved = reads()!;
+    const saved = savedReads();
     readingStats$[USER].reads.at.set(Date.now() - 11 * 60_000);
     asked.length = 0;
 

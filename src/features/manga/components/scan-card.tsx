@@ -21,9 +21,7 @@ export function ScanCard({ viewKey }: { viewKey: string }) {
   // The source list puts the detail under itself when it isn't there.
   const open = () =>
     router.push(
-      library
-        ? "/activity?filter=scans"
-        : sourceListHref(view.mangaId),
+      library ? "/activity?filter=scans" : sourceListHref(view.mangaId),
     );
 
   return (
