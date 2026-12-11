@@ -28,7 +28,7 @@ import { GUTTER } from "@/components/native/constants";
 import { Image } from "@/components/native/swift-ui/image";
 import { Text } from "@/components/native/swift-ui/text";
 import { Badge } from "@/components/ui/badge";
-import { Icon, Icons } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import type { ContinueItem } from "@/features/home/utils/continue-items";
@@ -46,8 +46,8 @@ const renderCard = ({ item }: { item: ContinueItem }) => (
   <ContinueCard
     mangaId={item.mangaId}
     unread={item.unread}
-    chapterId={item.next.id}
-    chapterNumber={item.next.number}
+    chapterId={item.next?.id}
+    chapterNumber={item.next?.number}
   />
 );
 
@@ -87,8 +87,8 @@ export function ContinueSection({ title, items }: ContinueSectionProps) {
 }
 
 /**
- * Opens the reader at the next chapter; its context menu also opens the
- * manga. Title and progress from the cache.
+ * Opens the reader at the next chapter, or the manga without one; its context
+ * menu also opens the manga. Title and progress from the cache.
  */
 const ContinueCard = memo(function ContinueCard({
   mangaId,
@@ -98,10 +98,10 @@ const ContinueCard = memo(function ContinueCard({
 }: {
   mangaId: number;
   unread: number;
-  chapterId: string;
-  chapterNumber: number;
+  chapterId?: string;
+  chapterNumber?: number;
 }) {
-  const { read: open, menu } = useContinueActions(
+  const { open, icon, menu } = useContinueActions(
     mangaId,
     chapterId,
     chapterNumber,
@@ -115,7 +115,10 @@ const ContinueCard = memo(function ContinueCard({
   const title = data.title?.userPreferred ?? "";
   const cover = data.coverImage?.medium;
   const read = data.mediaListEntry?.progress ?? 0;
-  const caption = `Ch. ${chapterNumber} · ${unread} new`;
+  const label =
+    chapterId === undefined
+      ? `${title}, ${unread} new, open details`
+      : `Continue ${title}, Ch. ${chapterNumber} · ${unread} new`;
 
   return (
     <ContextMenu items={menu}>
@@ -131,7 +134,7 @@ const ContinueCard = memo(function ContinueCard({
           }),
           onTapGesture(open),
           accessibilityElement("ignore"),
-          accessibilityLabel(`Continue ${title}, ${caption}`),
+          accessibilityLabel(label),
           accessibilityAddTraits(["isButton"]),
         ]}
       >
@@ -147,12 +150,12 @@ const ContinueCard = memo(function ContinueCard({
             modifiers={[
               frame({ width: 24, height: 24 }),
               background("#0000008c", shapes.circle()),
-              // A mark: the card's label already says it continues.
+              // A mark: the card's label already says what a tap does.
               accessibilityHidden(),
             ]}
           >
             <Icon
-              name={Icons.play}
+              name={icon}
               size={11}
               modifiers={[foregroundStyle("#ffffff")]}
             />

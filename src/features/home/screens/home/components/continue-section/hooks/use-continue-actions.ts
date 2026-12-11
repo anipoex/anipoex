@@ -2,13 +2,24 @@ import { useRouter } from "expo-router";
 import { Icons } from "@/components/ui/icon";
 import type { MenuItem } from "@/components/ui/menu";
 
-/** A tap continues; the context menu offers that and the manga's page. */
+/**
+ * A tap continues, or opens the manga's page without a chapter (its list not
+ * fetched here yet); the menu offers both, and `icon` marks what a tap does.
+ */
 export function useContinueActions(
   mangaId: number,
-  chapterId: string,
-  chapterNumber: number,
+  chapterId: string | undefined,
+  chapterNumber: number | undefined,
 ) {
   const router = useRouter();
+  const details = () => router.push(`/manga/${mangaId}`);
+  const detailsItem: MenuItem = {
+    label: "Open details",
+    icon: Icons.info,
+    onPress: details,
+  };
+  if (chapterId === undefined)
+    return { open: details, icon: Icons.info, menu: [detailsItem] };
   const read = () =>
     router.push({
       pathname: "/manga/[id]/reader",
@@ -20,11 +31,7 @@ export function useContinueActions(
       icon: Icons.play,
       onPress: read,
     },
-    {
-      label: "Open details",
-      icon: Icons.info,
-      onPress: () => router.push(`/manga/${mangaId}`),
-    },
+    detailsItem,
   ];
-  return { read, menu };
+  return { open: read, icon: Icons.play, menu };
 }

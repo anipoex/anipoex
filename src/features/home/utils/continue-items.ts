@@ -5,31 +5,32 @@ import {
   livePosition,
   resolvePosition,
 } from "@/features/manga/utils/reading-position";
+import { unreadChapters } from "@/features/manga/utils/source-classify";
 import type { SourceMatch } from "@/features/manga/utils/source-match";
-import {
-  type Chapter,
-  toChapters,
-  unreadCount,
-} from "@/features/manga/utils/to-chapters";
+import { type Chapter, toChapters } from "@/features/manga/utils/to-chapters";
 import { MediaListStatus } from "@/graphql/types.generated";
 
-/** `latest`: the newest chapter's upload time, in ms. */
+/**
+ * `latest`: the newest chapter's upload time, in ms. No `next` when the stored
+ * list (or none, a device that got the probe by sync) lacks what is unread.
+ */
 export interface ContinueItem {
   mangaId: number;
   unread: number;
-  next: Chapter;
+  next?: Chapter;
   latest: number;
 }
 
 /**
- * Reading or Rereading mangas whose matched source page has chapters past
- * their progress, or a chapter being read, newest upload first.
+ * Reading or Rereading mangas with chapters past their progress, as the
+ * list's Unread counts them, or a chapter being read, newest upload first.
  */
 export function continueItems({
   matches,
   stored,
   statuses,
   progress,
+  lasts,
   positions = {},
   offsets = {},
   ends = {},
@@ -38,6 +39,8 @@ export function continueItems({
   stored: Record<number, StoredChapters | undefined>;
   statuses: Record<number, string | undefined>;
   progress: Record<number, number | undefined>;
+  /** Per manga, the last chapter its source reads to in order past progress. */
+  lasts: Record<number, number | undefined>;
   positions?: Record<number, ReadingPosition | undefined>;
   /** Per manga, the prequel chapters its page numbers on from. */
   offsets?: Record<number, number>;
@@ -53,35 +56,41 @@ export function continueItems({
       status !== MediaListStatus.Repeating
     )
       continue;
-    const list = stored[mangaId];
-    const read = progress[mangaId];
+    if (!match?.manga) continue;
+    const read = progress[mangaId] ?? 0;
+    const last = lasts[mangaId];
+    const unread = last === undefined ? 0 : unreadChapters(read, last);
     // A list stored for the page the match pointed to before is stale.
-    if (!match?.manga || !list || list.manga.url !== match.manga.url) continue;
-    const chapters = toChapters(
-      list.chapters,
-      list.manga.title,
-      offsets[mangaId],
-      ends[mangaId],
-    );
+    const list =
+      stored[mangaId]?.manga.url === match.manga.url
+        ? stored[mangaId]
+        : undefined;
+    const chapters = list
+      ? toChapters(
+          list.chapters,
+          list.manga.title,
+          offsets[mangaId],
+          ends[mangaId],
+        )
+      : [];
     const reading = resolvePosition(
-      livePosition(positions[mangaId], read ?? 0),
+      livePosition(positions[mangaId], read),
       match.sourceId,
       chapters,
     )?.chapter;
     if (!read && !reading) continue;
-    const next = reading ?? continueChapter(chapters, read ?? 0);
-    if (!next) continue;
+    if (!reading && unread === 0) continue;
     // Another season's upload doesn't bring this one forward.
     const own = new Set(
       chapters.filter((c) => !c.prequel && !c.sequel).map((c) => c.id),
     );
-    const uploads = list.chapters
+    const uploads = (list?.chapters ?? [])
       .filter((chapter) => own.has(chapter.url))
       .map((chapter) => chapter.dateUpload);
     items.push({
       mangaId,
-      unread: unreadCount(chapters, read ?? 0),
-      next,
+      unread,
+      next: reading ?? continueChapter(chapters, read),
       latest: Math.max(0, ...uploads),
     });
   }

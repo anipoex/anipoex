@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-11
+
+* **Continue reading counts as the manga list does**: its unread count is the chosen source's, the same as the list's badge and Unread filter (the probe, synced, before the stored list), so the two no longer disagree. A manga whose stored list lacks what is unread (none fetched on this device, or older than the probe) shows too, without the play mark, and opens its detail. A `.5` past the progress alone no longer brings a manga in. Updated [continue reading](concepts/continue-reading.md) and [unread chapters](metrics/unread-chapters.md).
+
 ## 2026-12-08
 
 * **Hidden sequels come back from the detail**: under a finished manga's "Next season" chapters, a quiet row names the sequels hidden from its card ("Hidden: <title>", or "Hidden: N sequels" with their titles), and *Show* clears their hidden marks on every device, so the card shows them again. No request. Updated [next seasons](stores/next-seasons.md).

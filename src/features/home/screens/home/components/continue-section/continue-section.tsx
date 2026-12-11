@@ -8,7 +8,7 @@ import { memo } from "react";
 import { View } from "react-native";
 import { LegendList } from "@/components/layout/legend-list";
 import { Badge } from "@/components/ui/badge";
-import { Icon, Icons } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import type { ContinueItem } from "@/features/home/utils/continue-items";
@@ -54,8 +54,8 @@ export function ContinueSection({ title, items }: ContinueSectionProps) {
               <ContinueCard
                 mangaId={item.mangaId}
                 unread={item.unread}
-                chapterId={item.next.id}
-                chapterNumber={item.next.number}
+                chapterId={item.next?.id}
+                chapterNumber={item.next?.number}
               />
             </View>
           )}
@@ -74,10 +74,10 @@ const ContinueCard = memo(function ContinueCard({
 }: {
   mangaId: number;
   unread: number;
-  chapterId: string;
-  chapterNumber: number;
+  chapterId?: string;
+  chapterNumber?: number;
 }) {
-  const { read: open, menu } = useContinueActions(
+  const { open, icon, menu } = useContinueActions(
     mangaId,
     chapterId,
     chapterNumber,
@@ -93,7 +93,11 @@ const ContinueCard = memo(function ContinueCard({
   return (
     <ContextMenu items={menu}>
       <Button
-        aria-label={`${title}: read chapter ${chapterNumber}, ${unread} new`}
+        aria-label={
+          chapterId === undefined
+            ? `${title}: ${unread} new, open details`
+            : `${title}: read chapter ${chapterNumber}, ${unread} new`
+        }
         onClick={open}
         variant="secondary"
         className="h-auto gap-2.5 p-2.5"
@@ -109,7 +113,7 @@ const ContinueCard = memo(function ContinueCard({
           />
           <View className="absolute inset-0 items-center justify-center">
             <View className="size-6 items-center justify-center rounded-full bg-black/55">
-              <Icon name={Icons.play} size={12} className="text-white" />
+              <Icon name={icon} size={12} className="text-white" />
             </View>
           </View>
         </View>

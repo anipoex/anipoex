@@ -20,7 +20,7 @@ import { Image } from "@/components/native/jetpack-compose/image";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Badge } from "@/components/ui/badge";
-import { Icon, Icons } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
@@ -30,7 +30,7 @@ import { useContinueActions } from "./hooks/use-continue-actions";
 
 const CARD_WIDTH = 250;
 
-/** Tonal cards that open the reader at the next chapter. */
+/** Tonal cards that open the reader at the next chapter, or the manga. */
 export function ContinueSection({ title, items }: ContinueSectionProps) {
   return (
     <Column>
@@ -48,8 +48,8 @@ export function ContinueSection({ title, items }: ContinueSectionProps) {
             <ContinueCard
               mangaId={item.mangaId}
               unread={item.unread}
-              chapterId={item.next.id}
-              chapterNumber={item.next.number}
+              chapterId={item.next?.id}
+              chapterNumber={item.next?.number}
             />
           )}
         </LazyRow.Items>
@@ -60,14 +60,14 @@ export function ContinueSection({ title, items }: ContinueSectionProps) {
 
 // Values, not the item: the list's items are rebuilt whenever one changes.
 const ContinueCard = memo(function ContinueCard(props: CardValues) {
-  const { read, menu } = useContinueActions(
+  const { open, icon, menu } = useContinueActions(
     props.mangaId,
     props.chapterId,
     props.chapterNumber,
   );
   return (
     <ContextMenu items={menu}>
-      <Card {...props} onPress={read} />
+      <Card {...props} icon={icon} onPress={open} />
     </ContextMenu>
   );
 });
@@ -75,18 +75,21 @@ const ContinueCard = memo(function ContinueCard(props: CardValues) {
 interface CardValues {
   mangaId: number;
   unread: number;
-  chapterId: string;
-  chapterNumber: number;
+  chapterId?: string;
+  chapterNumber?: number;
 }
 
 /** The tonal card; `ContextMenu` hands it the long press. */
 function Card({
   mangaId,
   unread,
+  chapterId,
   chapterNumber,
+  icon,
   onPress,
   onLongPress,
 }: CardValues & {
+  icon: IconName;
   onPress: () => void;
   onLongPress?: () => void;
 }) {
@@ -99,7 +102,10 @@ function Card({
   const read = data.mediaListEntry?.progress ?? 0;
   const name = data.title?.userPreferred ?? "";
   const cover = data.coverImage?.medium;
-  const caption = `Chapter ${chapterNumber} · ${unread} new`;
+  const description =
+    chapterId === undefined
+      ? `${name}, ${unread} new, open details`
+      : `Continue ${name}, Chapter ${chapterNumber} · ${unread} new`;
 
   return (
     <Row
@@ -110,7 +116,7 @@ function Card({
         clip(Shapes.RoundedCorner(24)),
         background(m3.surfaceContainer),
         combinedClickable({ onClick: onPress, onLongClick: onLongPress }),
-        semantics({ contentDescription: `Continue ${name}, ${caption}` }),
+        semantics({ contentDescription: description }),
         padding(12, 12, 12, 12),
       ]}
     >
@@ -124,7 +130,7 @@ function Card({
         {cover && (
           <Image source={{ uri: cover }} modifiers={[matchParentSize()]} />
         )}
-        {/* M3 Expressive: a shaped container marks the one action, resume. */}
+        {/* M3 Expressive: a shaped container marks the one action. */}
         <Box
           contentAlignment="center"
           modifiers={[
@@ -134,7 +140,7 @@ function Card({
             background(m3.primaryContainer),
           ]}
         >
-          <Icon name={Icons.play} size={18} color={m3.onPrimaryContainer} />
+          <Icon name={icon} size={18} color={m3.onPrimaryContainer} />
         </Box>
       </Box>
       {/* The card's description says it all: its progress was a TalkBack stop. */}

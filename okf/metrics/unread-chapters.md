@@ -32,7 +32,7 @@ changes at once when another source is chosen; with no matched probe for it, `la
 last chapter of its stored list. With no source chosen, it is the newest readable source's `+N`
 (matched, not excluded, not failing, numbering not suspicious), so a device that got another's probes by
 sync shows it before the manga is opened. A manga whose source the user deselected has none. Home's [continue reading](../concepts/continue-reading.md)
-counts the same way from the stored list.
+shows the same number as the badge.
 
 ## Another source ahead
 

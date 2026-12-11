@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
 import { MangaListDocument } from "@/features/manga/graphql/manga-list.generated";
 import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
+import { probes$ } from "@/features/manga/state/probes";
 import {
   type ReadingPosition,
   readingPositions$,
@@ -15,6 +16,8 @@ import {
 import { source$ } from "@/features/manga/state/source";
 import type { StoredChapters } from "@/features/manga/utils/chapter-storage";
 import { wholeCollection } from "@/features/manga/utils/file-entry";
+import { latestChapterOf } from "@/features/manga/utils/latest-chapter";
+import { mediaKey } from "@/features/manga/utils/msu";
 import {
   readMatch,
   type SourceMatch,
@@ -25,11 +28,12 @@ import { type ContinueItem, continueItems } from "../utils/continue-items";
 
 /**
  * Reading or Rereading mangas with a selected source and chapters past their
- * AniList progress, or a chapter being read.
+ * AniList progress, counted as the list's Unread filter does, or a chapter
+ * being read.
  */
 export function useContinueReading(): ContinueItem[] {
-  // Only a matched page with its stored list can continue: read these alone,
-  // not every manga a source was ever picked for.
+  // Only a matched page with its stored list or probe can continue: read these
+  // alone, not every manga a source was ever picked for.
   const idsKey = useValue(() =>
     Object.keys(source$.get())
       .map(Number)
@@ -37,7 +41,10 @@ export function useContinueReading(): ContinueItem[] {
         const match = readMatch(source$[id].get());
         if (!match?.manga) return false;
         const stored = chapters$[chaptersKey(id, match.sourceId)].get();
-        return stored?.manga.url === match.manga.url;
+        return (
+          stored?.manga.url === match.manga.url ||
+          !!probes$[mediaKey(id)][match.sourceId].matched.get()
+        );
       })
       .join(),
   );
@@ -76,6 +83,7 @@ export function useContinueReading(): ContinueItem[] {
     const positions: Record<number, ReadingPosition | undefined> = {};
     const offsets: Record<number, number> = {};
     const ends: Record<number, number | undefined> = {};
+    const lasts: Record<number, number | undefined> = {};
     for (const id of ids) {
       positions[id] = readingPositions$[id].get();
       ends[id] = seasonEnd(id);
@@ -84,6 +92,7 @@ export function useContinueReading(): ContinueItem[] {
       if (!match) continue;
       const list = chapters$[chaptersKey(id, match.sourceId)].get();
       stored[id] = list;
+      lasts[id] = latestChapterOf(id, progress[id] ?? 0);
       if (list)
         offsets[id] = chapterOffset(
           id,
@@ -98,6 +107,7 @@ export function useContinueReading(): ContinueItem[] {
         stored,
         statuses,
         progress,
+        lasts,
         positions,
         offsets,
         ends,
