@@ -53,6 +53,7 @@ export function MangaDetail() {
     earlier,
     next,
     loading: chaptersLoading,
+    refreshing: chaptersRefreshing,
     error,
     refresh: refreshChapters,
   } = useSourceChapters(Number(id), match);
@@ -201,7 +202,7 @@ export function MangaDetail() {
           screen's first native child, and the toolbar's dialog is a Host. */}
       <DetailList
         manga={manga}
-        refreshing={refreshing}
+        refreshing={refreshing || chaptersRefreshing}
         onRefresh={refreshAll}
         maxHeaderHeight={maxHeaderHeight}
         chapters={seasonRows}
@@ -224,7 +225,7 @@ export function MangaDetail() {
         chapters={rows}
         match={match}
         sourceName={sourceName}
-        refreshing={refreshing}
+        refreshing={refreshing || chaptersRefreshing}
         onRefresh={refreshAll}
       />
       <ContinueSync

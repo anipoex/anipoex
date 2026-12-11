@@ -58,16 +58,17 @@ export function ChapterReader() {
   const router = useRouter();
   const { manga, loading: mangaLoading } = useMangaEntry(mediaId);
   const { match, matching } = useSourceMatch(Number(mediaId));
-  // The list the detail stored; fetched only when there is none.
-  const { chapters, loading: chaptersLoading } = useSourceChapters(
-    Number(mediaId),
-    match,
-  );
+  // The list the detail stored; fetched when there is none or it's behind.
+  const {
+    chapters,
+    loading: chaptersLoading,
+    refreshing: chaptersRefreshing,
+  } = useSourceChapters(Number(mediaId), match);
   const current = chapters.find((chapter) => chapter.id === chapterUrl);
   // Pages wait for the list: some sources find them by the chapter's memo.
   const { pages, loading, error, reload } = useChapterPages(
     Number(mediaId),
-    chaptersLoading ? undefined : match?.sourceId,
+    chaptersLoading && !chaptersRefreshing ? undefined : match?.sourceId,
     chapterUrl,
     current?.memo ?? undefined,
   );

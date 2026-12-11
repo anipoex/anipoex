@@ -13,7 +13,11 @@ import {
   setChapters,
 } from "@/features/manga/state/chapters";
 import { showLast } from "@/features/manga/state/next-seasons";
-import { recordProbe, rejectPrequelPage } from "@/features/manga/state/probes";
+import {
+  probes$,
+  recordProbe,
+  rejectPrequelPage,
+} from "@/features/manga/state/probes";
 import {
   chapterOffset,
   countWith,
@@ -22,6 +26,7 @@ import {
 import { deselectSource } from "@/features/manga/state/source";
 import type { StoredChapters } from "@/features/manga/utils/chapter-storage";
 import { fetchChapters } from "@/features/manga/utils/fetch-chapters";
+import { mediaKey } from "@/features/manga/utils/msu";
 import type { SourceMatch } from "@/features/manga/utils/source-match";
 import { type Chapter, toChapters } from "@/features/manga/utils/to-chapters";
 import { network$ } from "@/state/network";
@@ -40,8 +45,8 @@ const LOADING: State = { chapters: [], loading: true, error: null };
 const NONE: Chapter[] = [];
 
 /**
- * The matched manga's chapters in its source: the stored list when there is
- * one, else fetched and stored; `refresh` fetches again.
+ * The matched manga's chapters in its source: the stored list (fetched again
+ * when its probe saw more), else fetched and stored; `refresh` fetches again.
  */
 export function useSourceChapters(
   mangaId: number,
@@ -83,6 +88,8 @@ export function useSourceChapters(
           )?.name ?? sourceId,
       };
       const page = { url, title };
+      // A stored list behind its source's probe: fetched again, quietly.
+      let behind = false;
       if (reset) {
         const stored = await readChapters(mangaId, sourceId);
         if (current !== ticket.current) return;
@@ -92,13 +99,24 @@ export function useSourceChapters(
             deselectSource(mangaId, sourceId);
             return;
           }
+          // Probes sync and lists don't: another device may have seen more.
+          const probe = probes$[mediaKey(mangaId)][sourceId].peek();
+          const count = countWith(mangaId, sourceId, title, stored.chapters);
+          const rows = toChapters(
+            stored.chapters,
+            title,
+            count.offset,
+            count.end,
+          );
+          const latest = Math.max(0, ...rows.map((chapter) => chapter.number));
+          behind = !!probe?.matched && probe.latest > latest;
           setState({
             key,
             chapters: stored.chapters,
-            loading: false,
+            loading: behind,
             error: null,
           });
-          return;
+          if (!behind) return;
         }
       }
       try {
@@ -135,7 +153,7 @@ export function useSourceChapters(
           toast.error("Couldn't refresh chapters");
         setState((prev) => ({
           key,
-          chapters: reset ? [] : prev.chapters,
+          chapters: reset && !behind ? [] : prev.chapters,
           loading: false,
           error: message,
         }));
@@ -204,6 +222,8 @@ export function useSourceChapters(
     season: rows.season,
     earlier: rows.earlier,
     next: rows.next,
+    /** Fetching again with the rows on screen: a refresh, or a stale list. */
+    refreshing: shown.loading && shown.chapters.length > 0,
     refresh,
   };
 }
