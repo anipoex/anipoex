@@ -50,9 +50,10 @@ export const PageImage = memo(function PageImage({
         aria-hidden={showFailed}
         role="button"
         accessibilityLabel={`Page ${page.index + 1}`}
-        // PRESS's ring only: its press scale would shrink the whole page
+        // Not PRESS: its scale shrinks the whole page. The ring is an overlay,
+        // since the image paints over an outline and the cell clips a ring.
         className={cn(
-          "bg-muted focus-visible:ring-ring/40 w-full outline-none focus-visible:ring-3",
+          "bg-muted focus-visible:after:border-ring w-full outline-none after:pointer-events-none after:absolute after:inset-0 focus-visible:after:border-3",
           showFailed && "opacity-0",
         )}
         style={{

@@ -27,7 +27,7 @@ export function PageFailed({ index, ratio, busy, onRetry }: PageFailedProps) {
     >
       <Typography
         type="small"
-        // Muted fell under 4.5:1 on that box (dark, Grass): M3's pair on Android
+        // Muted is under 4.5:1 on this box (dark, Grass): M3's pair on Android
         style={m3 ? { color: m3.onSurfaceVariant } : undefined}
       >
         {busy
