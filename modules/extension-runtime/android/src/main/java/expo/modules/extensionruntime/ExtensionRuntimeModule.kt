@@ -224,6 +224,27 @@ class ExtensionRuntimeModule : Module() {
       }
     }
 
+    // expo-file-system's createFile() runs on the JS thread (~340 ms a sync).
+    AsyncFunction("createDocument") Coroutine { folder: String, name: String, mime: String, text: String? ->
+      withContext(Dispatchers.IO) {
+        val parent = documentUri(Uri.parse(folder))
+        val uri = DocumentsContract.createDocument(app.contentResolver, parent, mime, name)
+          ?: throw IllegalStateException("Can't create $name in $folder")
+        if (text != null) {
+          try {
+            checkNotNull(app.contentResolver.openOutputStream(uri, "w")) { "Can't open $uri" }
+              .use { it.write(text.toByteArray()) }
+          } catch (e: Throwable) {
+            // A half-written file would stay behind as a broken sync file.
+            runCatching { DocumentsContract.deleteDocument(app.contentResolver, uri) }
+              .exceptionOrNull()?.let(e::addSuppressed)
+            throw e
+          }
+        }
+        uri.toString()
+      }
+    }
+
     AsyncFunction("unpacked") Coroutine { key: String ->
       withContext(Dispatchers.IO) {
         ChapterArchive.cached(File(unpacked, ChapterArchive.checkId(key)))
@@ -232,10 +253,12 @@ class ExtensionRuntimeModule : Module() {
     }
   }
 
+  private fun documentUri(folder: Uri): Uri =
+    if (DocumentsContract.isDocumentUri(app, folder)) folder
+    else DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
+
   private fun listFolder(folder: Uri): List<Map<String, Any>> {
-    val id =
-      if (DocumentsContract.isDocumentUri(app, folder)) DocumentsContract.getDocumentId(folder)
-      else DocumentsContract.getTreeDocumentId(folder)
+    val id = DocumentsContract.getDocumentId(documentUri(folder))
     val columns = arrayOf(
       DocumentsContract.Document.COLUMN_DOCUMENT_ID,
       DocumentsContract.Document.COLUMN_DISPLAY_NAME,

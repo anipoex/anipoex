@@ -154,7 +154,7 @@ Legend State gotchas:
 
 - Legend's MMKV and localStorage persist plugins load a whole table at startup and rewrite all of it on every change. Data that grows per item (chapter lists) goes in a lookup observable whose `synced` get/set reads and writes one entry (`src/features/manga/state/chapters.ts`).
 - A setting goes in `settings$` (`src/state/settings/`), one table so a sync carries it as one object: read and write its section where it's used (`settings$.extensions.repos`), with no per-feature alias. Per-item data and the session keep their own tables, and a device-only value goes under `device`.
-- expo-file-system's `Directory.list()` and `delete()` run synchronously on the JS thread, and on a SAF folder `list()` also looks up each entry's type: 280 ms for a 31-folder `downloads/` and 280 ms for one delete on an emulator, so a chapter delete froze the UI, and a folder sync held the JS thread ~1.8 s after every change (each tap waited: measured on a Samsung release build). SAF folders go through the native `listFolder`/`deleteDocument` (`src/utils/saf/`), which also give the real display names, modified time and size.
+- expo-file-system's `Directory.list()`, `delete()`, `createFile()` and `createDirectory()` block the JS thread, worst on SAF: one delete took 280 ms on an emulator, and a folder sync's 12 `createFile()` calls 290–380 ms (Samsung release). SAF folders go through the native `listFolder`/`deleteDocument`/`createDocument` (`src/utils/saf/`), which also give real display names, modified time and size.
 
 # Sync
 

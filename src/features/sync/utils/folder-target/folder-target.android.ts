@@ -1,4 +1,4 @@
-import { Directory, File } from "expo-file-system";
+import { File } from "expo-file-system";
 import { type FolderEntry, saf } from "@/utils/saf";
 import type { SyncTarget } from "../sync-tables";
 import { SYNC_SUBFOLDER } from "./constants";
@@ -45,17 +45,16 @@ export function createFolderTarget(location: string): SyncTarget {
         return file && new File(file.uri).text();
       }),
     async write(next) {
-      const dir = new Directory(
+      const dir =
         (await syncDir()) ??
-          new Directory(location).createDirectory(SYNC_SUBFOLDER).uri,
-      );
-      const current = await native.list(dir.uri);
+        (await native.createFolder(location, SYNC_SUBFOLDER));
+      const current = await native.list(dir);
       for (const [name, text] of Object.entries(next)) {
         // Some providers' "w" mode doesn't truncate: a shorter file would
         // keep the old one's tail. A new document each time can't.
         const old = current.find((file) => file.name === name);
         if (old) await native.delete(old.uri);
-        await dir.createFile(name, MIME).write(text);
+        await native.createFile(dir, name, MIME, text);
       }
     },
     async remove(names) {
