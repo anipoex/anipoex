@@ -221,7 +221,7 @@ export function useThreadWriting(
       if (target.kind !== "comment" && target.id === node.id)
         setTarget({ kind: "comment" });
       try {
-        await destroy({
+        const { data } = await destroy({
           variables: { id: node.id },
           update: (cache, { data }) => {
             if (!data?.DeleteThreadComment?.deleted) return;
@@ -234,6 +234,11 @@ export function useThreadWriting(
             patchThread(cache, threadId, { replies: -1 });
           },
         });
+        if (!data?.DeleteThreadComment?.deleted) {
+          toast.error("Couldn't delete the comment");
+          failed();
+          return;
+        }
         announce("Comment deleted");
       } catch {
         failed();
