@@ -1,4 +1,10 @@
-import { Box, Column, LazyColumn, TextButton } from "@expo/ui/jetpack-compose";
+import {
+  Box,
+  Column,
+  FilledTonalButton,
+  LazyColumn,
+  TextButton,
+} from "@expo/ui/jetpack-compose";
 import {
   align,
   background,
@@ -67,7 +73,7 @@ export function ThreadSheet() {
         </Column>
       </Host>
       <Host className="flex-1">
-        <Column modifiers={[fillMaxSize(), nestedScrollInteropConnection()]}>
+        <Box modifiers={[fillMaxSize(), nestedScrollInteropConnection()]}>
           <LazyColumn
             modifiers={[fillMaxWidth()]}
             contentPadding={{
@@ -123,7 +129,10 @@ export function ThreadSheet() {
                   <FoldItem
                     rootId={row.rootId}
                     count={row.count}
-                    onUnfold={comments.unfold}
+                    open={row.open}
+                    indent={row.indent}
+                    guides={row.guides.map(Number).join("")}
+                    onToggle={comments.toggleFold}
                   />
                 ) : (
                   <CommentItem
@@ -147,12 +156,24 @@ export function ThreadSheet() {
                   ended={comments.ended}
                   failedText="Couldn't load more comments"
                   endText="No more comments"
+                  paused={comments.paused}
                   onLoadMore={comments.loadMore}
                 />
               </Box>
             )}
           </LazyColumn>
-        </Column>
+          {comments.fresh && (
+            <FilledTonalButton
+              onClick={comments.seeFresh}
+              modifiers={[
+                align("bottomCenter"),
+                padding(0, 0, 0, GUTTER + insets.bottom),
+              ]}
+            >
+              <Text style={{ typography: "labelLarge" }}>{comments.fresh}</Text>
+            </FilledTonalButton>
+          )}
+        </Box>
       </Host>
     </>
   );

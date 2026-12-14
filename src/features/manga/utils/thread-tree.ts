@@ -30,8 +30,10 @@ export type ThreadRow =
       kind: "more";
       id: string;
       rootId: number;
-      /** Replies the fold hides. */
+      /** Replies the fold hides, or hid once open. */
       count: number;
+      /** Unfolded: it stays where it was, now folding them back. */
+      open: boolean;
       indent: number;
       guides: boolean[];
       last: boolean;
@@ -84,7 +86,7 @@ type Draft =
   | Omit<Extract<ThreadRow, { kind: "more" }>, "guides" | "last">;
 
 /** One root's rows in reading order, folded to its first replies. */
-function rootRows(root: ThreadNode, unfolded: boolean): Draft[] {
+function rootRows(root: ThreadNode, unfolded: boolean): ThreadRow[] {
   const rows: Draft[] = [];
   const visit = (node: ThreadNode, depth: number, parent?: ThreadNode) => {
     rows.push({
@@ -100,16 +102,32 @@ function rootRows(root: ThreadNode, unfolded: boolean): Draft[] {
   visit(root, 0);
   const shown = 1 + FOLDED_REPLIES;
   // "View 1 more reply" would take the room of the reply itself.
-  if (unfolded || rows.length <= shown + 1) return rows;
+  if (rows.length <= shown + 1) return withGuides(rows);
+  const fold = {
+    kind: "more" as const,
+    id: `more-${root.id}`,
+    rootId: root.id,
+    count: countReplies(root) - FOLDED_REPLIES,
+  };
+  if (!unfolded)
+    return withGuides([
+      ...rows.slice(0, shown),
+      { ...fold, open: false, indent: 1 },
+    ]);
+  // Lines come from the replies alone; the open fold carries the next reply's
+  // lines and the one into it, at its indent so they stay left of its label.
+  const all = withGuides(rows);
+  const { indent } = all[shown];
   return [
-    ...rows.slice(0, shown),
+    ...all.slice(0, shown),
     {
-      kind: "more",
-      id: `more-${root.id}`,
-      rootId: root.id,
-      count: countReplies(root) - FOLDED_REPLIES,
-      indent: 1,
+      ...fold,
+      open: true,
+      indent,
+      guides: all[shown].guides.map((on, level) => on || level === indent - 1),
+      last: false,
     },
+    ...all.slice(shown),
   ];
 }
 
@@ -142,14 +160,12 @@ function withGuides(rows: Draft[]): ThreadRow[] {
 }
 
 /**
- * The list rows for `roots`: one per comment and reply, depth-first, a folded
- * root ending in a "more" row. `isUnfolded` takes a root's id.
+ * The list rows for `roots`: one per comment and reply, depth-first, with a
+ * "more" row after a long root's first replies. `isUnfolded` takes a root's id.
  */
 export function flattenThread(
   roots: ThreadNode[],
   isUnfolded: (rootId: number) => boolean,
 ): ThreadRow[] {
-  return roots.flatMap((root) =>
-    withGuides(rootRows(root, isUnfolded(root.id))),
-  );
+  return roots.flatMap((root) => rootRows(root, isUnfolded(root.id)));
 }

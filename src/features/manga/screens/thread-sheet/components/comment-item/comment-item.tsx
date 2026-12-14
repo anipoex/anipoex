@@ -1,9 +1,10 @@
 import { Typography } from "panelui-native/components/typography";
 import { Button } from "panelui-web/button";
-import { memo } from "react";
+import { type MouseEvent, memo } from "react";
 import { View } from "react-native";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon, Icons } from "@/components/ui/icon";
+import { ContextMenu } from "@/components/ui/menu";
 import type { ThreadNode } from "@/features/manga/utils/thread-tree";
 import {
   blocksOf,
@@ -12,6 +13,7 @@ import {
 } from "@/features/manga/utils/threads";
 import { timeAgo } from "@/utils/time-ago";
 import { INDENT, ROW_TOP } from "../../constants";
+import { commentMenu } from "../../utils/comment-menu";
 import { foldLabel } from "../../utils/fold";
 import { guideSegments, type Segment } from "../../utils/guides";
 import { ThreadText } from "../thread-text";
@@ -33,10 +35,19 @@ export interface CommentItemProps {
 
 export interface FoldItemProps {
   rootId: number;
-  /** Replies it hides. */
+  /** Replies it hides, or hid. */
   count: number;
-  onUnfold: (rootId: number, count: number) => void;
+  /** Unfolded: it folds them back. */
+  open: boolean;
+  indent: number;
+  /** As a comment's: "1" per level whose line runs on below. */
+  guides: string;
+  onToggle: (rootId: number, count: number) => void;
 }
+
+const keepLinkMenu = (event: MouseEvent<HTMLDivElement>) => {
+  if ((event.target as Element).closest("a, img")) event.stopPropagation();
+};
 
 function Guides({ segments }: { segments: Segment[] }) {
   return segments.map((segment, i) => (
@@ -57,7 +68,7 @@ function Guides({ segments }: { segments: Segment[] }) {
   ));
 }
 
-/** A comment or reply as an article; its thread lines are its own. */
+/** A comment or reply as an article with a context menu; its thread lines are its own. */
 export const CommentItem = memo(function CommentItem({
   node,
   indent,
@@ -70,94 +81,101 @@ export const CommentItem = memo(function CommentItem({
 }: CommentItemProps) {
   const blocks = blocksOf(node.comment);
   return (
-    <View
-      role="article"
-      aria-label={commentSpoken(node, parent, revealed)}
-      className="relative px-4"
-    >
-      <View className="absolute inset-y-0 start-4">
-        <Guides segments={guideSegments(indent, guides, opens)} />
-      </View>
-      <View
-        className="flex-row gap-2 pb-2"
-        style={{ paddingTop: ROW_TOP, paddingLeft: indent * INDENT }}
+    <ContextMenu items={commentMenu(node, revealed)}>
+      <article
+        aria-label={commentSpoken(node, parent, revealed)}
+        className="relative px-4"
       >
-        <Avatar
-          src={node.user.avatar}
-          name={node.user.name}
-          size={indent === 0 ? "sm" : "xs"}
-        />
-        <View className="min-w-0 flex-1 gap-1">
-          <Typography type="body-sm" numberOfLines={1}>
-            <Typography type="body-sm" weight="semibold">
-              {node.user.name}
-            </Typography>
-            <Typography type="body-sm" muted>
-              {replyTo ? ` · @${replyTo}` : ""} · {timeAgo(node.createdAt)}
-            </Typography>
-          </Typography>
-          <ThreadText blocks={blocks} revealed={revealed} />
-          <View className="flex-row items-center gap-3">
-            {node.likeCount > 0 && (
-              <View className="flex-row items-center gap-1" aria-hidden>
-                <Icon name={Icons.thumbUp} size={14} muted />
-                <Typography type="body-xs" muted>
-                  {node.likeCount}
-                </Typography>
-              </View>
-            )}
-            {node.siteUrl && (
-              <a
-                href={node.siteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:underline"
-              >
-                <Typography type="body-xs" muted>
-                  Open on AniList
-                </Typography>
-              </a>
-            )}
-            {hasSpoiler(blocks) && (
-              <Button
-                variant="link"
-                size="sm"
-                className="h-auto p-0"
-                onClick={() => onToggleSpoilers(node.id)}
-              >
-                {revealed ? "Hide spoiler" : "Show spoiler"}
-              </Button>
-            )}
+        {/* Links and images keep the browser's own menu. */}
+        <div className="contents" onContextMenu={keepLinkMenu}>
+          <View className="absolute inset-y-0 start-4">
+            <Guides segments={guideSegments(indent, guides, opens)} />
           </View>
-        </View>
-      </View>
-    </View>
+          <View
+            className="flex-row gap-2 pb-2"
+            style={{ paddingTop: ROW_TOP, paddingLeft: indent * INDENT }}
+          >
+            <Avatar
+              src={node.user.avatar}
+              name={node.user.name}
+              size={indent === 0 ? "sm" : "xs"}
+            />
+            <View className="min-w-0 flex-1 gap-1">
+              <Typography type="body-sm" numberOfLines={1}>
+                <Typography type="body-sm" weight="semibold">
+                  {node.user.name}
+                </Typography>
+                <Typography type="body-sm" muted>
+                  {replyTo ? ` · @${replyTo}` : ""} · {timeAgo(node.createdAt)}
+                </Typography>
+              </Typography>
+              <ThreadText blocks={blocks} revealed={revealed} />
+              <View className="flex-row items-center gap-3">
+                {node.likeCount > 0 && (
+                  <View className="flex-row items-center gap-1" aria-hidden>
+                    <Icon name={Icons.thumbUp} size={14} muted />
+                    <Typography type="body-xs" muted>
+                      {node.likeCount}
+                    </Typography>
+                  </View>
+                )}
+                {node.siteUrl && (
+                  <a
+                    href={node.siteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
+                    <Typography type="body-xs" muted>
+                      Open on AniList
+                    </Typography>
+                  </a>
+                )}
+                {hasSpoiler(blocks) && (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0"
+                    onClick={() => onToggleSpoilers(node.id)}
+                  >
+                    {revealed ? "Hide spoiler" : "Show spoiler"}
+                  </Button>
+                )}
+              </View>
+            </View>
+          </View>
+        </div>
+      </article>
+    </ContextMenu>
   );
 });
 
-/** "View N more replies": unfolds the rest of a comment's tree. */
+/** "View N more replies", then "Hide replies": folds a comment's tree. */
 export const FoldItem = memo(function FoldItem({
   rootId,
   count,
-  onUnfold,
+  open,
+  indent,
+  guides,
+  onToggle,
 }: FoldItemProps) {
   return (
     <View className="relative px-4">
       <View className="absolute inset-y-0 start-4">
-        <Guides segments={guideSegments(1, "0", false)} />
+        <Guides segments={guideSegments(indent, guides, false)} />
       </View>
       <View
-        style={{ paddingLeft: INDENT, paddingTop: ROW_TOP }}
+        style={{ paddingLeft: indent * INDENT, paddingTop: ROW_TOP }}
         className="pb-2"
       >
         <Button
           variant="link"
           size="sm"
           className="h-auto self-start p-0"
-          aria-expanded={false}
-          onClick={() => onUnfold(rootId, count)}
+          aria-expanded={open}
+          onClick={() => onToggle(rootId, count)}
         >
-          {foldLabel(count)}
+          {foldLabel(count, open)}
         </Button>
       </View>
     </View>

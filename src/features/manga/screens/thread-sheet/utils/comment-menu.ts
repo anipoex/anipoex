@@ -1,14 +1,16 @@
 import { Icons } from "@/components/ui/icon";
 import type { MenuItem } from "@/components/ui/menu";
 import type { ThreadNode } from "@/features/manga/utils/thread-tree";
-import { blocksOf, linksOf } from "@/features/manga/utils/threads";
+import { blocksOf, linksOf, plainText } from "@/features/manga/utils/threads";
+import { copyText } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
 
-/** Links and images can't be tapped inside native text: the row's menu opens them. */
+/** A comment's actions; native text can't take a tap, so its links are here. */
 export function commentMenu(node: ThreadNode, revealed: boolean): MenuItem[] {
+  const blocks = blocksOf(node.comment);
   const urls = [
     ...new Map(
-      linksOf(blocksOf(node.comment), revealed).map((link) => [link.url, link]),
+      linksOf(blocks, revealed).map((link) => [link.url, link]),
     ).values(),
   ];
   const counts = { image: 0, link: 0 };
@@ -22,6 +24,11 @@ export function commentMenu(node: ThreadNode, revealed: boolean): MenuItem[] {
     };
   });
   return [
+    {
+      label: "Copy text",
+      icon: Icons.copy,
+      onPress: () => copyText(plainText(blocks, revealed)),
+    },
     ...opens,
     ...(node.siteUrl
       ? [

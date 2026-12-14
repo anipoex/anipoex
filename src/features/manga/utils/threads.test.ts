@@ -6,6 +6,7 @@ import {
   commentSpoken,
   linksOf,
   mergeCommentPage,
+  plainText,
   spokenText,
   toThreadSummary,
 } from "./threads";
@@ -106,8 +107,18 @@ describe("mergeCommentPage", () => {
 describe("spoken text", () => {
   it("hides a spoiler until revealed", () => {
     const blocks = parseAniListMarkdown("It was ~!the **sister**!~ all along");
-    expect(spokenText(blocks, false)).toBe("It was Spoiler, hidden all along");
+    expect(spokenText(blocks, false)).toBe("It was Spoiler, hidden. all along");
     expect(spokenText(blocks, true)).toBe("It was the sister all along");
+  });
+
+  it("pauses after a hidden spoiler unless the text stops there", () => {
+    const blocks = parseAniListMarkdown("It was ~!him!~, sadly");
+    expect(spokenText(blocks, false)).toBe("It was Spoiler, hidden, sadly");
+  });
+
+  it("keeps the stop right after the placeholder before styled text", () => {
+    const blocks = parseAniListMarkdown("~!him!~ **sadly**");
+    expect(spokenText(blocks, false)).toBe("Spoiler, hidden. sadly");
   });
 
   it("keeps a hidden spoiler's link out of the menu", () => {
@@ -142,5 +153,11 @@ describe("spoken text", () => {
     expect(
       commentSpoken({ ...node, comment: "Same." }, undefined, false, NOW),
     ).toBe("user-1, 1h ago: Same. 2 likes");
+  });
+
+  it("copies a hidden spoiler as a placeholder", () => {
+    const blocks = parseAniListMarkdown("~!It was **him**!~\n\n> fair");
+    expect(plainText(blocks, false)).toBe("[Spoiler]\n\n> fair");
+    expect(plainText(blocks, true)).toBe("It was him\n\n> fair");
   });
 });

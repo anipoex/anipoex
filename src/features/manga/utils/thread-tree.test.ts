@@ -64,7 +64,9 @@ describe("parseThreadTree", () => {
 });
 
 describe("flattenThread", () => {
-  const unfolded = flattenThread(roots, () => true);
+  const unfolded = flattenThread(roots, () => true).filter(
+    (row) => row.kind === "comment",
+  );
 
   it("lists every comment depth-first, indents capped at 2", () => {
     expect(unfolded).toHaveLength(23);
@@ -110,9 +112,33 @@ describe("flattenThread", () => {
       rootId: 1,
       count: 3,
       indent: 1,
+      open: false,
     });
     expect(first[2].guides).toEqual([true, false]);
     expect(first[2].last).toBe(true);
+  });
+
+  it("keeps the fold in place once open, passing the next reply's lines on", () => {
+    const rows = flattenThread(roots, () => true).slice(0, 5);
+    expect(rows.map((row) => row.id)).toEqual([1, 2, 3, "more-1", 4]);
+    expect(rows[3]).toMatchObject({
+      kind: "more",
+      count: 3,
+      open: true,
+      indent: 2,
+      guides: [true, true],
+    });
+  });
+
+  it("draws no line beside an open fold that nothing continues", () => {
+    const chain = (id: number, rest: number): unknown => ({
+      id,
+      comment: "x",
+      user: { id: 1, name: "a" },
+      childComments: rest > 0 ? [chain(id + 1, rest - 1)] : [],
+    });
+    const rows = flattenThread(parseThreadTree([chain(1, 4)]), () => true);
+    expect(rows[3]).toMatchObject({ id: "more-1", guides: [false, true] });
   });
 
   it("shows a single hidden reply instead of a row for it", () => {

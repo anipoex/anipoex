@@ -6,6 +6,7 @@ import {
   ForumRepliesDocument,
   type ForumRepliesQuery,
 } from "@/features/manga/graphql/thread-comments.generated";
+import { usePagePace } from "@/features/manga/hooks/use-page-pace";
 import {
   flattenThread,
   parseThreadTree,
@@ -20,6 +21,12 @@ import { POLL_IDLE_MS, POLL_MS } from "../constants";
 type Comment = NonNullable<
   NonNullable<NonNullable<ForumRepliesQuery["Page"]>["threadComments"]>[number]
 >;
+
+/** "2 new comments", or just "New comments" when they began a next page. */
+const freshLabel = (count: number) =>
+  count === 0
+    ? "New comments"
+    : `${count} new ${count === 1 ? "comment" : "comments"}`;
 
 /** A list row; `opens` when replies follow it one indent in. */
 export type CommentRow = ThreadRow & { opens: boolean };
@@ -64,8 +71,11 @@ export function useThreadComments(threadId: number) {
   // The start page a later page failed for: a jump starts clean.
   const [failedFor, setFailedFor] = useState<number>();
   const failed = failedFor === start;
+  const pace = usePagePace();
   const [unfolded, setUnfolded] = useState<ReadonlySet<number>>(new Set());
   const [revealed, setRevealed] = useState<ReadonlySet<number>>(new Set());
+  // What polls found: new comments on the page asked, and whether a next began.
+  const [fresh, setFresh] = useState<{ count: number; next: boolean }>();
   const { data, dataState, loading, error, networkStatus, fetchMore, refetch } =
     useQuery(ForumRepliesDocument, {
       variables: { threadId, page: start },
@@ -101,15 +111,34 @@ export function useThreadComments(threadId: number) {
   // Polls only while the sheet is used: opened, paged or unfolded lately.
   const usedAt = useRef(Date.now());
   const poll = useRef<() => void>(() => {});
+  const startNow = useRef(start);
   useEffect(() => {
+    startNow.current = start;
     poll.current = () => {
       if (busy || !page) return;
       if (Date.now() - usedAt.current > POLL_IDLE_MS) return;
       if (AppState.currentState !== "active" || !network$.online.peek()) return;
+      const known = new Set(comments?.map((comment) => comment?.id));
+      const hadNext = !!page.pageInfo?.hasNextPage;
       fetchMore({
         variables: { page: current },
         updateQuery: mergeCommentPage,
-      }).catch(() => {});
+      }).then(
+        ({ data: got }) => {
+          if (startNow.current !== start) return;
+          const count = (got?.Page?.threadComments ?? []).filter(
+            (comment) => comment && !known.has(comment.id),
+          ).length;
+          const next = !hadNext && !!got?.Page?.pageInfo?.hasNextPage;
+          if (!count && !next) return;
+          setFresh((prev) => ({
+            count: (prev?.count ?? 0) + count,
+            next: next || !!prev?.next,
+          }));
+          announce(freshLabel(count), { queue: true });
+        },
+        () => {},
+      );
     };
   });
   useEffect(() => {
@@ -121,9 +150,12 @@ export function useThreadComments(threadId: number) {
     if (moreFailed) announce("Couldn't load more comments");
   }, [moreFailed]);
 
-  const loadMore = () => {
+  const load = (tapped: boolean) => {
     if (busy || !page || (ended && !failed)) return;
+    // A retry is a tap, past the pace.
+    if (!moreFailed && !pace.take(tapped)) return;
     usedAt.current = Date.now();
+    setFresh(undefined);
     setFailedFor(undefined);
     setPaging(true);
     fetchMore({
@@ -157,21 +189,43 @@ export function useThreadComments(threadId: number) {
     busy,
     moreFailed,
     ended,
-    loadMore,
+    loadMore: () => load(false),
+    /** Paged too fast: the footer's button asks for the next page. */
+    paused: pace.paused,
     /** More pages than the ones loaded, from the start. */
     canJump: start === 1 && lastPage > current,
     /** Opens the last page, where the newest comments are. */
     jumpToLatest: () => {
       usedAt.current = Date.now();
+      setFresh(undefined);
       setStart(lastPage);
     },
     /** Started at the last page: back to the first. */
-    fromStart: start > 1 ? () => setStart(1) : undefined,
-    /** Shows the rest of a comment's replies, and says how many. */
-    unfold: (rootId: number, count: number) => {
+    fromStart:
+      start > 1
+        ? () => {
+            setFresh(undefined);
+            setStart(1);
+          }
+        : undefined,
+    /** The pill's label while polls have found comments since. */
+    fresh: fresh && freshLabel(fresh.count),
+    /** The pill's tap: the comments are at the end, or on a page to load. */
+    seeFresh: () => {
+      if (fresh?.next) load(true);
+      setFresh(undefined);
+    },
+    /** Shows or hides the rest of a comment's replies, and says how many. */
+    toggleFold: (rootId: number, count: number) => {
       usedAt.current = Date.now();
-      setUnfolded((prev) => new Set(prev).add(rootId));
-      announce(`${count} ${count === 1 ? "reply" : "replies"} shown`);
+      const open = !unfolded.has(rootId);
+      setUnfolded((prev) => {
+        const next = new Set(prev);
+        if (!next.delete(rootId)) next.add(rootId);
+        return next;
+      });
+      const replies = `${count} ${count === 1 ? "reply" : "replies"}`;
+      announce(`${replies} ${open ? "shown" : "hidden"}`);
     },
     isRevealed: (commentId: number) => revealed.has(commentId),
     /** Changes with what `isRevealed` says, for a list's `extraData`. */

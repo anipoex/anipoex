@@ -4,7 +4,11 @@ import { timeAgo } from "@/utils/time-ago";
 import type { MangaThreadsQuery } from "../graphql/manga-threads.generated";
 import type { ForumRepliesQuery } from "../graphql/thread-comments.generated";
 import type { ThreadRowFragment } from "../graphql/thread-fragments.generated";
-import { type Block, parseAniListMarkdown } from "./anilist-markdown";
+import {
+  type Block,
+  parseAniListMarkdown,
+  type Span,
+} from "./anilist-markdown";
 import type { ThreadNode } from "./thread-tree";
 
 export type ThreadSortKey = "latest" | "new" | "popular";
@@ -147,25 +151,60 @@ const sentences = (parts: string[]) =>
       "",
     );
 
+const HIDDEN = "Spoiler, hidden";
+
+/** Spans as read aloud: a hidden run is one placeholder, with a stop after it. */
+function spokenSpans(spans: Span[], revealed: boolean) {
+  let out = "";
+  let hidden = false;
+  for (const span of spans) {
+    if (span.spoiler && !revealed) {
+      if (!hidden) out += HIDDEN;
+      hidden = true;
+      continue;
+    }
+    if (hidden && span.text.trim()) {
+      hidden = false;
+      if (!/^\s*[.,!?;:…]/.test(span.text)) {
+        out = `${out.trimEnd()}. ${span.text.trimStart()}`;
+        continue;
+      }
+    }
+    out += span.text;
+  }
+  return out;
+}
+
 export function spokenText(blocks: Block[], revealed: boolean) {
   return sentences(
     blocks.map((block) =>
       block.kind === "image"
         ? block.spoiler && !revealed
-          ? "Spoiler, hidden"
+          ? HIDDEN
           : "Image"
-        : block.spans
-            .map((span, i, spans) =>
-              span.spoiler && !revealed
-                ? spans[i - 1]?.spoiler
-                  ? ""
-                  : "Spoiler, hidden"
-                : span.text,
-            )
-            .join(""),
+        : spokenSpans(block.spans, revealed),
     ),
   );
 }
+
+/** A comment as plain text, for Copy: a hidden spoiler stays hidden. */
+export const plainText = (blocks: Block[], revealed: boolean) =>
+  blocks
+    .map((block) => {
+      if (block.kind === "image")
+        return block.spoiler && !revealed ? "[Spoiler]" : block.url;
+      const text = block.spans
+        .map((span, i, spans) =>
+          span.spoiler && !revealed
+            ? spans[i - 1]?.spoiler
+              ? ""
+              : "[Spoiler]"
+            : span.text,
+        )
+        .join("");
+      return block.kind === "quote" ? `> ${text}` : text;
+    })
+    .join("\n\n");
 
 export const hasSpoiler = (blocks: Block[]) =>
   blocks.some((block) =>

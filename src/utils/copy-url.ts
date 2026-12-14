@@ -6,14 +6,17 @@ import { toast } from "@/components/ui/toast";
 const SYSTEM_CONFIRMS_COPY =
   Platform.OS === "android" && Number(Platform.Version) >= 33;
 
-/** Copies a URL and says so, unless the system already does. */
-export const copyUrl = (url: string) =>
-  void Clipboard.setStringAsync(url).then(
+/** Copies `text` and says so, unless the system already does. */
+export const copyText = (text: string, what = "text") =>
+  void Clipboard.setStringAsync(text).then(
     () => {
-      if (!SYSTEM_CONFIRMS_COPY) toast.success("URL copied");
+      if (!SYSTEM_CONFIRMS_COPY)
+        toast.success(`${what[0].toUpperCase()}${what.slice(1)} copied`);
     },
-    () => toast.error("Couldn't copy the URL"),
+    () => toast.error(`Couldn't copy the ${what}`),
   );
+
+export const copyUrl = (url: string) => copyText(url, "URL");
 
 /** The share sheet, or a copy where there is none (desktop browsers). */
 export const shareUrl = (url: string) =>

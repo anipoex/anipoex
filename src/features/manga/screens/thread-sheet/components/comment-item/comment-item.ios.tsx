@@ -158,20 +158,27 @@ export const CommentItem = memo(function CommentItem({
   );
 });
 
-/** "View N more replies": a button with a Collapsed state. */
+/** "View N more replies", then "Hide replies": a button with a Collapsed or Expanded state. */
 export const FoldItem = memo(function FoldItem({
   rootId,
   count,
-  onUnfold,
+  open,
+  indent,
+  guides,
+  onToggle,
 }: FoldItemProps) {
   return (
     <Background alignment="topLeading">
       <Button
-        onPress={() => onUnfold(rootId, count)}
+        onPress={() => onToggle(rootId, count)}
         modifiers={[
           buttonStyle("borderless"),
-          accessibilityValue("Collapsed"),
-          accessibilityHint("Shows the rest of the replies"),
+          accessibilityValue(open ? "Expanded" : "Collapsed"),
+          accessibilityHint(
+            open
+              ? "Hides the rest of the replies"
+              : "Shows the rest of the replies",
+          ),
         ]}
       >
         <Text
@@ -181,17 +188,17 @@ export const FoldItem = memo(function FoldItem({
             padding({
               top: ROW_TOP,
               bottom: 8,
-              leading: 16 + INDENT,
+              leading: 16 + indent * INDENT,
               trailing: 16,
             }),
             ...ROW_FILL,
           ]}
         >
-          {foldLabel(count)}
+          {foldLabel(count, open)}
         </Text>
       </Button>
       <Background.Content>
-        <Guides segments={guideSegments(1, "0", false)} />
+        <Guides segments={guideSegments(indent, guides, false)} />
       </Background.Content>
     </Background>
   );

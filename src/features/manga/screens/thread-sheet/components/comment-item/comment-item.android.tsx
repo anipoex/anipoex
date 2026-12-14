@@ -96,6 +96,7 @@ export const CommentItem = memo(function CommentItem({
 }: CommentItemProps) {
   const m3 = useThemeM3Colors();
   const blocks = blocksOf(node.comment);
+  const spoiler = hasSpoiler(blocks);
   return (
     <Box modifiers={[fillMaxWidth()]}>
       <Guides segments={guideSegments(indent, guides, opens)} />
@@ -121,34 +122,42 @@ export const CommentItem = memo(function CommentItem({
                 {`${node.user.name}${replyTo ? ` · @${replyTo}` : ""} · ${timeAgo(node.createdAt)}`}
               </Text>
               <ThreadText blocks={blocks} revealed={revealed} />
-              {node.likeCount > 0 && (
-                <Row
-                  verticalAlignment="center"
-                  horizontalArrangement={{ spacedBy: 4 }}
-                >
-                  <Icon
-                    name={Icons.thumbUp}
-                    size={14}
-                    color={m3.onSurfaceVariant}
-                  />
-                  <Text
-                    style={{ typography: "bodySmall" }}
-                    color={m3.onSurfaceVariant}
-                  >
-                    {String(node.likeCount)}
-                  </Text>
-                </Row>
-              )}
             </Column>
           </Pressed>
         </ContextMenu>
-        {hasSpoiler(blocks) && (
-          <Row modifiers={[padding(indent === 0 ? 40 : 32, 0, 0, 0)]}>
-            <TextButton onClick={() => onToggleSpoilers(node.id)}>
-              <Text style={{ typography: "labelLarge" }}>
-                {revealed ? "Hide spoiler" : "Show spoiler"}
-              </Text>
-            </TextButton>
+        {(node.likeCount > 0 || spoiler) && (
+          // Out of the row's click, so the button stays its own TalkBack item.
+          <Row
+            verticalAlignment="center"
+            horizontalArrangement={{ spacedBy: 12 }}
+            modifiers={[padding(indent === 0 ? 40 : 32, 0, 0, 0)]}
+          >
+            {node.likeCount > 0 && (
+              <Row
+                verticalAlignment="center"
+                horizontalArrangement={{ spacedBy: 4 }}
+                modifiers={[clearAndSetSemantics()]}
+              >
+                <Icon
+                  name={Icons.thumbUp}
+                  size={14}
+                  color={m3.onSurfaceVariant}
+                />
+                <Text
+                  style={{ typography: "bodySmall" }}
+                  color={m3.onSurfaceVariant}
+                >
+                  {String(node.likeCount)}
+                </Text>
+              </Row>
+            )}
+            {spoiler && (
+              <TextButton onClick={() => onToggleSpoilers(node.id)}>
+                <Text style={{ typography: "labelLarge" }}>
+                  {revealed ? "Hide spoiler" : "Show spoiler"}
+                </Text>
+              </TextButton>
+            )}
           </Row>
         )}
       </Column>
@@ -156,21 +165,33 @@ export const CommentItem = memo(function CommentItem({
   );
 });
 
-/** "View N more replies": a button with a Collapsed state. */
+/** "View N more replies", then "Hide replies": a button with a Collapsed or Expanded state. */
 export const FoldItem = memo(function FoldItem({
   rootId,
   count,
-  onUnfold,
+  open,
+  indent,
+  guides,
+  onToggle,
 }: FoldItemProps) {
   return (
     <Box modifiers={[fillMaxWidth()]}>
-      <Guides segments={guideSegments(1, "0", false)} />
-      <Row modifiers={[padding(START + INDENT - 12, ROW_TOP - 10, START, 0)]}>
+      <Guides segments={guideSegments(indent, guides, false)} />
+      <Row
+        modifiers={[
+          padding(START + indent * INDENT - 12, ROW_TOP - 10, START, 0),
+        ]}
+      >
         <TextButton
-          onClick={() => onUnfold(rootId, count)}
-          modifiers={[role("button"), stateDescription("Collapsed")]}
+          onClick={() => onToggle(rootId, count)}
+          modifiers={[
+            role("button"),
+            stateDescription(open ? "Expanded" : "Collapsed"),
+          ]}
         >
-          <Text style={{ typography: "labelLarge" }}>{foldLabel(count)}</Text>
+          <Text style={{ typography: "labelLarge" }}>
+            {foldLabel(count, open)}
+          </Text>
         </TextButton>
       </Row>
     </Box>

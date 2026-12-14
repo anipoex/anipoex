@@ -1,11 +1,15 @@
 import { Button } from "panelui-web/button";
 import { Sheet } from "panelui-web/sheet";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
-import { LegendList } from "@/components/layout/legend-list";
+import {
+  LegendList,
+  type LegendListRef,
+} from "@/components/layout/legend-list";
 import { BottomSheet, SHEET_CLOSE_MS } from "@/components/ui/bottom-sheet";
+import { Icon, Icons } from "@/components/ui/icon";
 import { ListFooter } from "@/features/manga/components/list-footer";
 import { CommentItem, FoldItem } from "./components/comment-item";
 import { useThreadSheet } from "./hooks/use-thread-sheet";
@@ -21,6 +25,7 @@ export function ThreadSheet() {
     close: leave,
   } = useThreadSheet();
   const [open, setOpen] = useState(false);
+  const list = useRef<LegendListRef>(null);
   const replies = thread?.replyCount ?? 0;
 
   useEffect(() => {
@@ -50,13 +55,18 @@ export function ThreadSheet() {
           </Sheet.Description>
         </Sheet.Header>
         <LegendList
+          ref={list}
           contentContainerClassName="pb-4"
           data={comments.rows}
           keyExtractor={(row) => String(row.id)}
           getItemType={(row) => row.kind}
           estimatedItemSize={96}
           extraData={comments.revealedKey}
-          onEndReached={comments.moreFailed ? undefined : comments.loadMore}
+          onEndReached={
+            comments.moreFailed || comments.paused
+              ? undefined
+              : comments.loadMore
+          }
           ListHeaderComponent={
             <>
               {post && (
@@ -102,7 +112,10 @@ export function ThreadSheet() {
               <FoldItem
                 rootId={row.rootId}
                 count={row.count}
-                onUnfold={comments.unfold}
+                open={row.open}
+                indent={row.indent}
+                guides={row.guides.map(Number).join("")}
+                onToggle={comments.toggleFold}
               />
             ) : (
               <CommentItem
@@ -125,11 +138,30 @@ export function ThreadSheet() {
                 ended={comments.ended}
                 failedText="Couldn't load more comments"
                 endText="No more comments"
+                paused={comments.paused}
                 onLoadMore={comments.loadMore}
               />
             ) : null
           }
         />
+        {comments.fresh && (
+          <View
+            pointerEvents="box-none"
+            className="absolute inset-x-0 bottom-4 items-center"
+          >
+            <Button
+              size="sm"
+              className="rounded-full shadow-md"
+              onClick={() => {
+                comments.seeFresh();
+                void list.current?.scrollToEnd({ animated: true });
+              }}
+            >
+              <Icon name={Icons.moveDown} size={16} />
+              {comments.fresh}
+            </Button>
+          </View>
+        )}
       </View>
     </BottomSheet>
   );
