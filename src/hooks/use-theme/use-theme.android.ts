@@ -16,9 +16,11 @@ import { useFontFamily, useNavigationFonts } from "../use-font";
 export function useMonochromeColors() {
   const mode = useValue(themeMode$);
   const { theme } = useUniwind();
-  return theme === familyTheme("ink", mode)
-    ? monochromeColors(mode)
-    : undefined;
+  // Either half: Uniwind switches in a transition, after `mode` has moved on.
+  const ink =
+    theme === familyTheme("ink", "light") ||
+    theme === familyTheme("ink", "dark");
+  return ink ? monochromeColors(mode) : undefined;
 }
 
 export function useThemeM3Colors(name: ThemeColor = "primary") {
