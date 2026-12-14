@@ -33,30 +33,45 @@ struct ButtonRepeatBehaviorModifier: ViewModifier {
   }
 }
 
-/// VoiceOver's focus to the element labelled `label` when it changes.
-/// `accessibilityFocused` reaches only the view it's on, so this finds it in UIKit.
+/// VoiceOver's focus to the element labelled `label` when it changes, unless it
+/// rests on another element of this view. `accessibilityFocused` can't reach it.
 struct AccessibilityFocusModifier: ViewModifier {
   let label: String?
+  @State private var frame = CGRect.zero
 
   func body(content: Content) -> some View {
-    content.task(id: label) {
-      guard let label, !label.isEmpty, UIAccessibility.isVoiceOverRunning else { return }
-      // The element comes with a later frame: look for up to a second.
-      for _ in 0..<20 {
-        try? await Task.sleep(nanoseconds: 50_000_000)
-        let windows = UIApplication.shared.connectedScenes
-          .compactMap { $0 as? UIWindowScene }.flatMap(\.windows).filter(\.isKeyWindow)
-        if let element = windows.lazy.compactMap({ find(label, in: $0) }).first {
-          UIAccessibility.post(notification: .layoutChanged, argument: element)
-          return
+    content
+      .background(GeometryReader { geometry in
+        Color.clear
+          .onAppear { frame = geometry.frame(in: .global) }
+          .onChange(of: geometry.frame(in: .global)) { frame = $0 }
+      })
+      .task(id: label) {
+        guard let label, !label.isEmpty, UIAccessibility.isVoiceOverRunning else { return }
+        // The element comes with a later frame: look for up to a second.
+        for _ in 0..<20 {
+          guard (try? await Task.sleep(nanoseconds: 50_000_000)) != nil else { return }
+          let windows = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.flatMap(\.windows).filter(\.isKeyWindow)
+          // A removed element (the block it was on) is no longer in the tree
+          if let focused = UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject,
+             frame.contains(CGPoint(x: focused.accessibilityFrame.midX, y: focused.accessibilityFrame.midY)),
+             windows.contains(where: { first(in: $0, where: { $0 === focused }) != nil }) {
+            return
+          }
+          if let element = windows.lazy.compactMap({ first(in: $0, where: { $0.accessibilityLabel == label }) }).first {
+            UIAccessibility.post(notification: .layoutChanged, argument: element)
+            return
+          }
         }
       }
-    }
   }
 }
 
-private func find(_ label: String, in node: NSObject) -> NSObject? {
-  if node.isAccessibilityElement { return node.accessibilityLabel == label ? node : nil }
-  let children = node.accessibilityElements ?? (node as? UIView)?.subviews ?? []
-  return children.lazy.compactMap { ($0 as? NSObject).flatMap { find(label, in: $0) } }.first
+private func first(in node: NSObject, where match: (NSObject) -> Bool) -> NSObject? {
+  if node.isAccessibilityElement { return match(node) ? node : nil }
+  for case let child as NSObject in node.accessibilityElements ?? (node as? UIView)?.subviews ?? [] {
+    if let found = first(in: child, where: match) { return found }
+  }
+  return nil
 }
