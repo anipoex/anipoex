@@ -34,11 +34,15 @@ export function savePosition(
 ) {
   const entry$ = readingPositions$[mediaKey(mangaId)];
   const current = entry$.peek();
-  const sameChapter =
-    current?.chapterId === position.chapterId &&
-    current.sourceId === position.sourceId;
-  // The top keeps which chapter is open, never over a place in that chapter.
-  if (sameChapter && !pastTop(position)) return;
+  // A top keeps which chapter is open, but only moves a page read on to a
+  // later chapter: a peek at an earlier one keeps it.
+  if (
+    !pastTop(position) &&
+    current &&
+    pastTop(current) &&
+    position.number <= current.number
+  )
+    return;
   if (
     current?.chapterId === position.chapterId &&
     current.sourceId === position.sourceId &&

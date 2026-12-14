@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+* **A look at an earlier chapter keeps the saved page**: leaving a chapter at its top moves the saved place only when there's none, it's itself a top, or the chapter comes after it, so opening an earlier chapter without scrolling no longer drops the page read in a later one. Updated [reading positions](stores/reading-positions.md).
+
 * **A chapter's top keeps the chapter, not a page**: opening a chapter and leaving at its top still records that chapter when nothing else is saved, or when the record is for another chapter, so Continue opens it (a manga off the list moves on after a finished chapter). It never replaces a page saved in that chapter, and the row shows no "Page 1 of N", even for an older record. Updated [reading positions](stores/reading-positions.md).
 
 * **The reader keeps no place at a chapter's top**: page 1 with no offset is never saved, so opening a chapter and going back without scrolling leaves no "Page 1 of N", and a resumed chapter keeps its page when left. Updated [reading positions](stores/reading-positions.md).
