@@ -12,9 +12,11 @@ import {
 } from "../components/sections-error";
 import { announcement, type ErrorState } from "../utils/error-announcement";
 
+export const LOADED = "Home loaded";
+
 /**
  * Says Home's error or a retry's outcome on Home, once per change (web remounts
- * the block between columns); a handoff stands for "Home loaded", cut off by it.
+ * the block between columns); a handoff says it only when focus stays put.
  */
 export function useErrorAnnouncement(
   error: boolean,
@@ -34,7 +36,7 @@ export function useErrorAnnouncement(
     const { say, waiting } = focused ? announcement(was.current, next) : {};
     was.current = { ...next, waiting };
     if (say === "loaded") {
-      if (!handingOff) announce("Home loaded");
+      if (!handingOff) announce(LOADED);
     } else if (say === "loading") announce("Loading Home");
     else if (say && isRefused()) announce(REFUSED);
     else if (say)

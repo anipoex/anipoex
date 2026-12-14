@@ -17,7 +17,7 @@ import { HomeSection } from "./components/home-section";
 import { NothingOnHome } from "./components/nothing-on-home";
 import { SearchSuggestions } from "./components/search-suggestions";
 import { SectionsError } from "./components/sections-error";
-import { useErrorAnnouncement } from "./hooks/use-error-announcement";
+import { LOADED, useErrorAnnouncement } from "./hooks/use-error-announcement";
 import { useFocusHandoff } from "./hooks/use-focus-handoff";
 import { useHomeSearch } from "./hooks/use-home-search";
 import { firstLoaded } from "./utils/first-loaded";
@@ -66,7 +66,14 @@ function Sections() {
   const errorAt = error ? visible.find(fromAniList) : undefined;
 
   return (
-    <ScrollView modifiers={[accessibilityFocus(handoff.title, handoff.armed)]}>
+    <ScrollView
+      modifiers={[
+        accessibilityFocus(handoff.title, {
+          ...handoff.focus,
+          fallback: LOADED,
+        }),
+      ]}
+    >
       <LazyVStack
         alignment="leading"
         spacing={24}

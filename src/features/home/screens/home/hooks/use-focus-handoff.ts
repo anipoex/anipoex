@@ -10,7 +10,7 @@ const WAIT_MS = 5000;
 
 /**
  * After a Try again, the title of the section that takes focus once one
- * fills; `armed` from the moment the error block leaves.
+ * fills; `focus` watches from the press and arms as the error block leaves.
  */
 export function useFocusHandoff(error: boolean, loaded: string | undefined) {
   const focused = useIsFocused();
@@ -41,6 +41,6 @@ export function useFocusHandoff(error: boolean, loaded: string | undefined) {
   return {
     onRetry: () => setPressed(true),
     title,
-    armed: waiting || !!title,
+    focus: { watching: pressed || !!title, armed: waiting || !!title },
   };
 }

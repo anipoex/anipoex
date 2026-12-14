@@ -13,6 +13,7 @@ import { EndAction } from "@/components/blocks/end-action";
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import { useStackSearchBarTheme } from "@/hooks/use-theme";
+import { announce } from "@/utils/announce";
 import { SECTIONS, type SectionId } from "../../constants";
 import type { HomeSectionsQuery } from "../../graphql/home-sections.generated";
 import { useHomeSections } from "../../hooks/use-home-sections";
@@ -22,7 +23,7 @@ import { HomeSection } from "./components/home-section";
 import { NothingOnHome } from "./components/nothing-on-home";
 import { SearchSuggestions } from "./components/search-suggestions";
 import { SectionsError } from "./components/sections-error";
-import { useErrorAnnouncement } from "./hooks/use-error-announcement";
+import { LOADED, useErrorAnnouncement } from "./hooks/use-error-announcement";
 import { useFocusHandoff } from "./hooks/use-focus-handoff";
 import { useHomeSearch } from "./hooks/use-home-search";
 import { firstLoaded } from "./utils/first-loaded";
@@ -89,11 +90,14 @@ function Sections() {
 
   // The block took focus with it to <body>; anywhere else, the user moved it
   useEffect(() => {
-    if (!handoff.title || document.activeElement !== document.body) return;
+    if (!handoff.title) return;
     const heading = [
       ...(root.current?.querySelectorAll<HTMLElement>("h3") ?? []),
     ].find((h) => h.textContent === handoff.title);
-    if (!heading) return;
+    if (!heading || document.activeElement !== document.body) {
+      announce(LOADED);
+      return;
+    }
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }, [handoff.title]);

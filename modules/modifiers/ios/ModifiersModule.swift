@@ -10,7 +10,12 @@ public class ModifiersModule: Module {
     OnCreate {
       ViewModifierRegistry.register("buttonRepeatBehavior") { _, _, _ in ButtonRepeatBehaviorModifier() }
       ViewModifierRegistry.register("accessibilityFocus") { params, _, _ in
-        AccessibilityFocusModifier(label: params["label"] as? String, armed: params["armed"] as? Bool ?? false)
+        AccessibilityFocusModifier(
+          label: params["label"] as? String,
+          watching: params["watching"] as? Bool ?? false,
+          armed: params["armed"] as? Bool ?? false,
+          fallback: params["fallback"] as? String
+        )
       }
     }
 
@@ -34,24 +39,34 @@ struct ButtonRepeatBehaviorModifier: ViewModifier {
 }
 
 /// VoiceOver's focus to the element labelled `label` when it changes, unless the
-/// user moved it after VoiceOver's own move off what left (`armed`).
+/// user moved it since `watching`, past VoiceOver's own move as `armed`.
 struct AccessibilityFocusModifier: ViewModifier {
   let label: String?
+  let watching: Bool
   let armed: Bool
-  @State private var moves = FocusMoves()
-  // The move count once VoiceOver made its own move off what left
+  let fallback: String?
+  @StateObject private var moves = FocusMoves()
+  // The move count as `watching` turned on
+  @State private var start: Int?
+  // The count after VoiceOver's own move off what left, or -1 if the user moved
   @State private var settled: Int?
 
   func body(content: Content) -> some View {
     content
+      .task(id: watching) { start = watching ? moves.count : nil }
       .task(id: armed) {
         settled = nil
         guard armed, UIAccessibility.isVoiceOverRunning else { return }
-        let start = moves.count
-        for _ in 0..<20 where moves.count == start {
+        // Moved while the work ran: what left wasn't holding focus
+        if let start, moves.count != start {
+          settled = -1
+          return
+        }
+        let at = moves.count
+        for _ in 0..<20 where moves.count == at {
           guard (try? await Task.sleep(nanoseconds: 50_000_000)) != nil else { return }
         }
-        settled = moves.count > start ? start + 1 : start
+        settled = moves.count > at ? at + 1 : at
       }
       .task(id: label) {
         guard let label, !label.isEmpty, UIAccessibility.isVoiceOverRunning else { return }
@@ -61,7 +76,7 @@ struct AccessibilityFocusModifier: ViewModifier {
           guard (try? await Task.sleep(nanoseconds: 50_000_000)) != nil else { return }
           guard let settled else { continue }
           // Moved again since: the user took focus somewhere
-          if moves.count != settled { return }
+          if moves.count != settled { break }
           let windows = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }.flatMap(\.windows).filter(\.isKeyWindow)
           if let element = windows.lazy.compactMap({ first(in: $0, where: { $0.accessibilityLabel == label }) }).first {
@@ -69,19 +84,23 @@ struct AccessibilityFocusModifier: ViewModifier {
             return
           }
         }
+        if let fallback { UIAccessibility.post(notification: .announcement, argument: fallback) }
       }
   }
 }
 
 /// VoiceOver's focus moves, counted while the view lives.
-final class FocusMoves {
+final class FocusMoves: ObservableObject {
   private(set) var count = 0
   private var token: NSObjectProtocol?
 
   init() {
     token = NotificationCenter.default.addObserver(
       forName: UIAccessibility.elementFocusedNotification, object: nil, queue: .main
-    ) { [weak self] _ in self?.count += 1 }
+    ) { [weak self] note in
+      let by = note.userInfo?[UIAccessibility.assistiveTechnologyUserInfoKey]
+      if by as? UIAccessibility.AssistiveTechnologyIdentifier == .notificationVoiceOver { self?.count += 1 }
+    }
   }
 
   deinit { token.map(NotificationCenter.default.removeObserver) }

@@ -115,27 +115,39 @@ class ModifiersModule : Module() {
         val params = recordFromMap<AccessibilityFocusParams>(map, context)
         val view = LocalView.current
         val touch = remember { view.context.getSystemService(AccessibilityManager::class.java) }
-        // The move count once TalkBack made its own move off what left
+        // The move count as `watching` turned on
+        var start by remember { mutableStateOf<Int?>(null) }
+        // The count after TalkBack's own move off what left, or CANCELLED
         var settled by remember { mutableStateOf<Int?>(null) }
+        LaunchedEffect(params.watching) {
+          start = if (params.watching) focusMoves(view.rootView)?.get() else null
+        }
         LaunchedEffect(params.armed) {
           settled = null
+          if (!params.armed || !touch.isTouchExplorationEnabled) return@LaunchedEffect
           val moves = focusMoves(view.rootView)
-          if (!params.armed || moves == null || !touch.isTouchExplorationEnabled) return@LaunchedEffect
-          val start = moves.get()
-          withTimeoutOrNull(1000) { while (moves.get() == start) delay(50) }
-          settled = if (moves.get() > start) start + 1 else start
+          val from = start
+          // Moved while the work ran: what left wasn't holding focus
+          if (moves == null || (from != null && moves.get() != from)) {
+            settled = CANCELLED
+            return@LaunchedEffect
+          }
+          val at = moves.get()
+          withTimeoutOrNull(1000) { while (moves.get() == at) delay(50) }
+          settled = if (moves.get() > at) at + 1 else at
         }
         LaunchedEffect(params.label) {
           val label = params.label
           if (label.isNullOrEmpty() || !touch.isTouchExplorationEnabled) return@LaunchedEffect
           val moves = focusMoves(view.rootView)
           val base = withTimeoutOrNull(1500) { snapshotFlow { settled }.filterNotNull().first() }
+          val fallback: () -> Unit = { params.fallback?.let { view.announceForAccessibility(it) } }
           // The node comes with a later frame: look for up to a second.
           repeat(20) {
             // Moved again since: the user took focus somewhere
-            if (moves != null && moves.get() != base) return@LaunchedEffect
-            val provider = view.accessibilityNodeProvider ?: return@LaunchedEffect
-            val root = (view as? RootForTest)?.semanticsOwner?.rootSemanticsNode ?: return@LaunchedEffect
+            if (moves == null || moves.get() != base) return@LaunchedEffect fallback()
+            val provider = view.accessibilityNodeProvider ?: return@LaunchedEffect fallback()
+            val root = (view as? RootForTest)?.semanticsOwner?.rootSemanticsNode ?: return@LaunchedEffect fallback()
             val node = root.find { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true }
             if (node != null) {
               provider.performAction(node.id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
@@ -143,6 +155,7 @@ class ModifiersModule : Module() {
             }
             delay(50)
           }
+          fallback()
         }
         Modifier
       }
@@ -212,14 +225,21 @@ private fun SemanticsNode.find(match: (SemanticsNode) -> Boolean): SemanticsNode
 
 data class AccessibilityFocusParams(
   @Field val label: String? = null,
+  // From the action that may take focus's element away: a move then is the user's
+  @Field val watching: Boolean = false,
   // Set as what held focus leaves: TalkBack's next move is its own
-  @Field val armed: Boolean = false
+  @Field val armed: Boolean = false,
+  // Said instead when focus doesn't move
+  @Field val fallback: String? = null
 ) : Record
+
+private const val CANCELLED = -1
 
 private val windowFocusMoves = WeakHashMap<View, AtomicInteger>()
 
 // TalkBack's focus moves in a window: every view's event passes its root.
 private fun focusMoves(root: View): AtomicInteger? = windowFocusMoves[root] ?: run {
+  // Below 29 there's no getter: nothing in RN or Compose sets one on the DecorView
   if (Build.VERSION.SDK_INT >= 29 && root.accessibilityDelegate != null) return null
   val count = AtomicInteger()
   root.accessibilityDelegate = object : View.AccessibilityDelegate() {
