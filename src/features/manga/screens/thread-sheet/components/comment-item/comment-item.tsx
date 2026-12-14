@@ -105,7 +105,7 @@ export const CommentItem = memo(function CommentItem({
         aria-label={commentSpoken(node, parent, revealed)}
         className="relative px-4"
       >
-        {/* Links and images keep the browser's own menu. */}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: links and images keep the browser's menu. */}
         <div className="contents" onContextMenu={keepLinkMenu}>
           <View className="absolute inset-y-0 start-4">
             <Guides segments={guideSegments(indent, guides, opens)} />
