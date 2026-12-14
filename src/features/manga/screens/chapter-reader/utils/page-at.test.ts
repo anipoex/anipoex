@@ -23,6 +23,15 @@ describe("pageAt", () => {
     expect(at(133.333)).toEqual({ page: 2, offset: 0.33 });
   });
 
+  it("reads pages not yet measured from their estimated positions", () => {
+    // Opened at page 4: pages 1–3 were never drawn, so their sizes are unknown.
+    const known = (i: number) => (i >= 3 ? 100 : undefined);
+    expect(pageAt(350, 5, (i) => i * 100, known)).toEqual({
+      page: 4,
+      offset: 0.5,
+    });
+  });
+
   it("stays on the last page past the end", () => {
     expect(at(900)).toEqual({ page: 5, offset: 0.99 });
   });

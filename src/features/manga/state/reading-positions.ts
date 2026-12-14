@@ -27,10 +27,15 @@ syncObservable(readingPositions$, {
   persist: { name: "reading-positions", plugin: ObservablePersist },
 });
 
+/** Page 1 at no offset is the chapter's top: no place to keep or open at. */
+const pastTop = ({ page, offset }: { page: number; offset: number }) =>
+  page > 1 || offset > 0;
+
 export function savePosition(
   mangaId: number,
   position: Omit<ReadingPosition, "readAt">,
 ) {
+  if (!pastTop(position)) return;
   const entry$ = readingPositions$[mediaKey(mangaId)];
   const current = entry$.peek();
   if (
@@ -65,7 +70,7 @@ export function startAt(mangaId: number, sourceId: string, chapterId: string) {
   const saved = readingPositions$[mediaKey(mangaId)].peek();
   return saved?.sourceId === sourceId &&
     saved.chapterId === chapterId &&
-    (saved.page > 1 || saved.offset > 0)
+    pastTop(saved)
     ? { page: saved.page, offset: saved.offset }
     : undefined;
 }
