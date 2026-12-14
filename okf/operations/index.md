@@ -33,3 +33,7 @@ all of them:
 * [SaveMangaTracking](save-manga-tracking.md) - Create or edit the viewer's list entry for a manga.
 * [DeleteMangaTracking](delete-manga-tracking.md) - Remove a list entry.
 * [UpdateMangaCustomLists](update-manga-custom-lists.md) - Replace the custom list names, to make or delete one.
+* [SaveThreadComment](save-thread-comment.md) - Post a comment on a thread, reply to one, or edit your own.
+* [DeleteThreadComment](delete-thread-comment.md) - Delete one of your own thread comments.
+* [ToggleLike](toggle-like.md) - Flip your like on a thread's post or a comment.
+* [ToggleThreadSubscription](toggle-thread-subscription.md) - Subscribe to a thread, or unsubscribe.

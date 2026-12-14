@@ -1,12 +1,35 @@
 import { Icons } from "@/components/ui/icon";
 import type { MenuItem } from "@/components/ui/menu";
+import { DELETED_TEXT } from "@/features/manga/utils/thread-edits";
 import type { ThreadNode } from "@/features/manga/utils/thread-tree";
 import { blocksOf, linksOf, plainText } from "@/features/manga/utils/threads";
 import { copyText } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
+import type { CommentActions } from "../components/comment-item";
+
+/**
+ * What the viewer may do to a comment: no reply on a locked thread or tree,
+ * and edits and deletes on their own comments only (never the opening post).
+ */
+export function writeAccess(
+  node: ThreadNode,
+  actions: CommentActions | undefined,
+  me: number | undefined,
+  locked: boolean,
+) {
+  const open = !!actions && !locked && !node.isLocked;
+  const mine =
+    open && node.id > 0 && node.user.id === me && node.comment !== DELETED_TEXT;
+  return { canReply: open, mine };
+}
 
 /** A comment's actions; native text can't take a tap, so its links are here. */
-export function commentMenu(node: ThreadNode, revealed: boolean): MenuItem[] {
+export function commentMenu(
+  node: ThreadNode,
+  revealed: boolean,
+  actions?: CommentActions,
+  { canReply = false, mine = false } = {},
+): MenuItem[] {
   const blocks = blocksOf(node.comment);
   const urls = [
     ...new Map(
@@ -24,6 +47,24 @@ export function commentMenu(node: ThreadNode, revealed: boolean): MenuItem[] {
     };
   });
   return [
+    ...(actions && canReply
+      ? [
+          {
+            label: "Reply",
+            icon: Icons.reply,
+            onPress: () => actions.reply(node),
+          },
+        ]
+      : []),
+    ...(actions
+      ? [
+          {
+            label: node.isLiked ? "Unlike" : "Like",
+            icon: Icons.thumbUp,
+            onPress: () => actions.like(node),
+          },
+        ]
+      : []),
     {
       label: "Copy text",
       icon: Icons.copy,
@@ -36,6 +77,29 @@ export function commentMenu(node: ThreadNode, revealed: boolean): MenuItem[] {
             label: "Open on AniList",
             icon: Icons.openExternal,
             onPress: () => node.siteUrl && openExternal(node.siteUrl),
+          },
+        ]
+      : []),
+    ...(actions && mine
+      ? [
+          {
+            label: "Edit",
+            icon: Icons.edit,
+            onPress: () => actions.edit(node),
+          },
+          {
+            label: "Delete",
+            icon: Icons.trash,
+            destructive: true,
+            onPress: () => actions.remove(node),
+            onPressMode: "dialog" as const,
+            dialogConfig: {
+              title: "Delete this comment?",
+              description: node.replies.length
+                ? "Its replies stay in the thread."
+                : undefined,
+              confirmLabel: "Delete",
+            },
           },
         ]
       : []),

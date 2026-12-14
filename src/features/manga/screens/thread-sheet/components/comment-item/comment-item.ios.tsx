@@ -7,6 +7,7 @@ import {
   ZStack,
 } from "@expo/ui/swift-ui";
 import {
+  accessibilityAddTraits,
   accessibilityElement,
   accessibilityHidden,
   accessibilityHint,
@@ -32,7 +33,7 @@ import {
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { timeAgo } from "@/utils/time-ago";
 import { INDENT, ROW_TOP } from "../../constants";
-import { commentMenu } from "../../utils/comment-menu";
+import { commentMenu, writeAccess } from "../../utils/comment-menu";
 import { foldLabel } from "../../utils/fold";
 import { guideSegments, type Segment } from "../../utils/guides";
 import { ThreadText } from "../thread-text";
@@ -84,11 +85,16 @@ export const CommentItem = memo(function CommentItem({
   parent,
   revealed,
   onToggleSpoilers,
+  actions,
+  me,
+  locked,
 }: CommentItemProps) {
   const blocks = blocksOf(node.comment);
   const spoiler = hasSpoiler(blocks);
+  const access = writeAccess(node, actions, me, locked);
+  const primary = useThemeColor("primary");
   return (
-    <ContextMenu items={commentMenu(node, revealed)}>
+    <ContextMenu items={commentMenu(node, revealed, actions, access)}>
       <Background alignment="topLeading">
         <HStack
           alignment="top"
@@ -129,7 +135,55 @@ export const CommentItem = memo(function CommentItem({
               <ThreadText blocks={blocks} revealed={revealed} />
             </VStack>
             <HStack spacing={12}>
-              {node.likeCount > 0 && (
+              {actions && (
+                <Button
+                  onPress={() => actions.like(node)}
+                  modifiers={[
+                    buttonStyle("plain"),
+                    accessibilityLabel("Like"),
+                    accessibilityValue(
+                      `${node.likeCount} ${node.likeCount === 1 ? "like" : "likes"}`,
+                    ),
+                    ...(node.isLiked
+                      ? [accessibilityAddTraits(["isSelected"])]
+                      : []),
+                  ]}
+                >
+                  <HStack spacing={4}>
+                    <Icon
+                      name={node.isLiked ? "hand.thumbsup.fill" : Icons.thumbUp}
+                      size={13}
+                      color={node.isLiked ? primary : undefined}
+                      muted={!node.isLiked}
+                    />
+                    <Text
+                      textStyle="footnote"
+                      modifiers={[
+                        foregroundStyle(node.isLiked ? primary : "secondary"),
+                      ]}
+                    >
+                      {node.likeCount > 0 ? String(node.likeCount) : "Like"}
+                    </Text>
+                  </HStack>
+                </Button>
+              )}
+              {access.canReply && actions && (
+                <Button
+                  onPress={() => actions.reply(node)}
+                  modifiers={[
+                    buttonStyle("plain"),
+                    accessibilityLabel(`Reply to ${node.user.name}`),
+                  ]}
+                >
+                  <Text
+                    textStyle="footnote"
+                    modifiers={[foregroundStyle("secondary")]}
+                  >
+                    Reply
+                  </Text>
+                </Button>
+              )}
+              {!actions && node.likeCount > 0 && (
                 <HStack spacing={4} modifiers={[accessibilityHidden(true)]}>
                   <Icon name={Icons.thumbUp} size={13} muted />
                   <Text

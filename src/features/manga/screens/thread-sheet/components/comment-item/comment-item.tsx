@@ -1,4 +1,5 @@
 import { Typography } from "panelui-native/components/typography";
+import { cn } from "panelui-native/utils/cn";
 import { Button } from "panelui-web/button";
 import { type MouseEvent, memo } from "react";
 import { View } from "react-native";
@@ -13,7 +14,7 @@ import {
 } from "@/features/manga/utils/threads";
 import { timeAgo } from "@/utils/time-ago";
 import { INDENT, ROW_TOP } from "../../constants";
-import { commentMenu } from "../../utils/comment-menu";
+import { commentMenu, writeAccess } from "../../utils/comment-menu";
 import { foldLabel } from "../../utils/fold";
 import { guideSegments, type Segment } from "../../utils/guides";
 import { ThreadText } from "../thread-text";
@@ -31,6 +32,20 @@ export interface CommentItemProps {
   parent?: string;
   revealed: boolean;
   onToggleSpoilers: (commentId: number) => void;
+  /** What a signed-in viewer can do; none signed out. */
+  actions?: CommentActions;
+  /** The viewer's id: their own comments take Edit and Delete. */
+  me?: number;
+  /** The thread takes no replies. */
+  locked: boolean;
+}
+
+/** A comment's writes; the same objects every render, for memo rows. */
+export interface CommentActions {
+  reply: (node: ThreadNode) => void;
+  like: (node: ThreadNode) => void;
+  edit: (node: ThreadNode) => void;
+  remove: (node: ThreadNode) => void;
 }
 
 export interface FoldItemProps {
@@ -78,10 +93,14 @@ export const CommentItem = memo(function CommentItem({
   parent,
   revealed,
   onToggleSpoilers,
+  actions,
+  me,
+  locked,
 }: CommentItemProps) {
   const blocks = blocksOf(node.comment);
+  const access = writeAccess(node, actions, me, locked);
   return (
-    <ContextMenu items={commentMenu(node, revealed)}>
+    <ContextMenu items={commentMenu(node, revealed, actions, access)}>
       <article
         aria-label={commentSpoken(node, parent, revealed)}
         className="relative px-4"
@@ -111,13 +130,42 @@ export const CommentItem = memo(function CommentItem({
               </Typography>
               <ThreadText blocks={blocks} revealed={revealed} />
               <View className="flex-row items-center gap-3">
-                {node.likeCount > 0 && (
-                  <View className="flex-row items-center gap-1" aria-hidden>
-                    <Icon name={Icons.thumbUp} size={14} muted />
-                    <Typography type="body-xs" muted>
-                      {node.likeCount}
-                    </Typography>
-                  </View>
+                {actions ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={cn(
+                      "-ms-2 h-7 gap-1 px-2",
+                      node.isLiked && "text-primary",
+                    )}
+                    aria-pressed={node.isLiked}
+                    aria-label={`Like, ${node.likeCount} ${node.likeCount === 1 ? "like" : "likes"}`}
+                    onClick={() => actions.like(node)}
+                  >
+                    <Icon name={Icons.thumbUp} size={14} color="inherit" />
+                    {node.likeCount > 0 && node.likeCount}
+                  </Button>
+                ) : (
+                  node.likeCount > 0 && (
+                    <View className="flex-row items-center gap-1" aria-hidden>
+                      <Icon name={Icons.thumbUp} size={14} muted />
+                      <Typography type="body-xs" muted>
+                        {node.likeCount}
+                      </Typography>
+                    </View>
+                  )
+                )}
+                {actions && access.canReply && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 gap-1 px-2"
+                    aria-label={`Reply to ${node.user.name}`}
+                    onClick={() => actions.reply(node)}
+                  >
+                    <Icon name={Icons.reply} size={14} color="inherit" />
+                    Reply
+                  </Button>
                 )}
                 {node.siteUrl && (
                   <a

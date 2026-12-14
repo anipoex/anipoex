@@ -31,5 +31,7 @@ query ForumReplies($threadId: Int!, $page: Int!) {
   `Page` has no id.
 - Paging counts top-level comments only: a long reply tree comes whole with its comment.
 - Sent when a thread's sheet opens, once per page as its list reaches the end (past 5 pages in a minute, only on a Load more tap), once for "Jump to latest" (the last page), and every minute for the last loaded page while the sheet is in use (in front, online, used in the last 5 minutes).
+- **A 429 pauses it**: the next page waits for a Load more tap and the minute's poll
+  skips two minutes; replies still send.
 - Scores at most 250 of AniList's 500 (sent aliased twice and accepted, 2026-12-14,
   before `lastPage` was added); one request of the 30 a minute.

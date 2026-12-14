@@ -14,6 +14,7 @@ import {
   type ThreadRow,
 } from "@/features/manga/utils/thread-tree";
 import { mergeCommentPage } from "@/features/manga/utils/threads";
+import { heldUntil, holdFor, rateLimitWait } from "@/graphql/utils";
 import { network$ } from "@/state/network";
 import { announce } from "@/utils/announce";
 import { POLL_IDLE_MS, POLL_MS } from "../constants";
@@ -117,6 +118,8 @@ export function useThreadComments(threadId: number) {
     poll.current = () => {
       if (busy || !page) return;
       if (Date.now() - usedAt.current > POLL_IDLE_MS) return;
+      // AniList's 429 holds polls with every background read; never a send.
+      if (Date.now() < heldUntil()) return;
       if (AppState.currentState !== "active" || !network$.online.peek()) return;
       const known = new Set(comments?.map((comment) => comment?.id));
       const hadNext = !!page.pageInfo?.hasNextPage;
@@ -137,7 +140,10 @@ export function useThreadComments(threadId: number) {
           }));
           announce(freshLabel(count), { queue: true });
         },
-        () => {},
+        (error: unknown) => {
+          const wait = rateLimitWait(error);
+          if (wait) holdFor(wait);
+        },
       );
     };
   });
@@ -163,8 +169,13 @@ export function useThreadComments(threadId: number) {
       updateQuery: mergeCommentPage,
     }).then(
       () => setPaging(false),
-      () => {
-        setFailedFor(start);
+      (error: unknown) => {
+        // Rate limited: the footer waits for a Load more tap, not a retry.
+        const wait = rateLimitWait(error);
+        if (wait) {
+          holdFor(wait);
+          pace.pause();
+        } else setFailedFor(start);
         setPaging(false);
       },
     );
@@ -180,6 +191,17 @@ export function useThreadComments(threadId: number) {
 
   return {
     rows,
+    /** The page the list starts at, where a new comment on the thread goes. */
+    start,
+    /** The top-level comment a shown comment or reply sits under. */
+    rootIdOf: (id: number) => {
+      let root: number | undefined;
+      for (const row of rows) {
+        if (row.kind !== "comment") continue;
+        if (row.indent === 0) root = row.id;
+        if (row.id === id) return root;
+      }
+    },
     /** Page 1 (or the jumped-to page) is in. */
     complete: !!page,
     loading: !page && loading,
@@ -227,6 +249,11 @@ export function useThreadComments(threadId: number) {
       const replies = `${count} ${count === 1 ? "reply" : "replies"}`;
       announce(`${replies} ${open ? "shown" : "hidden"}`);
     },
+    /** Unfolds a comment's replies without a word: a sent reply shows. */
+    showReplies: (rootId: number) =>
+      setUnfolded((prev) =>
+        prev.has(rootId) ? prev : new Set(prev).add(rootId),
+      ),
     isRevealed: (commentId: number) => revealed.has(commentId),
     /** Changes with what `isRevealed` says, for a list's `extraData`. */
     revealedKey: [...revealed].join(","),

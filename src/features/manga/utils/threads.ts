@@ -257,3 +257,16 @@ export function commentSpoken(
   const likes = node.likeCount > 0 ? plural(node.likeCount, "like") : "";
   return `${who}, ${timeAgo(node.createdAt, now)}: ${sentences([text, likes])}`;
 }
+
+/**
+ * Wraps the selection in AniList's spoiler marks, or puts empty ones at the
+ * cursor, and says where the cursor goes: inside empty marks, after full ones.
+ */
+export function wrapSpoiler(text: string, start: number, end: number) {
+  const from = Math.max(0, Math.min(start, end, text.length));
+  const to = Math.min(text.length, Math.max(start, end));
+  return {
+    text: `${text.slice(0, from)}~!${text.slice(from, to)}!~${text.slice(to)}`,
+    cursor: from === to ? from + 2 : to + 4,
+  };
+}

@@ -17,5 +17,7 @@ export function usePagePace() {
       if (next.go === paused) setPaused(!next.go);
       return next.go;
     },
+    /** AniList asked to slow down: the next page waits for a tap. */
+    pause: () => setPaused(true),
   };
 }

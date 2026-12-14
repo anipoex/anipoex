@@ -6,6 +6,7 @@ import { isOverDetail } from "@/features/manga/utils/source-list-href";
 import type { ThreadNode } from "@/features/manga/utils/thread-tree";
 import { threadHref } from "@/features/manga/utils/threads";
 import { useThreadComments } from "./use-thread-comments";
+import { useThreadWriting } from "./use-thread-writing";
 
 /** The route's thread: its row's cached post, then its comments. */
 export function useThreadSheet() {
@@ -28,6 +29,11 @@ export function useThreadSheet() {
   });
   const thread = dataState === "complete" ? data.Thread : undefined;
   const comments = useThreadComments(Number(threadId));
+  const writing = useThreadWriting(
+    Number(threadId),
+    thread ?? undefined,
+    comments,
+  );
 
   // The opening post draws as a comment; a negative id keeps its spoilers
   // apart from the comments'.
@@ -55,6 +61,13 @@ export function useThreadSheet() {
     title: thread?.title?.trim() || "Thread",
     post,
     comments,
+    writing,
+    /** What the foot says instead of the field. */
+    notice: !writing.signedIn
+      ? "Sign in with AniList to comment."
+      : writing.locked
+        ? "This thread is locked. You can read it but not reply."
+        : undefined,
     /** Leaves this route only, as the source list does. */
     close: () => navigation.goBack(),
   };

@@ -93,7 +93,9 @@ const authLink = new SetContextLink((prevContext) => {
 const retryLink = new RetryLink({
   attempts: {
     max: 2,
-    retryIf: (error) =>
+    // `noRetry`: a write AniList may have taken before the answer was lost.
+    retryIf: (error, operation) =>
+      !operation.getContext().noRetry &&
       shouldRetry(error, () => ping().then(() => network$.online.peek())),
   },
 });

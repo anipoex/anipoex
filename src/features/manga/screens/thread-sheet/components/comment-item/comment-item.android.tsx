@@ -27,7 +27,7 @@ import {
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { timeAgo } from "@/utils/time-ago";
 import { INDENT, ROW_TOP } from "../../constants";
-import { commentMenu } from "../../utils/comment-menu";
+import { commentMenu, writeAccess } from "../../utils/comment-menu";
 import { foldLabel } from "../../utils/fold";
 import { guideSegments, type Segment } from "../../utils/guides";
 import { ThreadText } from "../thread-text";
@@ -93,15 +93,20 @@ export const CommentItem = memo(function CommentItem({
   parent,
   revealed,
   onToggleSpoilers,
+  actions,
+  me,
+  locked,
 }: CommentItemProps) {
   const m3 = useThemeM3Colors();
   const blocks = blocksOf(node.comment);
   const spoiler = hasSpoiler(blocks);
+  const access = writeAccess(node, actions, me, locked);
+  const likes = `${node.likeCount} ${node.likeCount === 1 ? "like" : "likes"}`;
   return (
     <Box modifiers={[fillMaxWidth()]}>
       <Guides segments={guideSegments(indent, guides, opens)} />
       <Column modifiers={[padding(START + indent * INDENT, ROW_TOP, START, 8)]}>
-        <ContextMenu items={commentMenu(node, revealed)}>
+        <ContextMenu items={commentMenu(node, revealed, actions, access)}>
           <Pressed label={commentSpoken(node, parent, revealed)}>
             <Box modifiers={[clearAndSetSemantics()]}>
               <Avatar
@@ -125,14 +130,60 @@ export const CommentItem = memo(function CommentItem({
             </Column>
           </Pressed>
         </ContextMenu>
-        {(node.likeCount > 0 || spoiler) && (
+        {(node.likeCount > 0 || spoiler || actions) && (
           // Out of the row's click, so the button stays its own TalkBack item.
           <Row
             verticalAlignment="center"
             horizontalArrangement={{ spacedBy: 12 }}
             modifiers={[padding(indent === 0 ? 40 : 32, 0, 0, 0)]}
           >
-            {node.likeCount > 0 && (
+            {actions && (
+              <TextButton
+                onClick={() => actions.like(node)}
+                modifiers={[
+                  role("button"),
+                  stateDescription(node.isLiked ? "Liked" : "Not liked"),
+                  semantics({ contentDescription: `Like, ${likes}` }),
+                  clearAndSetSemantics(),
+                ]}
+              >
+                <Row
+                  verticalAlignment="center"
+                  horizontalArrangement={{ spacedBy: 4 }}
+                >
+                  <Icon
+                    name={Icons.thumbUp}
+                    size={16}
+                    color={node.isLiked ? m3.primary : m3.onSurfaceVariant}
+                  />
+                  <Text
+                    style={{ typography: "labelLarge" }}
+                    color={node.isLiked ? m3.primary : m3.onSurfaceVariant}
+                  >
+                    {node.likeCount > 0 ? String(node.likeCount) : "Like"}
+                  </Text>
+                </Row>
+              </TextButton>
+            )}
+            {actions && access.canReply && (
+              <TextButton
+                onClick={() => actions.reply(node)}
+                modifiers={[
+                  semantics({
+                    contentDescription: `Reply to ${node.user.name}`,
+                  }),
+                  clearAndSetSemantics(),
+                ]}
+              >
+                <Text
+                  style={{ typography: "labelLarge" }}
+                  color={m3.onSurfaceVariant}
+                >
+                  Reply
+                </Text>
+              </TextButton>
+            )}
+            {!actions && node.likeCount > 0 && (
               <Row
                 verticalAlignment="center"
                 horizontalArrangement={{ spacedBy: 4 }}

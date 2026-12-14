@@ -12,6 +12,7 @@ import { BottomSheet, SHEET_CLOSE_MS } from "@/components/ui/bottom-sheet";
 import { Icon, Icons } from "@/components/ui/icon";
 import { ListFooter } from "@/features/manga/components/list-footer";
 import { CommentItem, FoldItem } from "./components/comment-item";
+import { ReplyField } from "./components/reply-field";
 import { useThreadSheet } from "./hooks/use-thread-sheet";
 
 /** A thread as a sheet over the detail: its post, then its comments as a tree. */
@@ -21,10 +22,13 @@ export function ThreadSheet() {
     title,
     post,
     comments,
-
+    writing,
+    notice,
     close: leave,
   } = useThreadSheet();
   const [open, setOpen] = useState(false);
+  // Writing takes the whole height: the drawer has no detents to drag.
+  const [expanded, setExpanded] = useState(false);
   const list = useRef<LegendListRef>(null);
   const replies = thread?.replyCount ?? 0;
 
@@ -46,14 +50,32 @@ export function ThreadSheet() {
       onDismiss={close}
       snapPoints={["half", "full"]}
       snapPointsDirection="bottom"
+      expanded={expanded}
     >
       <View className="flex-1">
-        <Sheet.Header className="p-4">
-          <Sheet.Title>{title}</Sheet.Title>
-          <Sheet.Description>
-            {`${replies} ${replies === 1 ? "comment" : "comments"}`}
-          </Sheet.Description>
-        </Sheet.Header>
+        <View className="flex-row items-start gap-2 p-4">
+          <Sheet.Header className="min-w-0 flex-1 p-0">
+            <Sheet.Title>{title}</Sheet.Title>
+            <Sheet.Description>
+              {`${replies} ${replies === 1 ? "comment" : "comments"}`}
+            </Sheet.Description>
+          </Sheet.Header>
+          {writing.signedIn && thread && (
+            <Button
+              variant={writing.subscribed ? "secondary" : "ghost"}
+              size="icon"
+              shape="pill"
+              aria-label="Subscribe"
+              aria-pressed={writing.subscribed}
+              title={writing.subscribed ? "Subscribed" : "Subscribe"}
+              onClick={() => void writing.toggleSubscribed()}
+            >
+              <Icon
+                name={writing.subscribed ? Icons.subscribed : Icons.subscribe}
+              />
+            </Button>
+          )}
+        </View>
         <LegendList
           ref={list}
           contentContainerClassName="pb-4"
@@ -77,6 +99,9 @@ export function ThreadSheet() {
                   opens={false}
                   revealed={comments.isRevealed(post.id)}
                   onToggleSpoilers={comments.toggleSpoilers}
+                  actions={writing.actions}
+                  me={writing.me}
+                  locked={writing.locked}
                 />
               )}
               {(comments.canJump || comments.fromStart) && (
@@ -127,6 +152,9 @@ export function ThreadSheet() {
                 parent={row.parent}
                 revealed={comments.isRevealed(row.id)}
                 onToggleSpoilers={comments.toggleSpoilers}
+                actions={writing.actions}
+                me={writing.me}
+                locked={writing.locked}
               />
             )
           }
@@ -162,6 +190,16 @@ export function ThreadSheet() {
             </Button>
           </View>
         )}
+        <ReplyField
+          target={writing.target}
+          status={writing.status}
+          online={writing.online}
+          focusKey={writing.focusKey}
+          onSend={writing.send}
+          onCancel={writing.cancel}
+          notice={notice}
+          onFocus={() => setExpanded(true)}
+        />
       </View>
     </BottomSheet>
   );

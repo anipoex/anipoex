@@ -19,3 +19,6 @@ export const ELBOW_Y = ROW_TOP + REPLY_AVATAR / 2;
 
 /** Height of an image's thumbnail; a tap opens it whole. */
 export const THUMB_HEIGHT = 140;
+
+/** Taps on a like wait this long before one is sent. */
+export const LIKE_DELAY_MS = 800;

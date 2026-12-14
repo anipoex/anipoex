@@ -1,0 +1,62 @@
+# Writes to a thread. A reply lives in its root's untyped `childComments`, so
+# callers write the answers into the cache by hand.
+
+# A new comment (`threadId`), a reply (`parentCommentId` too) or an edit (`id`).
+mutation SaveThreadComment(
+  $threadId: Int
+  $parentCommentId: Int
+  $id: Int
+  $comment: String
+) {
+  SaveThreadComment(
+    threadId: $threadId
+    parentCommentId: $parentCommentId
+    id: $id
+    comment: $comment
+  ) {
+    id
+    comment
+    createdAt
+    likeCount
+    isLiked
+    isLocked
+    siteUrl
+    user {
+      id
+      name
+      avatar {
+        medium
+      }
+    }
+  }
+}
+
+mutation DeleteThreadComment($id: Int!) {
+  DeleteThreadComment(id: $id) {
+    deleted
+  }
+}
+
+# Flips the viewer's like: a retry would undo it, so callers send only a change.
+mutation ToggleLike($id: Int!, $type: LikeableType!) {
+  ToggleLikeV2(id: $id, type: $type) {
+    ... on ThreadComment {
+      id
+      likeCount
+      isLiked
+    }
+    ... on Thread {
+      id
+      likeCount
+      isLiked
+    }
+  }
+}
+
+# Takes the state wanted, so a retry is safe.
+mutation ToggleThreadSubscription($threadId: Int!, $subscribe: Boolean!) {
+  ToggleThreadSubscription(threadId: $threadId, subscribe: $subscribe) {
+    id
+    isSubscribed
+  }
+}

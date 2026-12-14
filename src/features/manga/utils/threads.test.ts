@@ -9,6 +9,7 @@ import {
   plainText,
   spokenText,
   toThreadSummary,
+  wrapSpoiler,
 } from "./threads";
 
 const NOW = 1_700_000_000_000;
@@ -159,5 +160,23 @@ describe("spoken text", () => {
     const blocks = parseAniListMarkdown("~!It was **him**!~\n\n> fair");
     expect(plainText(blocks, false)).toBe("[Spoiler]\n\n> fair");
     expect(plainText(blocks, true)).toBe("It was him\n\n> fair");
+  });
+});
+
+describe("wrapSpoiler", () => {
+  it("wraps the selection and puts the cursor after it", () => {
+    expect(wrapSpoiler("it was her", 7, 10)).toEqual({
+      text: "it was ~!her!~",
+      cursor: 14,
+    });
+  });
+
+  it("puts empty marks at the cursor with the cursor inside", () => {
+    expect(wrapSpoiler("ab", 1, 1)).toEqual({ text: "a~!!~b", cursor: 3 });
+  });
+
+  it("takes a backwards or stale selection", () => {
+    expect(wrapSpoiler("abc", 3, 1).text).toBe("a~!bc!~");
+    expect(wrapSpoiler("ab", 9, 9)).toEqual({ text: "ab~!!~", cursor: 4 });
   });
 });

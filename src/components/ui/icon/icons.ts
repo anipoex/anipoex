@@ -44,6 +44,36 @@ export const Icons = {
     android: require("@expo/material-symbols/share.xml"),
     web: "share",
   }),
+  reply: Icon.select({
+    ios: "arrowshape.turn.up.left",
+    android: require("@expo/material-symbols/reply.xml"),
+    web: "reply",
+  }),
+  send: Icon.select({
+    ios: "arrow.up",
+    android: require("@expo/material-symbols/send.xml"),
+    web: "send-horizontal",
+  }),
+  spoiler: Icon.select({
+    ios: "eye.slash",
+    android: require("@expo/material-symbols/visibility_off.xml"),
+    web: "eye-off",
+  }),
+  subscribe: Icon.select({
+    ios: "bell",
+    android: require("@expo/material-symbols/notifications.xml"),
+    web: "bell",
+  }),
+  subscribed: Icon.select({
+    ios: "bell.fill",
+    android: require("@expo/material-symbols/notifications_active.xml"),
+    web: "bell-ring",
+  }),
+  lock: Icon.select({
+    ios: "lock.fill",
+    android: require("@expo/material-symbols/lock.xml"),
+    web: "lock",
+  }),
   thumbUp: Icon.select({
     ios: "hand.thumbsup",
     android: require("@expo/material-symbols/thumb_up.xml"),
