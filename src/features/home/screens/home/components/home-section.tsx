@@ -43,6 +43,12 @@ const list = (value: HomeSectionProps["value"]): unknown => {
   return undefined;
 };
 
+/** Whether a section's data has anything to show. */
+export const hasContent = (value: HomeSectionProps["value"]) => {
+  const items = list(value);
+  return Array.isArray(items) && items.length > 0;
+};
+
 const sameItems = (a: unknown, b: unknown) =>
   a === b ||
   (Array.isArray(a) &&

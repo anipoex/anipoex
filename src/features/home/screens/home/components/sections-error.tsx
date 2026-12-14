@@ -20,7 +20,7 @@ export const isRefused = () =>
 export const isRetrying = () =>
   retrying$.get() || (viewer$.loading.get() && !session$.user.get());
 /** Where Home's AniList sections would be, when all failed or no viewer loaded. */
-export function SectionsError() {
+export function SectionsError({ onRetry }: { onRetry?: () => void }) {
   const offline = useValue(() => !network$.online.get());
   const busy = useValue(isRetrying);
   const refused = useValue(isRefused);
@@ -29,6 +29,7 @@ export function SectionsError() {
   const tryAgain = () => {
     if (isRetrying()) return;
     announce("Trying again");
+    onRetry?.();
     // With no viewer, Home asks for its sections once one loads
     if (session$.user.peek()) retry();
     else refreshViewer();

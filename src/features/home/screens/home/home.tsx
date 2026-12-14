@@ -6,7 +6,7 @@ import {
 } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
-import { Fragment, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import type { SearchBarCommands } from "react-native-screens";
 import { EndAction } from "@/components/blocks/end-action";
@@ -23,7 +23,9 @@ import { NothingOnHome } from "./components/nothing-on-home";
 import { SearchSuggestions } from "./components/search-suggestions";
 import { SectionsError } from "./components/sections-error";
 import { useErrorAnnouncement } from "./hooks/use-error-announcement";
+import { useFocusHandoff } from "./hooks/use-focus-handoff";
 import { useHomeSearch } from "./hooks/use-home-search";
+import { firstLoaded } from "./utils/first-loaded";
 
 /** Home's sections cap here and center; the header lines up with them. */
 const MAX_WIDTH = 1800;
@@ -80,9 +82,23 @@ function Sections() {
   const visible = useVisibleSections();
   const { data, error } = useHomeSections(visible);
   useErrorAnnouncement(error, !!data);
-  if (!visible.length) return <NothingOnHome />;
   const side = expanded ? SIDE.filter((id) => visible.includes(id)) : [];
   const main = visible.filter((id) => !side.includes(id));
+  const handoff = useFocusHandoff(error, firstLoaded(main, data));
+  const root = useRef<HTMLElement>(null);
+
+  // The block took focus with it to <body>; anywhere else, the user moved it
+  useEffect(() => {
+    if (!handoff.title || document.activeElement !== document.body) return;
+    const heading = [
+      ...(root.current?.querySelectorAll<HTMLElement>("h3") ?? []),
+    ].find((h) => h.textContent === handoff.title);
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  }, [handoff.title]);
+
+  if (!visible.length) return <NothingOnHome />;
   // Where the AniList sections would be; past the local ones without any
   const errorAt = error ? (main.find(fromAniList) ?? "end") : undefined;
   const section = (id: SectionId, skeleton = true) => (
@@ -96,17 +112,18 @@ function Sections() {
 
   return (
     <View
+      ref={root as never}
       className="w-full flex-row items-start gap-4 self-center pt-4"
       style={{ maxWidth: MAX_WIDTH }}
     >
       <View className="min-w-0 flex-1 gap-4">
         {main.map((id) => (
           <Fragment key={id}>
-            {id === errorAt && <SectionsError />}
+            {id === errorAt && <SectionsError onRetry={handoff.onRetry} />}
             {section(id)}
           </Fragment>
         ))}
-        {errorAt === "end" && <SectionsError />}
+        {errorAt === "end" && <SectionsError onRetry={handoff.onRetry} />}
         <EndAction
           label="Customize home"
           onPress={() => router.push("/settings/layout")}

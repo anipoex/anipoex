@@ -7,6 +7,7 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { Fragment } from "react";
 import { EndAction } from "@/components/blocks/end-action";
 import { GUTTER } from "@/components/native/constants";
+import { accessibilityFocus } from "@/components/native/jetpack-compose/accessibility-focus";
 import { pinnedScrollBehavior } from "@/components/native/jetpack-compose/pinned-scroll-behavior";
 import { Host } from "@/components/ui/host";
 import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
@@ -20,7 +21,9 @@ import { NothingOnHome } from "./components/nothing-on-home";
 import { SearchSuggestions } from "./components/search-suggestions";
 import { SectionsError } from "./components/sections-error";
 import { useErrorAnnouncement } from "./hooks/use-error-announcement";
+import { useFocusHandoff } from "./hooks/use-focus-handoff";
 import { useHomeSearch } from "./hooks/use-home-search";
+import { firstLoaded } from "./utils/first-loaded";
 
 /** Search app bar over the sections; suggestions cover them while typing. */
 export function Home() {
@@ -56,20 +59,27 @@ function Sections() {
   const visible = useVisibleSections();
   const { data, error } = useHomeSections(visible);
   useErrorAnnouncement(error, !!data);
+  const handoff = useFocusHandoff(error, firstLoaded(visible, data));
   const setHeaderScrolled = useSetHeaderScrolled();
 
   if (!visible.length) return <NothingOnHome />;
   const errorAt = error ? visible.find(fromAniList) : undefined;
 
   return (
-    <Box modifiers={[fillMaxSize(), pinnedScrollBehavior(setHeaderScrolled)]}>
+    <Box
+      modifiers={[
+        fillMaxSize(),
+        pinnedScrollBehavior(setHeaderScrolled),
+        accessibilityFocus(handoff.title),
+      ]}
+    >
       <LazyColumn
         modifiers={[fillMaxSize()]}
         contentPadding={{ bottom: GUTTER }}
       >
         {visible.map((id) => (
           <Fragment key={id}>
-            {id === errorAt && <SectionsError />}
+            {id === errorAt && <SectionsError onRetry={handoff.onRetry} />}
             <HomeSection
               id={id}
               value={data?.[id as keyof HomeSectionsQuery]}

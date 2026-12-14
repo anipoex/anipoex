@@ -1,6 +1,8 @@
 package expo.modules.modifiers
 
 import android.graphics.Color
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -22,9 +24,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -91,6 +98,29 @@ class ModifiersModule : Module() {
       // Text another node already says, so TalkBack doesn't read it twice.
       ModifierRegistry.register("clearAndSetSemantics") { _, _, _, _ -> Modifier.clearAndSetSemantics {} }
 
+      // Compose can't move TalkBack's focus: its node provider can, by node id.
+      ModifierRegistry.register("accessibilityFocus") { map, _, context, _ ->
+        val label = recordFromMap<AccessibilityFocusParams>(map, context).label
+        val view = LocalView.current
+        LaunchedEffect(label) {
+          val a11y = view.context.getSystemService(AccessibilityManager::class.java)
+          if (label.isNullOrEmpty() || !a11y.isTouchExplorationEnabled) return@LaunchedEffect
+          // The node comes with a later frame: look for up to a second.
+          repeat(20) {
+            delay(50)
+            val provider = view.accessibilityNodeProvider ?: return@LaunchedEffect
+            if (provider.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY) != null) return@LaunchedEffect
+            val root = (view as? RootForTest)?.semanticsOwner?.rootSemanticsNode ?: return@LaunchedEffect
+            val node = root.find { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true }
+            if (node != null) {
+              provider.performAction(node.id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+              return@LaunchedEffect
+            }
+          }
+        }
+        Modifier
+      }
+
       // M3's pinned bar behavior, reporting only whether the content scrolled
       // under it: a bar in another Host can't take the connection itself.
       ModifierRegistry.register("pinnedScrollBehavior") { _, _, _, dispatch ->
@@ -146,9 +176,15 @@ class ModifiersModule : Module() {
       ModifierRegistry.unregister("nestedScrollInteropConnection")
       ModifierRegistry.unregister("buttonRepeatBehavior")
       ModifierRegistry.unregister("onTap")
+      ModifierRegistry.unregister("accessibilityFocus")
     }
   }
 }
+
+private fun SemanticsNode.find(match: (SemanticsNode) -> Boolean): SemanticsNode? =
+  if (match(this)) this else children.firstNotNullOfOrNull { it.find(match) }
+
+data class AccessibilityFocusParams(@Field val label: String? = null) : Record
 
 data class AnimatedAlphaParams(
   @Field val alpha: Float = 1f,

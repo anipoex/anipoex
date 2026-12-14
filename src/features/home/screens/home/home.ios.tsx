@@ -6,6 +6,7 @@ import { Fragment, useRef } from "react";
 import type { SearchBarCommands } from "react-native-screens";
 import { EndAction } from "@/components/blocks/end-action";
 import { GUTTER } from "@/components/native/constants";
+import { accessibilityFocus } from "@/components/native/swift-ui/accessibility-focus";
 import { Host } from "@/components/ui/host";
 import { useStackSearchBarTheme } from "@/hooks/use-theme";
 import type { HomeSectionsQuery } from "../../graphql/home-sections.generated";
@@ -17,7 +18,9 @@ import { NothingOnHome } from "./components/nothing-on-home";
 import { SearchSuggestions } from "./components/search-suggestions";
 import { SectionsError } from "./components/sections-error";
 import { useErrorAnnouncement } from "./hooks/use-error-announcement";
+import { useFocusHandoff } from "./hooks/use-focus-handoff";
 import { useHomeSearch } from "./hooks/use-home-search";
+import { firstLoaded } from "./utils/first-loaded";
 
 export function Home() {
   const searchBarTheme = useStackSearchBarTheme();
@@ -57,12 +60,13 @@ function Sections() {
   const visible = useVisibleSections();
   const { data, error } = useHomeSections(visible);
   useErrorAnnouncement(error, !!data);
+  const handoff = useFocusHandoff(error, firstLoaded(visible, data));
 
   if (!visible.length) return <NothingOnHome />;
   const errorAt = error ? visible.find(fromAniList) : undefined;
 
   return (
-    <ScrollView>
+    <ScrollView modifiers={[accessibilityFocus(handoff.title)]}>
       <LazyVStack
         alignment="leading"
         spacing={24}
@@ -70,7 +74,7 @@ function Sections() {
       >
         {visible.map((id) => (
           <Fragment key={id}>
-            {id === errorAt && <SectionsError />}
+            {id === errorAt && <SectionsError onRetry={handoff.onRetry} />}
             <HomeSection
               id={id}
               value={data?.[id as keyof HomeSectionsQuery]}
