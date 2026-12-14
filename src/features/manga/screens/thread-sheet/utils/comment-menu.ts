@@ -8,8 +8,8 @@ import { openExternal } from "@/utils/open-external";
 import type { CommentActions } from "../components/comment-item";
 
 /**
- * What the viewer may do to a comment: no reply on a locked thread or tree,
- * and edits and deletes on their own comments only (never the opening post).
+ * What the viewer may do to a comment: no reply when locked, edits and
+ * deletes on their own comments, and a delete of their own thread from its post.
  */
 export function writeAccess(
   node: ThreadNode,
@@ -20,7 +20,8 @@ export function writeAccess(
   const open = !!actions && !locked && !node.isLocked;
   const mine =
     open && node.id > 0 && node.user.id === me && node.comment !== DELETED_TEXT;
-  return { canReply: open, mine };
+  const ownThread = !!actions && node.id < 0 && node.user.id === me;
+  return { canReply: open, mine, ownThread };
 }
 
 /** A comment's actions; native text can't take a tap, so its links are here. */
@@ -28,7 +29,7 @@ export function commentMenu(
   node: ThreadNode,
   revealed: boolean,
   actions?: CommentActions,
-  { canReply = false, mine = false } = {},
+  { canReply = false, mine = false, ownThread = false } = {},
 ): MenuItem[] {
   const blocks = blocksOf(node.comment);
   const urls = [
@@ -95,6 +96,21 @@ export function commentMenu(
             onPressMode: "dialog" as const,
             dialogConfig: {
               title: "Delete this comment?",
+              confirmLabel: "Delete",
+            },
+          },
+        ]
+      : []),
+    ...(actions && ownThread
+      ? [
+          {
+            label: "Delete thread",
+            icon: Icons.trash,
+            destructive: true,
+            onPress: () => actions.remove(node),
+            onPressMode: "dialog" as const,
+            dialogConfig: {
+              title: "Delete this thread?",
               confirmLabel: "Delete",
             },
           },

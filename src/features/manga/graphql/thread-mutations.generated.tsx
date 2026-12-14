@@ -42,6 +42,14 @@ export type SaveThreadCommentMutation = {
   } | null;
 };
 
+export type DeleteThreadMutationVariables = Exact<{
+  id: number;
+}>;
+
+export type DeleteThreadMutation = {
+  DeleteThread: { __typename: "Deleted"; deleted: boolean | null } | null;
+};
+
 export type DeleteThreadCommentMutationVariables = Exact<{
   id: number;
 }>;
@@ -214,6 +222,54 @@ export const SaveThreadCommentDocument = {
 } as unknown as DocumentNode<
   SaveThreadCommentMutation,
   SaveThreadCommentMutationVariables
+>;
+export const DeleteThreadDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "DeleteThread" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "id" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "DeleteThread" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "id" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "id" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "deleted" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  DeleteThreadMutation,
+  DeleteThreadMutationVariables
 >;
 export const DeleteThreadCommentDocument = {
   kind: "Document",

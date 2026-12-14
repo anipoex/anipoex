@@ -1,6 +1,6 @@
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import { useLocalSearchParams, useNavigation } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { ThreadDocument } from "@/features/manga/graphql/manga-threads.generated";
 import { useSheetOver } from "@/features/manga/hooks/use-sheet-over";
@@ -40,10 +40,12 @@ export function useThreadSheet() {
         !!client.readQuery({ query: ThreadDocument, variables }),
     },
   });
-  const gone = isGone(error);
+  const [deleted, setDeleted] = useState(false);
+  const gone = isGone(error) || deleted;
   useEffect(() => {
     if (!gone) return;
-    toast.error("This thread no longer exists");
+    if (deleted) toast.success("Thread deleted");
+    else toast.error("This thread no longer exists");
     navigation.goBack();
     // After this screen's query unsubscribes, so eviction can't refetch it.
     return () => {
@@ -55,13 +57,14 @@ export function useThreadSheet() {
       });
       client.cache.gc();
     };
-  }, [gone, client, navigation, threadId]);
+  }, [gone, deleted, client, navigation, threadId]);
   const thread = dataState === "complete" ? data.Thread : undefined;
   const comments = useThreadComments(Number(threadId));
   const writing = useThreadWriting(
     Number(threadId),
     thread ?? undefined,
     comments,
+    () => setDeleted(true),
   );
 
   // The opening post draws as a comment; a negative id keeps its spoilers

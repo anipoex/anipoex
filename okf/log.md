@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+* **Deleting your own thread**: signed in, the opening post's menu in a thread you wrote offers Delete thread, behind a confirm; once AniList deletes it the sheet closes and its row leaves Discussions. Added [DeleteThread](operations/delete-thread.md).
+
 * **What a delete does to replies is unconfirmed**: the delete dialog no longer says a comment's replies stay. [DeleteThreadComment](operations/delete-thread-comment.md) says AniList's handling is unconfirmed and the next read shows it.
 
 * **Writing in a thread**: signed in, a thread's sheet replies to the thread or a comment, edits and deletes the viewer's own comments, likes the post and comments, and subscribes. Nothing is sent offline, a failed reply keeps its draft, likes wait for taps to pause, and a 429 pauses paging and the minute's poll but never a send. Added [SaveThreadComment](operations/save-thread-comment.md), [DeleteThreadComment](operations/delete-thread-comment.md), [ToggleLike](operations/toggle-like.md) and [ToggleThreadSubscription](operations/toggle-thread-subscription.md); [ForumReplies](operations/thread-comments.md) notes the pause.

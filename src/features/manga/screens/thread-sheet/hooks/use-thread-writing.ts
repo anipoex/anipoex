@@ -5,6 +5,7 @@ import { toast } from "@/components/ui/toast";
 import type { ThreadQuery } from "@/features/manga/graphql/manga-threads.generated";
 import {
   DeleteThreadCommentDocument,
+  DeleteThreadDocument,
   SaveThreadCommentDocument,
   ToggleLikeDocument,
   ToggleThreadSubscriptionDocument,
@@ -56,6 +57,8 @@ export function useThreadWriting(
   threadId: number,
   thread: Thread | undefined,
   comments: Comments,
+  /** The viewer's thread is gone from AniList. */
+  onThreadDeleted: () => void,
 ) {
   const client = useApolloClient();
   const me = useValue(() => session$.user.get()?.id);
@@ -71,6 +74,9 @@ export function useThreadWriting(
   });
   const [destroy] = useMutation(DeleteThreadCommentDocument, {
     context: { errorMessage: "Couldn't delete the comment" },
+  });
+  const [destroyThread] = useMutation(DeleteThreadDocument, {
+    context: { errorMessage: "Couldn't delete the thread" },
   });
   const [toggleSubscription] = useMutation(ToggleThreadSubscriptionDocument, {
     context: { errorMessage: "Couldn't change the subscription" },
@@ -214,9 +220,28 @@ export function useThreadWriting(
         sending.current = false;
       }
     },
-    /** Deletes `node`; its menu row asks first. */
+    /** Deletes `node`, or the thread from its post; its menu row asks first. */
     remove: async (node: ThreadNode) => {
       if (refuseOffline()) return;
+      if (node.id < 0) {
+        if (sending.current) return;
+        sending.current = true;
+        try {
+          const { data } = await destroyThread({ variables: { id: threadId } });
+          if (!data?.DeleteThread?.deleted) {
+            toast.error("Couldn't delete the thread");
+            failed();
+            return;
+          }
+          succeeded();
+          onThreadDeleted();
+        } catch {
+          failed();
+        } finally {
+          sending.current = false;
+        }
+        return;
+      }
       const rootId = comments.rootIdOf(node.id) ?? node.id;
       if (target.kind !== "comment" && target.id === node.id)
         setTarget({ kind: "comment" });
