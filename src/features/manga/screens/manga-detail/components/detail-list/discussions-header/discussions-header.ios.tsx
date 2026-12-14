@@ -1,12 +1,12 @@
-import { Button, HStack, Spacer } from "@expo/ui/swift-ui";
+import { HStack, Spacer } from "@expo/ui/swift-ui";
 import {
   accessibilityAddTraits,
   accessibilityLabel,
-  buttonStyle,
 } from "@expo/ui/swift-ui/modifiers";
 import { Text } from "@/components/native/swift-ui/text";
 import { Menu } from "@/components/ui/menu";
 import { THREAD_SORTS } from "@/features/manga/utils/threads";
+import { SplitButton } from "../../split-button";
 import type { DiscussionsHeaderProps } from "./discussions-header";
 import { discussionsMenu } from "./utils";
 
@@ -23,24 +23,26 @@ export function DiscussionsHeader({
         Discussions
       </Text>
       <Spacer />
-      {onNewThread && (
-        <Button onPress={onNewThread} modifiers={[buttonStyle("borderless")]}>
-          <Text textStyle="subheadline" weight="medium">
-            New thread
+      {onNewThread ? (
+        <SplitButton
+          label="New thread"
+          onPress={onNewThread}
+          menu={discussionsMenu(sortKey, onSort, mangaId)}
+          menuLabel={`Sort, ${THREAD_SORTS[sortKey].label}`}
+        />
+      ) : (
+        <Menu items={discussionsMenu(sortKey, onSort, mangaId)}>
+          <Text
+            textStyle="subheadline"
+            weight="medium"
+            modifiers={[
+              accessibilityLabel(`Sort, ${THREAD_SORTS[sortKey].label}`),
+            ]}
+          >
+            {THREAD_SORTS[sortKey].label}
           </Text>
-        </Button>
+        </Menu>
       )}
-      <Menu items={discussionsMenu(sortKey, onSort, mangaId)}>
-        <Text
-          textStyle="subheadline"
-          weight="medium"
-          modifiers={[
-            accessibilityLabel(`Sort, ${THREAD_SORTS[sortKey].label}`),
-          ]}
-        >
-          {THREAD_SORTS[sortKey].label}
-        </Text>
-      </Menu>
     </HStack>
   );
 }

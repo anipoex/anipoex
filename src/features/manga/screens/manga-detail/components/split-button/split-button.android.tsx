@@ -18,12 +18,18 @@ import { useColors } from "@/components/ui/badge/badge.android";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
-import { useSourcePicker } from "../../hooks/use-source-picker";
-import type { SourcePickerProps } from "./source-picker";
+import type { SplitButtonProps } from "./split-button";
 
-/** M3 Expressive split button, tonal as the picker was. */
-export function SourcePicker({ manga }: SourcePickerProps) {
-  const picker = useSourcePicker(manga);
+type Colors = { containerColor: string; contentColor: string };
+
+/** M3 Expressive split button, tonal. */
+export function SplitButton({
+  label,
+  onPress,
+  menu,
+  menuLabel,
+  dot = false,
+}: SplitButtonProps) {
   const m3 = useThemeM3Colors();
   const colors = {
     containerColor: m3.secondaryContainer,
@@ -33,23 +39,19 @@ export function SourcePicker({ manga }: SourcePickerProps) {
   return (
     <SplitButtonLayout>
       <SplitButtonLayout.LeadingButton>
-        <SplitButtonLeadingButton onClick={picker.open} colors={colors}>
+        <SplitButtonLeadingButton onClick={onPress} colors={colors}>
           <Text
             style={{ typography: "labelLarge" }}
             maxLines={1}
             overflow="ellipsis"
           >
-            {picker.label}
+            {label}
           </Text>
         </SplitButtonLeadingButton>
       </SplitButtonLayout.LeadingButton>
       <SplitButtonLayout.TrailingButton>
-        <Menu items={picker.menu}>
-          <Trailing
-            colors={colors}
-            ahead={picker.ahead > 0}
-            label={picker.menuLabel}
-          />
+        <Menu items={menu}>
+          <Trailing colors={colors} dot={dot} label={menuLabel} />
         </Menu>
       </SplitButtonLayout.TrailingButton>
     </SplitButtonLayout>
@@ -59,18 +61,18 @@ export function SourcePicker({ manga }: SourcePickerProps) {
 /** The menu's trigger: the house `Menu` hands it `onPress` and `expanded`. */
 function Trailing({
   colors,
-  ahead,
+  dot,
   label,
   onPress,
   expanded = false,
 }: {
-  colors: { containerColor: string; contentColor: string };
-  ahead: boolean;
+  colors: Colors;
+  dot: boolean;
   label: string;
   onPress?: () => void;
   expanded?: boolean;
 }) {
-  const dot = useColors("success").container;
+  const success = useColors("success").container;
   return (
     <SplitButtonTrailingButton
       checked={expanded}
@@ -85,13 +87,13 @@ function Trailing({
           color="inherit"
           modifiers={[rotate(expanded ? 180 : 0)]}
         />
-        {ahead && dot && (
+        {dot && success && (
           <Box
             modifiers={[
               align("topEnd"),
               size(6, 6),
               clip(Shapes.Circle),
-              background(dot),
+              background(success),
             ]}
           />
         )}

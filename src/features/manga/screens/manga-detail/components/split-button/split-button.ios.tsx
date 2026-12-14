@@ -13,14 +13,18 @@ import { Text } from "@/components/native/swift-ui/text";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { useSourcePicker } from "../../hooks/use-source-picker";
-import type { SourcePickerProps } from "./source-picker";
+import type { SplitButtonProps } from "./split-button";
 
 /** A plain button takes taps only on its label: each half fills its slot. */
 const SLOT = [frame({ height: 32 }), contentShape(shapes.rectangle())];
 
-export function SourcePicker({ manga }: SourcePickerProps) {
-  const picker = useSourcePicker(manga);
+export function SplitButton({
+  label,
+  onPress,
+  menu,
+  menuLabel,
+  dot = false,
+}: SplitButtonProps) {
   const success = useThemeColor("success");
 
   // One glass capsule for both halves, as a native toolbar groups its items.
@@ -34,7 +38,7 @@ export function SourcePicker({ manga }: SourcePickerProps) {
         }),
       ]}
     >
-      <Button onPress={picker.open} modifiers={[buttonStyle("plain")]}>
+      <Button onPress={onPress} modifiers={[buttonStyle("plain")]}>
         <Text
           textStyle="subheadline"
           modifiers={[
@@ -43,10 +47,10 @@ export function SourcePicker({ manga }: SourcePickerProps) {
             foregroundStyle("secondary"),
           ]}
         >
-          {picker.label}
+          {label}
         </Text>
       </Button>
-      <Menu items={picker.menu}>
+      <Menu items={menu}>
         <ZStack
           alignment="topTrailing"
           modifiers={[
@@ -54,7 +58,7 @@ export function SourcePicker({ manga }: SourcePickerProps) {
             ...SLOT,
             padding({ trailing: 4 }),
             foregroundStyle("secondary"),
-            accessibilityLabel(picker.menuLabel),
+            accessibilityLabel(menuLabel),
           ]}
         >
           <Icon
@@ -63,7 +67,7 @@ export function SourcePicker({ manga }: SourcePickerProps) {
             color="inherit"
             modifiers={[frame({ width: 28, height: 32 })]}
           />
-          {picker.ahead > 0 && (
+          {dot && (
             <Circle
               modifiers={[
                 frame({ width: 6, height: 6 }),

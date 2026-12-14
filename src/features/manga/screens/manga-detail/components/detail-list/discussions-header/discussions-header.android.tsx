@@ -6,6 +6,7 @@ import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { THREAD_SORTS } from "@/features/manga/utils/threads";
+import { SplitButton } from "../../split-button";
 import type { DiscussionsHeaderProps } from "./discussions-header";
 import { discussionsMenu } from "./utils";
 
@@ -49,14 +50,18 @@ export function DiscussionsHeader({
       >
         Discussions
       </Text>
-      {onNewThread && (
-        <TextButton onClick={onNewThread}>
-          <Text style={{ typography: "labelLarge" }}>New thread</Text>
-        </TextButton>
+      {onNewThread ? (
+        <SplitButton
+          label="New thread"
+          onPress={onNewThread}
+          menu={discussionsMenu(sortKey, onSort, mangaId)}
+          menuLabel={`Sort, ${THREAD_SORTS[sortKey].label}`}
+        />
+      ) : (
+        <Menu items={discussionsMenu(sortKey, onSort, mangaId)}>
+          <SortButton label={THREAD_SORTS[sortKey].label} />
+        </Menu>
       )}
-      <Menu items={discussionsMenu(sortKey, onSort, mangaId)}>
-        <SortButton label={THREAD_SORTS[sortKey].label} />
-      </Menu>
     </Row>
   );
 }

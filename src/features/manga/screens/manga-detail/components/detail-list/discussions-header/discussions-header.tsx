@@ -7,6 +7,7 @@ import {
   THREAD_SORTS,
   type ThreadSortKey,
 } from "@/features/manga/utils/threads";
+import { SplitButton } from "../../split-button";
 import { discussionsMenu } from "./utils";
 
 export interface DiscussionsHeaderProps {
@@ -29,22 +30,25 @@ export function DiscussionsHeader({
       <Typography type="h4" role="heading" className="flex-1">
         Discussions
       </Typography>
-      {onNewThread && (
-        <Button variant="ghost" size="sm" onClick={onNewThread}>
-          <Icon name={Icons.add} size={16} />
-          New thread
-        </Button>
+      {onNewThread ? (
+        <SplitButton
+          label="New thread"
+          onPress={onNewThread}
+          menu={discussionsMenu(sortKey, onSort, mangaId)}
+          menuLabel={`Sort, ${THREAD_SORTS[sortKey].label}`}
+        />
+      ) : (
+        <Menu items={discussionsMenu(sortKey, onSort, mangaId)} align="end">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Sort, ${THREAD_SORTS[sortKey].label}`}
+          >
+            {THREAD_SORTS[sortKey].label}
+            <Icon name={Icons.chevronDown} size={16} />
+          </Button>
+        </Menu>
       )}
-      <Menu items={discussionsMenu(sortKey, onSort, mangaId)} align="end">
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`Sort, ${THREAD_SORTS[sortKey].label}`}
-        >
-          {THREAD_SORTS[sortKey].label}
-          <Icon name={Icons.chevronDown} size={16} />
-        </Button>
-      </Menu>
     </View>
   );
 }
