@@ -1,6 +1,6 @@
 import { useValue } from "@legendapp/state/react";
 import { useIsFocused } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { announce } from "@/utils/announce";
 import { isRetrying } from "../components/sections-error";
 import { LOADED } from "./use-error-announcement";
@@ -31,17 +31,19 @@ export function useFocusHandoff(
   } else if (pressed && error && !retrying) setPressed(false);
   if (title && (error || !focused)) setTitle(undefined);
   const waiting = pressed && !error;
-  const filledNow = useRef(filled);
-  useEffect(() => {
-    filledNow.current = filled;
+  const now = useRef({ filled, waiting });
+  // At commit, before a timer can fire: a passive cleanup may come too late
+  useLayoutEffect(() => {
+    now.current = { filled, waiting };
   });
 
   // While watching, "Home loaded" is said here or by the handoff, not on fill
   useEffect(() => {
     if (!waiting) return;
     const gaveUp = setTimeout(() => {
+      if (!now.current.waiting) return;
       setPressed(false);
-      if (filledNow.current) announce(LOADED);
+      if (now.current.filled) announce(LOADED);
     }, WAIT_MS);
     return () => clearTimeout(gaveUp);
   }, [waiting]);
