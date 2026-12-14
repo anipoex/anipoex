@@ -1,6 +1,13 @@
 import type { ReadingPosition } from "../state/reading-positions";
 import { type Chapter, isRead } from "./to-chapters";
 
+/**
+ * Page 1 at no offset is the chapter's top: it keeps the chapter but no page.
+ * An old record's offset can be null (a NaN that went through JSON).
+ */
+export const pastTop = ({ page, offset }: { page: number; offset: number }) =>
+  page > 1 || offset > 0;
+
 /** How far down its last page a manga not on the list counts as read. */
 const END_OFFSET = 0.9;
 
@@ -60,7 +67,7 @@ export const pageLabel = (
   sourceId: string | undefined,
   chapterId: string,
 ) =>
-  position && exact(position, sourceId, chapterId)
+  position && exact(position, sourceId, chapterId) && pastTop(position)
     ? `Page ${position.page} of ${position.pages}`
     : undefined;
 

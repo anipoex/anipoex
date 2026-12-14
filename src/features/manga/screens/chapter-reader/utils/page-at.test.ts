@@ -32,6 +32,28 @@ describe("pageAt", () => {
     });
   });
 
+  it("gives no offset into an unmeasured last page", () => {
+    const known = (i: number) => (i < 4 ? 100 : undefined);
+    expect(pageAt(450, 5, (i) => i * 100, known)).toEqual({
+      page: 5,
+      offset: 0,
+    });
+  });
+
+  it("reads a one-page chapter, measured or not", () => {
+    const top = () => 0;
+    expect(pageAt(50, 1, top, () => 100)).toEqual({ page: 1, offset: 0.5 });
+    expect(pageAt(50, 1, top, () => undefined)).toEqual({ page: 1, offset: 0 });
+  });
+
+  it("stops at the last page the list has placed", () => {
+    // Positions past the list's window aren't filled in yet.
+    const placed = (i: number) => (i < 3 ? i * 100 : undefined);
+    const none = () => undefined;
+    expect(pageAt(250, 5, placed, () => 100)).toEqual({ page: 3, offset: 0 });
+    expect(pageAt(50, 5, none, none)).toEqual({ page: 1, offset: 0 });
+  });
+
   it("stays on the last page past the end", () => {
     expect(at(900)).toEqual({ page: 5, offset: 0.99 });
   });

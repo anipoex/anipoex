@@ -84,9 +84,17 @@ describe("reading positions", () => {
     expect(startAt(7, "source-1", "/ch-10")).toBeUndefined();
   });
 
-  it("saves nothing at the top of a chapter", () => {
-    savePosition(8, at("/ch-10", 1, 0));
-    expect("8" in readingPositions$.peek()).toBe(false);
+  it("keeps the chapter at its top when nothing is saved", () => {
+    // A chapter finished off the list drops its record; the next opens here.
+    savePosition(8, at("/ch-11", 1, 0));
+    expect(readingPositions$[8].chapterId.peek()).toBe("/ch-11");
+    expect(startAt(8, "source-1", "/ch-11")).toBeUndefined();
+  });
+
+  it("moves to another chapter at its top", () => {
+    savePosition(10, at("/ch-10", 7, 0.5));
+    savePosition(10, at("/ch-11", 1, 0));
+    expect(readingPositions$[10].chapterId.peek()).toBe("/ch-11");
   });
 
   it("keeps a saved place when the top is saved over it", () => {

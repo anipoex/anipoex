@@ -2,6 +2,7 @@ import { observable } from "@legendapp/state";
 import { syncObservable } from "@legendapp/state/sync";
 import { ObservablePersist } from "@/state/observable-persist";
 import { mediaKey } from "../utils/msu";
+import { pastTop } from "../utils/reading-position";
 
 /** Where the user is in the chapter they're reading of a manga. */
 export interface ReadingPosition {
@@ -27,17 +28,17 @@ syncObservable(readingPositions$, {
   persist: { name: "reading-positions", plugin: ObservablePersist },
 });
 
-/** Page 1 at no offset is the chapter's top: no place to keep or open at. */
-const pastTop = ({ page, offset }: { page: number; offset: number }) =>
-  page > 1 || offset > 0;
-
 export function savePosition(
   mangaId: number,
   position: Omit<ReadingPosition, "readAt">,
 ) {
-  if (!pastTop(position)) return;
   const entry$ = readingPositions$[mediaKey(mangaId)];
   const current = entry$.peek();
+  const sameChapter =
+    current?.chapterId === position.chapterId &&
+    current.sourceId === position.sourceId;
+  // The top keeps which chapter is open, never over a place in that chapter.
+  if (sameChapter && !pastTop(position)) return;
   if (
     current?.chapterId === position.chapterId &&
     current.sourceId === position.sourceId &&

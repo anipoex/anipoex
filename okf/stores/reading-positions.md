@@ -17,9 +17,10 @@ another chapter replaces it.
 
 - **Written** by the reader once the page stays put for a moment, when the reader closes
   and when the app goes to the background. A chapter that reached its end isn't written
-  again in that reader. The top of a chapter (page 1, no offset) is never written, so
-  opening a chapter and leaving without scrolling keeps no place and leaves any saved
-  one as it was.
+  again in that reader. The top of a chapter (page 1, no offset) is written only when
+  there's no record or it's for another chapter: it keeps which chapter is open (Continue
+  goes there) but never replaces a page saved in that same chapter, and shows no "Page
+  N of M".
 - **Removed** once its chapter is read:
   - reaching the chapter's end, when its progress is saved or kept to send later, when
     there was nothing to save (a re-read), or when the manga isn't on the list (Undo

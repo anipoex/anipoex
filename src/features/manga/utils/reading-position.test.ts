@@ -113,6 +113,21 @@ describe("pageLabel", () => {
     expect(pageLabel(position, "source-2", "/ch-10")).toBeUndefined();
     expect(pageLabel(position, "source-1", "/ch-11")).toBeUndefined();
   });
+
+  it("names no page at the chapter's top, an old null offset included", () => {
+    const top = { ...position, page: 1, offset: 0 };
+    expect(pageLabel(top, "source-1", "/ch-10")).toBeUndefined();
+    const nullOffset = { ...top, offset: null as unknown as number };
+    expect(pageLabel(nullOffset, "source-1", "/ch-10")).toBeUndefined();
+  });
+
+  it("keeps the chapter of a top record for Continue", () => {
+    const top = { ...position, page: 1, offset: 0 };
+    const chapters = [chapter("/ch-10", 10, "Group B")];
+    expect(resolvePosition(top, "source-1", chapters)?.chapter).toBe(
+      chapters[0],
+    );
+  });
 });
 
 describe("deadPosition", () => {
