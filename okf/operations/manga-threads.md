@@ -1,0 +1,29 @@
+---
+type: GraphQL Query
+title: MangaThreads
+description: One manga's forum threads, 20 a page, in one of AniList's thread orders, each with its opening post.
+resource: ../../src/features/manga/graphql/manga-threads.gql
+tags: [manga, detail, discussions, community]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T00:00:00Z }
+---
+
+```graphql
+query MangaThreads($mediaId: Int!, $page: Int!, $sort: [ThreadSort]) {
+  Page(page: $page, perPage: 20) {
+    pageInfo { currentPage hasNextPage }
+    threads(mediaCategoryId: $mediaId, sort: $sort) { ...ThreadRow body }
+  }
+}
+```
+
+- **Asks for** each thread's title, author and avatar, whether it is pinned, locked,
+  liked or followed by the viewer, its reply and like counts, when it was started and
+  last answered, who answered last, its link and its opening post (`body`), so
+  opening a thread from its row sends nothing for the post.
+- **Orders**: Latest is `[IS_STICKY, REPLIED_AT_DESC]`, New `[IS_STICKY, ID_DESC]`,
+  Popular `[REPLY_COUNT_DESC]`.
+- **Kept apart per manga and order**: each keeps its own pages and `pageInfo`, though
+  AniList's `Page` has no id.
+- Not sent yet: the detail's Discussions will send it.
+- Scores at most 250 of AniList's 500 (sent aliased twice and accepted, 2026-12-14);
+  one request of the 30 a minute.

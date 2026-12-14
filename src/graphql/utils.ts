@@ -1,4 +1,10 @@
+import type { KeyArgsFunction } from "@apollo/client/cache";
 import { ServerError } from "@apollo/client/errors";
+import {
+  getStoreKeyName,
+  storeKeyNameFromField,
+} from "@apollo/client/utilities/internal";
+import { type FieldNode, Kind, valueFromASTUntyped } from "graphql";
 
 // React Native, Chrome, Safari and Firefox word a failed fetch differently
 const FETCH_FAILURES = new Set([
@@ -133,3 +139,29 @@ export function shouldToast(
   if (isQuery) return !isNetworkError(error);
   return !(context.queueOffline && isTransient(error));
 }
+
+// Lists whose `Page` must be keyed by the list's own arguments too.
+const KEYED_LISTS = new Set(["threads", "threadComments"]);
+
+/**
+ * Keys a thread list's `Page` by the list's arguments: two threads' page 1
+ * would otherwise share one `pageInfo`. Other pages keep Apollo's own key.
+ */
+export const pageKeyArgs: KeyArgsFunction = (args, { field, variables }) => {
+  const list = field?.selectionSet?.selections.find(
+    (node): node is FieldNode =>
+      node.kind === Kind.FIELD && KEYED_LISTS.has(node.name.value),
+  );
+  // Apollo's own default, from its internals: a falsy key merges every page.
+  if (!list)
+    return field
+      ? storeKeyNameFromField(field, variables)
+      : getStoreKeyName("Page", args);
+  const listArgs = Object.fromEntries(
+    (list.arguments ?? []).map((arg) => [
+      arg.name.value,
+      valueFromASTUntyped(arg.value, variables),
+    ]),
+  );
+  return `Page:${JSON.stringify({ ...args, [list.name.value]: listArgs })}`;
+};

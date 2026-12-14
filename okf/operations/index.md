@@ -24,6 +24,9 @@ all of them:
 * [MangaHistory](manga-history.md) - The viewer's list activity, a page at a time, for every manga or one.
 * [ReadingActivity](reading-activity.md) - The viewer's manga list activity since a date, for the reading streak and the Stats screen's week and month figures.
 * [ReadingGenres](reading-genres.md) - The viewer's five genres with the most chapters read, all time.
+* [MangaThreads](manga-threads.md) - One manga's forum threads, 20 a page, with their opening posts.
+* [Thread](thread.md) - One thread with its opening post, for a link with no row cached.
+* [ThreadComments](thread-comments.md) - One thread's comments, oldest first, with reply trees when signed in.
 
 # Mutations
 

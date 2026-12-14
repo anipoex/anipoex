@@ -1,0 +1,43 @@
+# A thread as its row in Discussions shows it.
+fragment ThreadRow on Thread {
+  id
+  title
+  isSticky
+  isLocked
+  isSubscribed
+  isLiked
+  replyCount
+  likeCount
+  repliedAt
+  createdAt
+  siteUrl
+  user {
+    id
+    name
+    avatar {
+      medium
+    }
+  }
+  replyUser {
+    id
+    name
+  }
+}
+
+# A top-level comment; its replies come as untyped `childComments`.
+fragment ThreadComment on ThreadComment {
+  id
+  comment
+  createdAt
+  likeCount
+  isLiked
+  isLocked
+  siteUrl
+  user {
+    id
+    name
+    avatar {
+      medium
+    }
+  }
+}

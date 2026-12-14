@@ -1,0 +1,15 @@
+# A thread's top-level comments, 25 a page, oldest first: AniList ignores
+# ID_DESC here. Replies come only on a signed-in request (null otherwise).
+query ThreadComments($threadId: Int!, $page: Int!) {
+  Page(page: $page, perPage: 25) {
+    pageInfo {
+      currentPage
+      hasNextPage
+      lastPage
+    }
+    threadComments(threadId: $threadId, sort: [ID]) {
+      ...ThreadComment
+      childComments
+    }
+  }
+}

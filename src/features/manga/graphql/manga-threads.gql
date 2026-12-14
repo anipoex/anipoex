@@ -1,0 +1,22 @@
+# A manga's forum threads, 20 a page. `body` is the opening post, so opening
+# a thread from its row costs one request, not two.
+query MangaThreads($mediaId: Int!, $page: Int!, $sort: [ThreadSort]) {
+  Page(page: $page, perPage: 20) {
+    pageInfo {
+      currentPage
+      hasNextPage
+    }
+    threads(mediaCategoryId: $mediaId, sort: $sort) {
+      ...ThreadRow
+      body
+    }
+  }
+}
+
+# One thread, for a link that opens it with no row cached.
+query Thread($id: Int!) {
+  Thread(id: $id) {
+    ...ThreadRow
+    body
+  }
+}

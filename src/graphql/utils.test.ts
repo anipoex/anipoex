@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from "bun:test";
+import { gql, InMemoryCache } from "@apollo/client";
 import { CombinedGraphQLErrors, ServerError } from "@apollo/client/errors";
 import {
   fetchOrNetworkError,
   isNetworkError,
   isTransient,
   NetworkError,
+  pageKeyArgs,
   rateLimitWait,
   shouldRetry,
   shouldToast,
@@ -186,5 +188,69 @@ describe("shouldRetry", () => {
     expect(shouldRetry(status(401), reachable)).toBe(false);
     expect(shouldRetry(status(404), reachable)).toBe(false);
     expect(shouldRetry(status(429), reachable)).toBe(false);
+  });
+});
+
+describe("pageKeyArgs", () => {
+  const comments = gql`
+    query ThreadComments($threadId: Int!) {
+      Page(page: 1, perPage: 25) {
+        pageInfo { hasNextPage lastPage }
+        threadComments(threadId: $threadId, sort: [ID]) { id }
+      }
+    }
+  `;
+  const home = gql`
+    query Home($on: Boolean!) {
+      trending: Page(perPage: 10) @include(if: $on) {
+        media(sort: [TRENDING_DESC]) { id }
+      }
+    }
+  `;
+  const keyed = () =>
+    new InMemoryCache({
+      typePolicies: {
+        Page: { merge: true },
+        Query: { fields: { Page: { keyArgs: pageKeyArgs } } },
+      },
+    });
+  const page = (threadId: number, lastPage: number) => ({
+    Page: {
+      __typename: "Page",
+      pageInfo: { __typename: "PageInfo", hasNextPage: lastPage > 1, lastPage },
+      threadComments: [{ __typename: "ThreadComment", id: threadId * 10 }],
+    },
+  });
+
+  it("keeps each thread's page 1, pageInfo included, apart", () => {
+    const cache = keyed();
+    cache.writeQuery({
+      query: comments,
+      variables: { threadId: 1 },
+      data: page(1, 4),
+    });
+    cache.writeQuery({
+      query: comments,
+      variables: { threadId: 2 },
+      data: page(2, 1),
+    });
+    const read: unknown = cache.readQuery({
+      query: comments,
+      variables: { threadId: 1 },
+    });
+    expect(read).toEqual(page(1, 4));
+  });
+
+  it("keys any other page as Apollo does, so cached pages stay reachable", () => {
+    const data = {
+      trending: { __typename: "Page", media: [{ __typename: "Media", id: 1 }] },
+    };
+    const write = (cache: InMemoryCache) => {
+      cache.writeQuery({ query: home, variables: { on: true }, data });
+      return Object.keys(cache.extract().ROOT_QUERY ?? {});
+    };
+    expect(write(keyed())).toEqual(
+      write(new InMemoryCache({ typePolicies: { Page: { merge: true } } })),
+    );
   });
 });
