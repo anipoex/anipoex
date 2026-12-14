@@ -11,13 +11,14 @@ import type { ListFooterProps } from "./list-footer";
 
 /**
  * The list's last row: shown, it asks for the next page (`onAppear`, since
- * SwiftUI's `List` has no end-reached event).
+ * SwiftUI's `List` has no end-reached event), or a button does when `paused`.
  */
 export function ListFooter({
   moreFailed,
   ended,
   failedText,
   endText,
+  paused,
   onLoadMore,
 }: ListFooterProps) {
   const fill = frame({ maxWidth: Infinity });
@@ -43,6 +44,14 @@ export function ListFooter({
         {endText}
       </Text>
     ) : null;
+  if (paused)
+    return (
+      <Button
+        label="Load more"
+        onPress={onLoadMore}
+        modifiers={[buttonStyle("borderless"), fill]}
+      />
+    );
   return (
     <HStack modifiers={[fill, onAppear(onLoadMore)]}>
       <Loader />

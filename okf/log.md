@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+* **Discussion paging is paced**: after 5 pages in a minute, the Discussions list and a thread's comments load the next page only on a Load more tap, so a fling can't spend the shared 30 a minute. Updated [MangaThreads](operations/manga-threads.md) and [ForumReplies](operations/thread-comments.md).
 * **Discussions read in the app**: the detail's Community tab lists the manga's threads and opens one as a sheet, so [MangaThreads](operations/manga-threads.md), [Thread](operations/thread.md) and [ForumReplies](operations/thread-comments.md) (was ThreadComments) are now sent; each page says when. Replies do come signed out: AniList dropped them only because of the old operation name and its fragment, so the query is renamed and written out. An open thread asks its last page again every minute while it's in use. [Settings](stores/settings.md) keeps the Discussions sort per device (`device.threadSort`).
 * **Forum threads and comments**: three queries for the detail's coming Discussions: a manga's threads, one thread, and a thread's comments. A thread's comments come oldest first whatever the sort asked, since AniList ignores newest-first there, and their replies come only on a signed-in request (signed out, AniList sends none). Each manga's and thread's pages are kept apart. Nothing sends them yet. Added [MangaThreads](operations/manga-threads.md), [Thread](operations/thread.md) and [ThreadComments](operations/thread-comments.md).
 

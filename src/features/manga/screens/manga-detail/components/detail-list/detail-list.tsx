@@ -285,7 +285,7 @@ export function DetailList({
             onEndReached={
               tab === "reviews" && !reviews.moreFailed
                 ? reviews.loadMore
-                : tab === "community" && !threads.moreFailed
+                : tab === "community" && !threads.moreFailed && !threads.paused
                   ? threads.loadMore
                   : undefined
             }
@@ -450,6 +450,7 @@ export function DetailList({
                   ended={threads.ended}
                   failedText="Couldn't load more discussions"
                   endText="No more discussions"
+                  paused={threads.paused}
                   onLoadMore={threads.loadMore}
                 />
               ) : tab === "reviews" && reviews.items.length > 0 ? (

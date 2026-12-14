@@ -183,6 +183,7 @@ export function DetailList({
                     ended={threads.ended}
                     failedText="Couldn't load more discussions"
                     endText="No more discussions"
+                    paused={threads.paused}
                     onLoadMore={threads.loadMore}
                   />
                 </Section>

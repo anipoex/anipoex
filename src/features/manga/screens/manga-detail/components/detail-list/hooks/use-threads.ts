@@ -3,6 +3,7 @@ import { skipToken, useQuery } from "@apollo/client/react";
 import { useValue } from "@legendapp/state/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MangaThreadsDocument } from "@/features/manga/graphql/manga-threads.generated";
+import { usePagePace } from "@/features/manga/hooks/use-page-pace";
 import {
   mergeThreadPage,
   THREAD_SORTS,
@@ -26,6 +27,7 @@ export function useThreads(mangaId: number, shown: boolean) {
   // The sort a page failed for: another sort starts clean.
   const [failedFor, setFailedFor] = useState<ThreadSortKey>();
   const failed = failedFor === sortKey;
+  const pace = usePagePace();
   const { data, dataState, loading, error, networkStatus, fetchMore, refetch } =
     useQuery(
       MangaThreadsDocument,
@@ -69,6 +71,8 @@ export function useThreads(mangaId: number, shown: boolean) {
 
   const loadMore = () => {
     if (busy || !asked || (ended && !error)) return;
+    // A retry is a tap, past the pace.
+    if (!moreFailed && !pace.take()) return;
     setFailedFor(undefined);
     setPaging(true);
     const next =
@@ -97,5 +101,7 @@ export function useThreads(mangaId: number, shown: boolean) {
     moreFailed,
     ended,
     loadMore,
+    /** Paged too fast: the footer's button asks for the next page. */
+    paused: pace.paused,
   };
 }

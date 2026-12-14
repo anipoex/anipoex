@@ -24,6 +24,6 @@ query MangaThreads($mediaId: Int!, $page: Int!, $sort: [ThreadSort]) {
   Popular `[REPLY_COUNT_DESC]`.
 - **Kept apart per manga and order**: each keeps its own pages and `pageInfo`, though
   AniList's `Page` has no id.
-- Sent when the detail's Community tab first shows, then once per page as the list reaches its end, and once per sort (Latest, New, Popular; chosen per device). A sort already loaded is read from the cache.
+- Sent when the detail's Community tab first shows, then once per page as the list reaches its end (past 5 pages in a minute, only on a Load more tap), and once per sort (Latest, New, Popular; chosen per device). A sort already loaded is read from the cache.
 - Scores at most 250 of AniList's 500 (sent aliased twice and accepted, 2026-12-14);
   one request of the 30 a minute.

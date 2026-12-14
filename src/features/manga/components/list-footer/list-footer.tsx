@@ -12,6 +12,8 @@ export interface ListFooterProps {
   failedText: string;
   /** Under the last row; left out, nothing. */
   endText?: string;
+  /** Paged too fast to go on by itself: a Load more button asks. */
+  paused?: boolean;
   /** Loads the next page; also its retry. */
   onLoadMore: () => void;
 }
@@ -23,6 +25,7 @@ export function ListFooter({
   ended,
   failedText,
   endText,
+  paused,
   onLoadMore,
 }: ListFooterProps) {
   return (
@@ -38,10 +41,16 @@ export function ListFooter({
             Retry
           </Button>
         </>
-      ) : ended && endText ? (
-        <Typography type="body-sm" muted>
-          {endText}
-        </Typography>
+      ) : ended ? (
+        endText && (
+          <Typography type="body-sm" muted>
+            {endText}
+          </Typography>
+        )
+      ) : paused ? (
+        <Button size="sm" variant="outline" onClick={onLoadMore}>
+          Load more
+        </Button>
       ) : null}
     </View>
   );
