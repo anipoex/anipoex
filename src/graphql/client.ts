@@ -33,6 +33,14 @@ export const cache = new InMemoryCache({
   // Without it a fragment on a union member (`HomeActivity`) never matches.
   possibleTypes: {
     ActivityUnion: ["TextActivity", "ListActivity", "MessageActivity"],
+    LikeableUnion: [
+      "ActivityReply",
+      "ListActivity",
+      "MessageActivity",
+      "TextActivity",
+      "Thread",
+      "ThreadComment",
+    ],
   },
   typePolicies: {
     // A user's avatar has no id: merge the sizes each query asks for
