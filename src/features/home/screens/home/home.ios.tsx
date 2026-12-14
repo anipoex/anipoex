@@ -59,8 +59,8 @@ function Sections() {
   const router = useRouter();
   const visible = useVisibleSections();
   const { data, error } = useHomeSections(visible);
-  const handoff = useFocusHandoff(error, firstLoaded(visible, data));
-  useErrorAnnouncement(error, !!data, !!handoff.title);
+  const handoff = useFocusHandoff(error, !!data, firstLoaded(visible, data));
+  useErrorAnnouncement(error, !!data, handoff.focus.watching);
 
   if (!visible.length) return <NothingOnHome />;
   const errorAt = error ? visible.find(fromAniList) : undefined;

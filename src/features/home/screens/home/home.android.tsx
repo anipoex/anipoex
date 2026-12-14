@@ -58,8 +58,8 @@ function Sections() {
   const router = useRouter();
   const visible = useVisibleSections();
   const { data, error } = useHomeSections(visible);
-  const handoff = useFocusHandoff(error, firstLoaded(visible, data));
-  useErrorAnnouncement(error, !!data, !!handoff.title);
+  const handoff = useFocusHandoff(error, !!data, firstLoaded(visible, data));
+  useErrorAnnouncement(error, !!data, handoff.focus.watching);
   const setHeaderScrolled = useSetHeaderScrolled();
 
   if (!visible.length) return <NothingOnHome />;

@@ -150,7 +150,8 @@ class ModifiersModule : Module() {
             val root = (view as? RootForTest)?.semanticsOwner?.rootSemanticsNode ?: return@LaunchedEffect fallback()
             val node = root.find { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true }
             if (node != null) {
-              provider.performAction(node.id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+              // A node clipped off screen refuses focus
+              if (!provider.performAction(node.id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)) fallback()
               return@LaunchedEffect
             }
             delay(50)

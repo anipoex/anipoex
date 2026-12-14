@@ -84,11 +84,12 @@ function Sections() {
   const { data, error } = useHomeSections(visible);
   const side = expanded ? SIDE.filter((id) => visible.includes(id)) : [];
   const main = visible.filter((id) => !side.includes(id));
-  const handoff = useFocusHandoff(error, firstLoaded(main, data));
-  useErrorAnnouncement(error, !!data, !!handoff.title);
+  const handoff = useFocusHandoff(error, !!data, firstLoaded(main, data));
+  useErrorAnnouncement(error, !!data, handoff.focus.watching);
   const root = useRef<HTMLElement>(null);
 
   // The block took focus with it to <body>; anywhere else, the user moved it
+  // (a screen reader's virtual cursor can't be seen)
   useEffect(() => {
     if (!handoff.title) return;
     const heading = [

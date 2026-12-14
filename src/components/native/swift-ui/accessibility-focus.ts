@@ -1,8 +1,8 @@
 import { createModifier } from "@expo/ui/swift-ui/modifiers";
 
 /**
- * VoiceOver's focus to the element labelled `label`, or `fallback` said if the
- * user moved it since `watching`, past VoiceOver's own move at `armed`.
+ * VoiceOver's focus to the element labelled `label`, unless the user moved
+ * it since `watching` (past its own move at `armed`); else `fallback` is said.
  * @see modules/modifiers
  */
 export const accessibilityFocus = (

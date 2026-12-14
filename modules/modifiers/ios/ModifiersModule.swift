@@ -70,9 +70,9 @@ struct AccessibilityFocusModifier: ViewModifier {
       }
       .task(id: label) {
         guard let label, !label.isEmpty, UIAccessibility.isVoiceOverRunning else { return }
-        // The element comes with a later frame: look for up to a second, after
-        // waiting out VoiceOver's own move.
-        for _ in 0..<50 {
+        // The element comes with a later frame; ends before Home clears the title
+        let deadline = Date().addingTimeInterval(2)
+        while Date() < deadline {
           guard (try? await Task.sleep(nanoseconds: 50_000_000)) != nil else { return }
           guard let settled else { continue }
           // Moved again since: the user took focus somewhere
@@ -84,7 +84,11 @@ struct AccessibilityFocusModifier: ViewModifier {
             return
           }
         }
-        if let fallback { UIAccessibility.post(notification: .announcement, argument: fallback) }
+        // Queued, or it cuts off what VoiceOver reads after the user's move
+        if let fallback {
+          let queued = NSAttributedString(string: fallback, attributes: [.accessibilitySpeechQueueAnnouncement: true])
+          UIAccessibility.post(notification: .announcement, argument: queued)
+        }
       }
   }
 }
@@ -98,8 +102,9 @@ final class FocusMoves: ObservableObject {
     token = NotificationCenter.default.addObserver(
       forName: UIAccessibility.elementFocusedNotification, object: nil, queue: .main
     ) { [weak self] note in
-      let by = note.userInfo?[UIAccessibility.assistiveTechnologyUserInfoKey]
-      if by as? UIAccessibility.AssistiveTechnologyIdentifier == .notificationVoiceOver { self?.count += 1 }
+      // The value is an NSString: compared as one, a typed cast can't fail silently
+      let by = note.userInfo?[UIAccessibility.assistiveTechnologyUserInfoKey] as? String
+      if by == UIAccessibility.AssistiveTechnologyIdentifier.notificationVoiceOver.rawValue { self?.count += 1 }
     }
   }
 

@@ -16,7 +16,7 @@ export const LOADED = "Home loaded";
 
 /**
  * Says Home's error or a retry's outcome on Home, once per change (web remounts
- * the block between columns); a handoff says it only when focus stays put.
+ * the block between columns); a watched retry says "Home loaded" itself.
  */
 export function useErrorAnnouncement(
   error: boolean,
