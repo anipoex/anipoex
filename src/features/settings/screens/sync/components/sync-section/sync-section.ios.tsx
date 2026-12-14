@@ -19,8 +19,8 @@ import {
   tag,
 } from "@expo/ui/swift-ui/modifiers";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
-import { Image } from "@/components/native/swift-ui/image";
 import { Text } from "@/components/native/swift-ui/text";
+import { AVATAR_SIZE, Avatar } from "@/components/ui/avatar";
 import { Icon, Icons } from "@/components/ui/icon";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { Loader } from "@/components/ui/loader";
@@ -36,8 +36,6 @@ import {
   SYNC_INTERVAL_OPTIONS,
 } from "./constants";
 import { useSyncSection } from "./hooks/use-sync-section";
-
-const AVATAR = 40;
 
 function Lines({
   title,
@@ -71,7 +69,7 @@ function FolderBadge() {
   return (
     <ZStack
       modifiers={[
-        frame({ width: AVATAR, height: AVATAR }),
+        frame({ width: AVATAR_SIZE.md, height: AVATAR_SIZE.md }),
         background(card),
         clipShape("circle"),
       ]}
@@ -129,15 +127,7 @@ export function SyncSection() {
       {account ? (
         <ContextMenu items={gist.menu}>
           <HStack spacing={12} modifiers={ROW_FILL}>
-            <ZStack
-              modifiers={[
-                frame({ width: AVATAR, height: AVATAR }),
-                background(card),
-                clipShape("circle"),
-              ]}
-            >
-              <Image source={{ uri: account.avatarUrl }} />
-            </ZStack>
+            <Avatar src={account.avatarUrl} background={card} />
             <Lines
               title={account.login}
               detail={gist.status}

@@ -18,13 +18,12 @@ import { memo } from "react";
 import { GUTTER } from "@/components/native/constants";
 import { Image } from "@/components/native/swift-ui/image";
 import { Text } from "@/components/native/swift-ui/text";
+import { AVATAR_SIZE, Avatar } from "@/components/ui/avatar";
 import type { HomeActivityFragment } from "@/features/home/graphql/home-sections.generated";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { timeAgo } from "@/utils/time-ago";
 import type { ActivitySectionProps } from "./activity-section";
 import { activityAction } from "./utils";
-
-const AVATAR = 32;
 
 /** An inset-grouped card of rows, drawn in the page's scroll. */
 export function ActivitySection({ title, activities }: ActivitySectionProps) {
@@ -50,7 +49,9 @@ export function ActivitySection({ title, activities }: ActivitySectionProps) {
         {activities.map((activity, i) => (
           <VStack key={activity.id} spacing={0}>
             {i > 0 && (
-              <Divider modifiers={[padding({ leading: 14 + AVATAR + 12 })]} />
+              <Divider
+                modifiers={[padding({ leading: 14 + AVATAR_SIZE.sm + 12 })]}
+              />
             )}
             <ActivityRow activity={activity} />
           </VStack>
@@ -92,15 +93,7 @@ const ActivityRow = memo(function ActivityRow({
         accessibilityAddTraits(["isButton"]),
       ]}
     >
-      <ZStack
-        modifiers={[
-          frame({ width: AVATAR, height: AVATAR }),
-          background(overlay),
-          clipShape("circle"),
-        ]}
-      >
-        {user?.avatar?.medium && <Image source={{ uri: user.avatar.medium }} />}
-      </ZStack>
+      <Avatar src={user?.avatar?.medium} size="sm" />
       <VStack alignment="leading" spacing={2}>
         <Text textStyle="footnote" modifiers={[lineLimit(2)]}>
           {line}

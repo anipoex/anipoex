@@ -1,8 +1,8 @@
 import { Typography } from "panelui-native/components/typography";
-import { Avatar } from "panelui-web/avatar";
 import { Frame } from "panelui-web/frame";
 import { memo } from "react";
 import { View } from "react-native";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
 import { scoreBand } from "@/features/manga/utils/community-stats";

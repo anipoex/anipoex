@@ -1,8 +1,8 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { Avatar } from "panelui-web/avatar";
 import { Frame } from "panelui-web/frame";
 import { memo } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import type { HomeActivityFragment } from "@/features/home/graphql/home-sections.generated";
 import { timeAgo } from "@/utils/time-ago";
 import { activityAction } from "./utils";
@@ -45,7 +45,7 @@ const ActivityRow = memo(function ActivityRow({
       onClick={media ? () => router.push(`/manga/${media.id}`) : undefined}
     >
       <Frame.Media>
-        <Avatar src={user?.avatar?.medium ?? undefined} name={name} size="sm" />
+        <Avatar src={user?.avatar?.medium} name={name} size="sm" />
       </Frame.Media>
       <Frame.Content>
         <Frame.Title as="p" className="font-normal whitespace-normal!">

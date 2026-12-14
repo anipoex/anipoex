@@ -7,22 +7,17 @@ import {
   Row,
 } from "@expo/ui/jetpack-compose";
 import {
-  background,
-  clip,
   fillMaxWidth,
-  matchParentSize,
   padding,
-  Shapes,
-  size,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useWindowDimensions } from "react-native";
-import { Image } from "@/components/native/jetpack-compose/image";
 import {
   SEGMENTED_GAP,
   SegmentedListItem,
 } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
+import { Avatar } from "@/components/ui/avatar";
 import { Icon, Icons } from "@/components/ui/icon";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { Loader } from "@/components/ui/loader";
@@ -68,18 +63,10 @@ export function SyncSection() {
           <ContextMenu items={gist.menu}>
             <SegmentedListItem index={0} count={count} {...row}>
               <SegmentedListItem.Leading>
-                <Box
-                  modifiers={[
-                    size(40, 40),
-                    clip(Shapes.Circle),
-                    background(m3.primaryContainer),
-                  ]}
-                >
-                  <Image
-                    source={{ uri: account.avatarUrl }}
-                    modifiers={[matchParentSize()]}
-                  />
-                </Box>
+                <Avatar
+                  src={account.avatarUrl}
+                  background={m3.primaryContainer}
+                />
               </SegmentedListItem.Leading>
               <Text>{account.login}</Text>
               <SegmentedListItem.Supporting>

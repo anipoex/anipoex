@@ -1,7 +1,7 @@
 import { useValue } from "@legendapp/state/react";
-import { Avatar } from "panelui-web/avatar";
 import { Button } from "panelui-web/button";
 import { Frame } from "panelui-web/frame";
+import { Avatar } from "@/components/ui/avatar";
 import { Dialog } from "@/components/ui/dialog";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { greeting } from "@/features/settings/utils/greeting";
@@ -21,7 +21,7 @@ export function AccountSection({ onPress }: AccountSectionProps) {
       <Frame.Panel data-attached="column">
         <Frame.Row chevron={!!onPress} onClick={onPress}>
           <Frame.Media>
-            <Avatar src={user?.avatarUrl ?? undefined} name={user?.name} />
+            <Avatar src={user?.avatarUrl} name={user?.name} />
           </Frame.Media>
           <Frame.Content>
             <Frame.Title as="p">{greeting(user?.name)}</Frame.Title>

@@ -16,6 +16,7 @@ import {
   SegmentedListItem,
 } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
+import { Avatar } from "@/components/ui/avatar";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { ActivitySectionProps } from "./activity-section";
 import { activityAction } from "./utils";
@@ -34,7 +35,6 @@ export function ActivitySection({ title, activities }: ActivitySectionProps) {
       >
         {activities.map((a, i) => {
           const media = a.media;
-          const avatar = a.user?.avatar?.medium;
           const cover = media?.coverImage?.medium;
           return (
             <SegmentedListItem
@@ -47,20 +47,7 @@ export function ActivitySection({ title, activities }: ActivitySectionProps) {
               }
             >
               <SegmentedListItem.Leading>
-                <Box
-                  modifiers={[
-                    size(40, 40),
-                    clip(Shapes.Circle),
-                    background(m3.surfaceContainerHighest),
-                  ]}
-                >
-                  {avatar && (
-                    <Image
-                      source={{ uri: avatar }}
-                      modifiers={[matchParentSize()]}
-                    />
-                  )}
-                </Box>
+                <Avatar src={a.user?.avatar?.medium} />
               </SegmentedListItem.Leading>
               <Text maxLines={2} overflow="ellipsis">
                 {[a.user?.name, activityAction(a)].filter(Boolean).join(" ")}

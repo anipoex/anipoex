@@ -1,15 +1,8 @@
-import { Box, Row } from "@expo/ui/jetpack-compose";
-import {
-  background,
-  clip,
-  matchParentSize,
-  Shapes,
-  size,
-} from "@expo/ui/jetpack-compose/modifiers";
+import { Row } from "@expo/ui/jetpack-compose";
 import { memo } from "react";
-import { Image } from "@/components/native/jetpack-compose/image";
 import { SegmentedListItem } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
 import { scoreBand } from "@/features/manga/utils/community-stats";
@@ -34,20 +27,7 @@ export const ReviewItem = memo(function ReviewItem({
       accessibilityLabel={`${review.spoken}, opens on AniList`}
     >
       <SegmentedListItem.Leading>
-        <Box
-          modifiers={[
-            size(40, 40),
-            clip(Shapes.Circle),
-            background(m3.surfaceContainerHighest),
-          ]}
-        >
-          {review.avatar && (
-            <Image
-              source={{ uri: review.avatar }}
-              modifiers={[matchParentSize()]}
-            />
-          )}
-        </Box>
+        <Avatar src={review.avatar} />
       </SegmentedListItem.Leading>
       <SegmentedListItem.Overline>
         <Text style={{ typography: "labelMedium" }} maxLines={1}>
