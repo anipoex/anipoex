@@ -139,6 +139,28 @@ export const threadHref = (
   params: { id: String(mangaId), threadId: String(threadId) },
 });
 
+/** The sheet that starts a thread on a manga. */
+export const newThreadHref = (mangaId: number | string): Href => ({
+  pathname: "/manga/[id]/new-thread",
+  params: { id: String(mangaId) },
+});
+
+/** AniList's Manga forum, the category its manga threads carry. */
+export const MANGA_FORUM = 2;
+
+/** AniList's limits for a thread: title 6–120 characters, post 10–30,000. */
+export const THREAD_LIMITS = { title: [6, 120], body: [10, 30_000] } as const;
+
+/** Why a new thread can't be sent yet, or undefined once it can. */
+export function threadProblem(title: string, body: string) {
+  const [titleMin] = THREAD_LIMITS.title;
+  const [bodyMin] = THREAD_LIMITS.body;
+  if (title.trim().length < titleMin)
+    return `The title needs at least ${titleMin} characters.`;
+  if (body.trim().length < bodyMin)
+    return `The post needs at least ${bodyMin} characters.`;
+}
+
 /** A comment's text as screen readers say it, hidden spoilers left out. */
 /** Joins parts as sentences, without doubling a stop a part already has. */
 const sentences = (parts: string[]) =>

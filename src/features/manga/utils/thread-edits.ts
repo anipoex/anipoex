@@ -1,6 +1,11 @@
 import type { ApolloCache } from "@apollo/client";
+import { MangaThreadsDocument } from "../graphql/manga-threads.generated";
 import { ForumRepliesDocument } from "../graphql/thread-comments.generated";
-import type { SaveThreadCommentMutation } from "../graphql/thread-mutations.generated";
+import type {
+  SaveThreadCommentMutation,
+  SaveThreadMutation,
+} from "../graphql/thread-mutations.generated";
+import { THREAD_SORTS } from "./threads";
 
 type Rec = Record<string, unknown>;
 export type SavedComment = NonNullable<
@@ -178,4 +183,27 @@ export function addComment(
             })),
     },
   });
+}
+
+/**
+ * Puts a new thread first after the pinned ones in the cached Latest and New
+ * lists. Popular ranks by comments, so it waits for that list's next read.
+ */
+export function addThread(
+  cache: ApolloCache,
+  mediaId: number,
+  thread: NonNullable<SaveThreadMutation["SaveThread"]>,
+) {
+  for (const { sort } of [THREAD_SORTS.latest, THREAD_SORTS.new])
+    cache.updateQuery(
+      { query: MangaThreadsDocument, variables: { mediaId, page: 1, sort } },
+      (data) => {
+        const held = data?.Page?.threads ?? [];
+        if (!data?.Page || held.some((row) => row?.id === thread.id)) return;
+        const pins = held.findIndex((row) => !row?.isSticky);
+        const at = pins < 0 ? held.length : pins;
+        const threads = [...held.slice(0, at), thread, ...held.slice(at)];
+        return { ...data, Page: { ...data.Page, threads } };
+      },
+    );
 }

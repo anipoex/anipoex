@@ -1,15 +1,18 @@
 import { NetworkStatus } from "@apollo/client";
 import { skipToken, useQuery } from "@apollo/client/react";
 import { useValue } from "@legendapp/state/react";
+import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MangaThreadsDocument } from "@/features/manga/graphql/manga-threads.generated";
 import { usePagePace } from "@/features/manga/hooks/use-page-pace";
 import {
   mergeThreadPage,
+  newThreadHref,
   THREAD_SORTS,
   type ThreadSortKey,
   toThreadSummary,
 } from "@/features/manga/utils/threads";
+import { session$ } from "@/state/session";
 import { settings$ } from "@/state/settings";
 import { announce } from "@/utils/announce";
 
@@ -28,6 +31,8 @@ export function useThreads(mangaId: number, shown: boolean) {
   const [failedFor, setFailedFor] = useState<ThreadSortKey>();
   const failed = failedFor === sortKey;
   const pace = usePagePace();
+  const router = useRouter();
+  const signedIn = useValue(() => !!session$.user.get());
   const { data, dataState, loading, error, networkStatus, fetchMore, refetch } =
     useQuery(
       MangaThreadsDocument,
@@ -103,5 +108,7 @@ export function useThreads(mangaId: number, shown: boolean) {
     loadMore,
     /** Paged too fast: the footer's button asks for the next page. */
     paused: pace.paused,
+    /** Opens the new thread sheet; none signed out. */
+    newThread: signedIn ? () => router.push(newThreadHref(mangaId)) : undefined,
   };
 }

@@ -68,5 +68,10 @@ export function mangaStackScreens(m3: ReturnType<typeof useThemeM3Colors>) {
       name="manga/[id]/thread/[threadId]"
       options={sheetOptions(m3, 0)}
     />,
+    <Stack.Screen
+      key="new-thread"
+      name="manga/[id]/new-thread"
+      options={sheetOptions(m3, "last")}
+    />,
   ];
 }

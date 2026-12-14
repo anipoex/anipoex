@@ -1,7 +1,8 @@
-import { HStack, Spacer } from "@expo/ui/swift-ui";
+import { Button, HStack, Spacer } from "@expo/ui/swift-ui";
 import {
   accessibilityAddTraits,
   accessibilityLabel,
+  buttonStyle,
 } from "@expo/ui/swift-ui/modifiers";
 import { Text } from "@/components/native/swift-ui/text";
 import { Menu } from "@/components/ui/menu";
@@ -14,6 +15,7 @@ export function DiscussionsHeader({
   mangaId,
   sortKey,
   onSort,
+  onNewThread,
 }: DiscussionsHeaderProps) {
   return (
     <HStack spacing={12}>
@@ -21,6 +23,13 @@ export function DiscussionsHeader({
         Discussions
       </Text>
       <Spacer />
+      {onNewThread && (
+        <Button onPress={onNewThread} modifiers={[buttonStyle("borderless")]}>
+          <Text textStyle="subheadline" weight="medium">
+            New thread
+          </Text>
+        </Button>
+      )}
       <Menu items={discussionsMenu(sortKey, onSort, mangaId)}>
         <Text
           textStyle="subheadline"

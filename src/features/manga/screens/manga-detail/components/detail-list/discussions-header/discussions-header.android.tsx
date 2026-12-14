@@ -39,6 +39,7 @@ export function DiscussionsHeader({
   mangaId,
   sortKey,
   onSort,
+  onNewThread,
 }: DiscussionsHeaderProps) {
   return (
     <Row verticalAlignment="center" modifiers={[padding(4, 24, 0, 8)]}>
@@ -48,6 +49,11 @@ export function DiscussionsHeader({
       >
         Discussions
       </Text>
+      {onNewThread && (
+        <TextButton onClick={onNewThread}>
+          <Text style={{ typography: "labelLarge" }}>New thread</Text>
+        </TextButton>
+      )}
       <Menu items={discussionsMenu(sortKey, onSort, mangaId)}>
         <SortButton label={THREAD_SORTS[sortKey].label} />
       </Menu>

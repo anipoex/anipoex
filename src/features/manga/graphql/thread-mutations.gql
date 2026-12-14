@@ -31,6 +31,24 @@ mutation SaveThreadComment(
   }
 }
 
+# A new thread: `mediaCategories` ties it to a manga, `categories` to a forum.
+mutation SaveThread(
+  $title: String!
+  $body: String!
+  $categories: [Int]
+  $mediaCategories: [Int]
+) {
+  SaveThread(
+    title: $title
+    body: $body
+    categories: $categories
+    mediaCategories: $mediaCategories
+  ) {
+    ...ThreadRow
+    body
+  }
+}
+
 mutation DeleteThread($id: Int!) {
   DeleteThread(id: $id) {
     deleted

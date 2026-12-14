@@ -42,6 +42,42 @@ export type SaveThreadCommentMutation = {
   } | null;
 };
 
+export type SaveThreadMutationVariables = Exact<{
+  title: string;
+  body: string;
+  categories?: Array<number | null | undefined> | number | null | undefined;
+  mediaCategories?:
+    | Array<number | null | undefined>
+    | number
+    | null
+    | undefined;
+}>;
+
+export type SaveThreadMutation = {
+  SaveThread: {
+    __typename: "Thread";
+    body: string | null;
+    id: number;
+    title: string | null;
+    isSticky: boolean | null;
+    isLocked: boolean | null;
+    isSubscribed: boolean | null;
+    isLiked: boolean | null;
+    replyCount: number | null;
+    likeCount: number;
+    repliedAt: number | null;
+    createdAt: number;
+    siteUrl: string | null;
+    user: {
+      __typename: "User";
+      id: number;
+      name: string;
+      avatar: { __typename: "UserAvatar"; medium: string | null } | null;
+    } | null;
+    replyUser: { __typename: "User"; id: number; name: string } | null;
+  } | null;
+};
+
 export type DeleteThreadMutationVariables = Exact<{
   id: number;
 }>;
@@ -223,6 +259,177 @@ export const SaveThreadCommentDocument = {
   SaveThreadCommentMutation,
   SaveThreadCommentMutationVariables
 >;
+export const SaveThreadDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "SaveThread" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "title" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "String" },
+            },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "body" } },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "String" },
+            },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "categories" },
+          },
+          type: {
+            kind: "ListType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "mediaCategories" },
+          },
+          type: {
+            kind: "ListType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "SaveThread" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "title" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "title" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "body" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "body" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "categories" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "categories" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "mediaCategories" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "mediaCategories" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "ThreadRow" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "body" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "ThreadRow" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "Thread" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "title" } },
+          { kind: "Field", name: { kind: "Name", value: "isSticky" } },
+          { kind: "Field", name: { kind: "Name", value: "isLocked" } },
+          { kind: "Field", name: { kind: "Name", value: "isSubscribed" } },
+          { kind: "Field", name: { kind: "Name", value: "isLiked" } },
+          { kind: "Field", name: { kind: "Name", value: "replyCount" } },
+          { kind: "Field", name: { kind: "Name", value: "likeCount" } },
+          { kind: "Field", name: { kind: "Name", value: "repliedAt" } },
+          { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+          { kind: "Field", name: { kind: "Name", value: "siteUrl" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "user" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "name" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "avatar" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "medium" },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "replyUser" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "name" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<SaveThreadMutation, SaveThreadMutationVariables>;
 export const DeleteThreadDocument = {
   kind: "Document",
   definitions: [

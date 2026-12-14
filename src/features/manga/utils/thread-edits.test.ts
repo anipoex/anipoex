@@ -1,16 +1,19 @@
 import { describe, expect, it } from "bun:test";
 import { InMemoryCache } from "@apollo/client";
 import { pageKeyArgs } from "@/graphql/utils";
+import { MangaThreadsDocument } from "../graphql/manga-threads.generated";
 import {
   ForumRepliesDocument,
   type ForumRepliesQuery,
 } from "../graphql/thread-comments.generated";
 import {
   addComment,
+  addThread,
   editInTree,
   patchComment,
   type SavedComment,
 } from "./thread-edits";
+import { THREAD_SORTS, type ThreadSortKey } from "./threads";
 
 const user = {
   __typename: "User" as const,
@@ -187,5 +190,67 @@ describe("thread cache edits", () => {
 
     patchComment(cache, 2, 2, null);
     expect(read().map((c) => c?.id)).toEqual([1]);
+  });
+});
+
+describe("addThread", () => {
+  const row = (id: number, isSticky = false) => ({
+    __typename: "Thread" as const,
+    id,
+    title: `thread ${id}`,
+    isSticky,
+    isLocked: false,
+    isSubscribed: false,
+    isLiked: false,
+    replyCount: 0,
+    likeCount: 0,
+    repliedAt: null,
+    createdAt: id,
+    siteUrl: null,
+    user,
+    replyUser: null,
+    body: `body ${id}`,
+  });
+
+  it("puts it first after the pins in the cached Latest and New lists only", () => {
+    const cache = new InMemoryCache({
+      typePolicies: {
+        Page: { merge: true },
+        Query: { fields: { Page: { keyArgs: pageKeyArgs } } },
+      },
+    });
+    const vars = (sort: (typeof THREAD_SORTS)[ThreadSortKey]["sort"]) => ({
+      mediaId: 5,
+      page: 1,
+      sort,
+    });
+    for (const key of ["latest", "popular"] as const)
+      cache.writeQuery({
+        query: MangaThreadsDocument,
+        variables: vars(THREAD_SORTS[key].sort),
+        data: {
+          Page: {
+            __typename: "Page",
+            pageInfo: {
+              __typename: "PageInfo",
+              currentPage: 1,
+              hasNextPage: false,
+            },
+            threads: [row(3, true), row(1)],
+          },
+        },
+      });
+    addThread(cache, 5, row(2));
+    addThread(cache, 5, row(2));
+    const ids = (key: ThreadSortKey) =>
+      cache
+        .readQuery({
+          query: MangaThreadsDocument,
+          variables: vars(THREAD_SORTS[key].sort),
+        })
+        ?.Page?.threads?.map((thread) => thread?.id);
+    expect(ids("latest")).toEqual([3, 2, 1]);
+    expect(ids("popular")).toEqual([3, 1]);
+    expect(ids("new")).toBeUndefined();
   });
 });

@@ -306,7 +306,7 @@ export function DetailList({
             }
             // Rows redraw only when this changes: a first save gives the entry
             // an id, the last row's rounding follows the count.
-            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}:${tab}:${loading}:${empty.title}:${community.loading}:${reviews.items.length}:${reviews.complete}:${threads.items.length}:${threads.complete}:${threads.sortKey}`}
+            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}:${tab}:${loading}:${empty.title}:${community.loading}:${reviews.items.length}:${reviews.complete}:${threads.items.length}:${threads.complete}:${threads.sortKey}:${!!threads.newThread}`}
             itemLayoutAnimation={LinearTransition}
             stickyHeaderIndices={STICKY}
             stickyHeaderConfig={{ offset: headerHeight }}
@@ -345,11 +345,17 @@ export function DetailList({
                     mangaId={manga.id}
                     sortKey={threads.sortKey}
                     onSort={threads.setSort}
+                    onNewThread={threads.newThread}
                   />
                   {threads.complete && threads.items.length === 0 && (
                     <EmptyState
                       title="No discussions yet"
                       description="Nobody has started a thread for this manga."
+                      actions={
+                        threads.newThread && [
+                          { label: "New thread", onPress: threads.newThread },
+                        ]
+                      }
                     />
                   )}
                 </View>

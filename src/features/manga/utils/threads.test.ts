@@ -8,6 +8,7 @@ import {
   mergeCommentPage,
   plainText,
   spokenText,
+  threadProblem,
   toThreadSummary,
   wrapSpoiler,
 } from "./threads";
@@ -178,5 +179,13 @@ describe("wrapSpoiler", () => {
   it("takes a backwards or stale selection", () => {
     expect(wrapSpoiler("abc", 3, 1).text).toBe("a~!bc!~");
     expect(wrapSpoiler("ab", 9, 9)).toEqual({ text: "ab~!!~", cursor: 4 });
+  });
+});
+
+describe("threadProblem", () => {
+  it("asks for AniList's minimums, trimmed", () => {
+    expect(threadProblem("Short", "A long enough post")).toContain("title");
+    expect(threadProblem("A fine title", "  too short ")).toContain("post");
+    expect(threadProblem("A fine title", "A long enough post")).toBeUndefined();
   });
 });

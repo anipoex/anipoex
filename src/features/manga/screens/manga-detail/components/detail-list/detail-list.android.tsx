@@ -145,6 +145,7 @@ export function DetailList({
                     mangaId={manga.id}
                     sortKey={threads.sortKey}
                     onSort={threads.setSort}
+                    onNewThread={threads.newThread}
                   />
                 </Box>
               )}
@@ -153,6 +154,11 @@ export function DetailList({
                   <EmptyState
                     title="No discussions yet"
                     description="Nobody has started a thread for this manga."
+                    actions={
+                      threads.newThread && [
+                        { label: "New thread", onPress: threads.newThread },
+                      ]
+                    }
                   />
                 </Box>
               )}

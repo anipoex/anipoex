@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+* **Starting a thread**: signed in, Discussions offers New thread, a sheet with a title and a post; once AniList has it, it opens and sits first after any pinned threads in Latest and New. Manga threads go in AniList's Manga forum (category 2), as a sample of existing ones shows. Added [SaveThread](operations/save-thread.md).
+
 * **Deleting your own thread**: signed in, the opening post's menu in a thread you wrote offers Delete thread, behind a confirm; once AniList deletes it the sheet closes and its row leaves Discussions. Added [DeleteThread](operations/delete-thread.md).
 
 * **What a delete does to replies is unconfirmed**: the delete dialog no longer says a comment's replies stay. [DeleteThreadComment](operations/delete-thread-comment.md) says AniList's handling is unconfirmed and the next read shows it.
