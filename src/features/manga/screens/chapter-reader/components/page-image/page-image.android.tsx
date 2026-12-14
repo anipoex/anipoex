@@ -33,7 +33,7 @@ export const PageImage = memo(function PageImage({
   const m3 = useThemeM3Colors();
   const { uri, failed, wasFailed, fail, drawn } = usePageUri(sourceId, page);
   const { ref, onLoaded } = usePageFocus();
-  const { showFailed, busy, retry } = useRetry(
+  const { showFailed, busy, loading, retry } = useRetry(
     page,
     failed,
     wasFailed,
@@ -66,8 +66,6 @@ export const PageImage = memo(function PageImage({
 
   const known = uri && size?.uri === uri ? size : undefined;
   const ratio = known ? known.width / known.height : PLACEHOLDER_RATIO;
-  // As on the default file: under the busy view only once the new page is in.
-  const loading = showFailed && busy && !failed;
 
   const wholeImage =
     uri && whole === uri ? (
@@ -90,6 +88,7 @@ export const PageImage = memo(function PageImage({
         onPress={onPress}
         disabled={showFailed}
         aria-hidden={showFailed}
+        role="button"
         accessibilityLabel={`Page ${page.index + 1}`}
         className={cn("w-full", showFailed && "opacity-0")}
         style={{

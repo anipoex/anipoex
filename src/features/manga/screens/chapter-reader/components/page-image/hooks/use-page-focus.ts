@@ -1,13 +1,6 @@
 import { useRef } from "react";
-import {
-  AccessibilityInfo,
-  findNodeHandle,
-  Platform,
-  type View,
-} from "react-native";
-
-// Past this the reader may have moved on: native can't tell, so focus stays.
-const WAIT_MS = 5000;
+import { AccessibilityInfo, Platform, type View } from "react-native";
+import { mayTakeFocus } from "../utils";
 
 /**
  * Hands focus to a page whose Retry just loaded it, since that Retry is gone.
@@ -18,10 +11,9 @@ export function usePageFocus() {
 
   const onLoaded = (waited: number) => {
     if (Platform.OS !== "web") {
-      if (waited > WAIT_MS) return false;
-      const tag = findNodeHandle(ref.current);
-      if (tag) AccessibilityInfo.setAccessibilityFocus(tag);
-      return !!tag;
+      if (!mayTakeFocus(waited) || !ref.current) return false;
+      AccessibilityInfo.sendAccessibilityEvent(ref.current, "focus");
+      return true;
     }
     // From <body>, where the gone Retry left it, not from where the reader went
     if (document.activeElement !== document.body) return false;

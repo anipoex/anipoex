@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SourcePage } from "@/features/extensions";
 import { announce } from "@/utils/announce";
-import { retryOutcome, retryView } from "../utils";
+import { loadedNews, retryOutcome, retryView } from "../utils";
 
 /**
  * A failed page's Retry: busy while the page list reloads, then until the new
@@ -22,7 +22,7 @@ export function useRetry(
   // This page's Retry was tapped: say how it ended.
   const [asked, setAsked] = useState(false);
   const askedAt = useRef(0);
-  const { busy, showFailed } = retryView({
+  const { busy, showFailed, loading } = retryView({
     reloading,
     stale: page === replaced,
     failed,
@@ -35,13 +35,11 @@ export function useRetry(
     if (!outcome) return;
     setAsked(false);
     if (outcome === "failed") announce(`Couldn't load page ${number}`);
-    // Focus on the page says its name: only the news is left to say.
-    else
-      announce(
-        onLoaded(Date.now() - askedAt.current)
-          ? "Loaded"
-          : `Page ${number} loaded`,
-      );
+    else {
+      const focused = onLoaded(Date.now() - askedAt.current);
+      // Queued after the label focus says, or VoiceOver cuts one of them
+      announce(loadedNews(number, focused), { queue: focused });
+    }
   }, [outcome, number, onLoaded]);
 
   const retry = () => {
@@ -55,5 +53,5 @@ export function useRetry(
       .finally(() => setReloading(false));
   };
 
-  return { showFailed, busy, retry };
+  return { showFailed, busy, loading, retry };
 }

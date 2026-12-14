@@ -33,16 +33,13 @@ export const PageImage = memo(function PageImage({
   const [ratio, setRatio] = useState(PLACEHOLDER_RATIO);
   const { uri, failed, wasFailed, fail, drawn } = usePageUri(sourceId, page);
   const { ref, onLoaded } = usePageFocus();
-  const { showFailed, busy, retry } = useRetry(
+  const { showFailed, busy, loading, retry } = useRetry(
     page,
     failed,
     wasFailed,
     onRetry,
     onLoaded,
   );
-  // Under the busy view only once the new page is in: a failed one's image
-  // would load the old file and never report again.
-  const loading = showFailed && busy && !failed;
 
   return (
     <View>
@@ -51,8 +48,13 @@ export const PageImage = memo(function PageImage({
         onPress={onPress}
         disabled={showFailed}
         aria-hidden={showFailed}
+        role="button"
         accessibilityLabel={`Page ${page.index + 1}`}
-        className={cn("bg-muted w-full", showFailed && "opacity-0")}
+        // PRESS's ring only: its press scale would shrink the whole page
+        className={cn(
+          "bg-muted focus-visible:ring-ring/40 w-full outline-none focus-visible:ring-3",
+          showFailed && "opacity-0",
+        )}
         style={{
           aspectRatio: ratio,
           backgroundColor: m3?.surfaceContainerHighest,
