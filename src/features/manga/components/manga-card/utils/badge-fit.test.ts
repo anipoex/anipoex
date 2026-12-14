@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { badgeWidth, fitsBeside } from "./badge-fit";
+import { badgeWidth, fitRank, fitsBeside } from "./badge-fit";
 
 const M = { padding: 4, icon: 11, gap: 2, font: 11, inset: 8 };
 
@@ -18,5 +18,16 @@ describe("cover badges", () => {
     expect(fitsBeside(80, rank, score, M.inset)).toBe(false);
     expect(fitsBeside(80, rank, 0, M.inset)).toBe(true);
     expect(fitsBeside(undefined, rank, score, M.inset)).toBe(true);
+  });
+
+  test("the rank drops its icon before it leaves", () => {
+    const rank = { label: "#11", icon: "trophy" } as const;
+    const room = (free: number) => (width: number) => width <= free;
+    const whole = badgeWidth([rank], M, 1);
+    const bare = badgeWidth([{ label: "#11" }], M, 1);
+    expect(fitRank(rank, room(whole), M, 1)).toBe(rank);
+    expect(fitRank(rank, room(whole - 1), M, 1)).toEqual({ label: "#11" });
+    expect(fitRank(rank, room(bare - 1), M, 1)).toBeUndefined();
+    expect(fitRank(undefined, room(whole), M, 1)).toBeUndefined();
   });
 });

@@ -46,3 +46,18 @@ export const fitsBeside = (
   right: number,
   inset: number,
 ) => !cover || left + (right ? right + 4 : 0) <= cover - inset * 2;
+
+/**
+ * The rank as it fits beside the top-right badge: whole, without its icon, or
+ * not at all.
+ */
+export const fitRank = <Rank extends Pick<BadgeSegment, "icon" | "label">>(
+  rank: Rank | undefined,
+  fits: (width: number) => boolean,
+  metrics: BadgeMetrics,
+  fontScale: number,
+) =>
+  rank &&
+  [rank, { label: rank.label }].find((shown) =>
+    fits(badgeWidth([shown], metrics, fontScale)),
+  );

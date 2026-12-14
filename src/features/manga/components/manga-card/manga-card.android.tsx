@@ -33,6 +33,7 @@ import { CoverImage } from "./cover-image";
 import type { MangaCardProps } from "./manga-card";
 import {
   badgeWidth,
+  fitRank,
   fitsBeside,
   ICON_BADGE,
   LOADER_BADGE,
@@ -91,10 +92,11 @@ export function MangaCard({
     ? LOADER_BADGE
     : pill.length && badgeWidth(pill, BADGE, fontScale) + 2;
   const fits = (left: number) => fitsBeside(width, left, right, BADGE.inset);
-  const showRank =
-    !!rank && !selecting && fits(badgeWidth([rank], BADGE, fontScale));
+  const shownRank = selecting
+    ? undefined
+    : fitRank(rank, fits, BADGE, fontScale);
   const showCorner =
-    !showRank && !score && !!corner && !selecting && fits(ICON_BADGE);
+    !shownRank && !score && !!corner && !selecting && fits(ICON_BADGE);
   const caption = labelIcon ? (
     <SplitBadge
       segments={[{ color: "secondary", icon: labelIcon, label: label ?? "" }]}
@@ -146,10 +148,10 @@ export function MangaCard({
           <Icon name={Icons.cover} size={22} muted />
         )}
       </Box>
-      {(showRank || showCorner) && (
+      {(shownRank || showCorner) && (
         <Box modifiers={[align("topStart"), padding(8, 8, 8, 8)]}>
-          {showRank ? (
-            <SplitBadge segments={[{ color: "secondary", ...rank }]} />
+          {shownRank ? (
+            <SplitBadge segments={[{ color: "secondary", ...shownRank }]} />
           ) : (
             corner && <Badge color={corner.color} icon={corner.icon} />
           )}

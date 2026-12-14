@@ -279,14 +279,26 @@ export function MangaCard({
           {!selecting &&
             (score
               ? rank && (
-                  <Badge
-                    color="secondary"
-                    solid
-                    className="bg-surface-secondary gap-0.5"
-                  >
-                    <Icon name={rank.icon} size={12} inline />
-                    {rank.label}
-                  </Badge>
+                  // Inline, right to left, so the icon wraps away. Not padded:
+                  // Chrome's min-content skips cloned padding (a clipped pill).
+                  <View className="block! h-5 min-w-min! grow basis-0 text-left leading-5 [direction:rtl]">
+                    <Badge
+                      color="secondary"
+                      solid
+                      className="bg-surface-secondary inline box-decoration-clone px-0 align-top"
+                    >
+                      <span className="px-1.5">{rank.label}</span>
+                      <wbr />
+                      <bdi className="-mr-1 pl-1.5">
+                        <Icon
+                          name={rank.icon}
+                          size={12}
+                          inline
+                          className="relative top-0.5"
+                        />
+                      </bdi>
+                    </Badge>
+                  </View>
                 )
               : corner && (
                   <Badge
