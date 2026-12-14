@@ -210,6 +210,8 @@ export function MangaCard({
   const css = cardStyles({ position: below ? "below" : "over", tilt });
   const corner = cornerBadge(status, mark);
   const counts = countSegments(downloads, unread, ahead);
+  const pill = score ? [{ ...score, icon: Icons.star }] : counts;
+  const loading = scanning && !score;
   const pressable = !!(onPress || onLongPress);
   const flatStyle = {
     "--glare": `color-mix(in oklab, ${coverColor ?? "var(--color-primary)"} 36%, transparent)`,
@@ -247,61 +249,53 @@ export function MangaCard({
         )}
       </Layer>
       <Layer tilt={tilt} depth={10} className={css.badges()}>
-        {score ? (
-          // A rank with no room wraps to a second line, clipped away.
-          <View className="absolute inset-x-2 top-2 h-5 flex-row-reverse flex-wrap justify-between gap-x-1 overflow-hidden">
-            <SplitBadge
-              segments={[{ ...score, icon: Icons.star }]}
-              solid
-              className={cn(RING, SEMANTIC_COLOR[score.color].className.label)}
-            />
-            {rank && !selecting && (
-              <Badge
-                color="secondary"
+        {/* A left badge with no room beside the pill wraps to a second
+            line, clipped away. */}
+        <View
+          className={cn(
+            "absolute inset-x-2 top-2 flex-row-reverse flex-wrap justify-between gap-x-1 overflow-hidden",
+            loading ? "h-6" : "h-5",
+          )}
+        >
+          {loading ? (
+            <View className="bg-popover size-6 items-center justify-center rounded-full">
+              <Loader size="sm" />
+            </View>
+          ) : (
+            pill.length > 0 && (
+              <SplitBadge
+                segments={pill}
                 solid
-                className="bg-surface-secondary gap-0.5"
-              >
-                <Icon name={rank.icon} size={12} inline />
-                {rank.label}
-              </Badge>
-            )}
-          </View>
-        ) : (
-          // As above: a corner with no room beside the counts wraps away.
-          <View
-            className={cn(
-              "absolute inset-x-2 top-2 flex-row-reverse flex-wrap justify-between gap-x-1 overflow-hidden",
-              scanning ? "h-6" : "h-5",
-            )}
-          >
-            {scanning ? (
-              <View className="bg-popover size-6 items-center justify-center rounded-full">
-                <Loader size="sm" />
-              </View>
-            ) : (
-              counts.length > 0 && (
-                <SplitBadge
-                  segments={counts}
-                  solid
+                className={cn(
+                  RING,
+                  SEMANTIC_COLOR[pill.at(-1)?.color ?? "secondary"].className
+                    .label,
                   // Secondary is see-through (made for rows); a cover needs it solid.
-                  className={cn(
-                    RING,
-                    SEMANTIC_COLOR[counts.at(-1)?.color ?? "secondary"]
-                      .className.label,
-                    unread === 0 && "bg-surface-secondary",
-                  )}
-                />
-              )
-            )}
-            {corner && !selecting && (
-              <Badge
-                color={corner.color}
-                icon={corner.icon}
-                className="me-auto"
+                  !score && unread === 0 && "bg-surface-secondary",
+                )}
               />
-            )}
-          </View>
-        )}
+            )
+          )}
+          {!selecting &&
+            (score
+              ? rank && (
+                  <Badge
+                    color="secondary"
+                    solid
+                    className="bg-surface-secondary gap-0.5"
+                  >
+                    <Icon name={rank.icon} size={12} inline />
+                    {rank.label}
+                  </Badge>
+                )
+              : corner && (
+                  <Badge
+                    color={corner.color}
+                    icon={corner.icon}
+                    className="me-auto"
+                  />
+                ))}
+        </View>
         {split && (
           <View className="absolute inset-x-0 bottom-2 items-center">
             <Badge
