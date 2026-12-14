@@ -29,8 +29,14 @@ export const PageImage = memo(function PageImage({
   onRetry,
 }: PageImageProps) {
   const m3 = useThemeM3Colors();
-  const { uri, failed, fail } = usePageUri(sourceId, page);
-  const { showFailed, busy, retry } = useRetry(page, uri, failed, onRetry);
+  const { uri, failed, wasFailed, fail } = usePageUri(sourceId, page);
+  const { showFailed, busy, retry } = useRetry(
+    page,
+    uri,
+    failed,
+    wasFailed,
+    onRetry,
+  );
   const [size, setSize] = useState<Size>();
   // The file drawn whole, after its bands failed.
   const [whole, setWhole] = useState<string>();

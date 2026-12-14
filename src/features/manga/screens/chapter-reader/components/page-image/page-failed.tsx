@@ -23,12 +23,16 @@ export function PageFailed({ index, ratio, busy, onRetry }: PageFailedProps) {
       style={{ aspectRatio: ratio, backgroundColor: m3?.onSurfaceVariant }}
     >
       <Typography type="small" muted>
-        Couldn't load page {index + 1}
+        {busy
+          ? `Loading page ${index + 1}…`
+          : `Couldn't load page ${index + 1}`}
       </Typography>
       {Platform.OS === "web" ? (
         <WebButton
           variant="secondary"
           size="sm"
+          // While busy panelui-web hides the label, which left the button unnamed
+          aria-label="Retry"
           loading={busy}
           onClick={onRetry}
         >
@@ -38,6 +42,8 @@ export function PageFailed({ index, ratio, busy, onRetry }: PageFailedProps) {
         <NativeButton
           variant="secondary"
           size="sm"
+          // Fits the spinner beside "Retry", so it doesn't widen while busy
+          className="min-w-22"
           loading={busy}
           onPress={onRetry}
         >

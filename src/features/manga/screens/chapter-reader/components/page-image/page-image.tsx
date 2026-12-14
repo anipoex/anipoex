@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
-import { memo, useState } from "react";
-import { Pressable } from "react-native";
+import { memo, useRef, useState } from "react";
+import { Platform, Pressable, type View } from "react-native";
 import type { SourcePage } from "@/features/extensions";
 import { useThemeM3Colors } from "@/hooks/use-theme";
 import { PLACEHOLDER_RATIO } from "./constants";
@@ -14,7 +14,7 @@ export interface PageImageProps {
   /** Shows or hides the reader bar. */
   onPress: () => void;
   /** Reloads the page list: image urls expire, so a plain retry may fail. */
-  onRetry: () => Promise<unknown>;
+  onRetry: () => Promise<boolean>;
 }
 
 /**
@@ -29,8 +29,24 @@ export const PageImage = memo(function PageImage({
 }: PageImageProps) {
   const m3 = useThemeM3Colors();
   const [ratio, setRatio] = useState(PLACEHOLDER_RATIO);
-  const { uri, failed, fail } = usePageUri(sourceId, page);
-  const { showFailed, busy, retry } = useRetry(page, uri, failed, onRetry);
+  const { uri, failed, wasFailed, fail } = usePageUri(sourceId, page);
+  const pressable = useRef<View>(null);
+  // The Retry that had focus is gone: hand it to the page, not to <body>.
+  const onLoaded =
+    Platform.OS === "web"
+      ? () => {
+          if (document.activeElement === document.body)
+            pressable.current?.focus();
+        }
+      : undefined;
+  const { showFailed, busy, retry } = useRetry(
+    page,
+    uri,
+    failed,
+    wasFailed,
+    onRetry,
+    onLoaded,
+  );
 
   if (showFailed)
     return (
@@ -44,6 +60,7 @@ export const PageImage = memo(function PageImage({
 
   return (
     <Pressable
+      ref={pressable}
       onPress={onPress}
       accessibilityLabel={`Page ${page.index + 1}`}
       className="bg-muted w-full"

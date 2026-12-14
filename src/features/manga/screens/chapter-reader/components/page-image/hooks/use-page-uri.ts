@@ -15,7 +15,9 @@ export function usePageUri(sourceId: string, page: SourcePage) {
     let current = true;
     runtime.pageImage(sourceId, page).then(
       (uri) => {
-        if (current) setImage({ page, uri });
+        if (!current) return;
+        setImage({ page, uri });
+        setFailed(undefined);
       },
       () => {
         if (current) setFailed(page);
@@ -31,5 +33,11 @@ export function usePageUri(sourceId: string, page: SourcePage) {
     : image?.page === page
       ? image.uri
       : undefined;
-  return { uri, failed: failed === page, fail: () => setFailed(page) };
+  return {
+    uri,
+    failed: failed === page,
+    /** It failed before a reload replaced it, and its new image isn't in yet. */
+    wasFailed: !!failed && failed !== page,
+    fail: () => setFailed(page),
+  };
 }

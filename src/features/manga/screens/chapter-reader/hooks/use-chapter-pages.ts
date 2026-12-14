@@ -25,14 +25,17 @@ export function useChapterPages(
 ) {
   const [state, setState] = useState<State>(EMPTY);
   const ticket = useRef(0);
+  // Every Retry joins the reload in flight: one request, and all stay busy.
+  const pending = useRef<Promise<boolean>>(undefined);
 
   // A reload keeps the pages so the reader stays put; a new chapter clears.
+  // Resolves true when it replaced the pages.
   const load = useCallback(
     async (reset: boolean) => {
       const current = ++ticket.current;
       if (!sourceId || !chapterUrl) {
         setState(EMPTY);
-        return;
+        return false;
       }
       setState((prev) => ({
         chapterUrl,
@@ -42,8 +45,9 @@ export function useChapterPages(
       }));
       try {
         const pages = await chapterPages(mangaId, sourceId, chapterUrl, memo);
-        if (current === ticket.current)
-          setState({ chapterUrl, pages, loading: false, error: null });
+        if (current !== ticket.current) return false;
+        setState({ chapterUrl, pages, loading: false, error: null });
+        return true;
       } catch (error) {
         // A failed reload keeps its pages; a failed first load has none.
         if (current === ticket.current)
@@ -52,16 +56,26 @@ export function useChapterPages(
             loading: false,
             error: error instanceof Error ? error.message : String(error),
           }));
+        return false;
       }
     },
     [mangaId, sourceId, chapterUrl, memo],
   );
 
   useEffect(() => {
+    pending.current = undefined;
     load(true);
   }, [load]);
 
-  const reload = useCallback(() => load(false), [load]);
+  const reload = useCallback(() => {
+    if (!pending.current) {
+      const run = load(false).finally(() => {
+        if (pending.current === run) pending.current = undefined;
+      });
+      pending.current = run;
+    }
+    return pending.current;
+  }, [load]);
 
   // Until the effect runs, the state holds the previous chapter (or nothing):
   // never hand those pages out.
