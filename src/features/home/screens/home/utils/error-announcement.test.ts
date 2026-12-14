@@ -21,8 +21,9 @@ describe("announcement", () => {
 
   it("waits for the sections after a retry loads the missing viewer", () => {
     const cleared = announcement(state(true, true), state(false));
-    expect(cleared).toEqual({ waiting: true });
+    expect(cleared).toEqual({ say: "loading", waiting: true });
     const prev = { ...state(false), waiting: true };
+    expect(announcement(prev, state(false))).toEqual({ waiting: true });
     expect(announcement(prev, state(false, false, true)).say).toBe("loaded");
     expect(announcement(prev, state(true)).say).toBe("error");
   });

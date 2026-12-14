@@ -1,6 +1,10 @@
 package expo.modules.modifiers
 
 import android.graphics.Color
+import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.animation.core.Animatable
@@ -14,6 +18,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -45,6 +52,11 @@ import expo.modules.ui.ModifierRegistry
 import expo.modules.ui.compose
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.WeakHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.launch
 
 /** Compose modifiers @expo/ui lacks, for any of its components. */
@@ -100,22 +112,36 @@ class ModifiersModule : Module() {
 
       // Compose can't move TalkBack's focus: its node provider can, by node id.
       ModifierRegistry.register("accessibilityFocus") { map, _, context, _ ->
-        val label = recordFromMap<AccessibilityFocusParams>(map, context).label
+        val params = recordFromMap<AccessibilityFocusParams>(map, context)
         val view = LocalView.current
-        LaunchedEffect(label) {
-          val a11y = view.context.getSystemService(AccessibilityManager::class.java)
-          if (label.isNullOrEmpty() || !a11y.isTouchExplorationEnabled) return@LaunchedEffect
+        val touch = remember { view.context.getSystemService(AccessibilityManager::class.java) }
+        // The move count once TalkBack made its own move off what left
+        var settled by remember { mutableStateOf<Int?>(null) }
+        LaunchedEffect(params.armed) {
+          settled = null
+          val moves = focusMoves(view.rootView)
+          if (!params.armed || moves == null || !touch.isTouchExplorationEnabled) return@LaunchedEffect
+          val start = moves.get()
+          withTimeoutOrNull(1000) { while (moves.get() == start) delay(50) }
+          settled = if (moves.get() > start) start + 1 else start
+        }
+        LaunchedEffect(params.label) {
+          val label = params.label
+          if (label.isNullOrEmpty() || !touch.isTouchExplorationEnabled) return@LaunchedEffect
+          val moves = focusMoves(view.rootView)
+          val base = withTimeoutOrNull(1500) { snapshotFlow { settled }.filterNotNull().first() }
           // The node comes with a later frame: look for up to a second.
           repeat(20) {
-            delay(50)
+            // Moved again since: the user took focus somewhere
+            if (moves != null && moves.get() != base) return@LaunchedEffect
             val provider = view.accessibilityNodeProvider ?: return@LaunchedEffect
-            if (provider.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY) != null) return@LaunchedEffect
             val root = (view as? RootForTest)?.semanticsOwner?.rootSemanticsNode ?: return@LaunchedEffect
             val node = root.find { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true }
             if (node != null) {
               provider.performAction(node.id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
               return@LaunchedEffect
             }
+            delay(50)
           }
         }
         Modifier
@@ -184,7 +210,27 @@ class ModifiersModule : Module() {
 private fun SemanticsNode.find(match: (SemanticsNode) -> Boolean): SemanticsNode? =
   if (match(this)) this else children.firstNotNullOfOrNull { it.find(match) }
 
-data class AccessibilityFocusParams(@Field val label: String? = null) : Record
+data class AccessibilityFocusParams(
+  @Field val label: String? = null,
+  // Set as what held focus leaves: TalkBack's next move is its own
+  @Field val armed: Boolean = false
+) : Record
+
+private val windowFocusMoves = WeakHashMap<View, AtomicInteger>()
+
+// TalkBack's focus moves in a window: every view's event passes its root.
+private fun focusMoves(root: View): AtomicInteger? = windowFocusMoves[root] ?: run {
+  if (Build.VERSION.SDK_INT >= 29 && root.accessibilityDelegate != null) return null
+  val count = AtomicInteger()
+  root.accessibilityDelegate = object : View.AccessibilityDelegate() {
+    override fun onRequestSendAccessibilityEvent(host: ViewGroup, child: View, event: AccessibilityEvent): Boolean {
+      if (event.eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) count.incrementAndGet()
+      return super.onRequestSendAccessibilityEvent(host, child, event)
+    }
+  }
+  windowFocusMoves[root] = count
+  count
+}
 
 data class AnimatedAlphaParams(
   @Field val alpha: Float = 1f,

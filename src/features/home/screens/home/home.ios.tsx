@@ -59,14 +59,14 @@ function Sections() {
   const router = useRouter();
   const visible = useVisibleSections();
   const { data, error } = useHomeSections(visible);
-  useErrorAnnouncement(error, !!data);
   const handoff = useFocusHandoff(error, firstLoaded(visible, data));
+  useErrorAnnouncement(error, !!data, !!handoff.title);
 
   if (!visible.length) return <NothingOnHome />;
   const errorAt = error ? visible.find(fromAniList) : undefined;
 
   return (
-    <ScrollView modifiers={[accessibilityFocus(handoff.title)]}>
+    <ScrollView modifiers={[accessibilityFocus(handoff.title, handoff.armed)]}>
       <LazyVStack
         alignment="leading"
         spacing={24}

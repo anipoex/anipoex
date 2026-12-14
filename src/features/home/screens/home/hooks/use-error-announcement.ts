@@ -13,10 +13,14 @@ import {
 import { announcement, type ErrorState } from "../utils/error-announcement";
 
 /**
- * Says Home's error, or that Home loaded after a retry, on Home only, once
- * per change: the block's own mount repeats when web moves it to the other column.
+ * Says Home's error or a retry's outcome on Home, once per change (web remounts
+ * the block between columns); a handoff stands for "Home loaded", cut off by it.
  */
-export function useErrorAnnouncement(error: boolean, filled: boolean) {
+export function useErrorAnnouncement(
+  error: boolean,
+  filled: boolean,
+  handingOff: boolean,
+) {
   const focused = useIsFocused();
   const retrying = useValue(isRetrying);
   const was = useRef<ErrorState>({
@@ -29,9 +33,11 @@ export function useErrorAnnouncement(error: boolean, filled: boolean) {
     const next = { error, retrying, filled };
     const { say, waiting } = focused ? announcement(was.current, next) : {};
     was.current = { ...next, waiting };
-    if (say === "loaded") announce("Home loaded");
+    if (say === "loaded") {
+      if (!handingOff) announce("Home loaded");
+    } else if (say === "loading") announce("Loading Home");
     else if (say && isRefused()) announce(REFUSED);
     else if (say)
       announce(network$.online.peek() ? TITLE : `${TITLE}. ${OFFLINE}`);
-  }, [error, retrying, filled, focused]);
+  }, [error, retrying, filled, focused, handingOff]);
 }

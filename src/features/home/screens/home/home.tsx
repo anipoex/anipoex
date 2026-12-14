@@ -81,10 +81,10 @@ function Sections() {
   const expanded = useBreakpoint().isAtLeast("lg");
   const visible = useVisibleSections();
   const { data, error } = useHomeSections(visible);
-  useErrorAnnouncement(error, !!data);
   const side = expanded ? SIDE.filter((id) => visible.includes(id)) : [];
   const main = visible.filter((id) => !side.includes(id));
   const handoff = useFocusHandoff(error, firstLoaded(main, data));
+  useErrorAnnouncement(error, !!data, !!handoff.title);
   const root = useRef<HTMLElement>(null);
 
   // The block took focus with it to <body>; anywhere else, the user moved it
@@ -95,7 +95,7 @@ function Sections() {
     ].find((h) => h.textContent === handoff.title);
     if (!heading) return;
     heading.tabIndex = -1;
-    heading.focus();
+    heading.focus({ preventScroll: true });
   }, [handoff.title]);
 
   if (!visible.length) return <NothingOnHome />;

@@ -3,24 +3,25 @@ import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
 import { isRetrying } from "../components/sections-error";
 
-// Past the native search's second, so it fires once, not again on a return
-const HANDOFF_MS = 2000;
-// How long a Try again that cleared the error waits for a section to fill
-const WAIT_MS = 15_000;
+// Past the native wait for the reader's own move and search, so it fires once
+const HANDOFF_MS = 3000;
+// Past this, "Home loaded" alone tells the user
+const WAIT_MS = 5000;
 
 /**
- * The title of the section that takes focus once a Try again loads Home, as
- * the error block it was on leaves; undefined otherwise.
+ * After a Try again, the title of the section that takes focus once one
+ * fills; `armed` from the moment the error block leaves.
  */
 export function useFocusHandoff(error: boolean, loaded: string | undefined) {
   const focused = useIsFocused();
   const retrying = useValue(isRetrying);
   const [pressed, setPressed] = useState(false);
   const [title, setTitle] = useState<string>();
+  if (pressed && !focused) setPressed(false);
   // A viewer, or an empty first section, clears the error before any fills
-  if (pressed && !error && loaded) {
+  else if (pressed && !error && loaded) {
     setPressed(false);
-    if (focused) setTitle(loaded);
+    setTitle(loaded);
   } else if (pressed && error && !retrying) setPressed(false);
   if (title && (error || !focused)) setTitle(undefined);
   const waiting = pressed && !error;
@@ -37,5 +38,9 @@ export function useFocusHandoff(error: boolean, loaded: string | undefined) {
     return () => clearTimeout(done);
   }, [title]);
 
-  return { onRetry: () => setPressed(true), title };
+  return {
+    onRetry: () => setPressed(true),
+    title,
+    armed: waiting || !!title,
+  };
 }
