@@ -53,6 +53,20 @@ A two-stop vertical gradient, nearly flat. A bottom glow and a screentone were t
 2. Run `bun run icon:build`. It rasterizes with headless Chrome (`CHROME=<path>` to override), rewrites the colors in `app.json`, and, with Xcode installed, renders the iOS icon in all six appearances with Icon Composer's `ictool`. Check those previews: the path is printed at the end.
 3. Icons and the splash are native: they only change after `bunx expo prebuild` and a new build (`bun run ios`, `bun run android`). Launchers may keep the old icon until it is reinstalled.
 
+## Alternate icons
+
+Candidates for icons the user could pick in the app, beside the "ap" mark, which stays the default. Not built into the app: the feature is parked until there are options different enough to be worth switching between.
+
+| E1 | E2 | E4 | E6 | E7 |
+|---|---|---|---|---|
+| <img src="app-icon/alternates/E1.svg" width="96" alt="E1"> | <img src="app-icon/alternates/E2.svg" width="96" alt="E2"> | <img src="app-icon/alternates/E4.svg" width="96" alt="E4"> | <img src="app-icon/alternates/E6.svg" width="96" alt="E6"> | <img src="app-icon/alternates/E7.svg" width="96" alt="E7"> |
+| Split, white and magenta | One magenta piece | White fusing into magenta | E1 with pupils | E4 with pupils |
+
+- A domino mask that hints "ap" without spelling it: the split is the gap between the stems, the eye holes are the bowls, and the p's ribbon hangs beside the cut. Letter-shaped versions with spikes read as odd letters, not a mask.
+- The main icon's dark palette: white `#F5F1FF` (15.9:1 on `#221131`) and magenta `#F0509A` (5.3:1). White against magenta is 3.0:1, so the split stays visible.
+- All five read at 32 px. Cats were dropped: a bare one looked like another manga reader's icon, and one wearing the mask didn't work either.
+- Drawn by [`scripts/app-icon/alternates.ts`](../scripts/app-icon/alternates.ts): `bun run icon:alternates` rewrites the SVGs in `docs/app-icon/alternates/` and deletes any no longer listed.
+
 ## References
 
 - [Icon Composer](https://developer.apple.com/icon-composer/) and Apple's [app icon guidelines](https://developer.apple.com/design/human-interface-guidelines/app-icons)

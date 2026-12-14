@@ -95,7 +95,8 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "extensions:ios-runtime": "sh modules/extension-runtime/ios/scripts/prepare-runtime.sh",
-    "icon:build": "bun scripts/app-icon/build.ts"
+    "icon:build": "bun scripts/app-icon/build.ts",
+    "icon:alternates": "bun scripts/app-icon/alternates.ts"
   },
   "private": true,
   "expo": {
