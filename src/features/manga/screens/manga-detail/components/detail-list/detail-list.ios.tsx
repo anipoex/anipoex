@@ -25,12 +25,15 @@ import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
 import { NO_INSETS } from "./constants";
 import type { DetailListProps } from "./detail-list";
+import { DiscussionsHeader } from "./discussions-header";
 import { HiddenSequels } from "./hidden-sequels";
 import { useDownloadTarget } from "./hooks/use-download-target";
 import { useReviews } from "./hooks/use-reviews";
+import { useThreads } from "./hooks/use-threads";
 import { ReviewsState } from "./reviews-state";
 import { SeasonGroup } from "./season-group";
 import { TabSwitch } from "./tab-switch";
+import { ThreadItem } from "./thread-item";
 
 // insetGrouped's margin above the first section, which the hero must cover.
 const LIST_TOP = 35;
@@ -57,6 +60,14 @@ export function DetailList({
   const rowBackground = listRowBackground(useThemeColor("surface-secondary"));
   const [tab, setTab] = useDetailTab();
   const reviews = useReviews(manga.id, tab === "reviews");
+  const threads = useThreads(manga.id, tab === "community");
+  const discussionsHeader = (
+    <DiscussionsHeader
+      mangaId={manga.id}
+      sortKey={threads.sortKey}
+      onSort={threads.setSort}
+    />
+  );
   const bare = [
     NO_INSETS,
     listRowBackground("clear"),
@@ -134,12 +145,50 @@ export function DetailList({
         </Section>
 
         {tab === "community" ? (
-          <Section>
-            {/* The section's own margins, as the chapters' card has. */}
-            <VStack modifiers={[...bare, padding({ bottom: 24 })]}>
-              <Community mangaId={manga.id} {...community} />
-            </VStack>
-          </Section>
+          <>
+            <Section>
+              {/* The section's own margins, as the chapters' card has. */}
+              <VStack modifiers={[...bare, padding({ bottom: 12 })]}>
+                <Community mangaId={manga.id} {...community} />
+              </VStack>
+            </Section>
+            {threads.complete && threads.items.length === 0 ? (
+              <Section
+                header={discussionsHeader}
+                modifiers={[listRowBackground("clear")]}
+              >
+                <EmptyState
+                  title="No discussions yet"
+                  description="Nobody has started a thread for this manga."
+                />
+              </Section>
+            ) : (
+              <>
+                <Section header={discussionsHeader} modifiers={[rowBackground]}>
+                  <List.ForEach
+                    data={threads.items}
+                    keyExtractor={(thread) => String(thread.id)}
+                    modifiers={[NO_INSETS]}
+                  >
+                    {({ item: thread }) => (
+                      <ThreadItem thread={thread} mangaId={manga.id} />
+                    )}
+                  </List.ForEach>
+                </Section>
+                <Section modifiers={[listRowBackground("clear")]}>
+                  <ListFooter
+                    key={String(threads.busy)}
+                    loadingMore={threads.busy}
+                    moreFailed={threads.moreFailed}
+                    ended={threads.ended}
+                    failedText="Couldn't load more discussions"
+                    endText="No more discussions"
+                    onLoadMore={threads.loadMore}
+                  />
+                </Section>
+              </>
+            )}
+          </>
         ) : tab === "reviews" ? (
           reviews.items.length === 0 ? (
             <Section modifiers={[listRowBackground("clear")]}>

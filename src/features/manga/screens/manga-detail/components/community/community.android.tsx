@@ -21,17 +21,15 @@ import { useWindowDimensions } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
-import { role } from "@/components/native/jetpack-compose/role";
 import { Text } from "@/components/native/jetpack-compose/text";
-import { Icon, Icons } from "@/components/ui/icon";
+import { Icons } from "@/components/ui/icon";
 import { SplitBadge } from "@/components/ui/split-badge";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { openExternal } from "@/utils/open-external";
 import type { CommunityProps } from "./community";
 import { UNLOADED } from "./constants";
 import { useCommunity } from "./hooks/use-community";
-import { type CommunitySlice, chunk, forumUrl, statColumns } from "./utils";
+import { type CommunitySlice, chunk, statColumns } from "./utils";
 
 const CARD = Shape.RoundedCorner({
   cornerRadii: { topStart: 24, topEnd: 24, bottomStart: 24, bottomEnd: 24 },
@@ -39,7 +37,7 @@ const CARD = Shape.RoundedCorner({
 const SMALL = { typography: "bodySmall" } as const;
 type Palette = Record<CommunitySlice["color"], string>;
 
-/** The Community tab's tonal cards; threads open AniList. */
+/** The Community tab's tonal cards. */
 export function Community({ mangaId, loading, onRetry }: CommunityProps) {
   const { stats, distribution, distributionLabel, complete } =
     useCommunity(mangaId);
@@ -158,36 +156,6 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
           </Column>
         </Surface>
       )}
-
-      <Surface
-        color={m3.surfaceContainerLow}
-        shape={CARD}
-        onClick={() => openExternal(forumUrl(mangaId))}
-        modifiers={[
-          fillMaxWidth(),
-          role("button"),
-          semantics({
-            contentDescription: "Discussions on AniList, opens the forum",
-          }),
-        ]}
-      >
-        <Row
-          verticalAlignment="center"
-          horizontalArrangement={{ spacedBy: 8 }}
-          modifiers={[
-            fillMaxWidth(),
-            padding(16, 16, 16, 16),
-            clearAndSetSemantics(),
-          ]}
-        >
-          <Text modifiers={[weight(1)]}>Discussions on AniList</Text>
-          <Icon
-            name={Icons.openExternal}
-            size={16}
-            color={m3.onSurfaceVariant}
-          />
-        </Row>
-      </Surface>
     </Column>
   );
 }

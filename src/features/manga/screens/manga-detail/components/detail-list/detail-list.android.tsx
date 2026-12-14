@@ -36,12 +36,15 @@ import { Hero } from "../hero";
 import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
 import type { DetailListProps } from "./detail-list";
+import { DiscussionsHeader } from "./discussions-header";
 import { HiddenSequels } from "./hidden-sequels";
 import { useDownloadTarget } from "./hooks/use-download-target";
 import { useReviews } from "./hooks/use-reviews";
+import { useThreads } from "./hooks/use-threads";
 import { ReviewsState } from "./reviews-state";
 import { SeasonGroup } from "./season-group";
 import { TabSwitch } from "./tab-switch";
+import { ThreadItem } from "./thread-item";
 
 const SHEET = Shape.RoundedCorner({
   cornerRadii: { topStart: 28, topEnd: 28 },
@@ -80,6 +83,9 @@ export function DetailList({
   const [tab, setTab] = useDetailTab();
   const onChapters = tab === "chapters";
   const reviews = useReviews(manga.id, tab === "reviews");
+  const onCommunity = tab === "community";
+  const threads = useThreads(manga.id, onCommunity);
+  const noThreads = threads.complete && threads.items.length === 0;
 
   return (
     <Host className={cn("flex-1", className)}>
@@ -116,7 +122,7 @@ export function DetailList({
                 </Column>
               </Box>
               <TabSwitch total={total} tab={tab} onTab={setTab} />
-              {tab === "community" && (
+              {onCommunity && (
                 <Surface
                   color={sheet}
                   shape={SHEET}
@@ -126,6 +132,67 @@ export function DetailList({
                     <Community mangaId={manga.id} {...community} />
                   </Column>
                 </Surface>
+              )}
+              {onCommunity && (
+                <Box
+                  modifiers={[
+                    fillMaxWidth(),
+                    background(sheet),
+                    padding(start, 0, end, 0),
+                  ]}
+                >
+                  <DiscussionsHeader
+                    mangaId={manga.id}
+                    sortKey={threads.sortKey}
+                    onSort={threads.setSort}
+                  />
+                </Box>
+              )}
+              {onCommunity && noThreads && (
+                <Box modifiers={[fillMaxWidth(), background(sheet)]}>
+                  <EmptyState
+                    title="No discussions yet"
+                    description="Nobody has started a thread for this manga."
+                  />
+                </Box>
+              )}
+              {onCommunity && (
+                <LazyColumn.Items
+                  data={threads.items}
+                  keyExtractor={(thread) => String(thread.id)}
+                >
+                  {({ item, index }) => (
+                    <Box
+                      modifiers={[
+                        background(sheet),
+                        padding(start, index === 0 ? 0 : SEGMENTED_GAP, end, 0),
+                        fillMaxWidth(),
+                      ]}
+                    >
+                      <ThreadItem
+                        thread={item}
+                        mangaId={manga.id}
+                        index={index}
+                        last={index === threads.items.length - 1}
+                      />
+                    </Box>
+                  )}
+                </LazyColumn.Items>
+              )}
+              {onCommunity && !noThreads && (
+                <Box
+                  key={String(threads.busy)}
+                  modifiers={[fillMaxWidth(), background(sheet)]}
+                >
+                  <ListFooter
+                    loadingMore={threads.busy}
+                    moreFailed={threads.moreFailed}
+                    ended={threads.ended}
+                    failedText="Couldn't load more discussions"
+                    endText="No more discussions"
+                    onLoadMore={threads.loadMore}
+                  />
+                </Box>
               )}
               {tab === "reviews" && (
                 <Surface

@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+* **Discussions read in the app**: the detail's Community tab lists the manga's threads and opens one as a sheet, so [MangaThreads](operations/manga-threads.md), [Thread](operations/thread.md) and [ForumReplies](operations/thread-comments.md) (was ThreadComments) are now sent; each page says when. Replies do come signed out: AniList dropped them only because of the old operation name and its fragment, so the query is renamed and written out. An open thread asks its last page again every minute while it's in use. [Settings](stores/settings.md) keeps the Discussions sort per device (`device.threadSort`).
 * **Forum threads and comments**: three queries for the detail's coming Discussions: a manga's threads, one thread, and a thread's comments. A thread's comments come oldest first whatever the sort asked, since AniList ignores newest-first there, and their replies come only on a signed-in request (signed out, AniList sends none). Each manga's and thread's pages are kept apart. Nothing sends them yet. Added [MangaThreads](operations/manga-threads.md), [Thread](operations/thread.md) and [ThreadComments](operations/thread-comments.md).
 
 * **Reviews bring the author's avatar**: each review in the detail and its Reviews tab now asks for its author's avatar, shown beside the author's name; no request is added. Updated [MangaReviews](operations/manga-reviews.md) and [MangaDetail](operations/manga-detail.md).

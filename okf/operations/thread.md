@@ -17,4 +17,4 @@ query Thread($id: Int!) {
   post included.
 - Sent only when a thread is opened from a link and no list holds it; opened from its
   row, it costs nothing.
-- Not sent yet: the thread sheet will send it.
+- Sent only when a thread opens with no row of it cached (a link); from its row in Discussions the cached row answers.

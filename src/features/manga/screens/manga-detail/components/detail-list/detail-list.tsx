@@ -23,6 +23,7 @@ import {
 } from "@/components/layout/legend-list";
 import { ListFooter } from "@/features/manga/components/list-footer";
 import { sourceListMangaId } from "@/features/manga/utils/source-list-href";
+import type { ThreadSummary } from "@/features/manga/utils/threads";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
@@ -38,12 +39,15 @@ import { DetailSidebar } from "../detail-sidebar";
 import { ART_HEIGHT, Hero } from "../hero";
 import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
+import { DiscussionsHeader } from "./discussions-header";
 import { HiddenSequels } from "./hidden-sequels";
 import { useDownloadTarget } from "./hooks/use-download-target";
 import { useReviews } from "./hooks/use-reviews";
+import { useThreads } from "./hooks/use-threads";
 import { ReviewsState } from "./reviews-state";
 import { SeasonRow } from "./season-row";
 import { TabsHeader } from "./tabs-header";
+import { ThreadItem } from "./thread-item";
 
 export interface DetailListProps {
   manga: MangaDetail;
@@ -83,6 +87,7 @@ const EMPTY = "empty" as const;
 const REVIEWS = "reviews" as const;
 type Row =
   | Chapter
+  | ThreadSummary
   | typeof REVIEWS
   | typeof HEADER
   | typeof EARLIER
@@ -124,14 +129,18 @@ export function DetailList({
   );
   const entryId = manga.mediaListEntry?.id;
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
-  // The source list draws over the detail, which stays in sight under it.
-  const covered = sourceListMangaId(usePathname()) === manga.id;
+  // The source list and a thread draw over the detail, which stays in sight.
+  const pathname = usePathname();
+  const covered =
+    sourceListMangaId(pathname) === manga.id ||
+    pathname.startsWith(`/manga/${manga.id}/thread/`);
   const [earlierOpen, setEarlierOpen] = useState(false);
   const [nextOpen, setNextOpen] = useState(false);
   const hero = <Hero manga={manga} maxHeaderHeight={maxHeaderHeight} />;
   const action = <SourcePicker manga={manga} />;
   const [tab, setTab] = useDetailTab();
   const reviews = useReviews(manga.id, tab === "reviews");
+  const threads = useThreads(manga.id, tab === "community");
   const idBase = useId();
   const tabId = (key: DetailTab) => `${idBase}-${key}`;
   const panelId = `${idBase}-panel`;
@@ -201,7 +210,7 @@ export function DetailList({
   // The tabs stay row 0 in every state: moved, they'd remount and drop focus.
   const rows: Row[] =
     tab === "community"
-      ? [HEADER, COMMUNITY]
+      ? [HEADER, COMMUNITY, ...threads.items]
       : tab === "reviews"
         ? [HEADER, REVIEWS]
         : listed
@@ -276,14 +285,28 @@ export function DetailList({
             onEndReached={
               tab === "reviews" && !reviews.moreFailed
                 ? reviews.loadMore
-                : undefined
+                : tab === "community" && !threads.moreFailed
+                  ? threads.loadMore
+                  : undefined
             }
             data={rows}
-            keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
-            getItemType={(row) => (typeof row === "string" ? row : "chapter")}
+            keyExtractor={(row) =>
+              typeof row === "string"
+                ? row
+                : "replies" in row
+                  ? `thread-${row.id}`
+                  : row.id
+            }
+            getItemType={(row) =>
+              typeof row === "string"
+                ? row
+                : "replies" in row
+                  ? "thread"
+                  : "chapter"
+            }
             // Rows redraw only when this changes: a first save gives the entry
             // an id, the last row's rounding follows the count.
-            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}:${tab}:${loading}:${empty.title}:${community.loading}:${reviews.items.length}:${reviews.complete}`}
+            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}:${tab}:${loading}:${empty.title}:${community.loading}:${reviews.items.length}:${reviews.complete}:${threads.items.length}:${threads.complete}:${threads.sortKey}`}
             itemLayoutAnimation={LinearTransition}
             stickyHeaderIndices={STICKY}
             stickyHeaderConfig={{ offset: headerHeight }}
@@ -318,6 +341,17 @@ export function DetailList({
                   className="gutters mx-gx mt-3 lg:ml-4"
                 >
                   <Community mangaId={manga.id} {...community} />
+                  <DiscussionsHeader
+                    mangaId={manga.id}
+                    sortKey={threads.sortKey}
+                    onSort={threads.setSort}
+                  />
+                  {threads.complete && threads.items.length === 0 && (
+                    <EmptyState
+                      title="No discussions yet"
+                      description="Nobody has started a thread for this manga."
+                    />
+                  )}
                 </View>
               ) : item === REVIEWS ? (
                 // One cell, so Reviews has a tabpanel as Community does;
@@ -339,6 +373,22 @@ export function DetailList({
                     <ReviewsState complete={reviews.complete} {...community} />
                   )}
                 </View>
+              ) : typeof item === "object" && "replies" in item ? (
+                // The first thread opens the card under Discussions.
+                <Frame
+                  className={cn(
+                    "gutters mx-gx lg:ml-4",
+                    index > 2 && "rounded-t-none border-t-0",
+                    index < last && "rounded-b-none border-b-0",
+                  )}
+                >
+                  <Frame.Panel
+                    data-attached="column"
+                    className={cn(index > 2 && "rounded-t-none!")}
+                  >
+                    <ThreadItem thread={item} mangaId={manga.id} />
+                  </Frame.Panel>
+                </Frame>
               ) : item === EMPTY ? (
                 loading ? (
                   <LoadingState />
@@ -392,7 +442,17 @@ export function DetailList({
             }
             // The reviews' next page; elsewhere, room for the floating Continue.
             ListFooterComponent={
-              tab === "reviews" && reviews.items.length > 0 ? (
+              tab === "community" &&
+              !(threads.complete && threads.items.length === 0) ? (
+                <ListFooter
+                  loadingMore={threads.busy}
+                  moreFailed={threads.moreFailed}
+                  ended={threads.ended}
+                  failedText="Couldn't load more discussions"
+                  endText="No more discussions"
+                  onLoadMore={threads.loadMore}
+                />
+              ) : tab === "reviews" && reviews.items.length > 0 ? (
                 <ListFooter
                   loadingMore={reviews.busy}
                   moreFailed={reviews.moreFailed}

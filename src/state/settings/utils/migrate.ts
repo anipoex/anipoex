@@ -15,6 +15,10 @@ import {
   type Density,
 } from "@/features/manga/utils/list-view";
 import {
+  isThreadSort,
+  type ThreadSortKey,
+} from "@/features/manga/utils/threads";
+import {
   THEME_FAMILIES,
   type ThemeFamilyId,
   type ThemePreference,
@@ -71,6 +75,8 @@ export interface Settings {
     homeReadingAdded?: boolean;
     /** "New seasons" went into an untouched Balanced or Personal once, likewise. */
     homeSeasonsAdded?: boolean;
+    /** How a manga's Discussions are sorted. */
+    threadSort?: ThreadSortKey;
   };
 }
 
@@ -176,6 +182,9 @@ export function normalizeSettings(raw: unknown): Settings {
       ...(newChapterNotifications !== undefined && { newChapterNotifications }),
       ...(device?.homeReadingAdded === true && { homeReadingAdded: true }),
       ...(device?.homeSeasonsAdded === true && { homeSeasonsAdded: true }),
+      ...(isThreadSort(device?.threadSort) && {
+        threadSort: device.threadSort,
+      }),
     },
   };
 }

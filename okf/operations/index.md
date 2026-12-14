@@ -26,7 +26,7 @@ all of them:
 * [ReadingGenres](reading-genres.md) - The viewer's five genres with the most chapters read, all time.
 * [MangaThreads](manga-threads.md) - One manga's forum threads, 20 a page, with their opening posts.
 * [Thread](thread.md) - One thread with its opening post, for a link with no row cached.
-* [ThreadComments](thread-comments.md) - One thread's comments, oldest first, with reply trees when signed in.
+* [ForumReplies](thread-comments.md) - One thread's comments, oldest first, with their reply trees.
 
 # Mutations
 

@@ -133,10 +133,6 @@ export function toCommunity(
   };
 }
 
-/** The manga's threads on AniList's forum. */
-export const forumUrl = (id: number) =>
-  `https://anilist.co/forum/recent?media=${id}`;
-
 /** Whole percentages that add up to 100: the largest remainders round up. */
 export function roundTo100(shares: number[]) {
   const floors = shares.map(Math.floor);

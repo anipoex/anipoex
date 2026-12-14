@@ -1,8 +1,6 @@
 import {
-  Button,
   HStack,
   Rectangle,
-  Spacer,
   // biome-ignore lint/style/noRestrictedImports: spans must be @expo/ui's Text
   Text as Span,
   VStack,
@@ -10,10 +8,8 @@ import {
 import {
   accessibilityElement,
   accessibilityHidden,
-  accessibilityHint,
   accessibilityLabel,
   background,
-  buttonStyle,
   clipShape,
   fixedSize,
   foregroundStyle,
@@ -28,14 +24,13 @@ import { useWindowDimensions } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { Text } from "@/components/native/swift-ui/text";
-import { Icon, Icons } from "@/components/ui/icon";
+import { Icons } from "@/components/ui/icon";
 import { SplitBadge } from "@/components/ui/split-badge";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { openExternal } from "@/utils/open-external";
 import type { CommunityProps } from "./community";
 import { UNLOADED } from "./constants";
 import { useCommunity } from "./hooks/use-community";
-import { type CommunitySlice, chunk, forumUrl, statColumns } from "./utils";
+import { type CommunitySlice, chunk, statColumns } from "./utils";
 
 const SECONDARY = foregroundStyle("secondary");
 // Wraps instead of truncating where a stack offers one line.
@@ -43,7 +38,7 @@ const WRAP = fixedSize({ horizontal: false, vertical: true });
 type Palette = Record<CommunitySlice["color"], string>;
 const GAP = 2;
 
-/** The Community tab's cards; threads open AniList. */
+/** The Community tab's cards. */
 export function Community({ mangaId, loading, onRetry }: CommunityProps) {
   const { stats, distribution, distributionLabel, complete } =
     useCommunity(mangaId);
@@ -141,24 +136,6 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
           )}
         </VStack>
       )}
-
-      <Button
-        onPress={() => openExternal(forumUrl(mangaId))}
-        modifiers={[buttonStyle("plain"), accessibilityHint("Opens the forum")]}
-      >
-        <HStack
-          spacing={8}
-          modifiers={[
-            padding({ all: 16 }),
-            frame({ maxWidth: Infinity }),
-            cardBackground,
-          ]}
-        >
-          <Text>Discussions on AniList</Text>
-          <Spacer />
-          <Icon name={Icons.openExternal} size={14} muted />
-        </HStack>
-      </Button>
     </VStack>
   );
 }
