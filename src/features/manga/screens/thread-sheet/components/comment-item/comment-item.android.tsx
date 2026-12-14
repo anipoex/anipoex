@@ -144,12 +144,12 @@ export const CommentItem = memo(function CommentItem({
                   role("button"),
                   stateDescription(node.isLiked ? "Liked" : "Not liked"),
                   semantics({ contentDescription: `Like, ${likes}` }),
-                  clearAndSetSemantics(),
                 ]}
               >
                 <Row
                   verticalAlignment="center"
                   horizontalArrangement={{ spacedBy: 4 }}
+                  modifiers={[clearAndSetSemantics()]}
                 >
                   <Icon
                     name={Icons.thumbUp}
@@ -172,12 +172,12 @@ export const CommentItem = memo(function CommentItem({
                   semantics({
                     contentDescription: `Reply to ${node.user.name}`,
                   }),
-                  clearAndSetSemantics(),
                 ]}
               >
                 <Text
                   style={{ typography: "labelLarge" }}
                   color={m3.onSurfaceVariant}
+                  modifiers={[clearAndSetSemantics()]}
                 >
                   Reply
                 </Text>
