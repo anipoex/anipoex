@@ -1,7 +1,5 @@
 import { Avatar as AvatarBase } from "panelui-web/avatar";
 
-export { AVATAR_SIZE } from "./constants";
-
 export interface AvatarProps {
   src?: string | null;
   /** Its initial shows without `src`; left out, the circle stays empty. */
