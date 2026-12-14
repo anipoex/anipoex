@@ -65,6 +65,8 @@ class ModifiersModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("Modifiers")
 
+    Function("monochromeColors") { isDark: Boolean -> monochromeColors(isDark) }
+
     OnCreate {
       // An RN LinearGradient needs an RNHostView, and one per grid card made
       // the manga grid jank.

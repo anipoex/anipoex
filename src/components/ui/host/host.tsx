@@ -3,6 +3,7 @@ import { useValue } from "@legendapp/state/react";
 import { createContext, useContext } from "react";
 import { Platform } from "react-native";
 import { withUniwind } from "uniwind";
+import { useMonochromeColors } from "@/hooks/use-theme";
 import { themeMode$ } from "@/state/theme";
 import { HostContent } from "./host-content";
 
@@ -26,12 +27,15 @@ export function Host({
   ...props
 }: React.ComponentProps<typeof HostRoot>) {
   const mode = useValue(themeMode$);
+  const colorOverrides = useMonochromeColors();
 
   return (
     <HostContext.Provider value={true}>
       <HostRoot
         seedColorClassName="accent-primary"
         colorScheme={mode}
+        // Android's Host takes it, though the universal props leave it out.
+        {...{ colorOverrides }}
         {...props}
       >
         <HostContent>{children}</HostContent>

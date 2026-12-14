@@ -13,6 +13,14 @@ export function useThemeM3Colors(_name?: ThemeColor) {
   return null as MaterialColors | null;
 }
 
+/**
+ * Ink's monochrome M3 palette, which the Host lays over its seed.
+ * @platform android
+ */
+export function useMonochromeColors() {
+  return undefined as MaterialColors | undefined;
+}
+
 export function useNativeTabsTheme(): NativeTabsProps {
   const [primary, surface, mutedForeground] = useThemeColor([
     "primary",

@@ -3,14 +3,30 @@ import { useValue } from "@legendapp/state/react";
 import type { NativeStackNavigationOptions, Stack, Theme } from "expo-router";
 import type { NativeTabsProps } from "expo-router/native-tabs";
 import type { ComponentProps } from "react";
+import { useUniwind } from "uniwind";
+import { monochromeColors } from "@/components/native/jetpack-compose/monochrome-colors";
 import { type ThemeColor, useThemeColor } from "@/hooks/use-theme-color";
-import { themeMode$ } from "@/state/theme";
+import { familyTheme, themeMode$ } from "@/state/theme";
 import { useFontFamily, useNavigationFonts } from "../use-font";
+
+/**
+ * Ink's greys, which a seed would tint teal. Read from the theme in scope, so a
+ * `ScopedTheme` preview of another family keeps its seed.
+ */
+export function useMonochromeColors() {
+  const mode = useValue(themeMode$);
+  const { theme } = useUniwind();
+  return theme === familyTheme("ink", mode)
+    ? monochromeColors(mode)
+    : undefined;
+}
 
 export function useThemeM3Colors(name: ThemeColor = "primary") {
   const mode = useValue(themeMode$);
   const primary = useThemeColor(name);
-  return useMaterialColors({ seedColor: primary, colorScheme: mode });
+  const seeded = useMaterialColors({ seedColor: primary, colorScheme: mode });
+  const monochrome = useMonochromeColors();
+  return (name === "primary" && monochrome) || seeded;
 }
 
 export function useNativeTabsTheme(): NativeTabsProps {
