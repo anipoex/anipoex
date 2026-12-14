@@ -6,6 +6,7 @@ import type { MangaReviewsQuery } from "@/features/manga/graphql/manga-reviews.g
 export interface Review {
   id: number;
   author: string;
+  avatar?: string;
   /** The author's score out of 100, when they gave one. */
   score?: number;
   /** "Helpful" votes. */
@@ -31,6 +32,7 @@ function toReview(review: Node): Review | null {
   return {
     id: review.id,
     author,
+    avatar: review.user?.avatar?.medium ?? undefined,
     score,
     votes,
     summary,

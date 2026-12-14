@@ -14,7 +14,15 @@ const review = (id: number) => ({
   score: 80,
   rating: 12,
   siteUrl: `https://example.com/review/${id}`,
-  user: { __typename: "User" as const, id: 1, name: "user_a" },
+  user: {
+    __typename: "User" as const,
+    id: 1,
+    name: "user_a",
+    avatar: {
+      __typename: "UserAvatar" as const,
+      medium: "https://example.com/a.png",
+    },
+  },
 });
 
 const page = (
@@ -42,6 +50,7 @@ test("reviews need a link and show once", () => {
     review(9),
   ]);
   expect(reviews.map((r) => r.id)).toEqual([9, 11]);
+  expect(reviews[0]?.avatar).toBe("https://example.com/a.png");
   expect(reviews[0]?.spoken).toBe(
     "Good. By user_a, scored 80 out of 100, 12 found it helpful",
   );

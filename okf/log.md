@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-14
+
+* **Reviews bring the author's avatar**: each review in the detail and its Reviews tab now asks for its author's avatar, shown beside the author's name; no request is added. Updated [MangaReviews](operations/manga-reviews.md) and [MangaDetail](operations/manga-detail.md).
+
 ## 2026-12-13
 
 * **An unnumbered chapter's top keeps the page read; a sync keeps the newest record**: leaving an unnumbered chapter at its top never replaces a page read. In a sync the newest record still wins, so a device that hasn't pulled a page read elsewhere can replace it everywhere by leaving a chapter at its top. Updated [reading positions](stores/reading-positions.md).

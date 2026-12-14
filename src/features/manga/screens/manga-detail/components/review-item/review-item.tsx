@@ -1,8 +1,12 @@
+import { Typography } from "panelui-native/components/typography";
+import { Avatar } from "panelui-web/avatar";
 import { Frame } from "panelui-web/frame";
 import { memo } from "react";
+import { View } from "react-native";
+import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
+import { scoreBand } from "@/features/manga/utils/community-stats";
 import type { Review } from "../../utils/reviews";
-import { reviewMeta } from "./utils";
 
 export interface ReviewItemProps {
   review: Review;
@@ -18,7 +22,7 @@ export interface ReviewItemProps {
   last?: boolean;
 }
 
-/** A review's summary over who wrote it and how it scored; opens AniList. */
+/** Who wrote a review, its score and helpful votes; opens AniList. */
 export const ReviewItem = memo(function ReviewItem({
   review,
 }: ReviewItemProps) {
@@ -30,11 +34,23 @@ export const ReviewItem = memo(function ReviewItem({
       aria-label={`${review.spoken}, opens on AniList`}
     >
       <Frame.Content>
+        <View className="mb-1 flex-row items-center gap-2">
+          <Avatar src={review.avatar} name={review.author} size="xs" />
+          <Typography type="small" weight="semibold" numberOfLines={1}>
+            {review.author}
+          </Typography>
+        </View>
         <Frame.Title as="p" className="line-clamp-4 whitespace-normal!">
           {review.summary}
         </Frame.Title>
-        <Frame.Description className="whitespace-normal!">
-          {reviewMeta(review)}
+        <Frame.Description className="mt-1 flex items-center gap-2.5">
+          {review.score !== undefined && (
+            <Badge color={scoreBand(review.score)}>{review.score}/100</Badge>
+          )}
+          <span className="inline-flex items-center gap-1">
+            <Icon name={Icons.thumbUp} size={14} inline muted />
+            {review.votes}
+          </span>
         </Frame.Description>
       </Frame.Content>
       <Frame.Actions>

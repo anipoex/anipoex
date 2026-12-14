@@ -44,6 +44,11 @@ export const Icons = {
     android: require("@expo/material-symbols/share.xml"),
     web: "share",
   }),
+  thumbUp: Icon.select({
+    ios: "hand.thumbsup",
+    android: require("@expo/material-symbols/thumb_up.xml"),
+    web: "thumbs-up",
+  }),
   openExternal: Icon.select({
     ios: "arrow.up.forward.square",
     android: require("@expo/material-symbols/open_in_new.xml"),

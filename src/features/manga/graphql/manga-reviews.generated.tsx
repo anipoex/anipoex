@@ -31,7 +31,12 @@ export type MangaReviewsQuery = {
         score: number | null;
         rating: number | null;
         siteUrl: string | null;
-        user: { __typename: "User"; id: number; name: string } | null;
+        user: {
+          __typename: "User";
+          id: number;
+          name: string;
+          avatar: { __typename: "UserAvatar"; medium: string | null } | null;
+        } | null;
       } | null> | null;
     } | null;
   } | null;
@@ -173,6 +178,19 @@ export const MangaReviewsDocument = {
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
                 { kind: "Field", name: { kind: "Name", value: "name" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "avatar" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "medium" },
+                      },
+                    ],
+                  },
+                },
               ],
             },
           },

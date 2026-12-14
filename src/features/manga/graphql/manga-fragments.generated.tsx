@@ -293,7 +293,12 @@ export type MangaCommunityFragment = {
       score: number | null;
       rating: number | null;
       siteUrl: string | null;
-      user: { __typename: "User"; id: number; name: string } | null;
+      user: {
+        __typename: "User";
+        id: number;
+        name: string;
+        avatar: { __typename: "UserAvatar"; medium: string | null } | null;
+      } | null;
     } | null> | null;
   } | null;
   rankings: Array<{
@@ -312,7 +317,12 @@ export type MangaReviewFragment = {
   score: number | null;
   rating: number | null;
   siteUrl: string | null;
-  user: { __typename: "User"; id: number; name: string } | null;
+  user: {
+    __typename: "User";
+    id: number;
+    name: string;
+    avatar: { __typename: "UserAvatar"; medium: string | null } | null;
+  } | null;
 };
 
 export type MangaRecommendationsFragment = {
@@ -827,6 +837,19 @@ export const MangaReviewFragmentDoc = {
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
                 { kind: "Field", name: { kind: "Name", value: "name" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "avatar" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "medium" },
+                      },
+                    ],
+                  },
+                },
               ],
             },
           },
@@ -967,6 +990,19 @@ export const MangaCommunityFragmentDoc = {
               selections: [
                 { kind: "Field", name: { kind: "Name", value: "id" } },
                 { kind: "Field", name: { kind: "Name", value: "name" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "avatar" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "medium" },
+                      },
+                    ],
+                  },
+                },
               ],
             },
           },

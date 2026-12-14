@@ -19,8 +19,8 @@ query MangaReviews($mediaId: Int!, $page: Int!) {
 }
 ```
 
-- **Asks for** each review's summary, its author, the author's score out of 100, its
-  helpful votes and its link: the same fields as the 3 [MangaDetail](manga-detail.md)
+- **Asks for** each review's summary, its author and the author's avatar, the author's
+  score out of 100, its helpful votes and its link: the same fields as the 3 [MangaDetail](manga-detail.md)
   brings, which the Reviews tab shows first at no cost.
 - **Sent** only when the end of the Reviews tab comes into view and those 3 were a full
   set (fewer means there are no more), then one page more each time the end shows

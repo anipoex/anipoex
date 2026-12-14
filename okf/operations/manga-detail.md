@@ -24,7 +24,7 @@ query MangaDetail($id: Int!) {
   The screen doesn't show them: they are what [Read next](../metrics/read-next.md)
   suggests from, which is why opening a manga makes it a pick.
 - **Community**: favourites, how many readers file it under each status, and the 3 most
-  helpful reviews (votes first) with their summary, author, author's score, votes and
+  helpful reviews (votes first) with their summary, author, author's avatar, author's score, votes and
   link, which open the Reviews tab; [MangaReviews](manga-reviews.md) brings the rest. No
   forum threads: a second root field would make the query two AniList requests.
 - **Relations**: each with its type, format, chapters, publication status, smallest cover,

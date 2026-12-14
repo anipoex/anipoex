@@ -120,6 +120,9 @@ fragment MangaReview on Review {
   user {
     id
     name
+    avatar {
+      medium
+    }
   }
 }
 
