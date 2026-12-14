@@ -1,10 +1,9 @@
-import { Image } from "expo-image";
 import { Typography } from "panelui-native/components/typography";
 import { cn } from "panelui-native/utils/cn";
 import { View } from "react-native";
 import type { Block, Span } from "@/features/manga/utils/anilist-markdown";
-import { THUMB_HEIGHT } from "../../constants";
 import { SPOILER, visibleSpans } from "../../utils/spans";
+import { CommentImage } from "./comment-image";
 
 export interface ThreadTextProps {
   blocks: Block[];
@@ -45,21 +44,8 @@ export function ThreadText({ blocks, revealed }: ThreadTextProps) {
               {SPOILER}
             </Typography>
           ) : (
-            <a
-              // biome-ignore lint/suspicious/noArrayIndexKey: same as above.
-              key={i}
-              href={block.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Image, opens it"
-              className="self-start"
-            >
-              <Image
-                source={{ uri: block.url }}
-                contentFit="contain"
-                style={{ height: THUMB_HEIGHT, width: THUMB_HEIGHT * 1.6 }}
-              />
-            </a>
+            // biome-ignore lint/suspicious/noArrayIndexKey: same as above.
+            <CommentImage key={i} url={block.url} />
           )
         ) : (
           <Typography

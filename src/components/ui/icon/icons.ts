@@ -260,6 +260,11 @@ export const Icons = {
   }),
 
   // State
+  imageOff: Icon.select({
+    ios: "photo.badge.exclamationmark",
+    android: require("@expo/material-symbols/hide_image.xml"),
+    web: "image-off",
+  }),
   check: Icon.select({
     ios: "checkmark",
     android: require("@expo/material-symbols/check.xml"),

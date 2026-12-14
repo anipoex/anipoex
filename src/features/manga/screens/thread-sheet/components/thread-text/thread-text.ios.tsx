@@ -1,5 +1,4 @@
 import {
-  Button,
   HStack,
   Rectangle,
   // biome-ignore lint/style/noRestrictedImports: spans must be @expo/ui's Text
@@ -7,8 +6,6 @@ import {
   VStack,
 } from "@expo/ui/swift-ui";
 import {
-  accessibilityLabel,
-  buttonStyle,
   fixedSize,
   foregroundStyle,
   frame,
@@ -17,13 +14,11 @@ import {
   strikethrough,
   underline,
 } from "@expo/ui/swift-ui/modifiers";
-import { Image } from "@/components/native/swift-ui/image";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import type { Span as SpanData } from "@/features/manga/utils/anilist-markdown";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { openExternal } from "@/utils/open-external";
-import { THUMB_HEIGHT } from "../../constants";
 import { SPOILER, visibleSpans } from "../../utils/spans";
+import { CommentImage } from "./comment-image";
 import type { ThreadTextProps } from "./thread-text";
 
 const WRAP = fixedSize({ horizontal: false, vertical: true });
@@ -69,20 +64,8 @@ export function ThreadText({ blocks, revealed }: ThreadTextProps) {
               {SPOILER}
             </Text>
           ) : (
-            <Button
-              // biome-ignore lint/suspicious/noArrayIndexKey: same as above.
-              key={i}
-              onPress={() => openExternal(block.url)}
-              modifiers={[buttonStyle("plain"), accessibilityLabel("Image")]}
-            >
-              <Image
-                source={{ uri: block.url }}
-                contentFit="contain"
-                modifiers={[
-                  frame({ width: THUMB_HEIGHT * 1.6, height: THUMB_HEIGHT }),
-                ]}
-              />
-            </Button>
+            // biome-ignore lint/suspicious/noArrayIndexKey: same as above.
+            <CommentImage key={i} url={block.url} />
           )
         ) : (
           // biome-ignore lint/suspicious/noArrayIndexKey: same as above.

@@ -2,20 +2,16 @@
 import { Box, Column, Row, Text as Span } from "@expo/ui/jetpack-compose";
 import {
   background,
-  clickable,
   fillMaxWidth,
   height,
-  semantics,
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { Image } from "@/components/native/jetpack-compose/image";
 import { Text } from "@/components/native/jetpack-compose/text";
 import type { Span as SpanData } from "@/features/manga/utils/anilist-markdown";
 import { useFontFamily } from "@/hooks/use-font";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
-import { openExternal } from "@/utils/open-external";
-import { THUMB_HEIGHT } from "../../constants";
 import { SPOILER, visibleSpans } from "../../utils/spans";
+import { CommentImage } from "./comment-image";
 import type { ThreadTextProps } from "./thread-text";
 
 /** A comment's AniList markdown as Compose text; images open on a tap. */
@@ -61,18 +57,8 @@ export function ThreadText({ blocks, revealed }: ThreadTextProps) {
               {SPOILER}
             </Text>
           ) : (
-            <Image
-              // biome-ignore lint/suspicious/noArrayIndexKey: same as above.
-              key={i}
-              source={{ uri: block.url }}
-              contentFit="contain"
-              modifiers={[
-                width(THUMB_HEIGHT * 1.6),
-                height(THUMB_HEIGHT),
-                clickable(() => openExternal(block.url)),
-                semantics({ contentDescription: "Image" }),
-              ]}
-            />
+            // biome-ignore lint/suspicious/noArrayIndexKey: same as above.
+            <CommentImage key={i} url={block.url} />
           )
         ) : (
           // biome-ignore lint/suspicious/noArrayIndexKey: same as above.
