@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { runtime, type SourcePage } from "@/features/extensions";
 
 /**
@@ -15,9 +15,7 @@ export function usePageUri(sourceId: string, page: SourcePage) {
     let current = true;
     runtime.pageImage(sourceId, page).then(
       (uri) => {
-        if (!current) return;
-        setImage({ page, uri });
-        setFailed(undefined);
+        if (current) setImage({ page, uri });
       },
       () => {
         if (current) setFailed(page);
@@ -28,6 +26,11 @@ export function usePageUri(sourceId: string, page: SourcePage) {
     };
   }, [sourceId, page]);
 
+  const drawn = useCallback(
+    () => setFailed((f) => (f === page ? f : undefined)),
+    [page],
+  );
+
   const uri = page.local
     ? page.imageUrl
     : image?.page === page
@@ -36,8 +39,10 @@ export function usePageUri(sourceId: string, page: SourcePage) {
   return {
     uri,
     failed: failed === page,
-    /** It failed before a reload replaced it, and its new image isn't in yet. */
+    /** It failed before a reload replaced it, and its new image hasn't drawn. */
     wasFailed: !!failed && failed !== page,
     fail: () => setFailed(page),
+    /** The image drew: a failure before it is over. */
+    drawn,
   };
 }

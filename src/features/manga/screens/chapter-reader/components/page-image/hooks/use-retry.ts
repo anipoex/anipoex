@@ -1,16 +1,15 @@
 import { useEffect, useState } from "react";
 import type { SourcePage } from "@/features/extensions";
 import { announce } from "@/utils/announce";
+import { retryOutcome, retryView } from "../utils";
 
 /**
- * A failed page's Retry: busy while the page list reloads, then while the new
- * page's image is fetched, so the failed view stays until it loads or fails.
+ * A failed page's Retry: busy while the page list reloads, then until the new
+ * page's image draws or fails, so the failed view stays till the outcome.
  * Other failed pages turn busy only once the new list is in, not during it.
- * On desktop and for downloads `pageImage` answers at once: no image wait.
  */
 export function useRetry(
   page: SourcePage,
-  uri: string | undefined,
   failed: boolean,
   wasFailed: boolean,
   onRetry: () => Promise<boolean>,
@@ -21,16 +20,24 @@ export function useRetry(
   const [replaced, setReplaced] = useState<SourcePage>();
   // This page's Retry was tapped: say how it ended.
   const [asked, setAsked] = useState(false);
-  const fetching = page === replaced || (wasFailed && !uri);
-  const busy = reloading || fetching;
+  const { busy, showFailed } = retryView({
+    reloading,
+    stale: page === replaced,
+    failed,
+    wasFailed,
+  });
+  const outcome = retryOutcome(asked, busy, failed);
   const number = page.index + 1;
 
   useEffect(() => {
-    if (!asked || busy) return;
+    if (!outcome) return;
     setAsked(false);
-    announce(failed ? `Couldn't load page ${number}` : `Page ${number} loaded`);
-    if (!failed) onLoaded?.();
-  }, [asked, busy, failed, number, onLoaded]);
+    if (outcome === "failed") announce(`Couldn't load page ${number}`);
+    else {
+      announce(`Page ${number} loaded`);
+      onLoaded?.();
+    }
+  }, [outcome, number, onLoaded]);
 
   const retry = () => {
     setReloading(true);
@@ -42,5 +49,5 @@ export function useRetry(
       .finally(() => setReloading(false));
   };
 
-  return { showFailed: failed || fetching, busy, retry };
+  return { showFailed, busy, retry };
 }

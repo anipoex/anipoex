@@ -1,4 +1,6 @@
 let region: HTMLElement | undefined;
+// Said together: a second message in the same tick replaced the first.
+let queued: string[] = [];
 
 /** react-native-web's `announceForAccessibility` does nothing: a live region. */
 export function announce(message: string) {
@@ -10,9 +12,12 @@ export function announce(message: string) {
     document.body.append(region);
   }
   const live = region;
+  queued.push(message);
+  if (queued.length > 1) return;
   live.textContent = "";
   // Read only as a change: a region filled as it's created says nothing
   setTimeout(() => {
-    live.textContent = message;
+    live.textContent = queued.join(". ");
+    queued = [];
   }, 100);
 }

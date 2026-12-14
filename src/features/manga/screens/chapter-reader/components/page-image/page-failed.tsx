@@ -20,7 +20,10 @@ export function PageFailed({ index, ratio, busy, onRetry }: PageFailedProps) {
   return (
     <View
       className="bg-muted w-full items-center justify-center gap-3"
-      style={{ aspectRatio: ratio, backgroundColor: m3?.onSurfaceVariant }}
+      style={{
+        aspectRatio: ratio,
+        backgroundColor: m3?.surfaceContainerHighest,
+      }}
     >
       <Typography type="small" muted>
         {busy

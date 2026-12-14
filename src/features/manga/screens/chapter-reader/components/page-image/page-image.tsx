@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { memo, useRef, useState } from "react";
-import { Platform, Pressable, type View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import type { SourcePage } from "@/features/extensions";
 import { useThemeM3Colors } from "@/hooks/use-theme";
 import { PLACEHOLDER_RATIO } from "./constants";
@@ -29,52 +29,72 @@ export const PageImage = memo(function PageImage({
 }: PageImageProps) {
   const m3 = useThemeM3Colors();
   const [ratio, setRatio] = useState(PLACEHOLDER_RATIO);
-  const { uri, failed, wasFailed, fail } = usePageUri(sourceId, page);
-  const pressable = useRef<View>(null);
+  const { uri, failed, wasFailed, fail, drawn } = usePageUri(sourceId, page);
+  // A DOM element on web, where only this ref is read.
+  const pressable = useRef<HTMLElement>(null);
   // The Retry that had focus is gone: hand it to the page, not to <body>.
   const onLoaded =
     Platform.OS === "web"
       ? () => {
           if (document.activeElement === document.body)
-            pressable.current?.focus();
+            pressable.current?.focus({ preventScroll: true });
         }
       : undefined;
   const { showFailed, busy, retry } = useRetry(
     page,
-    uri,
     failed,
     wasFailed,
     onRetry,
     onLoaded,
   );
 
+  const image = uri ? (
+    <Image
+      source={{ uri }}
+      contentFit="fill"
+      style={{ width: "100%", height: "100%" }}
+      onLoad={({ source }) => {
+        setRatio(source.width / source.height);
+        drawn();
+      }}
+      onError={fail}
+    />
+  ) : null;
+
   if (showFailed)
     return (
-      <PageFailed
-        index={page.index}
-        ratio={ratio}
-        busy={busy}
-        onRetry={retry}
-      />
+      <View>
+        <PageFailed
+          index={page.index}
+          ratio={ratio}
+          busy={busy}
+          onRetry={retry}
+        />
+        {/* Loads unseen under the busy view, which stays till it draws */}
+        {busy && image ? (
+          <View
+            className="absolute inset-0 opacity-0"
+            aria-hidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            {image}
+          </View>
+        ) : null}
+      </View>
     );
 
   return (
     <Pressable
-      ref={pressable}
+      ref={pressable as never}
       onPress={onPress}
       accessibilityLabel={`Page ${page.index + 1}`}
       className="bg-muted w-full"
-      style={{ aspectRatio: ratio, backgroundColor: m3?.onSurfaceVariant }}
+      style={{
+        aspectRatio: ratio,
+        backgroundColor: m3?.surfaceContainerHighest,
+      }}
     >
-      {uri ? (
-        <Image
-          source={{ uri }}
-          contentFit="fill"
-          style={{ width: "100%", height: "100%" }}
-          onLoad={({ source }) => setRatio(source.width / source.height)}
-          onError={fail}
-        />
-      ) : null}
+      {image}
     </Pressable>
   );
 });

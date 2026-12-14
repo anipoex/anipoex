@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { memo, useEffect, useState } from "react";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import {
   BitmapRegionImage,
   bitmapRegionImageSize,
@@ -29,10 +29,9 @@ export const PageImage = memo(function PageImage({
   onRetry,
 }: PageImageProps) {
   const m3 = useThemeM3Colors();
-  const { uri, failed, wasFailed, fail } = usePageUri(sourceId, page);
+  const { uri, failed, wasFailed, fail, drawn } = usePageUri(sourceId, page);
   const { showFailed, busy, retry } = useRetry(
     page,
-    uri,
     failed,
     wasFailed,
     onRetry,
@@ -45,8 +44,11 @@ export const PageImage = memo(function PageImage({
     if (!uri) return;
     let current = true;
     bitmapRegionImageSize(uri).then(
+      // BitmapRegionImage has no load event: a readable size counts as drawn.
       ({ width, height }) => {
-        if (current) setSize({ uri, width, height });
+        if (!current) return;
+        setSize({ uri, width, height });
+        drawn();
       },
       () => {
         if (current) setWhole(uri);
@@ -55,19 +57,44 @@ export const PageImage = memo(function PageImage({
     return () => {
       current = false;
     };
-  }, [uri]);
+  }, [uri, drawn]);
 
   const known = uri && size?.uri === uri ? size : undefined;
   const ratio = known ? known.width / known.height : PLACEHOLDER_RATIO;
 
+  const wholeImage =
+    uri && whole === uri ? (
+      <Image
+        source={{ uri }}
+        contentFit="fill"
+        style={{ width: "100%", height: "100%" }}
+        onLoad={({ source }) => {
+          setSize({ uri, width: source.width, height: source.height });
+          drawn();
+        }}
+        onError={fail}
+      />
+    ) : null;
+
   if (showFailed)
     return (
-      <PageFailed
-        index={page.index}
-        ratio={ratio}
-        busy={busy}
-        onRetry={retry}
-      />
+      <View>
+        <PageFailed
+          index={page.index}
+          ratio={ratio}
+          busy={busy}
+          onRetry={retry}
+        />
+        {/* A file drawn whole loads unseen under the busy view */}
+        {busy && wholeImage ? (
+          <View
+            className="absolute inset-0 opacity-0"
+            importantForAccessibility="no-hide-descendants"
+          >
+            {wholeImage}
+          </View>
+        ) : null}
+      </View>
     );
 
   return (
@@ -75,26 +102,20 @@ export const PageImage = memo(function PageImage({
       onPress={onPress}
       accessibilityLabel={`Page ${page.index + 1}`}
       className="w-full"
-      style={{ aspectRatio: ratio, backgroundColor: m3.onSurfaceVariant }}
+      style={{
+        aspectRatio: ratio,
+        backgroundColor: m3.surfaceContainerHighest,
+      }}
     >
-      {uri && whole === uri ? (
-        <Image
-          source={{ uri }}
-          contentFit="fill"
-          style={{ width: "100%", height: "100%" }}
-          onLoad={({ source }) =>
-            setSize({ uri, width: source.width, height: source.height })
-          }
-          onError={fail}
-        />
-      ) : known ? (
-        <BitmapRegionImage
-          uri={known.uri}
-          height={known.height}
-          onError={() => setWhole(known.uri)}
-          style={{ width: "100%", height: "100%" }}
-        />
-      ) : null}
+      {wholeImage ??
+        (known ? (
+          <BitmapRegionImage
+            uri={known.uri}
+            height={known.height}
+            onError={() => setWhole(known.uri)}
+            style={{ width: "100%", height: "100%" }}
+          />
+        ) : null)}
     </Pressable>
   );
 });
