@@ -8,11 +8,13 @@ export interface PageFailedProps {
   index: number;
   /** The page's width over height, or the placeholder's. */
   ratio: number;
+  /** Retrying: the button spins and takes no press. */
+  busy: boolean;
   onRetry: () => void;
 }
 
 /** A page that couldn't load, in its place, with a retry. */
-export function PageFailed({ index, ratio, onRetry }: PageFailedProps) {
+export function PageFailed({ index, ratio, busy, onRetry }: PageFailedProps) {
   const m3 = useThemeM3Colors();
 
   return (
@@ -24,11 +26,21 @@ export function PageFailed({ index, ratio, onRetry }: PageFailedProps) {
         Couldn't load page {index + 1}
       </Typography>
       {Platform.OS === "web" ? (
-        <WebButton variant="secondary" size="sm" onClick={onRetry}>
+        <WebButton
+          variant="secondary"
+          size="sm"
+          loading={busy}
+          onClick={onRetry}
+        >
           Retry
         </WebButton>
       ) : (
-        <NativeButton variant="secondary" size="sm" onPress={onRetry}>
+        <NativeButton
+          variant="secondary"
+          size="sm"
+          loading={busy}
+          onPress={onRetry}
+        >
           Retry
         </NativeButton>
       )}

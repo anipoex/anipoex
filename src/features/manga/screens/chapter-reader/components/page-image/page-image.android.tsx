@@ -8,6 +8,7 @@ import {
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { PLACEHOLDER_RATIO } from "./constants";
 import { usePageUri } from "./hooks/use-page-uri";
+import { useRetry } from "./hooks/use-retry";
 import { PageFailed } from "./page-failed";
 import type { PageImageProps } from "./page-image";
 
@@ -29,6 +30,7 @@ export const PageImage = memo(function PageImage({
 }: PageImageProps) {
   const m3 = useThemeM3Colors();
   const { uri, failed, fail } = usePageUri(sourceId, page);
+  const { showFailed, busy, retry } = useRetry(page, uri, failed, onRetry);
   const [size, setSize] = useState<Size>();
   // The file drawn whole, after its bands failed.
   const [whole, setWhole] = useState<string>();
@@ -52,8 +54,15 @@ export const PageImage = memo(function PageImage({
   const known = uri && size?.uri === uri ? size : undefined;
   const ratio = known ? known.width / known.height : PLACEHOLDER_RATIO;
 
-  if (failed)
-    return <PageFailed index={page.index} ratio={ratio} onRetry={onRetry} />;
+  if (showFailed)
+    return (
+      <PageFailed
+        index={page.index}
+        ratio={ratio}
+        busy={busy}
+        onRetry={retry}
+      />
+    );
 
   return (
     <Pressable

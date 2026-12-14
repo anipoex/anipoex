@@ -61,9 +61,7 @@ export function useChapterPages(
     load(true);
   }, [load]);
 
-  const reload = useCallback(() => {
-    load(false);
-  }, [load]);
+  const reload = useCallback(() => load(false), [load]);
 
   // Until the effect runs, the state holds the previous chapter (or nothing):
   // never hand those pages out.

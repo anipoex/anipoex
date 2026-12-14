@@ -5,6 +5,7 @@ import type { SourcePage } from "@/features/extensions";
 import { useThemeM3Colors } from "@/hooks/use-theme";
 import { PLACEHOLDER_RATIO } from "./constants";
 import { usePageUri } from "./hooks/use-page-uri";
+import { useRetry } from "./hooks/use-retry";
 import { PageFailed } from "./page-failed";
 
 export interface PageImageProps {
@@ -13,7 +14,7 @@ export interface PageImageProps {
   /** Shows or hides the reader bar. */
   onPress: () => void;
   /** Reloads the page list: image urls expire, so a plain retry may fail. */
-  onRetry: () => void;
+  onRetry: () => Promise<unknown>;
 }
 
 /**
@@ -29,9 +30,17 @@ export const PageImage = memo(function PageImage({
   const m3 = useThemeM3Colors();
   const [ratio, setRatio] = useState(PLACEHOLDER_RATIO);
   const { uri, failed, fail } = usePageUri(sourceId, page);
+  const { showFailed, busy, retry } = useRetry(page, uri, failed, onRetry);
 
-  if (failed)
-    return <PageFailed index={page.index} ratio={ratio} onRetry={onRetry} />;
+  if (showFailed)
+    return (
+      <PageFailed
+        index={page.index}
+        ratio={ratio}
+        busy={busy}
+        onRetry={retry}
+      />
+    );
 
   return (
     <Pressable
