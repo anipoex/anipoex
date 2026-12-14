@@ -93,8 +93,8 @@ export function ReplyField({
   return (
     <VStack
       alignment="leading"
-      spacing={6}
-      modifiers={[padding({ horizontal: GUTTER, top: 8, bottom: 8 })]}
+      spacing={8}
+      modifiers={[padding({ all: GUTTER })]}
     >
       {copy.bar && (
         <HStack spacing={6}>

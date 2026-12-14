@@ -39,7 +39,7 @@ export function NewThreadSheet() {
           thread.send();
         }}
       >
-        <Sheet.Body className="min-w-0! gap-4 px-4 pb-0">
+        <Sheet.Body className="flex min-w-0! flex-col gap-4 px-4 pb-0">
           <Field>
             <Field.Label>{LABELS.title}</Field.Label>
             <Input

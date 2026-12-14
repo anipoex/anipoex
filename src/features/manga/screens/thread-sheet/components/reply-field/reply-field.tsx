@@ -1,6 +1,6 @@
 import { Typography } from "panelui-native/components/typography";
 import { Button } from "panelui-web/button";
-import { Textarea } from "panelui-web/textarea";
+import { Prompt } from "panelui-web/prompt";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { Icon, Icons } from "@/components/ui/icon";
@@ -48,6 +48,8 @@ export function ReplyField({
     onSend,
   });
   const copy = fieldCopy(target, status, online);
+  // Prompt empties itself on submit; the draft empties only once AniList has it.
+  const submitted = useRef(false);
 
   useEffect(() => {
     if (focusKey) field.current?.focus();
@@ -78,16 +80,36 @@ export function ReplyField({
   };
 
   return (
-    <form
-      noValidate
-      className="border-border border-t px-4 pt-2 pb-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void send();
+    <Prompt
+      value={text}
+      onValueChange={(next) => {
+        if (submitted.current) submitted.current = false;
+        else setText(next);
       }}
+      onSubmit={() => {
+        submitted.current = true;
+        // Enter submits past Submit's `disabled`, offline included.
+        if (canSend) void send();
+      }}
+      status={status === "failed" ? "error" : "idle"}
+      maxFiles={0}
+      aria-busy={status === "sending"}
+      // No files go to AniList: Prompt would drop a paste's text with its file.
+      onPasteCapture={(event) => {
+        if (event.clipboardData.files.length > 0) event.stopPropagation();
+      }}
+      onDragOverCapture={(event) => {
+        if (event.dataTransfer.types.includes("Files")) event.stopPropagation();
+      }}
+      onDropCapture={(event) => {
+        if (event.dataTransfer.files.length === 0) return;
+        event.stopPropagation();
+        event.preventDefault();
+      }}
+      className="border-border border-t p-4"
     >
       {copy.bar && (
-        <View className="flex-row items-center gap-2 pb-1">
+        <View className="flex-row items-center gap-2 pb-2">
           <Icon
             name={target.kind === "edit" ? Icons.edit : Icons.reply}
             size={14}
@@ -108,41 +130,41 @@ export function ReplyField({
           </Button>
         </View>
       )}
-      <View className="flex-row items-end gap-1">
+      <Prompt.Field layout="inline">
         <Button
           type="button"
           size="icon"
           variant="ghost"
           shape="pill"
+          className="size-10"
           aria-label="Add a spoiler"
           title="Add a spoiler"
           onClick={spoiler}
         >
           <Icon name={Icons.spoiler} />
         </Button>
-        <Textarea
+        <Prompt.Textarea
           ref={field}
           aria-label={copy.placeholder}
           placeholder={copy.placeholder}
-          value={text}
           maxLength={MAX_LENGTH}
           minRows={1}
           maxRows={6}
-          className="flex-1"
           onFocus={onFocus}
-          onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
-            // Enter sends, Shift+Enter starts a line, as in a chat.
-            if (event.key !== "Enter" || event.shiftKey) return;
-            if (event.nativeEvent.isComposing) return;
-            event.preventDefault();
-            void send();
+            // No files go to AniList: keep ⌘U / Ctrl+U from opening a picker.
+            if (
+              (event.metaKey || event.ctrlKey) &&
+              event.key.toLowerCase() === "u"
+            )
+              event.preventDefault();
           }}
         />
         <Button
           type="submit"
           size="icon"
           shape="pill"
+          className="size-10"
           aria-label={copy.send}
           disabled={!canSend}
         >
@@ -152,9 +174,9 @@ export function ReplyField({
             <Icon name={Icons.send} />
           )}
         </Button>
-      </View>
+      </Prompt.Field>
       {copy.status && (
-        <View className="flex-row items-center gap-1 pt-1" aria-live="polite">
+        <View className="flex-row items-center gap-1 pt-2" aria-live="polite">
           <Typography
             type="body-xs"
             className={
@@ -176,6 +198,6 @@ export function ReplyField({
           )}
         </View>
       )}
-    </form>
+    </Prompt>
   );
 }

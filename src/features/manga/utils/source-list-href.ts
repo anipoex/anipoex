@@ -5,6 +5,13 @@ const PATH = /^\/manga\/(\d+)\/sources$/;
 /** The detail's route name in the tabs' stack. */
 export const DETAIL_ROUTE = "manga/[id]/index";
 
+/** The sheets drawn over the detail, which stays in sight under them. */
+export const DETAIL_SHEETS = {
+  sources: "manga/[id]/sources",
+  thread: "manga/[id]/thread/[threadId]",
+  newThread: "manga/[id]/new-thread",
+} as const;
+
 /** The manga's source list; `expanded` opens it at its full height. */
 export const sourceListHref = (
   mangaId: number | string,
@@ -23,6 +30,18 @@ export function isOverDetail(
   return (
     below?.name === DETAIL_ROUTE &&
     (below.params as { id?: string } | undefined)?.id === mangaId
+  );
+}
+
+/** Whether the stack's top is a sheet over the manga's detail. */
+export function isSheetOverDetail(
+  state: { routes: { name: string; params?: object }[]; index: number },
+  mangaId: string,
+) {
+  const top = state.routes[state.index]?.name;
+  return (
+    Object.values<string>(DETAIL_SHEETS).includes(top) &&
+    isOverDetail(state, mangaId)
   );
 }
 

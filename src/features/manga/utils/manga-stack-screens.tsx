@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import { Platform } from "react-native";
 import type { useThemeM3Colors } from "@/hooks/use-theme";
-import { DETAIL_ROUTE } from "./source-list-href";
+import { DETAIL_ROUTE, DETAIL_SHEETS } from "./source-list-href";
 
 /** A sheet over the detail: half height, full on a drag. */
 function sheetOptions(
@@ -52,7 +52,7 @@ export function mangaStackScreens(m3: ReturnType<typeof useThemeM3Colors>) {
     />,
     <Stack.Screen
       key="sources"
-      name="manga/[id]/sources"
+      name={DETAIL_SHEETS.sources}
       options={({ route }) =>
         // "Search on …" opens it raised.
         sheetOptions(
@@ -65,12 +65,12 @@ export function mangaStackScreens(m3: ReturnType<typeof useThemeM3Colors>) {
     />,
     <Stack.Screen
       key="thread"
-      name="manga/[id]/thread/[threadId]"
+      name={DETAIL_SHEETS.thread}
       options={sheetOptions(m3, 0)}
     />,
     <Stack.Screen
       key="new-thread"
-      name="manga/[id]/new-thread"
+      name={DETAIL_SHEETS.newThread}
       options={sheetOptions(m3, "last")}
     />,
   ];

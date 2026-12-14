@@ -53,6 +53,8 @@ export function ReplyField({
     onSend,
   });
   const copy = fieldCopy(target, status, online);
+  // Centers the 48dp buttons on the 56dp field's last line.
+  const lift = padding(0, 0, 0, 4);
   const sides = padding(GUTTER + insets.left, 0, GUTTER + insets.right, 0);
 
   useEffect(() => {
@@ -96,7 +98,8 @@ export function ReplyField({
   };
 
   return (
-    <Column modifiers={[padding(0, 4, 0, 8 + insets.bottom)]}>
+    // The status row stays mounted, so its empty line is the bottom gap.
+    <Column modifiers={[padding(0, GUTTER, 0, insets.bottom)]}>
       <Row
         verticalAlignment="center"
         horizontalArrangement={{ spacedBy: 4 }}
@@ -128,7 +131,7 @@ export function ReplyField({
         ) : null}
       </Row>
       <Row
-        verticalAlignment="center"
+        verticalAlignment="bottom"
         horizontalArrangement={{ spacedBy: 4 }}
         modifiers={[
           padding(GUTTER - 8 + insets.left, 0, GUTTER - 4 + insets.right, 0),
@@ -136,7 +139,7 @@ export function ReplyField({
       >
         <IconButton
           onClick={spoiler}
-          modifiers={[semantics({ contentDescription: "Add a spoiler" })]}
+          modifiers={[lift, semantics({ contentDescription: "Add a spoiler" })]}
         >
           <Icon name={Icons.spoiler} color="inherit" />
         </IconButton>
@@ -160,7 +163,7 @@ export function ReplyField({
         <FilledIconButton
           enabled={canSend}
           onClick={() => void send()}
-          modifiers={[semantics({ contentDescription: copy.send })]}
+          modifiers={[lift, semantics({ contentDescription: copy.send })]}
         >
           {status === "sending" ? (
             <Loader size="sm" />
