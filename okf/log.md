@@ -2,7 +2,7 @@
 
 ## 2026-12-13
 
-* **A page read beats an earlier chapter's top in a sync**: the newest record no longer wins when it's a chapter's top no later than a page read on another device, and an unnumbered chapter's top never replaces a page. Updated [reading positions](stores/reading-positions.md).
+* **An unnumbered chapter's top keeps the page read; a sync keeps the newest record**: leaving an unnumbered chapter at its top never replaces a page read. In a sync the newest record still wins, so a device that hasn't pulled a page read elsewhere can replace it everywhere by leaving a chapter at its top. Updated [reading positions](stores/reading-positions.md).
 
 * **A look at an earlier chapter keeps the saved page**: leaving a chapter at its top moves the saved place only when there's none, it's itself a top, or the chapter comes after it, so opening an earlier chapter without scrolling no longer drops the page read in a later one. Updated [reading positions](stores/reading-positions.md).
 

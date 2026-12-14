@@ -134,25 +134,6 @@ describe("mergeRecords", () => {
     expect(mergeRecords({}, [...files].reverse()).b?.value).toBe("mac");
   });
 
-  it("lets a value that outranks the other win whatever its stamp", () => {
-    const outranks = (a: unknown, b: unknown) => a === "page" && b === "top";
-    const page = { value: "page", updatedAt: 10 };
-    const top = { value: "top", updatedAt: 20 };
-    const keep = mergeRecords(
-      { k: page },
-      [{ device: "phone", records: { k: top } }],
-      outranks,
-    );
-    const take = mergeRecords(
-      { k: top },
-      [{ device: "phone", records: { k: page } }],
-      outranks,
-    );
-
-    expect(keep.k?.value).toBe("page");
-    expect(take.k?.value).toBe("page");
-  });
-
   it("lets a later removal beat an edit and a later edit beat a removal", () => {
     const merged = mergeRecords(local, [
       {

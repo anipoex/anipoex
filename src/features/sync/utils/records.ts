@@ -98,7 +98,6 @@ export function localRecords(
 export function mergeRecords(
   local: Records,
   remote: { device: string; records: Records }[],
-  outranks?: (a: unknown, b: unknown) => boolean,
 ): Records {
   const out: Records = { ...local };
   const fromLocal = new Set(Object.keys(local));
@@ -106,16 +105,11 @@ export function mergeRecords(
   for (const { records } of files) {
     for (const [key, record] of Object.entries(records)) {
       const current = out[key];
-      const ranked = (a?: SyncRecord, b?: SyncRecord) =>
-        a?.value !== undefined &&
-        b?.value !== undefined &&
-        !!outranks?.(a.value, b.value);
       const newer =
         !current ||
         stampOf(record) > stampOf(current) ||
         (stampOf(record) === stampOf(current) && fromLocal.has(key));
-      if (ranked(current, record) || (!newer && !ranked(record, current)))
-        continue;
+      if (!newer) continue;
       out[key] = record;
       fromLocal.delete(key);
     }

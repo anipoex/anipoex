@@ -5,7 +5,6 @@ import { exclusions$, pins$ } from "@/features/manga/state/exclusions";
 import { manualMatches$ } from "@/features/manga/state/manual-matches";
 import { sequelMarks$ } from "@/features/manga/state/next-seasons";
 import { probes$ } from "@/features/manga/state/probes";
-import type { ReadingPosition } from "@/features/manga/state/reading-positions";
 import { readingPositions$ } from "@/features/manga/state/reading-positions";
 import { searchHistory$ } from "@/features/manga/state/search-history";
 import {
@@ -13,10 +12,7 @@ import {
   prequels$,
 } from "@/features/manga/state/season-offsets";
 import { source$ } from "@/features/manga/state/source";
-import {
-  deadPosition,
-  outranksTop,
-} from "@/features/manga/utils/reading-position";
+import { deadPosition } from "@/features/manga/utils/reading-position";
 import { settings$ } from "@/state/settings";
 import { normalizeSettings } from "@/state/settings/utils/migrate";
 import type { SyncTable } from "../utils/watch-table";
@@ -32,13 +28,7 @@ const table = (
   depth: number,
   options?: Pick<
     SyncTable,
-    | "synced"
-    | "normalize"
-    | "local"
-    | "localYields"
-    | "outranks"
-    | "purgeAfterMs"
-    | "prune"
+    "synced" | "normalize" | "local" | "localYields" | "purgeAfterMs" | "prune"
   >,
 ): SyncTable => ({ name, obs$, depth, ...options });
 
@@ -80,9 +70,5 @@ export const TABLES: SyncTable[] = [
   table("reading-positions", readingPositions$, 1, {
     purgeAfterMs: DAY_MS,
     prune: (key, value) => deadPosition(value, cachedProgress(Number(key))),
-    // A device that hadn't pulled a page read can't drop it by leaving an
-    // earlier chapter at its top.
-    outranks: (a, b) =>
-      !!a && !!b && outranksTop(a as ReadingPosition, b as ReadingPosition),
   }),
 ];

@@ -45,8 +45,8 @@ another chapter replaces it.
   action and Home open that chapter.
 
 Synced as the table `reading-positions`, one record per manga ([Sync stamps](sync-meta.md)).
-The newest record wins, except that a page read beats a chapter's top by the same rule as
-above, however much newer the top: a device that hadn't pulled the page can't drop it by
-leaving an earlier chapter unscrolled.
+The newest record wins. Limit: the rule above only sees this device's record, so a device
+that hasn't pulled a newer page read elsewhere can, by leaving a chapter at its top, write
+a newer top that replaces that page on every device.
 A removal's tombstone is dropped after a day, not 90: a device that comes back later can
 bring the record back, and the sync's progress check removes it again.
