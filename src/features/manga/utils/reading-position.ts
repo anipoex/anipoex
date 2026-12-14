@@ -8,6 +8,17 @@ import { type Chapter, isRead } from "./to-chapters";
 export const pastTop = ({ page, offset }: { page: number; offset: number }) =>
   page > 1 || offset > 0;
 
+type Place = Pick<ReadingPosition, "page" | "offset" | "number">;
+
+/**
+ * Whether a page read stays over a chapter's top: a top only moves it on to a
+ * later chapter, and an unnumbered one (negative) never does.
+ */
+export const outranksTop = (place: Place, top: Place) =>
+  pastTop(place) &&
+  !pastTop(top) &&
+  (top.number < 0 || top.number <= place.number);
+
 /** How far down its last page a manga not on the list counts as read. */
 const END_OFFSET = 0.9;
 

@@ -103,6 +103,16 @@ describe("reading positions", () => {
     expect(startAt(11, "source-1", "/ch-3")).toEqual({ page: 6, offset: 0.2 });
   });
 
+  it("keeps a saved page when an unnumbered chapter is left at its top", () => {
+    const unnumbered = { ...at("/ch-x", 1, 0), number: -1 };
+    savePosition(13, { ...at("/ch-y", 6, 0.2), number: -2 });
+    savePosition(13, unnumbered);
+    savePosition(14, at("/ch-3", 6, 0.2));
+    savePosition(14, unnumbered);
+    expect(readingPositions$[13].chapterId.peek()).toBe("/ch-y");
+    expect(readingPositions$[14].chapterId.peek()).toBe("/ch-3");
+  });
+
   it("moves a top record to an earlier chapter's top", () => {
     savePosition(12, at("/ch-3", 1, 0));
     savePosition(12, at("/ch-1", 1, 0));

@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+* **A page read beats an earlier chapter's top in a sync**: the newest record no longer wins when it's a chapter's top no later than a page read on another device, and an unnumbered chapter's top never replaces a page. Updated [reading positions](stores/reading-positions.md).
+
 * **A look at an earlier chapter keeps the saved page**: leaving a chapter at its top moves the saved place only when there's none, it's itself a top, or the chapter comes after it, so opening an earlier chapter without scrolling no longer drops the page read in a later one. Updated [reading positions](stores/reading-positions.md).
 
 * **A chapter's top keeps the chapter, not a page**: opening a chapter and leaving at its top still records that chapter when nothing else is saved, or when the record is for another chapter, so Continue opens it (a manga off the list moves on after a finished chapter). It never replaces a page saved in that chapter, and the row shows no "Page 1 of N", even for an older record. Updated [reading positions](stores/reading-positions.md).

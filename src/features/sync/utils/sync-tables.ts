@@ -160,7 +160,7 @@ export async function syncTables({
     const local = table.localYields
       ? without(mine, (record, key) => isLocal(record) && elsewhere.has(key))
       : mine;
-    const merged = mergeRecords(local, remote);
+    const merged = mergeRecords(local, remote, table.outranks);
     if (table.prune) {
       const at = now();
       for (const [key, record] of Object.entries(merged))

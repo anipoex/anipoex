@@ -2,7 +2,7 @@ import { observable } from "@legendapp/state";
 import { syncObservable } from "@legendapp/state/sync";
 import { ObservablePersist } from "@/state/observable-persist";
 import { mediaKey } from "../utils/msu";
-import { pastTop } from "../utils/reading-position";
+import { outranksTop, pastTop } from "../utils/reading-position";
 
 /** Where the user is in the chapter they're reading of a manga. */
 export interface ReadingPosition {
@@ -34,15 +34,8 @@ export function savePosition(
 ) {
   const entry$ = readingPositions$[mediaKey(mangaId)];
   const current = entry$.peek();
-  // A top keeps which chapter is open, but only moves a page read on to a
-  // later chapter: a peek at an earlier one keeps it.
-  if (
-    !pastTop(position) &&
-    current &&
-    pastTop(current) &&
-    position.number <= current.number
-  )
-    return;
+  // A peek at an earlier chapter keeps the page read.
+  if (current && outranksTop(current, position)) return;
   if (
     current?.chapterId === position.chapterId &&
     current.sourceId === position.sourceId &&

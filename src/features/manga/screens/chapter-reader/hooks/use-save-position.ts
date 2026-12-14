@@ -64,7 +64,8 @@ export function useSavePosition({
     const scrolled = pending.current;
     pending.current = undefined;
     const position =
-      scrolled && scrolled.chapterId === top.current?.chapterId
+      // No chapter for a moment (a refresh) still keeps the scrolled place.
+      scrolled && (!top.current || scrolled.chapterId === top.current.chapterId)
         ? scrolled
         : top.current;
     if (!position || isFinished.current(position.chapterId)) return;

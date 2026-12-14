@@ -20,8 +20,9 @@ another chapter replaces it.
   again in that reader. The top of a chapter (page 1, no offset), as when a chapter is
   left without scrolling, keeps which chapter is open (Continue goes there) and shows no
   "Page N of M". It's written only when there's no record, the record is itself a top,
-  or the open chapter comes after the record's (a higher number): a page read in a later
-  chapter, or in the same one, is never replaced by a look at an earlier one.
+  or the open chapter comes after the record's (a higher number; an unnumbered chapter
+  never does): a page read in a later chapter, or in the same one, is never replaced by a
+  look at an earlier one.
 - **Removed** once its chapter is read:
   - reaching the chapter's end, when its progress is saved or kept to send later, when
     there was nothing to save (a re-read), or when the manga isn't on the list (Undo
@@ -44,5 +45,8 @@ another chapter replaces it.
   action and Home open that chapter.
 
 Synced as the table `reading-positions`, one record per manga ([Sync stamps](sync-meta.md)).
+The newest record wins, except that a page read beats a chapter's top by the same rule as
+above, however much newer the top: a device that hadn't pulled the page can't drop it by
+leaving an earlier chapter unscrolled.
 A removal's tombstone is dropped after a day, not 90: a device that comes back later can
 bring the record back, and the sync's progress check removes it again.
