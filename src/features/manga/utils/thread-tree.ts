@@ -19,6 +19,8 @@ export type ThreadRow =
       indent: number;
       /** Who it answers, when the indent can't show it (past `MAX_INDENT`). */
       replyTo?: string;
+      /** Who it answers, for screen readers: lines aren't read. */
+      parent?: string;
       /** Per indent level left of the row: whether that level's line goes on below it. */
       guides: boolean[];
       /** The last row at its indent before its level's line ends. */
@@ -91,6 +93,7 @@ function rootRows(root: ThreadNode, unfolded: boolean): Draft[] {
       node,
       indent: Math.min(depth, MAX_INDENT),
       replyTo: depth > MAX_INDENT ? parent?.user.name : undefined,
+      parent: parent?.user.name,
     });
     for (const reply of node.replies) visit(reply, depth + 1, node);
   };

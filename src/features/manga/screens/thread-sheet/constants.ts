@@ -1,0 +1,21 @@
+export const POLL_MS = 60_000;
+/** No paging or unfolding for this long stops the poll: 5 minutes. */
+export const POLL_IDLE_MS = 300_000;
+
+/** Points (dp) a reply sits right of its parent. */
+export const INDENT = 36;
+export const ROOT_AVATAR = 32;
+export const REPLY_AVATAR = 24;
+/** Space above a row's avatar. */
+export const ROW_TOP = 10;
+export const LINE = 2;
+
+/** Where the line of replies at `level` runs: under that level's avatar. */
+export const lineX = (level: number) =>
+  level === 0 ? ROOT_AVATAR / 2 : level * INDENT + REPLY_AVATAR / 2;
+
+/** Where a reply's elbow meets its avatar. */
+export const ELBOW_Y = ROW_TOP + REPLY_AVATAR / 2;
+
+/** Height of an image's thumbnail; a tap opens it whole. */
+export const THUMB_HEIGHT = 140;

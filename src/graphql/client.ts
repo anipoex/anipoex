@@ -42,7 +42,16 @@ export const cache = new InMemoryCache({
     MediaCoverImage: { merge: true },
     // Nor has a Page: a later query with other fields completes it.
     Page: { merge: true },
-    Query: { fields: { Page: { keyArgs: pageKeyArgs } } },
+    Query: {
+      fields: {
+        Page: { keyArgs: pageKeyArgs },
+        // A thread opened from its row reads the row's cached Thread.
+        Thread: {
+          read: (_, { args, toReference }) =>
+            toReference({ __typename: "Thread", id: args?.id }),
+        },
+      },
+    },
     // A detail asks for the year, a recommendation for the whole date.
     FuzzyDate: { merge: true },
     // The viewer asks for the score format, the manga list for custom lists.

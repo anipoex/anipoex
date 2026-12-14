@@ -3,7 +3,32 @@ import { Platform } from "react-native";
 import type { useThemeM3Colors } from "@/hooks/use-theme";
 import { DETAIL_ROUTE } from "./source-list-href";
 
-/** The manga detail, history, reader and sources, with their options. */
+/** A sheet over the detail: half height, full on a drag. */
+function sheetOptions(
+  m3: ReturnType<typeof useThemeM3Colors>,
+  initial: 0 | "last",
+) {
+  return Platform.select({
+    web: { presentation: "transparentModal" as const, headerShown: false },
+    ios: {
+      presentation: "formSheet" as const,
+      headerShown: false,
+      sheetGrabberVisible: true,
+      sheetAllowedDetents: [0.5, 1],
+      sheetInitialDetentIndex: initial,
+    },
+    default: {
+      presentation: "formSheet" as const,
+      headerShown: false,
+      sheetAllowedDetents: [0.5, 1],
+      sheetInitialDetentIndex: initial,
+      sheetCornerRadius: 28,
+      contentStyle: { backgroundColor: m3?.surfaceContainerLow },
+    },
+  });
+}
+
+/** The manga detail, history, reader, sources and threads, with their options. */
 export function mangaStackScreens(m3: ReturnType<typeof useThemeM3Colors>) {
   return [
     <Stack.Screen key="detail" name={DETAIL_ROUTE} />,
@@ -28,30 +53,20 @@ export function mangaStackScreens(m3: ReturnType<typeof useThemeM3Colors>) {
     <Stack.Screen
       key="sources"
       name="manga/[id]/sources"
-      options={({ route }) => {
+      options={({ route }) =>
         // "Search on …" opens it raised.
-        const expanded = (route.params as { expanded?: string } | undefined)
-          ?.expanded;
-        const initial = expanded ? ("last" as const) : 0;
-        return Platform.select({
-          web: { presentation: "transparentModal", headerShown: false },
-          ios: {
-            presentation: "formSheet",
-            headerShown: false,
-            sheetGrabberVisible: true,
-            sheetAllowedDetents: [0.5, 1],
-            sheetInitialDetentIndex: initial,
-          },
-          default: {
-            presentation: "formSheet",
-            headerShown: false,
-            sheetAllowedDetents: [0.5, 1],
-            sheetInitialDetentIndex: initial,
-            sheetCornerRadius: 28,
-            contentStyle: { backgroundColor: m3?.surfaceContainerLow },
-          },
-        });
-      }}
+        sheetOptions(
+          m3,
+          (route.params as { expanded?: string } | undefined)?.expanded
+            ? "last"
+            : 0,
+        )
+      }
+    />,
+    <Stack.Screen
+      key="thread"
+      name="manga/[id]/thread/[threadId]"
+      options={sheetOptions(m3, 0)}
     />,
   ];
 }

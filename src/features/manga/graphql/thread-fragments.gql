@@ -23,21 +23,3 @@ fragment ThreadRow on Thread {
     name
   }
 }
-
-# A top-level comment; its replies come as untyped `childComments`.
-fragment ThreadComment on ThreadComment {
-  id
-  comment
-  createdAt
-  likeCount
-  isLiked
-  isLocked
-  siteUrl
-  user {
-    id
-    name
-    avatar {
-      medium
-    }
-  }
-}

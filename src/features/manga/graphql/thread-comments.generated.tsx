@@ -8,12 +8,12 @@ export type Incremental<T> =
     };
 
 import type { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/core";
-export type ThreadCommentsQueryVariables = Exact<{
+export type ForumRepliesQueryVariables = Exact<{
   threadId: number;
   page: number;
 }>;
 
-export type ThreadCommentsQuery = {
+export type ForumRepliesQuery = {
   Page: {
     __typename: "Page";
     pageInfo: {
@@ -24,7 +24,6 @@ export type ThreadCommentsQuery = {
     } | null;
     threadComments: Array<{
       __typename: "ThreadComment";
-      childComments: unknown;
       id: number;
       comment: string | null;
       createdAt: number;
@@ -32,6 +31,7 @@ export type ThreadCommentsQuery = {
       isLiked: boolean | null;
       isLocked: boolean | null;
       siteUrl: string | null;
+      childComments: unknown;
       user: {
         __typename: "User";
         id: number;
@@ -42,13 +42,13 @@ export type ThreadCommentsQuery = {
   } | null;
 };
 
-export const ThreadCommentsDocument = {
+export const ForumRepliesDocument = {
   kind: "Document",
   definitions: [
     {
       kind: "OperationDefinition",
       operation: "query",
-      name: { kind: "Name", value: "ThreadComments" },
+      name: { kind: "Name", value: "ForumReplies" },
       variableDefinitions: [
         {
           kind: "VariableDefinition",
@@ -139,9 +139,60 @@ export const ThreadCommentsDocument = {
                   selectionSet: {
                     kind: "SelectionSet",
                     selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
                       {
-                        kind: "FragmentSpread",
-                        name: { kind: "Name", value: "ThreadComment" },
+                        kind: "Field",
+                        name: { kind: "Name", value: "comment" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "createdAt" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "likeCount" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "isLiked" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "isLocked" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "siteUrl" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "user" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "name" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "avatar" },
+                              selectionSet: {
+                                kind: "SelectionSet",
+                                selections: [
+                                  {
+                                    kind: "Field",
+                                    name: { kind: "Name", value: "medium" },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
                       },
                       {
                         kind: "Field",
@@ -156,49 +207,5 @@ export const ThreadCommentsDocument = {
         ],
       },
     },
-    {
-      kind: "FragmentDefinition",
-      name: { kind: "Name", value: "ThreadComment" },
-      typeCondition: {
-        kind: "NamedType",
-        name: { kind: "Name", value: "ThreadComment" },
-      },
-      selectionSet: {
-        kind: "SelectionSet",
-        selections: [
-          { kind: "Field", name: { kind: "Name", value: "id" } },
-          { kind: "Field", name: { kind: "Name", value: "comment" } },
-          { kind: "Field", name: { kind: "Name", value: "createdAt" } },
-          { kind: "Field", name: { kind: "Name", value: "likeCount" } },
-          { kind: "Field", name: { kind: "Name", value: "isLiked" } },
-          { kind: "Field", name: { kind: "Name", value: "isLocked" } },
-          { kind: "Field", name: { kind: "Name", value: "siteUrl" } },
-          {
-            kind: "Field",
-            name: { kind: "Name", value: "user" },
-            selectionSet: {
-              kind: "SelectionSet",
-              selections: [
-                { kind: "Field", name: { kind: "Name", value: "id" } },
-                { kind: "Field", name: { kind: "Name", value: "name" } },
-                {
-                  kind: "Field",
-                  name: { kind: "Name", value: "avatar" },
-                  selectionSet: {
-                    kind: "SelectionSet",
-                    selections: [
-                      {
-                        kind: "Field",
-                        name: { kind: "Name", value: "medium" },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
   ],
-} as unknown as DocumentNode<ThreadCommentsQuery, ThreadCommentsQueryVariables>;
+} as unknown as DocumentNode<ForumRepliesQuery, ForumRepliesQueryVariables>;

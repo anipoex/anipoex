@@ -1,0 +1,178 @@
+import { Box, Column, Row, TextButton } from "@expo/ui/jetpack-compose";
+import {
+  background,
+  combinedClickable,
+  fillMaxHeight,
+  fillMaxWidth,
+  matchParentSize,
+  padding,
+  semantics,
+  size,
+  weight,
+  width,
+} from "@expo/ui/jetpack-compose/modifiers";
+import { memo, type ReactNode } from "react";
+import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
+import { role } from "@/components/native/jetpack-compose/role";
+import { stateDescription } from "@/components/native/jetpack-compose/state-description";
+import { Text } from "@/components/native/jetpack-compose/text";
+import { Avatar } from "@/components/ui/avatar";
+import { Icon, Icons } from "@/components/ui/icon";
+import { ContextMenu } from "@/components/ui/menu";
+import {
+  blocksOf,
+  commentSpoken,
+  hasSpoiler,
+} from "@/features/manga/utils/threads";
+import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
+import { timeAgo } from "@/utils/time-ago";
+import { INDENT, ROW_TOP } from "../../constants";
+import { commentMenu } from "../../utils/comment-menu";
+import { foldLabel } from "../../utils/fold";
+import { guideSegments, type Segment } from "../../utils/guides";
+import { ThreadText } from "../thread-text";
+import type { CommentItemProps, FoldItemProps } from "./comment-item";
+
+const START = 16;
+
+/** The row's lines, sized to the row by `matchParentSize`. */
+function Guides({ segments }: { segments: Segment[] }) {
+  const m3 = useThemeM3Colors();
+  return (
+    <Box modifiers={[matchParentSize(), padding(START, 0, 0, 0)]}>
+      {segments.map((segment, i) => (
+        <Box
+          // biome-ignore lint/suspicious/noArrayIndexKey: a row's segments never move.
+          key={i}
+          modifiers={[
+            padding(segment.x, segment.y, 0, 0),
+            ...(segment.height === "fill"
+              ? [width(segment.width), fillMaxHeight()]
+              : [size(segment.width, segment.height)]),
+            background(m3.outlineVariant),
+          ]}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** The menu's trigger: a long press opens it, as does a tap. */
+function Pressed({
+  label,
+  onPress,
+  onLongPress,
+  children,
+}: {
+  label: string;
+  onPress?: () => void;
+  onLongPress?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Row
+      horizontalArrangement={{ spacedBy: 8 }}
+      modifiers={[
+        fillMaxWidth(),
+        combinedClickable({ onClick: onPress, onLongClick: onLongPress }),
+        semantics({ contentDescription: label }),
+      ]}
+    >
+      {children}
+    </Row>
+  );
+}
+
+/** A comment or reply of the thread's `LazyColumn`, one TalkBack item. */
+export const CommentItem = memo(function CommentItem({
+  node,
+  indent,
+  guides,
+  opens,
+  replyTo,
+  parent,
+  revealed,
+  onToggleSpoilers,
+}: CommentItemProps) {
+  const m3 = useThemeM3Colors();
+  const blocks = blocksOf(node.comment);
+  return (
+    <Box modifiers={[fillMaxWidth()]}>
+      <Guides segments={guideSegments(indent, guides, opens)} />
+      <Column modifiers={[padding(START + indent * INDENT, ROW_TOP, START, 8)]}>
+        <ContextMenu items={commentMenu(node, revealed)}>
+          <Pressed label={commentSpoken(node, parent, revealed)}>
+            <Box modifiers={[clearAndSetSemantics()]}>
+              <Avatar
+                src={node.user.avatar}
+                name={node.user.name}
+                size={indent === 0 ? "sm" : "xs"}
+              />
+            </Box>
+            <Column
+              verticalArrangement={{ spacedBy: 4 }}
+              modifiers={[weight(1), clearAndSetSemantics()]}
+            >
+              <Text
+                style={{ typography: "labelLarge" }}
+                maxLines={1}
+                overflow="ellipsis"
+              >
+                {`${node.user.name}${replyTo ? ` · @${replyTo}` : ""} · ${timeAgo(node.createdAt)}`}
+              </Text>
+              <ThreadText blocks={blocks} revealed={revealed} />
+              {node.likeCount > 0 && (
+                <Row
+                  verticalAlignment="center"
+                  horizontalArrangement={{ spacedBy: 4 }}
+                >
+                  <Icon
+                    name={Icons.thumbUp}
+                    size={14}
+                    color={m3.onSurfaceVariant}
+                  />
+                  <Text
+                    style={{ typography: "bodySmall" }}
+                    color={m3.onSurfaceVariant}
+                  >
+                    {String(node.likeCount)}
+                  </Text>
+                </Row>
+              )}
+            </Column>
+          </Pressed>
+        </ContextMenu>
+        {hasSpoiler(blocks) && (
+          <Row modifiers={[padding(indent === 0 ? 40 : 32, 0, 0, 0)]}>
+            <TextButton onClick={() => onToggleSpoilers(node.id)}>
+              <Text style={{ typography: "labelLarge" }}>
+                {revealed ? "Hide spoiler" : "Show spoiler"}
+              </Text>
+            </TextButton>
+          </Row>
+        )}
+      </Column>
+    </Box>
+  );
+});
+
+/** "View N more replies": a button with a Collapsed state. */
+export const FoldItem = memo(function FoldItem({
+  rootId,
+  count,
+  onUnfold,
+}: FoldItemProps) {
+  return (
+    <Box modifiers={[fillMaxWidth()]}>
+      <Guides segments={guideSegments(1, "0", false)} />
+      <Row modifiers={[padding(START + INDENT - 12, ROW_TOP - 10, START, 0)]}>
+        <TextButton
+          onClick={() => onUnfold(rootId, count)}
+          modifiers={[role("button"), stateDescription("Collapsed")]}
+        >
+          <Text style={{ typography: "labelLarge" }}>{foldLabel(count)}</Text>
+        </TextButton>
+      </Row>
+    </Box>
+  );
+});

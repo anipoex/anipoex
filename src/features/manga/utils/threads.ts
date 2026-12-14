@@ -1,0 +1,220 @@
+import type { Href } from "expo-router";
+import { ThreadSort } from "@/graphql/types.generated";
+import { timeAgo } from "@/utils/time-ago";
+import type { MangaThreadsQuery } from "../graphql/manga-threads.generated";
+import type { ForumRepliesQuery } from "../graphql/thread-comments.generated";
+import type { ThreadRowFragment } from "../graphql/thread-fragments.generated";
+import { type Block, parseAniListMarkdown } from "./anilist-markdown";
+import type { ThreadNode } from "./thread-tree";
+
+export type ThreadSortKey = "latest" | "new" | "popular";
+
+export const THREAD_SORTS: Record<
+  ThreadSortKey,
+  { label: string; sort: ThreadSort[] }
+> = {
+  latest: {
+    label: "Latest",
+    sort: [ThreadSort.IsSticky, ThreadSort.RepliedAtDesc],
+  },
+  new: { label: "New", sort: [ThreadSort.IsSticky, ThreadSort.IdDesc] },
+  popular: { label: "Popular", sort: [ThreadSort.ReplyCountDesc] },
+};
+
+export const isThreadSort = (value: unknown): value is ThreadSortKey =>
+  typeof value === "string" && value in THREAD_SORTS;
+
+/** A thread as its row in Discussions shows it. */
+export interface ThreadSummary {
+  id: number;
+  title: string;
+  author: string;
+  avatar?: string;
+  sticky: boolean;
+  locked: boolean;
+  replies: number;
+  /** "kurogane replied 2h ago", or when it was posted. */
+  meta: string;
+  /** The row as one sentence for screen readers. */
+  spoken: string;
+  url?: string;
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+export function toThreadSummary(
+  thread: ThreadRowFragment,
+  now = Date.now(),
+): ThreadSummary {
+  const title = thread.title?.trim() || "Untitled thread";
+  const author = thread.user?.name ?? "Someone";
+  const replies = thread.replyCount ?? 0;
+  const meta =
+    thread.replyUser && thread.repliedAt
+      ? `${thread.replyUser.name} replied ${timeAgo(thread.repliedAt, now)}`
+      : `Posted ${timeAgo(thread.createdAt, now)}`;
+  return {
+    id: thread.id,
+    title,
+    author,
+    avatar: thread.user?.avatar?.medium ?? undefined,
+    sticky: thread.isSticky === true,
+    locked: thread.isLocked === true,
+    replies,
+    meta,
+    spoken: [
+      title,
+      thread.isSticky && "pinned",
+      thread.isLocked && "locked",
+      `by ${author}`,
+      plural(replies, "comment"),
+      meta,
+    ]
+      .filter(Boolean)
+      .join(", "),
+    url: thread.siteUrl ?? undefined,
+  };
+}
+
+/** Appends a fetched page of threads, dropping any the last page also had. */
+export function mergeThreadPage(
+  prev: MangaThreadsQuery,
+  { fetchMoreResult }: { fetchMoreResult: MangaThreadsQuery },
+): MangaThreadsQuery {
+  const held = prev.Page?.threads ?? [];
+  const seen = new Set(held.map((thread) => thread?.id));
+  const added = (fetchMoreResult.Page?.threads ?? []).filter(
+    (thread) => thread && !seen.has(thread.id),
+  );
+  return {
+    Page: {
+      __typename: "Page",
+      pageInfo: fetchMoreResult.Page?.pageInfo ?? null,
+      threads: [...held, ...added],
+    },
+  };
+}
+
+/**
+ * Puts a fetched page of comments after the ones before it. Comments come
+ * oldest first, so a next page and a refetched last page merge the same way.
+ */
+export function mergeCommentPage(
+  prev: ForumRepliesQuery,
+  { fetchMoreResult }: { fetchMoreResult: ForumRepliesQuery },
+): ForumRepliesQuery {
+  const held = prev.Page?.threadComments ?? [];
+  const page = fetchMoreResult.Page?.threadComments ?? [];
+  const first = page[0]?.id;
+  const at = prev.Page?.pageInfo?.currentPage ?? 1;
+  const got = fetchMoreResult.Page?.pageInfo?.currentPage ?? at;
+  // A page asked before a jump or a later page lands here late: drop it.
+  if (first === undefined || got < at || got > at + 1) return prev;
+  return {
+    Page: {
+      __typename: "Page",
+      pageInfo: fetchMoreResult.Page?.pageInfo ?? null,
+      threadComments: [
+        ...held.filter((comment) => comment && comment.id < first),
+        ...page,
+      ],
+    },
+  };
+}
+
+/** The manga's forum on AniList. */
+export const forumUrl = (id: number) =>
+  `https://anilist.co/forum/recent?media=${id}`;
+
+/** A thread's sheet over its manga's detail. */
+export const threadHref = (
+  mangaId: number | string,
+  threadId: number,
+): Href => ({
+  pathname: "/manga/[id]/thread/[threadId]",
+  params: { id: String(mangaId), threadId: String(threadId) },
+});
+
+/** A comment's text as screen readers say it, hidden spoilers left out. */
+/** Joins parts as sentences, without doubling a stop a part already has. */
+const sentences = (parts: string[]) =>
+  parts
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .reduce(
+      (out, part) =>
+        out ? `${out}${/[.!?…:]$/.test(out) ? " " : ". "}${part}` : part,
+      "",
+    );
+
+export function spokenText(blocks: Block[], revealed: boolean) {
+  return sentences(
+    blocks.map((block) =>
+      block.kind === "image"
+        ? block.spoiler && !revealed
+          ? "Spoiler, hidden"
+          : "Image"
+        : block.spans
+            .map((span, i, spans) =>
+              span.spoiler && !revealed
+                ? spans[i - 1]?.spoiler
+                  ? ""
+                  : "Spoiler, hidden"
+                : span.text,
+            )
+            .join(""),
+    ),
+  );
+}
+
+export const hasSpoiler = (blocks: Block[]) =>
+  blocks.some((block) =>
+    block.kind === "image"
+      ? block.spoiler
+      : block.spans.some((span) => span.spoiler),
+  );
+
+export interface CommentLink {
+  kind: "image" | "link";
+  url: string;
+}
+
+/** A comment's links and images, for its menu; hidden spoilers left out. */
+export const linksOf = (blocks: Block[], revealed: boolean) =>
+  blocks.flatMap<CommentLink>((block) =>
+    block.kind === "image"
+      ? block.spoiler && !revealed
+        ? []
+        : [{ kind: "image", url: block.url }]
+      : block.spans.flatMap((span) =>
+          span.href && (revealed || !span.spoiler)
+            ? [{ kind: "link", url: span.href }]
+            : [],
+        ),
+  );
+
+// Parsed once per comment text: rows recycle and re-render often.
+const parsed = new Map<string, Block[]>();
+
+export function blocksOf(markdown: string): Block[] {
+  let blocks = parsed.get(markdown);
+  if (!blocks) {
+    if (parsed.size > 2000) parsed.clear();
+    blocks = parseAniListMarkdown(markdown);
+    parsed.set(markdown, blocks);
+  }
+  return blocks;
+}
+
+/** A comment row's label: who, whom it answers, when, what, likes. */
+export function commentSpoken(
+  node: ThreadNode,
+  parent: string | undefined,
+  revealed: boolean,
+  now = Date.now(),
+) {
+  const who = parent ? `${node.user.name}, reply to ${parent}` : node.user.name;
+  const text = spokenText(blocksOf(node.comment), revealed);
+  const likes = node.likeCount > 0 ? plural(node.likeCount, "like") : "";
+  return `${who}, ${timeAgo(node.createdAt, now)}: ${sentences([text, likes])}`;
+}

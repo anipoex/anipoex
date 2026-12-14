@@ -83,6 +83,12 @@ describe("flattenThread", () => {
     expect(four.kind === "comment" && four.replyTo).toBe("user-3");
   });
 
+  it("names every reply's parent for screen readers", () => {
+    const [one, , , four] = unfolded;
+    expect(one.kind === "comment" && one.parent).toBeUndefined();
+    expect(four.kind === "comment" && four.parent).toBe("user-3");
+  });
+
   it("runs a level's line on only while a sibling follows", () => {
     // 1 › 2 › 3 › 4, then 2's sibling 5 › 6; capped, 4 sits under 3 as a sibling.
     const [, two, three, four, five, six] = unfolded;
