@@ -95,9 +95,6 @@ export function commentMenu(
             onPressMode: "dialog" as const,
             dialogConfig: {
               title: "Delete this comment?",
-              description: node.replies.length
-                ? "Its replies stay in the thread."
-                : undefined,
               confirmLabel: "Delete",
             },
           },
