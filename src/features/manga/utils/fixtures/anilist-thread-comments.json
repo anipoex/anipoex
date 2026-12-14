@@ -1,0 +1,94 @@
+{
+  "data": {
+    "a": {
+      "pageInfo": {
+        "currentPage": 1,
+        "hasNextPage": true,
+        "__typename": "PageInfo"
+      },
+      "threadComments": [
+        {
+          "id": 1,
+          "comment": "elit lorem ipsum dolor sit amet: \n\nconsectetur adipiscing elit lorem ipsum dolor sit amet consectetur adipiscing elit lorem?\n\nipsum dolor sit amet consectetur? (adipiscing elit lorem ipsum dolor sit amet consectetur adipiscing elit lorem. ipsum dolor)\n\nsit amet consectetur adipiscing elit lorem ipsum dolor sit amet consectetur, adipiscing elit lorem ipsum, dolor sit amet/consectetur adipiscing One Piece?\n\nelit, lorem ipsum dolor?\nsit amet consectetur adipiscing elit.",
+          "createdAt": 1608730196,
+          "likeCount": 5,
+          "isLiked": false,
+          "isLocked": false,
+          "siteUrl": "https://anilist.co/forum/thread/1/comment/1",
+          "user": {
+            "id": 11,
+            "name": "user-11",
+            "avatar": {
+              "medium": "https://example.com/avatar/11.png",
+              "__typename": "UserAvatar"
+            },
+            "__typename": "User"
+          },
+          "__typename": "ThreadComment",
+          "childComments": null
+        },
+        {
+          "id": 2,
+          "comment": "lorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum?",
+          "createdAt": 1608730215,
+          "likeCount": 2,
+          "isLiked": false,
+          "isLocked": false,
+          "siteUrl": "https://anilist.co/forum/thread/1/comment/2",
+          "user": {
+            "id": 12,
+            "name": "user-12",
+            "avatar": {
+              "medium": "https://example.com/avatar/12.png",
+              "__typename": "UserAvatar"
+            },
+            "__typename": "User"
+          },
+          "__typename": "ThreadComment",
+          "childComments": null
+        },
+        {
+          "id": 3,
+          "comment": "[Removed]",
+          "createdAt": 1608739221,
+          "likeCount": 1,
+          "isLiked": false,
+          "isLocked": false,
+          "siteUrl": "https://anilist.co/forum/thread/1/comment/3",
+          "user": {
+            "id": 13,
+            "name": "user-13",
+            "avatar": {
+              "medium": "https://example.com/avatar/13.png",
+              "__typename": "UserAvatar"
+            },
+            "__typename": "User"
+          },
+          "__typename": "ThreadComment",
+          "childComments": null
+        },
+        {
+          "id": 4,
+          "comment": "sit amet consectetur adipiscing.\nelit lorem ipsum dolor sit amet consectetur adipiscing elit?lorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor.",
+          "createdAt": 1608812017,
+          "likeCount": 1,
+          "isLiked": false,
+          "isLocked": false,
+          "siteUrl": "https://anilist.co/forum/thread/1/comment/4",
+          "user": {
+            "id": 14,
+            "name": "user-14",
+            "avatar": {
+              "medium": "https://example.com/avatar/14.png",
+              "__typename": "UserAvatar"
+            },
+            "__typename": "User"
+          },
+          "__typename": "ThreadComment",
+          "childComments": null
+        }
+      ],
+      "__typename": "Page"
+    }
+  }
+}

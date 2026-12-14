@@ -1,0 +1,198 @@
+{
+  "data": {
+    "a": {
+      "pageInfo": {
+        "currentPage": 1,
+        "hasNextPage": true,
+        "__typename": "PageInfo"
+      },
+      "threads": [
+        {
+          "id": 1,
+          "title": "[Spoilers] One Piece - Chapter 1200 Discussion\n",
+          "isSticky": false,
+          "isLocked": false,
+          "isSubscribed": false,
+          "isLiked": false,
+          "replyCount": 2,
+          "likeCount": 0,
+          "repliedAt": 1797081387,
+          "createdAt": 1796034873,
+          "siteUrl": "https://anilist.co/forum/thread/1",
+          "user": {
+            "id": 1,
+            "name": "user-1",
+            "avatar": {
+              "medium": "https://example.com/avatar/1.png",
+              "__typename": "UserAvatar"
+            },
+            "__typename": "User"
+          },
+          "replyUser": {
+            "id": 2,
+            "name": "user-2",
+            "__typename": "User"
+          },
+          "__typename": "Thread",
+          "body": "Chapter 1200!! (lorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum.) dolor sit amet consectetur adipiscing. elit — lorem ipsum dolor sit amet consectetur, adipiscing elit lorem ipsum dolor sit amet consectetur — adipiscing elit lorem ipsum dolor sit, amet consectetur, adipiscing elit lorem ipsum dolor sit amet consectetur adipiscing elit. lorem, ipsum dolor sit amet consectetur adipiscing elit lorem-ipsum (dolor sit amet consectetur adipiscing) elit lorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor sit. \n\namet, consectetur: adipiscing elit lorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum?"
+        },
+        {
+          "id": 2,
+          "title": "[Spoilers] One Piece - Chapter 1198 Discussion\n",
+          "isSticky": false,
+          "isLocked": false,
+          "isSubscribed": false,
+          "isLiked": false,
+          "replyCount": 4,
+          "likeCount": 2,
+          "repliedAt": 1794314096,
+          "createdAt": 1794219457,
+          "siteUrl": "https://anilist.co/forum/thread/2",
+          "user": {
+            "id": 1,
+            "name": "user-1",
+            "avatar": {
+              "medium": "https://example.com/avatar/1.png",
+              "__typename": "UserAvatar"
+            },
+            "__typename": "User"
+          },
+          "replyUser": {
+            "id": 1,
+            "name": "user-1",
+            "__typename": "User"
+          },
+          "__typename": "Thread",
+          "body": "dolor sit amet consectetur adipiscing, elit lorem ipsum dolor sit amet, consectetur adipiscing elit lorem ipsum dolor sit amet consectetur adipiscing!\n\nimg(https://example.com/image-1.png)\n\nimg(https://example.com/image-2.png)"
+        }
+      ],
+      "__typename": "Page"
+    },
+    "b": {
+      "pageInfo": {
+        "currentPage": 1,
+        "hasNextPage": true,
+        "__typename": "PageInfo"
+      },
+      "threads": [
+        {
+          "id": 3,
+          "title": "Discussion thread 3",
+          "isSticky": false,
+          "isLocked": false,
+          "isSubscribed": false,
+          "isLiked": false,
+          "replyCount": 164,
+          "likeCount": 8,
+          "repliedAt": 1776549174,
+          "createdAt": 1636937047,
+          "siteUrl": "https://anilist.co/forum/thread/3",
+          "user": {
+            "id": 3,
+            "name": "user-3",
+            "avatar": {
+              "medium": "https://example.com/avatar/3.png",
+              "__typename": "UserAvatar"
+            },
+            "__typename": "User"
+          },
+          "replyUser": {
+            "id": 4,
+            "name": "user-4",
+            "__typename": "User"
+          },
+          "__typename": "Thread",
+          "body": "elit lorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor \n\n__sit amet:__ consectetur adipiscing elit lorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor."
+        },
+        {
+          "id": 4,
+          "title": "Discussion thread 4",
+          "isSticky": false,
+          "isLocked": false,
+          "isSubscribed": false,
+          "isLiked": false,
+          "replyCount": 67,
+          "likeCount": 3,
+          "repliedAt": 1690633806,
+          "createdAt": 1688646392,
+          "siteUrl": "https://anilist.co/forum/thread/4",
+          "user": {
+            "id": 5,
+            "name": "user-5",
+            "avatar": {
+              "medium": "https://example.com/avatar/5.png",
+              "__typename": "UserAvatar"
+            },
+            "__typename": "User"
+          },
+          "replyUser": {
+            "id": 6,
+            "name": "user-6",
+            "__typename": "User"
+          },
+          "__typename": "Thread",
+          "body": "sit amet One Piece consectetur adipiscing, elit lorem ipsum dolor sit amet consectetur adipiscing elit. lorem ipsum dolor sit amet consectetur, adipiscing elit lorem, ipsum dolor sit, amet consectetur adipiscing...\n\n__elit lorem ipsum dolor sit amet consectetur adipiscing/elit lorem ipsum dolor, sit amet consectetur adipiscing elit lorem ipsum dolor.__ sit amet consectetur adipiscing elit lorem ipsum \"dolor\" sit amet consectetur adipiscing elit lorem ipsum. (dolor sit amet consectetur adipiscing elit lorem ipsum dolor sit amet consectetur/adipiscing elit lorem ipsum dolor/ sit amet consectetur adipiscing elit). lorem ipsum dolor sit (amet consectetur adipiscing, elit lorem*ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor) sit amet consectetur adipiscing elit.\n\n\nlorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor sit amet consectetur. (adipiscing elit lorem ipsum dolor sit amet, consectetur adipiscing elit).\n\n\nlorem: ipsum dolor sit amet consectetur (adipiscing elit \"lorem\"), ipsum dolor sit amet consectetur adipiscing elit lorem. ipsum dolor sit amet consectetur ~!adipiscing elit lorem ipsum dolor sit amet!~ consectetur adipiscing elit lorem ipsum. dolor sit amet consectetur: adipiscing elit lorem, ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor sit amet consectetur?\n\n"
+        },
+        {
+          "id": 5,
+          "title": "Discussion thread 5",
+          "isSticky": false,
+          "isLocked": true,
+          "isSubscribed": false,
+          "isLiked": false,
+          "replyCount": 56,
+          "likeCount": 2,
+          "repliedAt": 1630847678,
+          "createdAt": 1630505843,
+          "siteUrl": "https://anilist.co/forum/thread/5",
+          "user": {
+            "id": 7,
+            "name": "user-7",
+            "avatar": {
+              "medium": "https://example.com/avatar/7.png",
+              "__typename": "UserAvatar"
+            },
+            "__typename": "User"
+          },
+          "replyUser": {
+            "id": 8,
+            "name": "user-8",
+            "__typename": "User"
+          },
+          "__typename": "Thread",
+          "body": "[adipiscing]\nelit lorem ipsum dolor sit amet?\n\nimg(https://example.com/image-3.png)"
+        },
+        {
+          "id": 6,
+          "title": "Discussion thread 6",
+          "isSticky": false,
+          "isLocked": false,
+          "isSubscribed": false,
+          "isLiked": false,
+          "replyCount": 40,
+          "likeCount": 11,
+          "repliedAt": 1617745784,
+          "createdAt": 1617976506,
+          "siteUrl": "https://anilist.co/forum/thread/6",
+          "user": {
+            "id": 9,
+            "name": "user-9",
+            "avatar": {
+              "medium": "https://example.com/avatar/9.png",
+              "__typename": "UserAvatar"
+            },
+            "__typename": "User"
+          },
+          "replyUser": {
+            "id": 10,
+            "name": "user-10",
+            "__typename": "User"
+          },
+          "__typename": "Thread",
+          "body": "consectetur adipiscing elit lorem. ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor sit amet consectetur adipiscing elit\n~!lorem ipsum dolor sit!~\n~!amet consectetur adipiscing elit lorem ipsum dolor sit amet consectetur adipiscing 15 elit!~\n~!lorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor!~\nsit amet consectetur’adipiscing elit lorem ipsum dolor sit amet consectetur adipiscing"
+        }
+      ],
+      "__typename": "Page"
+    }
+  }
+}
