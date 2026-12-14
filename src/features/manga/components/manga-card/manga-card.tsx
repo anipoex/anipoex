@@ -25,6 +25,10 @@ import { type CornerMark, cornerBadge, countSegments } from "./utils/badges";
 /** The cover's corners as a theme token, also for its placeholders. */
 export const COVER_ROUNDED = "rounded-lg";
 
+/** A ring in the text color over the segments' fill, which hides an inset one. */
+const RING =
+  "relative after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:inset-ring after:inset-ring-current";
+
 /** `split` is `below` with the progress caption over the cover's foot. */
 export type TitlePosition = "below" | "split" | "over";
 
@@ -60,7 +64,7 @@ export interface MangaCardProps {
   score?: { color: SemanticColor; label: string };
   /** Share read (0–1), a bar under the label; omit if the total is unknown. */
   progress?: number;
-  /** Chapters left, a top-right badge: green above 0, neutral at 0. */
+  /** Chapters left, a top-right pill ringed like `score`: green, neutral at 0. */
   unread?: number;
   /** Another source has new chapters: a dot in the 0 badge. */
   ahead?: boolean;
@@ -249,11 +253,7 @@ export function MangaCard({
             <SplitBadge
               segments={[{ ...score, icon: Icons.star }]}
               solid
-              className={cn(
-                // Over the segment's fill, which covers an inset ring of its own.
-                "relative after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:inset-ring after:inset-ring-current",
-                SEMANTIC_COLOR[score.color].className.label,
-              )}
+              className={cn(RING, SEMANTIC_COLOR[score.color].className.label)}
             />
             {rank && !selecting && (
               <Badge
@@ -284,7 +284,12 @@ export function MangaCard({
                   segments={counts}
                   solid
                   // Secondary is see-through (made for rows); a cover needs it solid.
-                  className={cn(unread === 0 && "bg-surface-secondary")}
+                  className={cn(
+                    RING,
+                    SEMANTIC_COLOR[counts.at(-1)?.color ?? "secondary"]
+                      .className.label,
+                    unread === 0 && "bg-surface-secondary",
+                  )}
                 />
               )
             )}

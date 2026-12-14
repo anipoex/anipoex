@@ -79,17 +79,17 @@ export function MangaCard({
   const isInsideHost = useIsInsideHost();
   const corner = cornerBadge(status, mark);
   const counts = countSegments(downloads, unread, ahead);
+  const pill = score ? [{ ...score, icon: Icons.star }] : counts;
   const m3 = useThemeM3Colors();
-  const { content: scoreInk } = useColors(score?.color ?? "secondary");
+  const { content: ink } = useColors(pill.at(-1)?.color ?? "secondary");
   const flat = StyleSheet.flatten(style) ?? {};
   const width = typeof flat.width === "number" ? flat.width : undefined;
   const { fontScale } = useWindowDimensions();
-  // The score's ring adds 1 on each side.
-  const right = score
-    ? badgeWidth([{ ...score, icon: Icons.star }], BADGE, fontScale) + 2
-    : scanning
-      ? LOADER_BADGE
-      : badgeWidth(counts, BADGE, fontScale);
+  const loading = scanning && !score;
+  // The pill's ring adds 1 on each side.
+  const right = loading
+    ? LOADER_BADGE
+    : pill.length && badgeWidth(pill, BADGE, fontScale) + 2;
   const fits = (left: number) => fitsBeside(width, left, right, BADGE.inset);
   const showRank =
     !!rank && !selecting && fits(badgeWidth([rank], BADGE, fontScale));
@@ -155,25 +155,23 @@ export function MangaCard({
           )}
         </Box>
       )}
-      {score ? (
+      {(loading || pill.length > 0) && (
         <Box modifiers={[align("topEnd"), padding(8, 8, 8, 8)]}>
-          {/* A 1dp ring in the text's color, so the pill holds on any cover. */}
-          <Box
-            modifiers={[
-              clip(Shapes.Circle),
-              ...(scoreInk ? [background(scoreInk)] : []),
-              padding(1, 1, 1, 1),
-            ]}
-          >
-            <SplitBadge segments={[{ ...score, icon: Icons.star }]} />
-          </Box>
+          {loading ? (
+            <Loader size="sm" />
+          ) : (
+            // A 1dp ring in the text's color, so the pill holds on any cover.
+            <Box
+              modifiers={[
+                clip(Shapes.Circle),
+                ...(ink ? [background(ink)] : []),
+                padding(1, 1, 1, 1),
+              ]}
+            >
+              <SplitBadge segments={pill} />
+            </Box>
+          )}
         </Box>
-      ) : (
-        (scanning || counts.length > 0) && (
-          <Box modifiers={[align("topEnd"), padding(8, 8, 8, 8)]}>
-            {scanning ? <Loader size="sm" /> : <SplitBadge segments={counts} />}
-          </Box>
-        )
       )}
       {titlePosition === "split" && label && (
         <Box modifiers={[align("bottomCenter"), padding(8, 8, 8, 8)]}>

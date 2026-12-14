@@ -88,12 +88,13 @@ export function MangaCard({
 }: MangaCardProps) {
   const corner = cornerBadge(status, mark);
   const counts = countSegments(downloads, unread, ahead);
-  const [card, overlay, solid, popover, scoreInk] = useThemeColor([
+  const pill = score ? [{ ...score, icon: Icons.star }] : counts;
+  const [card, overlay, solid, popover, ink] = useThemeColor([
     "card",
     "overlay",
     "surface-secondary",
     "popover",
-    SEMANTIC_COLOR[score?.color ?? "secondary"].token.label,
+    SEMANTIC_COLOR[pill.at(-1)?.color ?? "secondary"].token.label,
   ]);
   const isInsideHost = useIsInsideHost();
   const { fontScale } = useWindowDimensions();
@@ -108,12 +109,11 @@ export function MangaCard({
       : width
         ? width * (3 / 2)
         : undefined;
-  // The score's ring adds 1 on each side.
-  const right = score
-    ? badgeWidth([{ ...score, icon: Icons.star }], BADGE, fontScale) + 2
-    : scanning
-      ? LOADER_BADGE
-      : badgeWidth(counts, BADGE, fontScale);
+  const loading = scanning && !score;
+  // The pill's ring adds 1 on each side.
+  const right = loading
+    ? LOADER_BADGE
+    : pill.length && badgeWidth(pill, BADGE, fontScale) + 2;
   const fits = (left: number) => fitsBeside(width, left, right, BADGE.inset);
   const showRank =
     !!rank && !selecting && fits(badgeWidth([rank], BADGE, fontScale));
@@ -188,7 +188,7 @@ export function MangaCard({
           )}
         </HStack>
       )}
-      {score ? (
+      {(loading || pill.length > 0) && (
         <HStack
           modifiers={[
             padding({ all: 8 }),
@@ -199,55 +199,38 @@ export function MangaCard({
             }),
           ]}
         >
-          {/* A 1pt ring in the text's color, so the pill holds on any cover. */}
-          <HStack
-            modifiers={[
-              padding({ all: 1 }),
-              background(scoreInk, shapes.capsule()),
-            ]}
-          >
-            <SplitBadge segments={[{ ...score, icon: Icons.star }]} />
-          </HStack>
-        </HStack>
-      ) : (
-        (scanning || counts.length > 0) && (
-          <HStack
-            modifiers={[
-              padding({ all: 8 }),
-              frame({
-                maxWidth: Infinity,
-                maxHeight: Infinity,
-                alignment: "topTrailing",
-              }),
-            ]}
-          >
-            {scanning ? (
-              <ZStack
-                modifiers={[
-                  frame({ width: LOADER_BADGE, height: LOADER_BADGE }),
-                  background(popover),
-                  clipShape("circle"),
-                ]}
+          {loading ? (
+            <ZStack
+              modifiers={[
+                frame({ width: LOADER_BADGE, height: LOADER_BADGE }),
+                background(popover),
+                clipShape("circle"),
+              ]}
+            >
+              <Loader size="sm" />
+            </ZStack>
+          ) : (
+            // A 1pt ring in the text's color, so the pill holds on any cover.
+            <HStack
+              modifiers={[
+                padding({ all: 1 }),
+                background(ink, shapes.capsule()),
+              ]}
+            >
+              {/* Secondary is see-through, made for rows: over a cover it
+                  needs a solid fill behind. */}
+              <HStack
+                modifiers={
+                  !score && unread === 0
+                    ? [background(solid, shapes.capsule())]
+                    : undefined
+                }
               >
-                <Loader size="sm" />
-              </ZStack>
-            ) : (
-              counts.length > 0 && (
-                // Secondary is see-through, made for rows: over a cover it
-                // needs a solid fill behind.
-                <HStack
-                  modifiers={
-                    unread === 0
-                      ? [background(solid, shapes.capsule())]
-                      : undefined
-                  }
-                >
-                  <SplitBadge segments={counts} />
-                </HStack>
-              )
-            )}
-          </HStack>
-        )
+                <SplitBadge segments={pill} />
+              </HStack>
+            </HStack>
+          )}
+        </HStack>
       )}
       {titlePosition === "split" && label && (
         <HStack
