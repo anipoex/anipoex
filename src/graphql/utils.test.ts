@@ -85,6 +85,13 @@ describe("shouldToast", () => {
     expect(shouldToast({ queueOffline: true }, offline, false)).toBe(false);
   });
 
+  it("stays quiet for the errors a `silent` test picks", () => {
+    const notFound = (error: unknown) => error === missing;
+    const missing = status(404);
+    expect(shouldToast({ silent: notFound }, missing, true)).toBe(false);
+    expect(shouldToast({ silent: notFound }, status(500), true)).toBe(true);
+  });
+
   it("a mutation that queues stays quiet when AniList is busy", () => {
     expect(shouldToast({ queueOffline: true }, status(429), false)).toBe(false);
     expect(shouldToast({}, status(429), false)).toBe(true);

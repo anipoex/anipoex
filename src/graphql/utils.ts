@@ -127,15 +127,17 @@ export function endHold(until: number) {
 }
 
 /**
- * Toasts unless the operation asks for silence, a query only lost the
- * connection, or a `queueOffline` mutation failed in a way a later send passes.
+ * Toasts unless the operation asks for silence (`silent`, or a test of the
+ * error), a query only lost the connection, or a `queueOffline` mutation failed
+ * in a way a later send passes.
  */
 export function shouldToast(
   context: Readonly<Record<string, unknown>>,
   error: unknown,
   isQuery: boolean,
 ): boolean {
-  if (context.silent) return false;
+  const { silent } = context;
+  if (typeof silent === "function" ? silent(error) : silent) return false;
   if (isQuery) return !isNetworkError(error);
   return !(context.queueOffline && isTransient(error));
 }

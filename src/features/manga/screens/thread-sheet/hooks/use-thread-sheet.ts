@@ -1,10 +1,13 @@
-import { useQuery } from "@apollo/client/react";
+import { useApolloClient, useQuery } from "@apollo/client/react";
 import { useLocalSearchParams, useNavigation } from "expo-router";
+import { useEffect } from "react";
+import { toast } from "@/components/ui/toast";
 import { ThreadDocument } from "@/features/manga/graphql/manga-threads.generated";
 import { useSheetOver } from "@/features/manga/hooks/use-sheet-over";
 import { isOverDetail } from "@/features/manga/utils/source-list-href";
 import type { ThreadNode } from "@/features/manga/utils/thread-tree";
 import { threadHref } from "@/features/manga/utils/threads";
+import { isGone } from "../utils/gone";
 import { useThreadComments } from "./use-thread-comments";
 import { useThreadWriting } from "./use-thread-writing";
 
@@ -22,11 +25,37 @@ export function useThreadSheet() {
     threadHref(id, Number(threadId)),
   );
 
-  // Opened from its row, the cached row answers; a cold link asks.
-  const { data, dataState } = useQuery(ThreadDocument, {
-    variables: { id: Number(threadId) },
-    fetchPolicy: "cache-first",
+  const client = useApolloClient();
+  const variables = { id: Number(threadId) };
+  // The cached row answers at once; one read checks AniList still has it.
+  const { data, dataState, error } = useQuery(ThreadDocument, {
+    variables,
+    fetchPolicy: "cache-and-network",
+    nextFetchPolicy: "cache-first",
+    // The sheet says a removed thread is gone; a failed check of a cached one
+    // changes nothing on screen.
+    context: {
+      silent: (error: unknown) =>
+        isGone(error) ||
+        !!client.readQuery({ query: ThreadDocument, variables }),
+    },
   });
+  const gone = isGone(error);
+  useEffect(() => {
+    if (!gone) return;
+    toast.error("This thread no longer exists");
+    navigation.goBack();
+    // After this screen's query unsubscribes, so eviction can't refetch it.
+    return () => {
+      client.cache.evict({
+        id: client.cache.identify({
+          __typename: "Thread",
+          id: Number(threadId),
+        }),
+      });
+      client.cache.gc();
+    };
+  }, [gone, client, navigation, threadId]);
   const thread = dataState === "complete" ? data.Thread : undefined;
   const comments = useThreadComments(Number(threadId));
   const writing = useThreadWriting(
