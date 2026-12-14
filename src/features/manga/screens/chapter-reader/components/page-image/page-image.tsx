@@ -1,9 +1,11 @@
 import { Image } from "expo-image";
-import { memo, useRef, useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { cn } from "panelui-native/utils/cn";
+import { memo, useState } from "react";
+import { Pressable, View } from "react-native";
 import type { SourcePage } from "@/features/extensions";
 import { useThemeM3Colors } from "@/hooks/use-theme";
 import { PLACEHOLDER_RATIO } from "./constants";
+import { usePageFocus } from "./hooks/use-page-focus";
 import { usePageUri } from "./hooks/use-page-uri";
 import { useRetry } from "./hooks/use-retry";
 import { PageFailed } from "./page-failed";
@@ -30,16 +32,7 @@ export const PageImage = memo(function PageImage({
   const m3 = useThemeM3Colors();
   const [ratio, setRatio] = useState(PLACEHOLDER_RATIO);
   const { uri, failed, wasFailed, fail, drawn } = usePageUri(sourceId, page);
-  // A DOM element on web, where only this ref is read.
-  const pressable = useRef<HTMLElement>(null);
-  // The Retry that had focus is gone: hand it to the page, not to <body>.
-  const onLoaded =
-    Platform.OS === "web"
-      ? () => {
-          if (document.activeElement === document.body)
-            pressable.current?.focus({ preventScroll: true });
-        }
-      : undefined;
+  const { ref, onLoaded } = usePageFocus();
   const { showFailed, busy, retry } = useRetry(
     page,
     failed,
@@ -47,54 +40,47 @@ export const PageImage = memo(function PageImage({
     onRetry,
     onLoaded,
   );
-
-  const image = uri ? (
-    <Image
-      source={{ uri }}
-      contentFit="fill"
-      style={{ width: "100%", height: "100%" }}
-      onLoad={({ source }) => {
-        setRatio(source.width / source.height);
-        drawn();
-      }}
-      onError={fail}
-    />
-  ) : null;
-
-  if (showFailed)
-    return (
-      <View>
-        <PageFailed
-          index={page.index}
-          ratio={ratio}
-          busy={busy}
-          onRetry={retry}
-        />
-        {/* Loads unseen under the busy view, which stays till it draws */}
-        {busy && image ? (
-          <View
-            className="absolute inset-0 opacity-0"
-            aria-hidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            {image}
-          </View>
-        ) : null}
-      </View>
-    );
+  // Under the busy view only once the new page is in: a failed one's image
+  // would load the old file and never report again.
+  const loading = showFailed && busy && !failed;
 
   return (
-    <Pressable
-      ref={pressable as never}
-      onPress={onPress}
-      accessibilityLabel={`Page ${page.index + 1}`}
-      className="bg-muted w-full"
-      style={{
-        aspectRatio: ratio,
-        backgroundColor: m3?.surfaceContainerHighest,
-      }}
-    >
-      {image}
-    </Pressable>
+    <View>
+      <Pressable
+        ref={ref}
+        onPress={onPress}
+        disabled={showFailed}
+        aria-hidden={showFailed}
+        accessibilityLabel={`Page ${page.index + 1}`}
+        className={cn("bg-muted w-full", showFailed && "opacity-0")}
+        style={{
+          aspectRatio: ratio,
+          backgroundColor: m3?.surfaceContainerHighest,
+        }}
+      >
+        {uri && (!showFailed || loading) ? (
+          <Image
+            source={{ uri }}
+            contentFit="fill"
+            style={{ width: "100%", height: "100%" }}
+            onLoad={({ source }) => {
+              setRatio(source.width / source.height);
+              drawn();
+            }}
+            onError={fail}
+          />
+        ) : null}
+      </Pressable>
+      {showFailed ? (
+        <View className="absolute inset-0">
+          <PageFailed
+            index={page.index}
+            ratio={ratio}
+            busy={busy}
+            onRetry={retry}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 });

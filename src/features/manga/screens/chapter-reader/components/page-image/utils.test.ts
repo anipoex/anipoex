@@ -8,12 +8,12 @@ const idle = {
   wasFailed: false,
 };
 
-/** Replays a tapped Retry's states and returns the first outcome it reaches. */
+/** Replays a tapped Retry's states: its first outcome, and the step it came at. */
 function settle(states: (typeof idle)[]) {
-  for (const state of states) {
+  for (const [step, state] of states.entries()) {
     const { busy } = retryView(state);
     const outcome = retryOutcome(true, busy, state.failed);
-    if (outcome) return outcome;
+    if (outcome) return [outcome, step] as const;
   }
 }
 
@@ -24,7 +24,7 @@ describe("a tapped Retry", () => {
         { ...idle, reloading: true, failed: true },
         { ...idle, failed: true },
       ]),
-    ).toBe("failed");
+    ).toEqual(["failed", 1]);
   });
 
   test("waits for the new image, then fails when it does", () => {
@@ -36,7 +36,7 @@ describe("a tapped Retry", () => {
         { ...idle, wasFailed: true },
         { ...idle, failed: true },
       ]),
-    ).toBe("failed");
+    ).toEqual(["failed", 3]);
   });
 
   test("is loaded only once the new image draws", () => {
@@ -46,7 +46,7 @@ describe("a tapped Retry", () => {
         { ...idle, wasFailed: true },
         idle,
       ]),
-    ).toBe("loaded");
+    ).toEqual(["loaded", 2]);
   });
 });
 

@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { cn } from "panelui-native/utils/cn";
 import { memo, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import {
@@ -7,6 +8,7 @@ import {
 } from "@/components/native/bitmap-region-image";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { PLACEHOLDER_RATIO } from "./constants";
+import { usePageFocus } from "./hooks/use-page-focus";
 import { usePageUri } from "./hooks/use-page-uri";
 import { useRetry } from "./hooks/use-retry";
 import { PageFailed } from "./page-failed";
@@ -30,11 +32,13 @@ export const PageImage = memo(function PageImage({
 }: PageImageProps) {
   const m3 = useThemeM3Colors();
   const { uri, failed, wasFailed, fail, drawn } = usePageUri(sourceId, page);
+  const { ref, onLoaded } = usePageFocus();
   const { showFailed, busy, retry } = useRetry(
     page,
     failed,
     wasFailed,
     onRetry,
+    onLoaded,
   );
   const [size, setSize] = useState<Size>();
   // The file drawn whole, after its bands failed.
@@ -44,10 +48,11 @@ export const PageImage = memo(function PageImage({
     if (!uri) return;
     let current = true;
     bitmapRegionImageSize(uri).then(
-      // BitmapRegionImage has no load event: a readable size counts as drawn.
+      // No load event: a readable size counts as drawn. shortcut: if its bands
+      // and whole file then both fail, it fails unannounced; re-arm if seen.
       ({ width, height }) => {
         if (!current) return;
-        setSize({ uri, width, height });
+        setSize((s) => (s?.uri === uri ? s : { uri, width, height }));
         drawn();
       },
       () => {
@@ -61,6 +66,8 @@ export const PageImage = memo(function PageImage({
 
   const known = uri && size?.uri === uri ? size : undefined;
   const ratio = known ? known.width / known.height : PLACEHOLDER_RATIO;
+  // As on the default file: under the busy view only once the new page is in.
+  const loading = showFailed && busy && !failed;
 
   const wholeImage =
     uri && whole === uri ? (
@@ -76,46 +83,42 @@ export const PageImage = memo(function PageImage({
       />
     ) : null;
 
-  if (showFailed)
-    return (
-      <View>
-        <PageFailed
-          index={page.index}
-          ratio={ratio}
-          busy={busy}
-          onRetry={retry}
-        />
-        {/* A file drawn whole loads unseen under the busy view */}
-        {busy && wholeImage ? (
-          <View
-            className="absolute inset-0 opacity-0"
-            importantForAccessibility="no-hide-descendants"
-          >
-            {wholeImage}
-          </View>
-        ) : null}
-      </View>
-    );
-
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityLabel={`Page ${page.index + 1}`}
-      className="w-full"
-      style={{
-        aspectRatio: ratio,
-        backgroundColor: m3.surfaceContainerHighest,
-      }}
-    >
-      {wholeImage ??
-        (known ? (
-          <BitmapRegionImage
-            uri={known.uri}
-            height={known.height}
-            onError={() => setWhole(known.uri)}
-            style={{ width: "100%", height: "100%" }}
+    <View>
+      <Pressable
+        ref={ref}
+        onPress={onPress}
+        disabled={showFailed}
+        aria-hidden={showFailed}
+        accessibilityLabel={`Page ${page.index + 1}`}
+        className={cn("w-full", showFailed && "opacity-0")}
+        style={{
+          aspectRatio: ratio,
+          backgroundColor: m3.surfaceContainerHighest,
+        }}
+      >
+        {showFailed
+          ? loading && wholeImage
+          : (wholeImage ??
+            (known ? (
+              <BitmapRegionImage
+                uri={known.uri}
+                height={known.height}
+                onError={() => setWhole(known.uri)}
+                style={{ width: "100%", height: "100%" }}
+              />
+            ) : null))}
+      </Pressable>
+      {showFailed ? (
+        <View className="absolute inset-0">
+          <PageFailed
+            index={page.index}
+            ratio={ratio}
+            busy={busy}
+            onRetry={retry}
           />
-        ) : null)}
-    </Pressable>
+        </View>
+      ) : null}
+    </View>
   );
 });

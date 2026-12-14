@@ -25,7 +25,12 @@ export function PageFailed({ index, ratio, busy, onRetry }: PageFailedProps) {
         backgroundColor: m3?.surfaceContainerHighest,
       }}
     >
-      <Typography type="small" muted>
+      <Typography
+        type="small"
+        // M3's pair for that box: the app's muted color fell short of 4.5:1
+        muted={!m3}
+        style={m3 ? { color: m3.onSurfaceVariant } : undefined}
+      >
         {busy
           ? `Loading page ${index + 1}…`
           : `Couldn't load page ${index + 1}`}
