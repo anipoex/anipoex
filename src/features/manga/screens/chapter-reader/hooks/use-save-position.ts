@@ -36,14 +36,37 @@ export function useSavePosition({
   const pending = useRef<Pending | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isFinished = useRef(finished);
+  // A chapter loaded and left unscrolled fires no scroll: its top is saved.
+  const top = useRef<Pending | undefined>(undefined);
+
+  // A prequel's or sequel's chapter is no place in this manga: Continue
+  // would keep it.
+  const at = (place: { page: number; offset: number }): Pending | undefined =>
+    sourceId && chapter && !chapter.prequel && !chapter.sequel && pages > 0
+      ? {
+          mangaId,
+          sourceId,
+          chapterId: chapter.id,
+          number: chapter.number,
+          scanlator: chapter.scanlator,
+          pages,
+          ...place,
+        }
+      : undefined;
+
   useEffect(() => {
     isFinished.current = finished;
+    top.current = at({ page: 1, offset: 0 });
   });
 
   const flush = useCallback(() => {
     clearTimeout(timer.current);
-    const position = pending.current;
+    const scrolled = pending.current;
     pending.current = undefined;
+    const position =
+      scrolled && scrolled.chapterId === top.current?.chapterId
+        ? scrolled
+        : top.current;
     if (!position || isFinished.current(position.chapterId)) return;
     const { mangaId: id, ...rest } = position;
     savePosition(id, rest);
@@ -51,28 +74,14 @@ export function useSavePosition({
 
   const onScroll = () => {
     const state = listRef.current?.getState();
-    // A prequel's or sequel's chapter is no place in this manga: Continue
-    // would keep it.
-    if (
-      !state ||
-      !sourceId ||
-      !chapter ||
-      chapter.prequel ||
-      chapter.sequel ||
-      pages === 0
-    )
-      return;
+    if (!state) return;
     // shortcut: a zoomed list's scroll is read as unzoomed; the page can be
     // off by one while zoomed in, fine until someone reads zoomed.
-    pending.current = {
-      mangaId,
-      sourceId,
-      chapterId: chapter.id,
-      number: chapter.number,
-      scanlator: chapter.scanlator,
-      pages,
-      ...pageAt(state.scroll, pages, state.positionAtIndex, state.sizeAtIndex),
-    };
+    const next = at(
+      pageAt(state.scroll, pages, state.positionAtIndex, state.sizeAtIndex),
+    );
+    if (!next) return;
+    pending.current = next;
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, SETTLE_MS);
   };
