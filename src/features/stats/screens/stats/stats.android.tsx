@@ -10,7 +10,6 @@ import {
   semantics,
   size,
   weight,
-  width,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
@@ -33,11 +32,11 @@ import { SettingsPage } from "@/features/settings/components/settings-page";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { Delta, Period, PeriodStats } from "../../utils/period";
 import { chaptersLabel } from "../../utils/reading-stats";
+import { ChaptersChart } from "./components/chapters-chart";
 import { type RecentRow, useRecent } from "./hooks/use-recent";
 import { type StatsData, usePeriod, useStats } from "./hooks/use-stats";
 import type { StatusTone } from "./utils";
 
-const CHART = 150;
 const SPARK = 28;
 const ARROWS = { up: "▲ ", down: "▼ ", flat: "" };
 const PERIODS: [Period, string][] = [
@@ -452,9 +451,6 @@ function Chapters({ data }: { data: StatsData }) {
   const { failed, retry } = data;
   const compact = useCompact();
   const m3 = useThemeM3Colors();
-  const groups = stats?.groups ?? [];
-  const max = Math.max(1, ...groups.flatMap((g) => [g.now, g.before]));
-  const bar = groups.length > 4 ? 12 : 22;
 
   return (
     <Column
@@ -471,94 +467,21 @@ function Chapters({ data }: { data: StatsData }) {
           )
         }
       />
-      {stats ? (
-        <Column
-          verticalArrangement={{ spacedBy: 4 }}
-          modifiers={[
-            fillMaxWidth(),
-            ...described(
-              `${stats.summary}. ${groups.map((g) => g.spoken).join(", ")}`,
-            ),
-          ]}
-        >
-          <Scale max={max} />
-          <Row verticalAlignment="bottom" modifiers={[fillMaxWidth()]}>
-            {groups.map((group) => (
-              <Column
-                key={group.name}
-                horizontalAlignment="center"
-                verticalArrangement={{ spacedBy: 6 }}
-                modifiers={[weight(1)]}
-              >
-                <Row
-                  verticalAlignment="bottom"
-                  horizontalArrangement={{ spacedBy: 3 }}
-                  modifiers={[height(CHART)]}
-                >
-                  {(
-                    [
-                      [group.before, wash(m3.primary, BEFORE)],
-                      [group.now, m3.primary],
-                    ] as const
-                  ).map(([value, color]) => (
-                    <Box
-                      key={color}
-                      modifiers={[
-                        width(bar),
-                        height(Math.max(2, (CHART * value) / max)),
-                        clip(Shapes.RoundedCorner(4)),
-                        background(color),
-                      ]}
-                    />
-                  ))}
-                </Row>
-                <Text
-                  style={{ typography: "labelSmall" }}
-                  color={m3.onSurfaceVariant}
-                  softWrap={false}
-                  overflow="visible"
-                >
-                  {compact ? group.short : group.label}
-                </Text>
-              </Column>
-            ))}
-          </Row>
-        </Column>
+      {!stats && failed ? (
+        <EmptyState
+          compact
+          title="Couldn't load your reading"
+          actions={[{ label: "Try again", onPress: retry }]}
+        />
       ) : (
-        <Box modifiers={[fillMaxWidth(), height(CHART)]}>
-          {failed ? (
-            <EmptyState
-              compact
-              title="Couldn't load your reading"
-              actions={[{ label: "Try again", onPress: retry }]}
-            />
-          ) : (
-            <LoadingState />
-          )}
-        </Box>
+        <ChaptersChart
+          stats={stats}
+          compact={compact}
+          now={m3.primary}
+          before={wash(m3.primary, BEFORE)}
+        />
       )}
     </Column>
-  );
-}
-
-/** The tallest bar's value on a rule at its height: the chart's one scale. */
-function Scale({ max }: { max: number }) {
-  const m3 = useThemeM3Colors();
-  return (
-    <Row
-      verticalAlignment="center"
-      horizontalArrangement={{ spacedBy: 6 }}
-      modifiers={[fillMaxWidth()]}
-    >
-      <Text
-        style={{ typography: "labelSmall" }}
-        color={m3.onSurfaceVariant}
-        softWrap={false}
-      >
-        {max.toLocaleString()}
-      </Text>
-      <Box modifiers={[weight(1), height(1), background(m3.outlineVariant)]} />
-    </Row>
   );
 }
 

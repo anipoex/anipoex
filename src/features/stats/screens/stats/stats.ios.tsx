@@ -21,7 +21,6 @@ import {
   listRowBackground,
   listRowInsets,
   onTapGesture,
-  opacity,
   padding,
   pickerStyle,
   tag,
@@ -41,11 +40,11 @@ import { SettingsPage } from "@/features/settings/components/settings-page";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { Delta, PeriodStats } from "../../utils/period";
 import { chaptersLabel } from "../../utils/reading-stats";
+import { ChaptersChart } from "./components/chapters-chart";
 import { type RecentRow, useRecent } from "./hooks/use-recent";
 import { type StatsData, usePeriod, useStats } from "./hooks/use-stats";
 import type { StatusTone } from "./utils";
 
-const CHART = 150;
 const SPARK = 28;
 const ARROWS = { up: "▲ ", down: "▼ ", flat: "" };
 
@@ -425,9 +424,6 @@ function Chapters({ data }: { data: StatsData }) {
   const { failed, retry } = data;
   const compact = useCompact();
   const { primary } = usePalette();
-  const groups = stats?.groups ?? [];
-  const max = Math.max(1, ...groups.flatMap((g) => [g.now, g.before]));
-  const bar = groups.length > 4 ? 12 : 22;
 
   return (
     <VStack alignment="leading" spacing={14}>
@@ -441,96 +437,21 @@ function Chapters({ data }: { data: StatsData }) {
           )
         }
       />
-      {stats ? (
-        <VStack
-          alignment="leading"
-          spacing={4}
-          modifiers={[
-            accessibilityElement("ignore"),
-            accessibilityLabel(
-              `${stats.summary}. ${groups.map((g) => g.spoken).join(", ")}`,
-            ),
-          ]}
-        >
-          <Scale max={max} />
-          <HStack alignment="bottom" spacing={0}>
-            {groups.map((group) => (
-              <VStack
-                key={group.name}
-                spacing={6}
-                modifiers={[frame({ maxWidth: Infinity })]}
-              >
-                <HStack
-                  alignment="bottom"
-                  spacing={3}
-                  modifiers={[frame({ height: CHART, alignment: "bottom" })]}
-                >
-                  {[
-                    [group.before, wash(primary, "66")],
-                    [group.now, primary],
-                  ].map(([value, color]) => (
-                    <RoundedRectangle
-                      key={color as string}
-                      cornerRadius={4}
-                      modifiers={[
-                        foregroundStyle(color as string),
-                        frame({
-                          width: bar,
-                          height: Math.max(
-                            2,
-                            (CHART * (value as number)) / max,
-                          ),
-                        }),
-                      ]}
-                    />
-                  ))}
-                </HStack>
-                <Text
-                  textStyle="caption2"
-                  modifiers={[
-                    foregroundStyle("secondary"),
-                    lineLimit(1),
-                    fixedSize(),
-                  ]}
-                >
-                  {compact ? group.short : group.label}
-                </Text>
-              </VStack>
-            ))}
-          </HStack>
-        </VStack>
-      ) : failed ? (
+      {!stats && failed ? (
         <EmptyState
           compact
           title="Couldn't load your reading"
           actions={[{ label: "Try again", onPress: retry }]}
         />
       ) : (
-        <LoadingState />
+        <ChaptersChart
+          stats={stats}
+          compact={compact}
+          now={primary}
+          before={wash(primary, "66")}
+        />
       )}
     </VStack>
-  );
-}
-
-/** The tallest bar's value on a rule at its height: the chart's one scale. */
-function Scale({ max }: { max: number }) {
-  return (
-    <HStack spacing={6}>
-      <Text
-        textStyle="caption2"
-        modifiers={[foregroundStyle("secondary"), fixedSize()]}
-      >
-        {max.toLocaleString()}
-      </Text>
-      <RoundedRectangle
-        cornerRadius={0}
-        modifiers={[
-          foregroundStyle("secondary"),
-          opacity(0.3),
-          frame({ maxWidth: Infinity, minHeight: 1, maxHeight: 1 }),
-        ]}
-      />
-    </HStack>
   );
 }
 
