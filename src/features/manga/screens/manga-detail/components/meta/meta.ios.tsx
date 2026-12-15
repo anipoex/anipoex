@@ -11,7 +11,7 @@ import { metaLines } from "./utils";
 const SECONDARY = foregroundStyle("secondary");
 
 export function Meta({ manga }: { manga: MangaDetail }) {
-  const { titles, state, origin } = metaLines(manga);
+  const { titles, state, kind, country } = metaLines(manga);
 
   return (
     <VStack alignment="leading" spacing={8}>
@@ -40,11 +40,20 @@ export function Meta({ manga }: { manga: MangaDetail }) {
         </HStack>
       )}
 
-      {!!origin && (
+      {!!kind && (
+        <HStack spacing={8}>
+          <Icon name={Icons.tag} size={12} muted />
+          <Text textStyle="subheadline" modifiers={[SECONDARY]}>
+            {kind}
+          </Text>
+        </HStack>
+      )}
+
+      {!!country && (
         <HStack spacing={8}>
           <Icon name={Icons.country} size={12} muted />
           <Text textStyle="subheadline" modifiers={[SECONDARY]}>
-            {origin}
+            {country}
           </Text>
         </HStack>
       )}

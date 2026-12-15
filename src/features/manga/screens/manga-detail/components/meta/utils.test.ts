@@ -1,31 +1,31 @@
 import { describe, expect, test } from "bun:test";
 import { MediaFormat } from "@/graphql/types.generated";
-import { originLine, titleRows } from "./utils";
+import { origin, titleRows } from "./utils";
 
-describe("originLine", () => {
+describe("origin", () => {
   test("names the kind by country", () => {
     expect(
-      originLine({ format: MediaFormat.Manga, countryOfOrigin: "KR" }),
-    ).toBe("Manhwa · South Korea");
+      origin({ format: MediaFormat.Manga, countryOfOrigin: "KR" }),
+    ).toEqual({ kind: "Manhwa", country: "South Korea" });
     expect(
-      originLine({ format: MediaFormat.Manga, countryOfOrigin: "TW" }),
-    ).toBe("Manhua · Taiwan");
+      origin({ format: MediaFormat.Manga, countryOfOrigin: "TW" }),
+    ).toEqual({ kind: "Manhua", country: "Taiwan" });
   });
 
   test("a novel or a one shot says so", () => {
     expect(
-      originLine({ format: MediaFormat.Novel, countryOfOrigin: "JP" }),
-    ).toBe("Light novel · Japan");
+      origin({ format: MediaFormat.Novel, countryOfOrigin: "JP" }),
+    ).toEqual({ kind: "Light novel", country: "Japan" });
     expect(
-      originLine({ format: MediaFormat.OneShot, countryOfOrigin: "KR" }),
-    ).toBe("One shot · South Korea");
+      origin({ format: MediaFormat.OneShot, countryOfOrigin: "KR" }),
+    ).toEqual({ kind: "One shot", country: "South Korea" });
   });
 
   test("another country or none leaves the country out", () => {
     expect(
-      originLine({ format: MediaFormat.Manga, countryOfOrigin: "FR" }),
-    ).toBe("Manga");
-    expect(originLine({})).toBe("");
+      origin({ format: MediaFormat.Manga, countryOfOrigin: "FR" }),
+    ).toEqual({ kind: "Manga", country: undefined });
+    expect(origin({})).toEqual({ kind: undefined, country: undefined });
   });
 });
 

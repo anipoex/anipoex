@@ -13,7 +13,7 @@ const BODY = { typography: "bodyMedium" } as const;
 
 export function Meta({ manga }: { manga: MangaDetail }) {
   const m3 = useThemeM3Colors();
-  const { titles, state, origin } = metaLines(manga);
+  const { titles, state, kind, country } = metaLines(manga);
 
   return (
     <Column verticalArrangement={{ spacedBy: 8 }}>
@@ -40,11 +40,20 @@ export function Meta({ manga }: { manga: MangaDetail }) {
         </Row>
       )}
 
-      {!!origin && (
+      {!!kind && (
+        <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
+          <Icon name={Icons.tag} size={12} muted />
+          <Text style={BODY} color={m3.onSurfaceVariant}>
+            {kind}
+          </Text>
+        </Row>
+      )}
+
+      {!!country && (
         <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
           <Icon name={Icons.country} size={12} muted />
           <Text style={BODY} color={m3.onSurfaceVariant}>
-            {origin}
+            {country}
           </Text>
         </Row>
       )}

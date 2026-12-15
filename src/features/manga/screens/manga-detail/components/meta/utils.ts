@@ -3,25 +3,24 @@ import { normalizeTitle } from "@/features/manga/utils/source-match";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { MediaFormat, MediaStatus } from "@/graphql/types.generated";
 
-const COUNTRIES: Record<string, { name: string; kind: string }> = {
+const COUNTRIES: Partial<Record<string, { name: string; kind: string }>> = {
   JP: { name: "Japan", kind: "Manga" },
   KR: { name: "South Korea", kind: "Manhwa" },
   CN: { name: "China", kind: "Manhua" },
   TW: { name: "Taiwan", kind: "Manhua" },
 };
 
-/** What it is and where it's from: "Manhwa · South Korea", "Light novel · Japan". */
-export function originLine(
-  manga: Pick<MangaDetail, "format" | "countryOfOrigin">,
-) {
+/** What it is, "Manhwa" or "Light novel", and the country it's from. */
+export function origin(manga: Pick<MangaDetail, "format" | "countryOfOrigin">) {
   const country = COUNTRIES[String(manga.countryOfOrigin)];
   const kind =
     manga.format === MediaFormat.Novel
       ? "Light novel"
       : manga.format === MediaFormat.OneShot
         ? "One shot"
-        : (country?.kind ?? (manga.format === MediaFormat.Manga && "Manga"));
-  return [kind, country?.name].filter(Boolean).join(" · ");
+        : (country?.kind ??
+          (manga.format === MediaFormat.Manga ? "Manga" : undefined));
+  return { kind, country: country?.name };
 }
 
 export interface TitleRow {
@@ -63,7 +62,7 @@ export function titleRows({
   return rows;
 }
 
-/** Text beside the cover: the titles, and publication status with year. */
+/** Text beside the cover: titles, publication status with year, origin. */
 export function metaLines(manga: MangaDetail) {
   const state = [
     manga.status ? PUBLICATION_STATUSES[manga.status] : undefined,
@@ -76,5 +75,5 @@ export function metaLines(manga: MangaDetail) {
     .filter(Boolean)
     .join(" · ");
 
-  return { titles: titleRows(manga), state, origin: originLine(manga) };
+  return { titles: titleRows(manga), state, ...origin(manga) };
 }

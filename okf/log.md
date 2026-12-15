@@ -4,7 +4,7 @@
 
 * **Discussions is a tab, the figures a popover**: the detail's switch reads Chapters | Discussions | Reviews (`?tab=discussions`; an old `?tab=community` opens Chapters), and Discussions opens straight on the threads. The community figures and readers bar moved out of it into a popover the detail's cover opens. Updated [community stats](concepts/community-stats.md), [MangaThreads](operations/manga-threads.md) and [MangaDetail](operations/manga-detail.md).
 
-* **What a manga is and where it's from**: [MangaDetail](operations/manga-detail.md) now asks for the format and country of origin, which the detail shows beside the cover ("Manhwa · South Korea", "Light novel · Japan") in place of the weighted score, already on the cover and in Community.
+* **What a manga is and where it's from**: [MangaDetail](operations/manga-detail.md) now asks for the format and country of origin, which the detail shows beside the cover as two lines ("Manhwa" and "South Korea", "Light novel" and "Japan") in place of the weighted score, already on the cover and in Community.
 
 ## 2026-12-14
 

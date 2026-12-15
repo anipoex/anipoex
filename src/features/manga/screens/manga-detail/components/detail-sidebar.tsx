@@ -18,11 +18,12 @@ export function DetailSidebar({
   onContinue,
   community,
 }: Pick<DetailListProps, "manga" | "continue$" | "onContinue" | "community">) {
-  const { state, origin } = metaLines(manga);
+  const { state, kind, country } = metaLines(manga);
   const facts: [IconName, string, React.ReactNode][] = [
     [Icons.person, "Author", manga.author],
     [Icons.calendar, "Status", state],
-    [Icons.country, "Origin", origin],
+    [Icons.tag, "Format", kind],
+    [Icons.country, "Country", country],
     ["book-open", "Chapters", manga.chapters],
   ];
   const shown = facts.filter(([, , value]) => !!value);

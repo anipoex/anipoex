@@ -15,7 +15,7 @@ export function Meta({
   manga: MangaDetail;
   className?: string;
 }) {
-  const { titles, state, origin } = metaLines(manga);
+  const { titles, state, kind, country } = metaLines(manga);
 
   return (
     <View className={cn("items-start gap-2", className)}>
@@ -43,11 +43,20 @@ export function Meta({
         </View>
       )}
 
-      {!!origin && (
+      {!!kind && (
+        <View className="flex-row items-center gap-2">
+          <Icon name={Icons.tag} size={12} muted />
+          <Typography type="body-sm" muted>
+            {kind}
+          </Typography>
+        </View>
+      )}
+
+      {!!country && (
         <View className="flex-row items-center gap-2">
           <Icon name={Icons.country} size={12} muted />
           <Typography type="body-sm" muted>
-            {origin}
+            {country}
           </Typography>
         </View>
       )}
