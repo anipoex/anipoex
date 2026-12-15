@@ -1,4 +1,4 @@
-import { Button, Circle, HStack, ZStack } from "@expo/ui/swift-ui";
+import { Button, Circle, Divider, HStack, ZStack } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   buttonStyle,
@@ -50,6 +50,7 @@ export function SplitButton({
           {label}
         </Text>
       </Button>
+      <Divider modifiers={[frame({ height: 16 })]} />
       <Menu items={menu}>
         <ZStack
           alignment="topTrailing"
