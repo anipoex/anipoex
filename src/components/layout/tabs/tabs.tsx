@@ -1,5 +1,5 @@
 import { useValue } from "@legendapp/state/react";
-import { usePathname } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { Platform } from "react-native";
 import { useToastInset } from "@/components/ui/toast";
@@ -64,7 +64,7 @@ export function Tabs() {
         name="(manga)"
         listeners={{
           tabPress: () => {
-            if (Platform.OS === "android" && pathname === "/manga") {
+            if (pathname === "/manga") {
               openOptionsSheet();
             }
           },
@@ -84,7 +84,16 @@ export function Tabs() {
         />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="(extensions)">
+      <NativeTabs.Trigger
+        name="(extensions)"
+        listeners={{
+          tabPress: () => {
+            if (pathname === "/extensions") {
+              router.push("/extensions/repos");
+            }
+          },
+        }}
+      >
         <NativeTabs.Trigger.Label>Extensions</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{
