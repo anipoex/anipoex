@@ -41,7 +41,7 @@ const ActivityRow = memo(function ActivityRow({
 
   return (
     <Frame.Row
-      aria-label={`${name} ${action} ${title}, ${ago}`}
+      aria-label={`${name} ${action} ${title}, ${ago.spoken}`}
       onClick={media ? () => router.push(`/manga/${media.id}`) : undefined}
     >
       <Frame.Media>
@@ -52,7 +52,7 @@ const ActivityRow = memo(function ActivityRow({
           <b className="font-semibold">{name}</b> {action}{" "}
           <b className="font-semibold">{title}</b>
         </Frame.Title>
-        <Frame.Description>{ago}</Frame.Description>
+        <Frame.Description>{ago.short}</Frame.Description>
       </Frame.Content>
       <Frame.Actions>
         <Image

@@ -24,7 +24,7 @@ import { openExternal } from "@/utils/open-external";
 import { canUseFolder, folderName } from "@/utils/picked-folder";
 import { timeAgo } from "@/utils/time-ago";
 
-const ago = (ms: number) => timeAgo(ms / 1000);
+const ago = (ms: number) => timeAgo(ms / 1000).spoken;
 const syncNow = () => void requestSync();
 
 /** The moments a sync runs on this platform, beyond the timer. */

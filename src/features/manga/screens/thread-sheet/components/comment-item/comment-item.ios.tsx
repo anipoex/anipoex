@@ -103,7 +103,7 @@ export const CommentItem = memo(function CommentItem({
   const access = writeAccess(node, actions, me, locked);
   const deleting = useValue(() => !!deleting$[node.id].get());
   const primary = useThemeColor("primary");
-  const meta = `${replyTo ? ` · @${replyTo}` : ""} · ${timeAgo(node.createdAt)}`;
+  const meta = `${replyTo ? ` · @${replyTo}` : ""} · ${timeAgo(node.createdAt).short}`;
   return (
     <ContextMenu
       items={commentMenu(node, revealed, actions, access)}

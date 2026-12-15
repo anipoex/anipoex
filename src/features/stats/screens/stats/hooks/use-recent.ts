@@ -44,10 +44,13 @@ export function useRecent() {
   const now = Date.now();
   const rows = entries.map((entry, i) => {
     const status = entry.status as MediaListStatus;
+    const updated = entry.updatedAt
+      ? updatedLabel(entry.updatedAt, now)
+      : undefined;
     const title = media[i]?.title?.userPreferred ?? "";
     const detail = [
       entry.progress ? `Ch. ${entry.progress}` : undefined,
-      entry.updatedAt ? updatedLabel(entry.updatedAt, now) : undefined,
+      updated?.short,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -59,7 +62,14 @@ export function useRecent() {
       detail,
       status: MANGA_STATUSES[status],
       tone: TONES[status],
-      spoken: `${title}, ${MANGA_STATUSES[status]}, ${detail.replace("Ch.", "chapter").replace(" · ", ", ")}`,
+      spoken: [
+        title,
+        MANGA_STATUSES[status],
+        entry.progress && `chapter ${entry.progress}`,
+        updated?.spoken,
+      ]
+        .filter(Boolean)
+        .join(", "),
     };
   });
   return { rows, failed: false, retry };

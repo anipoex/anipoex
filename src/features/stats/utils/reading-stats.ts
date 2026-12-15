@@ -119,13 +119,15 @@ export const shortDate = (date: Date) =>
 export const daysLabel = (days: boolean[]) =>
   `Read on ${days.filter(Boolean).length} of the last ${days.length} days`;
 
-/** "5h ago" within a day, then "Yesterday", then "Dec 9". */
+/** "5h ago" within a day, then "Yesterday", then "Dec 9", shown and spoken. */
 export function updatedLabel(seconds: number, now = Date.now()) {
   if (now / 1000 - seconds < 86_400) return timeAgo(seconds, now);
   const date = atSeconds(seconds);
-  return dayKey(date) === dayKey(addDays(new Date(now), -1))
-    ? "Yesterday"
-    : shortDate(date);
+  const label =
+    dayKey(date) === dayKey(addDays(new Date(now), -1))
+      ? "Yesterday"
+      : shortDate(date);
+  return { short: label, spoken: label };
 }
 
 export const anilistStatsUrl = (name: string) =>

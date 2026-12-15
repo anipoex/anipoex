@@ -139,7 +139,7 @@ export const CommentItem = memo(function CommentItem({
               >
                 <Span>{node.user.name}</Span>
                 <Span color={m3.onSurfaceVariant}>
-                  {`${replyTo ? ` · @${replyTo}` : ""} · ${timeAgo(node.createdAt)}`}
+                  {`${replyTo ? ` · @${replyTo}` : ""} · ${timeAgo(node.createdAt).short}`}
                 </Span>
               </Text>
               <ThreadText blocks={blocks} revealed={revealed} />

@@ -132,7 +132,8 @@ export const CommentItem = memo(function CommentItem({
                   {node.user.name}
                 </Typography>
                 <Typography type="body-sm" muted>
-                  {replyTo ? ` · @${replyTo}` : ""} · {timeAgo(node.createdAt)}
+                  {replyTo ? ` · @${replyTo}` : ""} ·{" "}
+                  {timeAgo(node.createdAt).short}
                 </Typography>
               </Typography>
               <ThreadText blocks={blocks} revealed={revealed} />

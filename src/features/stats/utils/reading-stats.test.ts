@@ -104,9 +104,9 @@ test("an update reads as time ago within a day, then Yesterday by local day", ()
   const sec = (day: number, hour: number) =>
     new Date(2026, 11, 2 - day, hour).getTime() / 1000;
   const now = NOW.getTime();
-  expect(updatedLabel(sec(1, 20), now)).not.toBe("Yesterday");
-  expect(updatedLabel(sec(1, 1), now)).toBe("Yesterday");
-  expect(updatedLabel(sec(2, 23), now)).toBe("Nov 30");
+  expect(updatedLabel(sec(1, 20), now).short).not.toBe("Yesterday");
+  expect(updatedLabel(sec(1, 1), now).short).toBe("Yesterday");
+  expect(updatedLabel(sec(2, 23), now).short).toBe("Nov 30");
 });
 
 test("the longest run counts days in a row among the reads", () => {

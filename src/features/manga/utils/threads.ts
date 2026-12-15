@@ -53,10 +53,11 @@ export function toThreadSummary(
   const title = thread.title?.trim() || "Untitled thread";
   const author = thread.user?.name ?? "Someone";
   const replies = thread.replyCount ?? 0;
-  const meta =
+  const [lead, ago] =
     thread.replyUser && thread.repliedAt
-      ? `${thread.replyUser.name} replied ${timeAgo(thread.repliedAt, now)}`
-      : `Posted ${timeAgo(thread.createdAt, now)}`;
+      ? [`${thread.replyUser.name} replied`, timeAgo(thread.repliedAt, now)]
+      : ["Posted", timeAgo(thread.createdAt, now)];
+  const meta = `${lead} ${ago.short}`;
   return {
     id: thread.id,
     title,
@@ -72,7 +73,7 @@ export function toThreadSummary(
       thread.isLocked && "locked",
       `by ${author}`,
       plural(replies, "comment"),
-      meta,
+      `${lead} ${ago.spoken}`,
     ]
       .filter(Boolean)
       .join(", "),
@@ -277,7 +278,7 @@ export function commentSpoken(
   const who = parent ? `${node.user.name}, reply to ${parent}` : node.user.name;
   const text = spokenText(blocksOf(node.comment), revealed);
   const likes = node.likeCount > 0 ? plural(node.likeCount, "like") : "";
-  return `${who}, ${timeAgo(node.createdAt, now)}: ${sentences([text, likes])}`;
+  return `${who}, ${timeAgo(node.createdAt, now).spoken}: ${sentences([text, likes])}`;
 }
 
 /**

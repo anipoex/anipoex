@@ -89,7 +89,7 @@ const ActivityRow = memo(function ActivityRow({
           ? [onTapGesture(() => router.push(`/manga/${media.id}`))]
           : []),
         accessibilityElement("ignore"),
-        accessibilityLabel(`${line}, ${when}`),
+        accessibilityLabel(`${line}, ${when.spoken}`),
         accessibilityAddTraits(["isButton"]),
       ]}
     >
@@ -99,7 +99,7 @@ const ActivityRow = memo(function ActivityRow({
           {line}
         </Text>
         <Text textStyle="caption" modifiers={[foregroundStyle("secondary")]}>
-          {when}
+          {when.short}
         </Text>
       </VStack>
       <Spacer />

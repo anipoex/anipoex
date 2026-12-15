@@ -8,7 +8,7 @@ import type { DeviceKind } from "@/features/sync/utils/sync-file";
 import { settings$ } from "@/state/settings";
 import { timeAgo } from "@/utils/time-ago";
 
-const ago = (ms: number) => timeAgo(ms / 1000);
+const ago = (ms: number) => timeAgo(ms / 1000).spoken;
 
 const KIND_ICONS: Record<DeviceKind, IconName> = {
   phone: Icons.devicePhone,

@@ -60,7 +60,7 @@ describe("toThreadSummary", () => {
     const row = toThreadSummary(thread, NOW);
     expect(row.meta).toBe("user-2 replied 2h ago");
     expect(row.spoken).toBe(
-      "Chapter 12 discussion, pinned, by user-1, 1 comment, user-2 replied 2h ago",
+      "Chapter 12 discussion, pinned, by user-1, 1 comment, user-2 replied 2 hours ago",
     );
   });
 
@@ -150,11 +150,11 @@ describe("spoken text", () => {
       replies: [],
     };
     expect(commentSpoken(node, "user-3", false, NOW)).toBe(
-      "user-1, reply to user-3, 1h ago: Same. 2 likes",
+      "user-1, reply to user-3, 1 hour ago: Same. 2 likes",
     );
     expect(
       commentSpoken({ ...node, comment: "Same." }, undefined, false, NOW),
-    ).toBe("user-1, 1h ago: Same. 2 likes");
+    ).toBe("user-1, 1 hour ago: Same. 2 likes");
   });
 
   it("copies a hidden spoiler as a placeholder", () => {
