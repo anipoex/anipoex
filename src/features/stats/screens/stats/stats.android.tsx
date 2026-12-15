@@ -28,6 +28,7 @@ import {
 } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
+import { Progress } from "@/components/ui/progress";
 import { SettingsPage } from "@/features/settings/components/settings-page";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { Delta, Period, PeriodStats } from "../../utils/period";
@@ -485,30 +486,6 @@ function Chapters({ data }: { data: StatsData }) {
   );
 }
 
-/** A flat bar, the share of `max`. */
-function Bar({ value, max }: { value: number; max: number }) {
-  const m3 = useThemeM3Colors();
-  return (
-    <Box
-      modifiers={[
-        fillMaxWidth(),
-        height(8),
-        clip(Shapes.RoundedCorner(4)),
-        background(m3.surfaceContainerHighest),
-      ]}
-    >
-      <Box
-        modifiers={[
-          fillMaxWidth(Math.max(0.01, value / max)),
-          height(8),
-          clip(Shapes.RoundedCorner(4)),
-          background(m3.primary),
-        ]}
-      />
-    </Box>
-  );
-}
-
 function Genres({
   data: { genres, genresTotal, failed, retry },
 }: {
@@ -575,7 +552,12 @@ function Genres({
                   {`${chapters.toLocaleString()} ch`}
                 </Text>
               </Row>
-              <Bar value={chapters} max={top} />
+              <Progress
+                value={chapters}
+                maxValue={top}
+                size="sm"
+                wavy={false}
+              />
               {share ? (
                 <Text
                   style={{ typography: "bodySmall" }}

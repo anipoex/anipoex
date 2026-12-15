@@ -154,6 +154,8 @@ A platform file can import **types** from `./chart`, but never runtime values: i
 
 A module that only does something on web (keyboard behavior, a web-only wrapper) keeps the default file as the native passthrough, which owns the props, and puts the web code in `<name>.web.tsx` (`src/components/ui/hidden-range/`).
 
+A component that only adds props to a `panelui-native` one keeps its default file as `export * from "panelui-native/components/<name>"`, never a wrapper, and declares the props in a `types.d.ts` beside it with `declare module`. The file needs an `export {}` (or an import): without one it replaces the module instead of extending it (`src/components/ui/progress/types.d.ts`).
+
 ### Native screens
 
 Native screens (`.ios.tsx` / `.android.tsx`) write SwiftUI / Jetpack Compose through `@expo/ui` directly; the web file keeps PanelUI and Uniwind. No shared component API translates one into the other.

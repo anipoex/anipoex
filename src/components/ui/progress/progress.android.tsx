@@ -1,3 +1,4 @@
+import { LinearProgressIndicator } from "@expo/ui/jetpack-compose";
 import {
   fillMaxWidth,
   height as heightModifier,
@@ -22,15 +23,19 @@ export function Progress({
   indeterminate = false,
   color = "primary",
   size = "md",
+  wavy = true,
   testID,
 }: ProgressProps) {
   const m3 = useThemeM3Colors(color);
   const height = TRACK_HEIGHT[size];
   const fraction = fractionOf(value, minValue, maxValue);
+  const Indicator = wavy
+    ? LinearWavyProgressIndicator
+    : LinearProgressIndicator;
 
   return (
     <EnsureHost matchContents={{ vertical: true }} className="w-full">
-      <LinearWavyProgressIndicator
+      <Indicator
         // Omitting the progress is what makes M3's own bar indeterminate.
         progress={indeterminate ? undefined : fraction}
         color={m3.primary}
