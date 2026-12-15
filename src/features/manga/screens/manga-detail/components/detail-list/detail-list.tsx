@@ -397,7 +397,8 @@ export function DetailList({
                   )}
                 </View>
               ) : typeof item === "object" && "replies" in item ? (
-                // Joined to the tabs above, as the chapters are.
+                // Joined to the tabs above; the first opens the card, as the
+                // first chapter does.
                 <Frame
                   className={cn(
                     "gutters mx-gx rounded-t-none border-t-0 lg:ml-4",
@@ -406,7 +407,7 @@ export function DetailList({
                 >
                   <Frame.Panel
                     data-attached="column"
-                    className="rounded-t-none!"
+                    className={cn(index > 2 && "rounded-t-none!")}
                   >
                     <ThreadItem thread={item} mangaId={manga.id} />
                   </Frame.Panel>
