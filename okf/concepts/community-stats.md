@@ -1,7 +1,7 @@
 ---
 type: Domain Concept
 title: Community stats
-description: What AniList's readers say about a manga — weighted score, members and best all-time rank — where cover cards show them in place of the viewer's own progress, and the detail's Community tab.
+description: What AniList's readers say about a manga — weighted score, members and best all-time rank — where cover cards show them in place of the viewer's own progress, and the detail's cover popover.
 resource: ../../src/features/manga/utils/community-stats.ts
 tags: [manga, anilist, discovery]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
@@ -39,21 +39,24 @@ The detail's own cover carries them too, from the detail's request.
 
 ## On the manga detail
 
-Under the synopsis, a Chapters | Community | Reviews switch picks what the detail lists,
-Chapters first. The tab is part of the address (`?tab=community`, `?tab=reviews`), so a
+Under the synopsis, a Chapters | Discussions | Reviews switch picks what the detail lists,
+Chapters first. The tab is part of the address (`?tab=discussions`, `?tab=reviews`), so a
 link or a reload opens on it; switching replaces the address rather than adding a step
-back. Chapters and Community send nothing, since they read the detail's own request;
-Reviews sends a request only when the end of its list shows. Community shows:
+back. Chapters sends nothing, since it reads the detail's own request; Discussions lists
+the manga's forum threads ([MangaThreads](../operations/manga-threads.md)); Reviews sends
+a request only when the end of its list shows.
+
+The cover opens a popover of the community figures, from the detail's own request:
 
 - The figures, each shown only when AniList has it: the weighted score, members and the
-  best all-time rank, each under the cover's own badge for it (the detail shows the score
-  nowhere else), then favourites, which the cover doesn't show. Each has its name and a line on what it counts. Two to a row on a
-  phone (four on a desktop, one at large text); a lone last figure takes the whole row.
+  best all-time rank, each under the cover's own badge for it, then favourites, which the
+  cover doesn't show. Each has its name and a line on what it counts. Two to a row, one at
+  large text; a lone last figure takes the whole row.
 - A bar of how readers file it: Reading, Completed, Planning, Paused, Dropped, each with
   its share, rounded so they add up to 100; under 1% reads "<1%". The spoken label names
   every share. The best rank is the cards' one: top 100 only.
-- *Discussions on AniList*, opening the manga's forum threads there, with no count: a
-  count would cost a request of its own.
+
+With none of these the cover opens nothing.
 
 Reviews lists the reviews, most helpful first: each shows its summary over its author,
 their score out of 100 (when they gave one) and its helpful votes, and opens the full

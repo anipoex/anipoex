@@ -73,6 +73,7 @@ export function MangaCard({
   style,
   radius = COVER_RADIUS.android,
   accessibilityLabel,
+  accessibilityHint,
   testID,
   onPress,
   onLongPress,
@@ -120,7 +121,13 @@ export function MangaCard({
   // The name TalkBack reads, over the whole card: cover and title.
   const named = [
     ...(accessibilityLabel
-      ? [semantics({ contentDescription: accessibilityLabel })]
+      ? [
+          semantics({
+            contentDescription: accessibilityHint
+              ? `${accessibilityLabel}, ${accessibilityHint}`
+              : accessibilityLabel,
+          }),
+        ]
       : []),
     ...(testID ? [testIDModifier(testID)] : []),
   ];
@@ -192,19 +199,23 @@ export function MangaCard({
               modifiers={[fillMaxWidth(), padding(8, 48, 8, 8)]}
             >
               {label && caption}
-              <Text
-                style={{
-                  typography: "bodyMedium",
-                  textAlign: "center",
-                  shadow: SHADOW,
-                }}
-                color="#ffffff"
-                maxLines={2}
-                overflow="ellipsis"
-                modifiers={[fillMaxWidth()]}
-              >
-                {title}
-              </Text>
+              {/* Compose gives an empty Text a line's height: the detail's
+                  cover, label only, sat a line high. */}
+              {title && (
+                <Text
+                  style={{
+                    typography: "bodyMedium",
+                    textAlign: "center",
+                    shadow: SHADOW,
+                  }}
+                  color="#ffffff"
+                  maxLines={2}
+                  overflow="ellipsis"
+                  modifiers={[fillMaxWidth()]}
+                >
+                  {title}
+                </Text>
+              )}
             </Column>
           </Box>
         </Box>

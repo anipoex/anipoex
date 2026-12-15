@@ -1,13 +1,16 @@
 import { Row, TextButton } from "@expo/ui/jetpack-compose";
-import { padding, semantics, weight } from "@expo/ui/jetpack-compose/modifiers";
+import {
+  fillMaxWidth,
+  padding,
+  semantics,
+} from "@expo/ui/jetpack-compose/modifiers";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
-import { heading } from "@/components/native/jetpack-compose/heading";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { THREAD_SORTS } from "@/features/manga/utils/threads";
 import { SplitButton } from "../../split-button";
-import type { DiscussionsHeaderProps } from "./discussions-header";
+import type { DiscussionsActionProps } from "./discussions-action";
 import { discussionsMenu } from "./utils";
 
 function SortButton({
@@ -35,21 +38,19 @@ function SortButton({
   );
 }
 
-/** "Discussions" as a heading, with its sort and the forum link in a menu. */
-export function DiscussionsHeader({
+/** The action at the row's end, as Chapters has its source. */
+export function DiscussionsAction({
   mangaId,
   sortKey,
   onSort,
   onNewThread,
-}: DiscussionsHeaderProps) {
+}: DiscussionsActionProps) {
   return (
-    <Row verticalAlignment="center" modifiers={[padding(4, 24, 0, 8)]}>
-      <Text
-        style={{ typography: "titleLarge" }}
-        modifiers={[weight(1), heading()]}
-      >
-        Discussions
-      </Text>
+    <Row
+      horizontalArrangement="end"
+      verticalAlignment="center"
+      modifiers={[fillMaxWidth(), padding(0, 20, 0, 12)]}
+    >
       {onNewThread ? (
         <SplitButton
           label="New thread"

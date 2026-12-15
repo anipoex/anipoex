@@ -96,7 +96,7 @@ fragment MangaDetail on Media {
   }
 }
 
-# The detail's Community section; the most helpful reviews first.
+# The detail's community figures; the most helpful reviews first.
 fragment MangaCommunity on Media {
   favourites
   ...MangaStats

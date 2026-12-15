@@ -1,9 +1,10 @@
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { openExternal } from "@/utils/open-external";
-import type { CommunityProps } from "../../community";
+import type { CommunityState } from "../../community";
 
-interface ReviewsStateProps extends CommunityProps {
+interface ReviewsStateProps extends CommunityState {
+  mangaId: number;
   /** The detail's fields are in, so there are no reviews to list. */
   complete: boolean;
 }

@@ -1,7 +1,7 @@
 ---
 type: GraphQL Query
 title: MangaDetail
-description: One manga by AniList id, with the detail fields, the viewer's full list entry, its Community tab (reader stats), the first 3 rows of its Reviews tab, AniList's top 10 recommendations, which Read next reads, and its relations, for a sequel's prequels.
+description: One manga by AniList id, with the detail fields, the viewer's full list entry, the community figures its cover opens (reader stats), the first 3 rows of its Reviews tab, AniList's top 10 recommendations, which Read next reads, and its relations, for a sequel's prequels.
 resource: ../../src/features/manga/graphql/manga-detail.gql
 tags: [manga, detail, recommendations, community]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }

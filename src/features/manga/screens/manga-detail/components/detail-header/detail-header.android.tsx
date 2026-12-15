@@ -6,6 +6,7 @@ import { Text } from "@/components/native/jetpack-compose/text";
 import { MangaCard } from "@/features/manga/components/manga-card";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { coverCard } from "../../utils/cover-card";
+import { Community } from "../community";
 import { Meta } from "../meta";
 import { SeasonCard } from "../season-card";
 import { Synopsis } from "../synopsis";
@@ -14,7 +15,7 @@ import type { DetailHeaderProps } from "./detail-header";
 
 const TAG = Shape.Pill({});
 
-export function DetailHeader({ manga }: DetailHeaderProps) {
+export function DetailHeader({ manga, community }: DetailHeaderProps) {
   const insets = useSafeAreaInsets();
   const m3 = useThemeM3Colors();
   const hasGenres = !!manga.genres?.length;
@@ -28,17 +29,22 @@ export function DetailHeader({ manga }: DetailHeaderProps) {
         horizontalArrangement={{ spacedBy: 16 }}
         modifiers={[padding(start, 0, end, 0)]}
       >
-        <MangaCard
-          cover={manga.coverImage?.large}
-          coverThumb={manga.coverImage?.medium}
-          coverColor={manga.coverImage?.color}
-          {...coverCard(manga)}
-          testID="manga-detail-cover"
-          titlePosition="over"
-          style={{ width: 144 }}
-          // M3 Expressive large-increased, as the chapter list's outer corners.
-          radius={20}
-        />
+        <Community mangaId={manga.id} {...community}>
+          {(trigger) => (
+            <MangaCard
+              cover={manga.coverImage?.large}
+              coverThumb={manga.coverImage?.medium}
+              coverColor={manga.coverImage?.color}
+              {...coverCard(manga)}
+              testID="manga-detail-cover"
+              titlePosition="over"
+              style={{ width: 144 }}
+              // M3 Expressive large-increased, as the chapter list's outer corners.
+              radius={20}
+              {...trigger}
+            />
+          )}
+        </Community>
         <Meta manga={manga} />
       </Row>
 

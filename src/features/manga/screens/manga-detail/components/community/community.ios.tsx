@@ -1,6 +1,8 @@
 import {
   HStack,
+  Popover,
   Rectangle,
+  ScrollView,
   // biome-ignore lint/style/noRestrictedImports: spans must be @expo/ui's Text
   Text as Span,
   VStack,
@@ -9,7 +11,6 @@ import {
   accessibilityElement,
   accessibilityHidden,
   accessibilityLabel,
-  background,
   clipShape,
   fixedSize,
   foregroundStyle,
@@ -17,7 +18,6 @@ import {
   multilineTextAlignment,
   onGeometryChange,
   padding,
-  shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { useState } from "react";
 import { useWindowDimensions } from "react-native";
@@ -28,7 +28,7 @@ import { Icons } from "@/components/ui/icon";
 import { SplitBadge } from "@/components/ui/split-badge";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { CommunityProps } from "./community";
-import { UNLOADED } from "./constants";
+import { HINT, UNLOADED } from "./constants";
 import { useCommunity } from "./hooks/use-community";
 import { type CommunitySlice, chunk, statColumns } from "./utils";
 
@@ -38,12 +38,17 @@ const WRAP = fixedSize({ horizontal: false, vertical: true });
 type Palette = Record<CommunitySlice["color"], string>;
 const GAP = 2;
 
-/** The Community tab's cards. */
-export function Community({ mangaId, loading, onRetry }: CommunityProps) {
+/** The cover opens a popover bubble of what AniList's readers say. */
+export function Community({
+  mangaId,
+  loading,
+  onRetry,
+  children,
+}: CommunityProps) {
+  const [open, setOpen] = useState(false);
   const { stats, distribution, distributionLabel, complete } =
     useCommunity(mangaId);
-  const [card, primary, success, info, warning, destructive] = useThemeColor([
-    "surface-secondary",
+  const [primary, success, info, warning, destructive] = useThemeColor([
     "primary",
     "success",
     "info",
@@ -51,92 +56,99 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
     "destructive",
   ] as const);
   const palette: Palette = { primary, success, info, warning, destructive };
-  const cardBackground = background(
-    card,
-    shapes.roundedRectangle({ cornerRadius: 20 }),
-  );
   const rows = chunk(stats, statColumns(useWindowDimensions().fontScale));
-  if (!complete)
-    return loading ? (
-      <LoadingState />
-    ) : (
-      <EmptyState
-        {...UNLOADED}
-        actions={onRetry && [{ label: "Try again", onPress: onRetry }]}
-      />
-    );
+  if (complete && stats.length === 0 && distribution.length === 0)
+    return children({});
 
   return (
-    <VStack alignment="leading" spacing={12}>
-      {(stats.length > 0 || distribution.length > 0) && (
-        <VStack
-          alignment="leading"
-          spacing={14}
-          modifiers={[
-            padding({ all: 16 }),
-            frame({ maxWidth: Infinity, alignment: "leading" }),
-            cardBackground,
-          ]}
+    <Popover isPresented={open} onIsPresentedChange={setOpen} arrowEdge="top">
+      <Popover.Trigger>
+        {children({ onPress: () => setOpen(true), accessibilityHint: HINT })}
+      </Popover.Trigger>
+      <Popover.Content>
+        {/* Sized to its figures up to the cap, then it scrolls. */}
+        <ScrollView
+          modifiers={[frame({ width: 320 }), frame({ maxHeight: 480 })]}
         >
-          {rows.map((row) => (
-            <HStack key={row[0]?.label} alignment="top" spacing={12}>
-              {row.map((stat) => (
-                <VStack
-                  key={stat.label}
-                  alignment="leading"
-                  spacing={4}
-                  modifiers={[
-                    frame({ maxWidth: Infinity, alignment: "leading" }),
-                    accessibilityElement("ignore"),
-                    accessibilityLabel(stat.spoken),
-                  ]}
-                >
-                  {stat.badge ? (
-                    <SplitBadge
-                      segments={[
-                        { ...stat.badge, icon: Icons[stat.badge.icon] },
-                      ]}
-                    />
-                  ) : (
-                    <Text textStyle="subheadline" weight="semibold">
-                      {stat.value}
-                    </Text>
-                  )}
-                  <Text
-                    textStyle="subheadline"
-                    weight="medium"
-                    modifiers={[multilineTextAlignment("leading"), WRAP]}
-                  >
-                    {stat.label}
-                  </Text>
-                  <Text
-                    textStyle="caption"
-                    modifiers={[
-                      SECONDARY,
-                      multilineTextAlignment("leading"),
-                      WRAP,
-                    ]}
-                  >
-                    {stat.note}
-                  </Text>
-                </VStack>
-              ))}
-            </HStack>
-          ))}
-          {distribution.length > 0 && (
-            <VStack alignment="leading" spacing={8}>
-              <Bar
-                slices={distribution}
-                label={distributionLabel}
-                palette={palette}
+          {!complete ? (
+            loading ? (
+              <LoadingState />
+            ) : (
+              <EmptyState
+                {...UNLOADED}
+                actions={onRetry && [{ label: "Try again", onPress: onRetry }]}
               />
-              {/* The bar's label says it. */}
-              <Legend slices={distribution} palette={palette} />
+            )
+          ) : (
+            <VStack
+              alignment="leading"
+              spacing={14}
+              modifiers={[
+                padding({ all: 16 }),
+                frame({ maxWidth: Infinity, alignment: "leading" }),
+              ]}
+            >
+              {rows.map((row) => (
+                <HStack key={row[0]?.label} alignment="top" spacing={12}>
+                  {row.map((stat) => (
+                    <VStack
+                      key={stat.label}
+                      alignment="leading"
+                      spacing={4}
+                      modifiers={[
+                        frame({ maxWidth: Infinity, alignment: "leading" }),
+                        accessibilityElement("ignore"),
+                        accessibilityLabel(stat.spoken),
+                      ]}
+                    >
+                      {stat.badge ? (
+                        <SplitBadge
+                          segments={[
+                            { ...stat.badge, icon: Icons[stat.badge.icon] },
+                          ]}
+                        />
+                      ) : (
+                        <Text textStyle="subheadline" weight="semibold">
+                          {stat.value}
+                        </Text>
+                      )}
+                      <Text
+                        textStyle="subheadline"
+                        weight="medium"
+                        modifiers={[multilineTextAlignment("leading"), WRAP]}
+                      >
+                        {stat.label}
+                      </Text>
+                      <Text
+                        textStyle="caption"
+                        modifiers={[
+                          SECONDARY,
+                          multilineTextAlignment("leading"),
+                          WRAP,
+                        ]}
+                      >
+                        {stat.note}
+                      </Text>
+                    </VStack>
+                  ))}
+                </HStack>
+              ))}
+              {distribution.length > 0 && (
+                <VStack alignment="leading" spacing={8}>
+                  <Bar
+                    slices={distribution}
+                    label={distributionLabel}
+                    palette={palette}
+                  />
+                  {/* The bar's label says it. */}
+                  <Legend slices={distribution} palette={palette} />
+                </VStack>
+              )}
             </VStack>
           )}
-        </VStack>
-      )}
-    </VStack>
+        </ScrollView>
+      </Popover.Content>
+    </Popover>
   );
 }
 

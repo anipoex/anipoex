@@ -30,14 +30,13 @@ import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useDetailTab } from "../../hooks/use-detail-tab";
 import { ChapterItem } from "../chapter-item";
-import { Community } from "../community";
 import { ContinueButton } from "../continue-button";
 import { DetailHeader } from "../detail-header";
 import { Hero } from "../hero";
 import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
 import type { DetailListProps } from "./detail-list";
-import { DiscussionsHeader } from "./discussions-header";
+import { DiscussionsAction } from "./discussions-action";
 import { HiddenSequels } from "./hidden-sequels";
 import { useDownloadTarget } from "./hooks/use-download-target";
 import { useReviews } from "./hooks/use-reviews";
@@ -84,8 +83,8 @@ export function DetailList({
   const [tab, setTab] = useDetailTab();
   const onChapters = tab === "chapters";
   const reviews = useReviews(manga.id, tab === "reviews");
-  const onCommunity = tab === "community";
-  const threads = useThreads(manga.id, onCommunity);
+  const onDiscussions = tab === "discussions";
+  const threads = useThreads(manga.id, onDiscussions);
   const noThreads = threads.complete && threads.items.length === 0;
 
   return (
@@ -117,40 +116,30 @@ export function DetailList({
                 <Column modifiers={[padding(0, maxHeaderHeight, 0, 0)]}>
                   <DetailHeader
                     manga={manga}
+                    community={community}
                     continue$={continue$}
                     onContinue={onContinue}
                   />
                 </Column>
               </Box>
               <TabSwitch total={total} tab={tab} onTab={setTab} />
-              {onCommunity && (
+              {onDiscussions && (
                 <Surface
                   color={sheet}
                   shape={SHEET}
                   modifiers={[fillMaxWidth()]}
                 >
-                  <Column modifiers={[padding(start, 20, end, 0)]}>
-                    <Community mangaId={manga.id} {...community} />
+                  <Column modifiers={[padding(start, 0, end, 0)]}>
+                    <DiscussionsAction
+                      mangaId={manga.id}
+                      sortKey={threads.sortKey}
+                      onSort={threads.setSort}
+                      onNewThread={threads.newThread}
+                    />
                   </Column>
                 </Surface>
               )}
-              {onCommunity && (
-                <Box
-                  modifiers={[
-                    fillMaxWidth(),
-                    background(sheet),
-                    padding(start, 0, end, 0),
-                  ]}
-                >
-                  <DiscussionsHeader
-                    mangaId={manga.id}
-                    sortKey={threads.sortKey}
-                    onSort={threads.setSort}
-                    onNewThread={threads.newThread}
-                  />
-                </Box>
-              )}
-              {onCommunity && noThreads && (
+              {onDiscussions && noThreads && (
                 <Box modifiers={[fillMaxWidth(), background(sheet)]}>
                   <EmptyState
                     title="No discussions yet"
@@ -163,7 +152,7 @@ export function DetailList({
                   />
                 </Box>
               )}
-              {onCommunity && (
+              {onDiscussions && (
                 <LazyColumn.Items
                   data={threads.items}
                   keyExtractor={(thread) => String(thread.id)}
@@ -186,7 +175,7 @@ export function DetailList({
                   )}
                 </LazyColumn.Items>
               )}
-              {onCommunity && !threads.complete && threads.busy && (
+              {onDiscussions && !threads.complete && threads.busy && (
                 <Box
                   modifiers={[
                     fillMaxWidth(),
@@ -197,7 +186,7 @@ export function DetailList({
                   <RowsSkeleton label="Loading discussions" />
                 </Box>
               )}
-              {onCommunity &&
+              {onDiscussions &&
                 !noThreads &&
                 (threads.complete || !threads.busy) && (
                   <Box

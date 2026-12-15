@@ -1,3 +1,6 @@
+/** What tapping the cover does, for VoiceOver and TalkBack. */
+export const HINT = "Shows community figures";
+
 /** Shown when the detail's request ended without the community fields. */
 export const UNLOADED = {
   title: "Couldn't load Community",

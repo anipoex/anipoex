@@ -82,6 +82,12 @@ export interface MangaCardProps {
   className?: string;
   /** Spoken name: `title` is a node, so it can't be read off it. */
   accessibilityLabel?: string;
+  /**
+   * What a press does, said after the name; TalkBack has no hint, so Android
+   * adds it to the name.
+   * @platform ios android
+   */
+  accessibilityHint?: string;
   testID?: string;
   onPress?: () => void;
   onLongPress?: () => void;
@@ -197,6 +203,7 @@ export function MangaCard({
   radius,
   className,
   accessibilityLabel,
+  accessibilityHint: _hint,
   testID,
   onPress,
   onLongPress,

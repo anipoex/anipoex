@@ -1,12 +1,12 @@
-export type DetailTab = "chapters" | "community" | "reviews";
+export type DetailTab = "chapters" | "discussions" | "reviews";
 
 export const DETAIL_TABS: { key: DetailTab; label: string }[] = [
   { key: "chapters", label: "Chapters" },
-  { key: "community", label: "Community" },
+  { key: "discussions", label: "Discussions" },
   { key: "reviews", label: "Reviews" },
 ];
 
-/** `?tab=community` or `?tab=reviews` opens that tab; anything else Chapters. */
+/** `?tab=discussions` or `?tab=reviews` opens that tab; anything else Chapters. */
 export const toTab = (param: string | string[] | undefined): DetailTab =>
   DETAIL_TABS.find(({ key }) => key !== "chapters" && key === param)?.key ??
   "chapters";

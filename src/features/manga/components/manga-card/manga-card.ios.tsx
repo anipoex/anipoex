@@ -10,6 +10,7 @@ import {
   accessibilityAddTraits,
   accessibilityElement,
   accessibilityHidden,
+  accessibilityHint,
   accessibilityIdentifier,
   accessibilityLabel,
   background,
@@ -83,6 +84,7 @@ export function MangaCard({
   style,
   radius = COVER_RADIUS.ios,
   accessibilityLabel: a11yLabel,
+  accessibilityHint: a11yHint,
   testID,
   onPress,
   onLongPress,
@@ -310,6 +312,7 @@ export function MangaCard({
       ? [accessibilityElement("ignore"), accessibilityLabel(a11yLabel)]
       : []),
     ...(onPress || onLongPress ? [accessibilityAddTraits(["isButton"])] : []),
+    ...(a11yHint ? [accessibilityHint(a11yHint)] : []),
     ...(testID ? [accessibilityIdentifier(testID)] : []),
   ];
 
@@ -401,6 +404,7 @@ export function MangaCard({
       accessible={!!a11yLabel}
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
+      accessibilityHint={a11yHint}
       testID={testID}
     >
       <Host matchContents={{ vertical: true }} ignoreSafeArea="all">

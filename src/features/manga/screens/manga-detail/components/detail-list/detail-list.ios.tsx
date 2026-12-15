@@ -19,14 +19,13 @@ import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useDetailTab } from "../../hooks/use-detail-tab";
 import { ChapterItem } from "../chapter-item";
-import { Community } from "../community";
 import { DetailHeader } from "../detail-header";
 import { ART_HEIGHT, Hero } from "../hero";
 import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
 import { NO_INSETS } from "./constants";
 import type { DetailListProps } from "./detail-list";
-import { DiscussionsHeader } from "./discussions-header";
+import { DiscussionsAction } from "./discussions-action";
 import { HiddenSequels } from "./hidden-sequels";
 import { useDownloadTarget } from "./hooks/use-download-target";
 import { useReviews } from "./hooks/use-reviews";
@@ -61,16 +60,16 @@ export function DetailList({
   const rowBackground = listRowBackground(useThemeColor("surface-secondary"));
   const [tab, setTab] = useDetailTab();
   const reviews = useReviews(manga.id, tab === "reviews");
-  const threads = useThreads(manga.id, tab === "community");
+  const threads = useThreads(manga.id, tab === "discussions");
   const discussionsHeader = (
-    <DiscussionsHeader
+    <DiscussionsAction
       mangaId={manga.id}
       sortKey={threads.sortKey}
       onSort={threads.setSort}
       onNewThread={threads.newThread}
     />
   );
-  const bare = [
+  const _bare = [
     NO_INSETS,
     listRowBackground("clear"),
     listRowSeparator("hidden"),
@@ -133,6 +132,7 @@ export function DetailList({
             >
               <DetailHeader
                 manga={manga}
+                community={community}
                 continue$={continue$}
                 onContinue={onContinue}
               />
@@ -146,67 +146,59 @@ export function DetailList({
           <TabSwitch total={total} tab={tab} onTab={setTab} />
         </Section>
 
-        {tab === "community" ? (
-          <>
-            <Section>
-              {/* The section's own margins, as the chapters' card has. */}
-              <VStack modifiers={[...bare, padding({ bottom: 12 })]}>
-                <Community mangaId={manga.id} {...community} />
+        {tab === "discussions" ? (
+          !threads.complete && threads.busy ? (
+            <Section header={discussionsHeader} modifiers={[rowBackground]}>
+              <VStack modifiers={[NO_INSETS]}>
+                <RowsSkeleton label="Loading discussions" />
               </VStack>
             </Section>
-            {!threads.complete && threads.busy ? (
+          ) : threads.complete && threads.items.length === 0 ? (
+            <Section
+              header={discussionsHeader}
+              modifiers={[listRowBackground("clear")]}
+            >
+              <EmptyState
+                title="No discussions yet"
+                description="Nobody has started a thread for this manga."
+                actions={
+                  threads.newThread && [
+                    { label: "New thread", onPress: threads.newThread },
+                  ]
+                }
+              />
+            </Section>
+          ) : (
+            <>
               <Section header={discussionsHeader} modifiers={[rowBackground]}>
-                <VStack modifiers={[NO_INSETS]}>
-                  <RowsSkeleton label="Loading discussions" />
-                </VStack>
+                <List.ForEach
+                  data={threads.items}
+                  keyExtractor={(thread) => String(thread.id)}
+                  modifiers={[NO_INSETS]}
+                >
+                  {({ item: thread }) => (
+                    <ThreadItem thread={thread} mangaId={manga.id} />
+                  )}
+                </List.ForEach>
               </Section>
-            ) : threads.complete && threads.items.length === 0 ? (
-              <Section
-                header={discussionsHeader}
-                modifiers={[listRowBackground("clear")]}
-              >
-                <EmptyState
-                  title="No discussions yet"
-                  description="Nobody has started a thread for this manga."
-                  actions={
-                    threads.newThread && [
-                      { label: "New thread", onPress: threads.newThread },
-                    ]
+              <Section modifiers={[listRowBackground("clear")]}>
+                <ListFooter
+                  key={String(threads.busy)}
+                  loadingMore={threads.busy}
+                  moreFailed={threads.moreFailed}
+                  ended={threads.ended}
+                  failedText={
+                    threads.items.length
+                      ? "Couldn't load more discussions"
+                      : "Couldn't load discussions"
                   }
+                  endText="No more discussions"
+                  paused={threads.paused}
+                  onLoadMore={threads.loadMore}
                 />
               </Section>
-            ) : (
-              <>
-                <Section header={discussionsHeader} modifiers={[rowBackground]}>
-                  <List.ForEach
-                    data={threads.items}
-                    keyExtractor={(thread) => String(thread.id)}
-                    modifiers={[NO_INSETS]}
-                  >
-                    {({ item: thread }) => (
-                      <ThreadItem thread={thread} mangaId={manga.id} />
-                    )}
-                  </List.ForEach>
-                </Section>
-                <Section modifiers={[listRowBackground("clear")]}>
-                  <ListFooter
-                    key={String(threads.busy)}
-                    loadingMore={threads.busy}
-                    moreFailed={threads.moreFailed}
-                    ended={threads.ended}
-                    failedText={
-                      threads.items.length
-                        ? "Couldn't load more discussions"
-                        : "Couldn't load discussions"
-                    }
-                    endText="No more discussions"
-                    paused={threads.paused}
-                    onLoadMore={threads.loadMore}
-                  />
-                </Section>
-              </>
-            )}
-          </>
+            </>
+          )
         ) : tab === "reviews" ? (
           reviews.items.length === 0 ? (
             <Section modifiers={[listRowBackground("clear")]}>

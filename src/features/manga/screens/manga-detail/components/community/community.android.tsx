@@ -3,8 +3,8 @@ import {
   Column,
   FlowRow,
   Row,
-  Shape,
-  Surface,
+  TooltipBox,
+  type TooltipBoxRef,
 } from "@expo/ui/jetpack-compose";
 import {
   background,
@@ -17,28 +17,33 @@ import {
   size,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
+import { useRef } from "react";
 import { useWindowDimensions } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
+import { heading } from "@/components/native/jetpack-compose/heading";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icons } from "@/components/ui/icon";
 import { SplitBadge } from "@/components/ui/split-badge";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { CommunityProps } from "./community";
-import { UNLOADED } from "./constants";
+import { HINT, UNLOADED } from "./constants";
 import { useCommunity } from "./hooks/use-community";
 import { type CommunitySlice, chunk, statColumns } from "./utils";
 
-const CARD = Shape.RoundedCorner({
-  cornerRadii: { topStart: 24, topEnd: 24, bottomStart: 24, bottomEnd: 24 },
-});
 const SMALL = { typography: "bodySmall" } as const;
 type Palette = Record<CommunitySlice["color"], string>;
 
-/** The Community tab's tonal cards. */
-export function Community({ mangaId, loading, onRetry }: CommunityProps) {
+/** The cover opens M3's rich tooltip of what AniList's readers say. */
+export function Community({
+  mangaId,
+  loading,
+  onRetry,
+  children,
+}: CommunityProps) {
+  const tooltip = useRef<TooltipBoxRef>(null);
   const { stats, distribution, distributionLabel, complete } =
     useCommunity(mangaId);
   const m3 = useThemeM3Colors();
@@ -55,28 +60,36 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
     destructive: m3.error,
   };
   const rows = chunk(stats, statColumns(useWindowDimensions().fontScale));
-  if (!complete)
-    return loading ? (
-      <LoadingState />
-    ) : (
-      <EmptyState
-        {...UNLOADED}
-        actions={onRetry && [{ label: "Try again", onPress: onRetry }]}
-      />
-    );
+  if (complete && stats.length === 0 && distribution.length === 0)
+    return children({});
 
   return (
-    <Column verticalArrangement={{ spacedBy: 12 }}>
-      {(stats.length > 0 || distribution.length > 0) && (
-        <Surface
-          color={m3.surfaceContainerLow}
-          shape={CARD}
-          modifiers={[fillMaxWidth()]}
-        >
+    <TooltipBox ref={tooltip} isPersistent focusable>
+      <TooltipBox.RichTooltip>
+        <TooltipBox.RichTooltip.Text>
+          {/* Our own heading, not the Title slot: see titles.android.tsx. */}
           <Column
             verticalArrangement={{ spacedBy: 14 }}
-            modifiers={[fillMaxWidth(), padding(16, 16, 16, 16)]}
+            modifiers={[padding(0, 10, 0, 8)]}
           >
+            <Text
+              style={{ typography: "titleSmall" }}
+              color={m3.onSurfaceVariant}
+              modifiers={[heading()]}
+            >
+              Community
+            </Text>
+            {!complete &&
+              (loading ? (
+                <LoadingState />
+              ) : (
+                <EmptyState
+                  {...UNLOADED}
+                  actions={
+                    onRetry && [{ label: "Try again", onPress: onRetry }]
+                  }
+                />
+              ))}
             {rows.map((row) => (
               <Row key={row[0]?.label} horizontalArrangement={{ spacedBy: 12 }}>
                 {row.map((stat) => (
@@ -99,6 +112,7 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
                     ) : (
                       <Text
                         style={{ typography: "titleSmall" }}
+                        color={m3.onSurface}
                         modifiers={[clearAndSetSemantics()]}
                       >
                         {stat.value}
@@ -106,6 +120,7 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
                     )}
                     <Text
                       style={{ typography: "titleSmall" }}
+                      color={m3.onSurface}
                       modifiers={[clearAndSetSemantics()]}
                     >
                       {stat.label}
@@ -154,9 +169,13 @@ export function Community({ mangaId, loading, onRetry }: CommunityProps) {
               </Column>
             )}
           </Column>
-        </Surface>
-      )}
-    </Column>
+        </TooltipBox.RichTooltip.Text>
+      </TooltipBox.RichTooltip>
+      {children({
+        onPress: () => void tooltip.current?.show(),
+        accessibilityHint: HINT,
+      })}
+    </TooltipBox>
   );
 }
 

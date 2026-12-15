@@ -36,14 +36,14 @@ import type { Continue$ } from "../../hooks/use-continue";
 import { useDetailTab } from "../../hooks/use-detail-tab";
 import type { DetailTab } from "../../utils/detail-tab";
 import { ChapterItem } from "../chapter-item";
-import { Community, type CommunityProps } from "../community";
+import type { CommunityState } from "../community";
 import { ContinueButton } from "../continue-button";
 import { DetailHeader } from "../detail-header";
 import { DetailSidebar } from "../detail-sidebar";
 import { ART_HEIGHT, Hero } from "../hero";
 import { ReviewItem } from "../review-item";
 import { SourcePicker } from "../source-picker";
-import { DiscussionsHeader } from "./discussions-header";
+import { DiscussionsAction } from "./discussions-action";
 import { HiddenSequels } from "./hidden-sequels";
 import { useDownloadTarget } from "./hooks/use-download-target";
 import { useReviews } from "./hooks/use-reviews";
@@ -78,7 +78,7 @@ export interface DetailListProps {
    * @platform web
    */
   titleOut$: Observable<boolean>;
-  community: Omit<CommunityProps, "mangaId">;
+  community: CommunityState;
   className?: string;
 }
 
@@ -86,7 +86,7 @@ export interface DetailListProps {
 const HEADER = "header" as const;
 const EARLIER = "earlier" as const;
 const NEXT = "next" as const;
-const COMMUNITY = "community" as const;
+const DISCUSSIONS = "discussions" as const;
 const EMPTY = "empty" as const;
 const REVIEWS = "reviews" as const;
 type Row =
@@ -96,7 +96,7 @@ type Row =
   | typeof HEADER
   | typeof EARLIER
   | typeof NEXT
-  | typeof COMMUNITY
+  | typeof DISCUSSIONS
   | typeof EMPTY;
 const STICKY = [0];
 
@@ -139,10 +139,11 @@ export function DetailList({
   const [earlierOpen, setEarlierOpen] = useState(false);
   const [nextOpen, setNextOpen] = useState(false);
   const hero = <Hero manga={manga} maxHeaderHeight={maxHeaderHeight} />;
-  const action = <SourcePicker manga={manga} />;
   const [tab, setTab] = useDetailTab();
   const reviews = useReviews(manga.id, tab === "reviews");
-  const threads = useThreads(manga.id, tab === "community");
+  const threads = useThreads(manga.id, tab === "discussions");
+  const threadsLoading =
+    tab === "discussions" && !threads.complete && threads.busy;
   const idBase = useId();
   const tabId = (key: DetailTab) => `${idBase}-${key}`;
   const panelId = `${idBase}-panel`;
@@ -200,7 +201,18 @@ export function DetailList({
   const header = (attached: boolean) => (
     <TabsHeader
       total={total}
-      action={action}
+      action={
+        tab === "chapters" ? (
+          <SourcePicker manga={manga} />
+        ) : tab === "discussions" ? (
+          <DiscussionsAction
+            mangaId={manga.id}
+            sortKey={threads.sortKey}
+            onSort={threads.setSort}
+            onNewThread={threads.newThread}
+          />
+        ) : undefined
+      }
       attached={attached}
       tab={tab}
       onTab={switchTab}
@@ -211,8 +223,8 @@ export function DetailList({
   const listed = chapters.length + earlier.length + next.length > 0;
   // The tabs stay row 0 in every state: moved, they'd remount and drop focus.
   const rows: Row[] =
-    tab === "community"
-      ? [HEADER, COMMUNITY, ...threads.items]
+    tab === "discussions"
+      ? [HEADER, DISCUSSIONS, ...threads.items]
       : tab === "reviews"
         ? [HEADER, REVIEWS]
         : listed
@@ -265,6 +277,7 @@ export function DetailList({
             <HeaderInsetView className="gutters pb-gb pl-gx box-content w-66 pr-4">
               <DetailSidebar
                 manga={manga}
+                community={community}
                 continue$={continue$}
                 onContinue={onContinue}
               />
@@ -287,7 +300,9 @@ export function DetailList({
             onEndReached={
               tab === "reviews" && !reviews.moreFailed
                 ? reviews.loadMore
-                : tab === "community" && !threads.moreFailed && !threads.paused
+                : tab === "discussions" &&
+                    !threads.moreFailed &&
+                    !threads.paused
                   ? threads.loadMore
                   : undefined
             }
@@ -308,7 +323,7 @@ export function DetailList({
             }
             // Rows redraw only when this changes: a first save gives the entry
             // an id, the last row's rounding follows the count.
-            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}:${tab}:${loading}:${empty.title}:${community.loading}:${reviews.items.length}:${reviews.complete}:${threads.items.length}:${threads.complete}:${threads.sortKey}:${!!threads.newThread}`}
+            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}:${tab}:${loading}:${empty.title}:${community.loading}:${reviews.items.length}:${reviews.complete}:${threads.items.length}:${threads.complete}:${threads.busy}:${threads.sortKey}:${!!threads.newThread}`}
             itemLayoutAnimation={LinearTransition}
             stickyHeaderIndices={STICKY}
             stickyHeaderConfig={{ offset: headerHeight }}
@@ -322,6 +337,7 @@ export function DetailList({
                 )}
                 <DetailHeader
                   manga={manga}
+                  community={community}
                   continue$={continue$}
                   onContinue={onContinue}
                   titleOut$={titleOut$}
@@ -333,22 +349,17 @@ export function DetailList({
                 header(
                   tab === "chapters"
                     ? listed
-                    : tab === "reviews" && reviews.items.length > 0,
+                    : tab === "reviews"
+                      ? reviews.items.length > 0
+                      : threads.items.length > 0 || threadsLoading,
                 )
-              ) : item === COMMUNITY ? (
+              ) : item === DISCUSSIONS ? (
                 <View
                   role="tabpanel"
                   id={panelId}
-                  aria-labelledby={tabId("community")}
-                  className="gutters mx-gx mt-3 lg:ml-4"
+                  aria-labelledby={tabId("discussions")}
+                  className="gutters mx-gx lg:ml-4"
                 >
-                  <Community mangaId={manga.id} {...community} />
-                  <DiscussionsHeader
-                    mangaId={manga.id}
-                    sortKey={threads.sortKey}
-                    onSort={threads.setSort}
-                    onNewThread={threads.newThread}
-                  />
                   {threads.complete && threads.items.length === 0 && (
                     <EmptyState
                       title="No discussions yet"
@@ -362,7 +373,7 @@ export function DetailList({
                   )}
                 </View>
               ) : item === REVIEWS ? (
-                // One cell, so Reviews has a tabpanel as Community does;
+                // One cell, so Reviews has a tabpanel as Discussions does;
                 // its rows aren't recycled.
                 <View
                   role="tabpanel"
@@ -386,17 +397,16 @@ export function DetailList({
                   )}
                 </View>
               ) : typeof item === "object" && "replies" in item ? (
-                // The first thread opens the card under Discussions.
+                // Joined to the tabs above, as the chapters are.
                 <Frame
                   className={cn(
-                    "gutters mx-gx lg:ml-4",
-                    index > 2 && "rounded-t-none border-t-0",
+                    "gutters mx-gx rounded-t-none border-t-0 lg:ml-4",
                     index < last && "rounded-b-none border-b-0",
                   )}
                 >
                   <Frame.Panel
                     data-attached="column"
-                    className={cn(index > 2 && "rounded-t-none!")}
+                    className="rounded-t-none!"
                   >
                     <ThreadItem thread={item} mangaId={manga.id} />
                   </Frame.Panel>
@@ -454,13 +464,13 @@ export function DetailList({
             }
             // The reviews' next page; elsewhere, room for the floating Continue.
             ListFooterComponent={
-              tab === "community" && !threads.complete && threads.busy ? (
-                <Frame className="gutters mx-gx lg:ml-4">
+              threadsLoading ? (
+                <Frame className="gutters mx-gx rounded-t-none border-t-0 lg:ml-4">
                   <Frame.Panel>
                     <RowsSkeleton label="Loading discussions" />
                   </Frame.Panel>
                 </Frame>
-              ) : tab === "community" &&
+              ) : tab === "discussions" &&
                 !(threads.complete && threads.items.length === 0) ? (
                 <ListFooter
                   loadingMore={threads.busy}

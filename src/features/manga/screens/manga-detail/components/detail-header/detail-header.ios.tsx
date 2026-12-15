@@ -12,6 +12,7 @@ import { HAS_ACCESSORY } from "@/features/manga/components/continue-accessory/co
 import { MangaCard } from "@/features/manga/components/manga-card";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { coverCard } from "../../utils/cover-card";
+import { Community } from "../community";
 import { ContinueButton } from "../continue-button";
 import { Meta } from "../meta";
 import { SeasonCard } from "../season-card";
@@ -21,6 +22,7 @@ import type { DetailHeaderProps } from "./detail-header";
 
 export function DetailHeader({
   manga,
+  community,
   continue$,
   onContinue,
 }: DetailHeaderProps) {
@@ -40,15 +42,20 @@ export function DetailHeader({
         spacing={16}
         modifiers={[padding({ horizontal: GUTTER })]}
       >
-        <MangaCard
-          cover={manga.coverImage?.large}
-          coverThumb={manga.coverImage?.medium}
-          coverColor={manga.coverImage?.color}
-          {...coverCard(manga)}
-          testID="manga-detail-cover"
-          titlePosition="over"
-          style={{ width: 144 }}
-        />
+        <Community mangaId={manga.id} {...community}>
+          {(trigger) => (
+            <MangaCard
+              cover={manga.coverImage?.large}
+              coverThumb={manga.coverImage?.medium}
+              coverColor={manga.coverImage?.color}
+              {...coverCard(manga)}
+              testID="manga-detail-cover"
+              titlePosition="over"
+              style={{ width: 144 }}
+              {...trigger}
+            />
+          )}
+        </Community>
         <Meta manga={manga} />
       </HStack>
 

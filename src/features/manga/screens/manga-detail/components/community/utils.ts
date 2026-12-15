@@ -49,7 +49,7 @@ export interface CommunitySlice {
   percent: string;
 }
 
-/** What the detail's Community tab shows, from its fragment. */
+/** What the detail's cover popover shows, from its fragment. */
 export function toCommunity(
   media: DeepPartial<MangaCommunityFragment> | undefined,
 ) {

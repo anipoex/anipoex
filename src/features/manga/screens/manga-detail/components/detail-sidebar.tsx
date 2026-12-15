@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
 import { MangaCard } from "@/features/manga/components/manga-card";
 import { coverCard } from "../utils/cover-card";
+import { Community } from "./community";
 import { ContinueButton } from "./continue-button";
 import type { DetailListProps } from "./detail-list";
 import { metaLines } from "./meta/utils";
@@ -15,7 +16,8 @@ export function DetailSidebar({
   manga,
   continue$,
   onContinue,
-}: Pick<DetailListProps, "manga" | "continue$" | "onContinue">) {
+  community,
+}: Pick<DetailListProps, "manga" | "continue$" | "onContinue" | "community">) {
   const { state, origin } = metaLines(manga);
   const facts: [IconName, string, React.ReactNode][] = [
     [Icons.person, "Author", manga.author],
@@ -27,16 +29,21 @@ export function DetailSidebar({
 
   return (
     <View className="gap-6">
-      <MangaCard
-        cover={manga.coverImage?.extraLarge ?? manga.coverImage?.large}
-        coverThumb={manga.coverImage?.medium}
-        coverColor={manga.coverImage?.color}
-        {...coverCard(manga)}
-        testID="manga-detail-cover"
-        titlePosition="over"
-        style={{ width: "100%" }}
-        tilt
-      />
+      <Community mangaId={manga.id} {...community}>
+        {(trigger) => (
+          <MangaCard
+            cover={manga.coverImage?.extraLarge ?? manga.coverImage?.large}
+            coverThumb={manga.coverImage?.medium}
+            coverColor={manga.coverImage?.color}
+            {...coverCard(manga)}
+            testID="manga-detail-cover"
+            titlePosition="over"
+            style={{ width: "100%" }}
+            tilt
+            {...trigger}
+          />
+        )}
+      </Community>
       <ContinueButton continue$={continue$} onPress={onContinue} />
       <Tracking manga={manga} />
       <SeasonCard manga={manga} />

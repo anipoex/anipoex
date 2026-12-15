@@ -8,6 +8,7 @@ import { MangaCard } from "@/features/manga/components/manga-card";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import type { Continue$ } from "../../hooks/use-continue";
 import { coverCard } from "../../utils/cover-card";
+import { Community, type CommunityState } from "../community";
 import { Meta } from "../meta";
 import { metaLines } from "../meta/utils";
 import { SeasonCard } from "../season-card";
@@ -18,6 +19,8 @@ import { useTitleOut } from "./hooks/use-title-out";
 
 export interface DetailHeaderProps {
   manga: MangaDetail;
+  /** The cover opens the community figures. */
+  community: CommunityState;
   /**
    * Shown before iOS 26, which floats it in the tab bar.
    * @platform ios
@@ -36,7 +39,11 @@ export interface DetailHeaderProps {
 }
 
 /** Everything above the chapters. */
-export function DetailHeader({ manga, titleOut$ }: DetailHeaderProps) {
+export function DetailHeader({
+  manga,
+  community,
+  titleOut$,
+}: DetailHeaderProps) {
   const wide = useBreakpoint().isAtLeast("lg");
   const titleRef = useTitleOut(titleOut$);
   const title = manga.title?.userPreferred;
@@ -66,15 +73,20 @@ export function DetailHeader({ manga, titleOut$ }: DetailHeaderProps) {
     <View className="gutters pt-gt">
       <View className="gutters px-gx flex-row items-end gap-4">
         <View className="w-36">
-          <MangaCard
-            cover={manga.coverImage?.large}
-            coverThumb={manga.coverImage?.medium}
-            coverColor={manga.coverImage?.color}
-            {...coverCard(manga)}
-            testID="manga-detail-cover"
-            titlePosition="over"
-            tilt
-          />
+          <Community mangaId={manga.id} {...community}>
+            {(trigger) => (
+              <MangaCard
+                cover={manga.coverImage?.large}
+                coverThumb={manga.coverImage?.medium}
+                coverColor={manga.coverImage?.color}
+                {...coverCard(manga)}
+                testID="manga-detail-cover"
+                titlePosition="over"
+                tilt
+                {...trigger}
+              />
+            )}
+          </Community>
         </View>
         <View className="flex-1 gap-3">
           {heading}
