@@ -75,6 +75,7 @@
     },
   },
   "patchedDependencies": {
+    "expo-modules-core@58.1.0": "patches/expo-modules-core@58.1.0.patch",
     "panelui-native@1.4.0": "patches/panelui-native@1.4.0.patch",
     "react-native-screens@4.31.0": "patches/react-native-screens@4.31.0.patch",
     "panelui-web@0.19.0": "patches/panelui-web@0.19.0.patch",

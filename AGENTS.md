@@ -174,6 +174,10 @@ Legend State gotchas:
 - On Android a notification's tap can't be a plain VIEW deep link: React Native drops an intent that arrives before its context is ready (the task kept, the process killed: the tap landed on Home), expo-router reads only the activity's first intent, and Android hands that same intent back when it restarts the activity after process death (a relaunch from recents opened the old tap again). The tap carries its own action, an activity listener holds the link until JS listens to `onOpen`, and an id per post drops a replay (`modules/local-notifications`). JS then routes it with `router.push`, never `Linking.openURL`: dev and release builds share the `anipoex` scheme, so with both installed Android asked which app should open it (`use-opened-links.ts`).
 - Android broke a group into loose notifications when its children posted before the summary while the shade was open: post the summary first, and rewrite it when a child leaves or another run adds one (`postSummary` in `manga/utils/new-chapter-notifications.ts`). Build it as it's sent, in the posts' queue, and leave out what you cancelled: Android still lists a cancelled notification for a moment, and two clears at once left "1 manga" over an empty group (`notifySummary` in `src/utils/local-notifications/local-notifications.android.ts`).
 
+# Android dependencies
+
+- The extension runtime's `okhttp-bom` 5.x lifts OkHttp for the whole app, and libraries built against OkHttp 4 that call `okhttp3.internal.*` crash at runtime with NoClassDefFoundError. `patches/expo-modules-core@58.1.0.patch` fixes the one call found (a cancelled `@expo/ui` image load): carry it over or drop it on each expo-modules-core upgrade, and grep a new native dependency for `okhttp3.internal`.
+
 # Dev builds
 
 - A uniform pale blue wash over the whole app in a dev build, with touches and Back still working, is React Native DevTools' element highlight (`DebuggingOverlay`, rgb(200,230,255) at 80%) left by a client that dropped mid-hover, not app UI: React Native never clears it on disconnect. Reload JS.
