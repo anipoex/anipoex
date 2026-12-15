@@ -104,6 +104,11 @@ export const Icons = {
     android: require("@expo/material-symbols/language.xml"),
     web: "globe",
   }),
+  country: Icon.select({
+    ios: "globe",
+    android: require("@expo/material-symbols/globe.xml"),
+    web: "globe",
+  }),
   more: Icon.select({
     ios: "ellipsis",
     android: require("@expo/material-symbols/more_vert.xml"),

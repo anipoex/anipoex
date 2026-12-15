@@ -4381,6 +4381,8 @@ export type ThreadCommentReplyNotification = {
 
 /** Thread comments sort enums */
 export enum ThreadCommentSort {
+  CreatedAt = "CREATED_AT",
+  CreatedAtDesc = "CREATED_AT_DESC",
   Id = "ID",
   IdDesc = "ID_DESC",
 }

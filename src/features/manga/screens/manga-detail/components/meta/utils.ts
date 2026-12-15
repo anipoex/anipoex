@@ -1,13 +1,70 @@
 import { PUBLICATION_STATUSES } from "@/features/manga/constants";
+import { normalizeTitle } from "@/features/manga/utils/source-match";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
-import { MediaStatus } from "@/graphql/types.generated";
+import { MediaFormat, MediaStatus } from "@/graphql/types.generated";
 
-/** Text beside the cover: other titles, and publication status with year. */
+const COUNTRIES: Record<string, { name: string; kind: string }> = {
+  JP: { name: "Japan", kind: "Manga" },
+  KR: { name: "South Korea", kind: "Manhwa" },
+  CN: { name: "China", kind: "Manhua" },
+  TW: { name: "Taiwan", kind: "Manhua" },
+};
+
+/** What it is and where it's from: "Manhwa · South Korea", "Light novel · Japan". */
+export function originLine(
+  manga: Pick<MangaDetail, "format" | "countryOfOrigin">,
+) {
+  const country = COUNTRIES[String(manga.countryOfOrigin)];
+  const kind =
+    manga.format === MediaFormat.Novel
+      ? "Light novel"
+      : manga.format === MediaFormat.OneShot
+        ? "One shot"
+        : (country?.kind ?? (manga.format === MediaFormat.Manga && "Manga"));
+  return [kind, country?.name].filter(Boolean).join(" · ");
+}
+
+export interface TitleRow {
+  /** Which title it is: "Romaji", "Native", "Also known as". */
+  label: string;
+  title: string;
+}
+
+const TITLE_FIELDS = [
+  ["english", "English"],
+  ["romaji", "Romaji"],
+  ["native", "Native"],
+] as const;
+
+/**
+ * Every title once, the preferred one first under the name of the field it
+ * is, then AniList's other titles and its synonyms.
+ */
+export function titleRows({
+  title,
+  synonyms,
+}: Pick<MangaDetail, "title" | "synonyms">) {
+  const rows: TitleRow[] = [];
+  const seen = new Set<string>();
+  const add = (label: string, text: string | null | undefined) => {
+    const key = text && normalizeTitle(text);
+    if (!text || !key || seen.has(key)) return;
+    seen.add(key);
+    rows.push({ label, title: text });
+  };
+  const preferred = title?.userPreferred;
+  add(
+    TITLE_FIELDS.find(([field]) => title?.[field] === preferred)?.[1] ??
+      "Title",
+    preferred,
+  );
+  for (const [field, label] of TITLE_FIELDS) add(label, title?.[field]);
+  for (const synonym of synonyms ?? []) add("Also known as", synonym);
+  return rows;
+}
+
+/** Text beside the cover: the titles, and publication status with year. */
 export function metaLines(manga: MangaDetail) {
-  const title = manga.title?.userPreferred?.toLowerCase();
-  const synonyms = manga.synonyms
-    ?.filter((s) => s && s.toLowerCase() !== title)
-    .join(" · ");
   const state = [
     manga.status ? PUBLICATION_STATUSES[manga.status] : undefined,
     manga.status === MediaStatus.Finished
@@ -19,5 +76,5 @@ export function metaLines(manga: MangaDetail) {
     .filter(Boolean)
     .join(" · ");
 
-  return { synonyms, state };
+  return { titles: titleRows(manga), state, origin: originLine(manga) };
 }

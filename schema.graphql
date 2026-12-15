@@ -8619,6 +8619,8 @@ type ThreadCommentReplyNotification {
 Thread comments sort enums
 """
 enum ThreadCommentSort {
+  CREATED_AT
+  CREATED_AT_DESC
   ID
   ID_DESC
 }

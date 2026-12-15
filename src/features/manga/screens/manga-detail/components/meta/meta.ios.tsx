@@ -1,16 +1,17 @@
 import { HStack, VStack } from "@expo/ui/swift-ui";
-import { foregroundStyle, frame, lineLimit } from "@expo/ui/swift-ui/modifiers";
+import { foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
 import { Text } from "@/components/native/swift-ui/text";
 import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
 import { STATUS_COLOR } from "@/features/manga/components/manga-card/constants";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
+import { Titles } from "../titles";
 import { metaLines } from "./utils";
 
 const SECONDARY = foregroundStyle("secondary");
 
 export function Meta({ manga }: { manga: MangaDetail }) {
-  const { synonyms, state } = metaLines(manga);
+  const { titles, state, origin } = metaLines(manga);
 
   return (
     <VStack alignment="leading" spacing={8}>
@@ -39,20 +40,16 @@ export function Meta({ manga }: { manga: MangaDetail }) {
         </HStack>
       )}
 
-      {manga.weightedScore != null && (
+      {!!origin && (
         <HStack spacing={8}>
-          <Icon name={Icons.star} size={12} muted />
+          <Icon name={Icons.country} size={12} muted />
           <Text textStyle="subheadline" modifiers={[SECONDARY]}>
-            {manga.weightedScore}% weighted score
+            {origin}
           </Text>
         </HStack>
       )}
 
-      {!!synonyms && (
-        <Text textStyle="subheadline" modifiers={[SECONDARY, lineLimit(1)]}>
-          {synonyms}
-        </Text>
-      )}
+      <Titles titles={titles} />
     </VStack>
   );
 }

@@ -6,13 +6,14 @@ import { Icon, Icons } from "@/components/ui/icon";
 import { STATUS_COLOR } from "@/features/manga/components/manga-card/constants";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
+import { Titles } from "../titles";
 import { metaLines } from "./utils";
 
 const BODY = { typography: "bodyMedium" } as const;
 
 export function Meta({ manga }: { manga: MangaDetail }) {
   const m3 = useThemeM3Colors();
-  const { synonyms, state } = metaLines(manga);
+  const { titles, state, origin } = metaLines(manga);
 
   return (
     <Column verticalArrangement={{ spacedBy: 8 }}>
@@ -39,25 +40,16 @@ export function Meta({ manga }: { manga: MangaDetail }) {
         </Row>
       )}
 
-      {manga.weightedScore != null && (
+      {!!origin && (
         <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
-          <Icon name={Icons.star} size={12} muted />
+          <Icon name={Icons.country} size={12} muted />
           <Text style={BODY} color={m3.onSurfaceVariant}>
-            {manga.weightedScore}% weighted score
+            {origin}
           </Text>
         </Row>
       )}
 
-      {!!synonyms && (
-        <Text
-          style={BODY}
-          color={m3.onSurfaceVariant}
-          maxLines={1}
-          overflow="ellipsis"
-        >
-          {synonyms}
-        </Text>
-      )}
+      <Titles titles={titles} />
     </Column>
   );
 }

@@ -114,6 +114,8 @@ export type MangaDetailQuery = {
     __typename: "Media";
     id: number;
     description: string | null;
+    format: Types.MediaFormat | null;
+    countryOfOrigin: unknown;
     bannerImage: string | null;
     favourites: number | null;
     synonyms: Array<string | null> | null;
@@ -658,6 +660,8 @@ export const MangaDetailDocument = {
             name: { kind: "Name", value: "MangaBase" },
           },
           { kind: "Field", name: { kind: "Name", value: "description" } },
+          { kind: "Field", name: { kind: "Name", value: "format" } },
+          { kind: "Field", name: { kind: "Name", value: "countryOfOrigin" } },
           { kind: "Field", name: { kind: "Name", value: "bannerImage" } },
           {
             kind: "FragmentSpread",

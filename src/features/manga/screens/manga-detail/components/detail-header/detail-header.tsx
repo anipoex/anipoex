@@ -12,6 +12,7 @@ import { Meta } from "../meta";
 import { metaLines } from "../meta/utils";
 import { SeasonCard } from "../season-card";
 import { Synopsis } from "../synopsis";
+import { Titles } from "../titles";
 import { Tracking } from "../tracking";
 import { useTitleOut } from "./hooks/use-title-out";
 
@@ -39,7 +40,7 @@ export function DetailHeader({ manga, titleOut$ }: DetailHeaderProps) {
   const wide = useBreakpoint().isAtLeast("lg");
   const titleRef = useTitleOut(titleOut$);
   const title = manga.title?.userPreferred;
-  const { synonyms } = metaLines(manga);
+  const { titles } = metaLines(manga);
 
   const heading = (
     <View ref={titleRef}>
@@ -55,11 +56,7 @@ export function DetailHeader({ manga, titleOut$ }: DetailHeaderProps) {
       <View className="gutters pt-gt pr-gx gap-6 pb-6 pl-4">
         <View className="gap-2">
           {heading}
-          {!!synonyms && (
-            <Typography type="body-sm" muted>
-              {synonyms}
-            </Typography>
-          )}
+          <Titles titles={titles} wrap />
         </View>
         <Synopsis text={manga.description} />
       </View>

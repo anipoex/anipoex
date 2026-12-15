@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-15
+
+* **What a manga is and where it's from**: [MangaDetail](operations/manga-detail.md) now asks for the format and country of origin, which the detail shows beside the cover ("Manhwa · South Korea", "Light novel · Japan") in place of the weighted score, already on the cover and in Community.
+
 ## 2026-12-14
 
 * **Starting a thread**: signed in, Discussions offers New thread, a sheet with a title and a post; once AniList has it, it opens and sits first after any pinned threads in Latest and New. Manga threads go in AniList's Manga forum (category 2), as a sample of existing ones shows. Added [SaveThread](operations/save-thread.md).

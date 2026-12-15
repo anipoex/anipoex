@@ -46,9 +46,8 @@ back. Chapters and Community send nothing, since they read the detail's own requ
 Reviews sends a request only when the end of its list shows. Community shows:
 
 - The figures, each shown only when AniList has it: the weighted score, members and the
-  best all-time rank, each under the cover's own badge for it (the score's also replaces
-  the score beside the cover and in the desktop side column), then favourites, which the
-  cover doesn't show. Each has its name and a line on what it counts. Two to a row on a
+  best all-time rank, each under the cover's own badge for it (the detail shows the score
+  nowhere else), then favourites, which the cover doesn't show. Each has its name and a line on what it counts. Two to a row on a
   phone (four on a desktop, one at large text); a lone last figure takes the whole row.
 - A bar of how readers file it: Reading, Completed, Planning, Paused, Dropped, each with
   its share, rounded so they add up to 100; under 1% reads "<1%". The spoken label names

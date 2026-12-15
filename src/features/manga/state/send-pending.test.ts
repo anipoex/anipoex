@@ -69,6 +69,8 @@ const detail = (status: MediaListStatus, chapters: number | null = null) => ({
   Media: {
     ...base(chapters),
     description: null,
+    format: null,
+    countryOfOrigin: null,
     bannerImage: null,
     weightedScore: null,
     popularity: null,

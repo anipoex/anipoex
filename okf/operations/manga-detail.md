@@ -16,7 +16,8 @@ query MangaDetail($id: Int!) {
 ```
 
 - **Returns** the detail shape of [manga](../concepts/manga.md): list fields plus
-  description, banner, its [community stats](../concepts/community-stats.md), start date, 6 staff by relevance, and the
+  description, format, country of origin (which the screen shows as "Manhwa · South
+  Korea" beside the cover), banner, its [community stats](../concepts/community-stats.md), start date, 6 staff by relevance, and the
   [list entry](../concepts/list-entry.md) (status, progress, score, dates including when it was last updated and created, notes, repeat count).
 - **Recommendations**: AniList's top 10 for it by votes, each with its
   [community stats](../concepts/community-stats.md), format, country, status, start
@@ -34,7 +35,8 @@ query MangaDetail($id: Int!) {
   its [next seasons](../stores/next-seasons.md) card, notice and Home row show, at no request
   of their own. The manga's own start and end are whole dates, since their days date a
   season's pace. The query scores 196 of AniList's 500 (measured 2026-12-07, Apollo's
-  `__typename` included; 192 before the relations' status and cover).
+  `__typename` included; 192 before the relations' status and cover), and 2 more since
+  the format and country (one point a scalar, not measured again).
 - **Cache first**: the screen paints from the cache at once, with what
   [MangaList](manga-list.md) already fetched, and the query fills in what is missing. A
   detail cached before recommendations, relations or the relations' status and cover were

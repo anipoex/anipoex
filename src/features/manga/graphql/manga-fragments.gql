@@ -63,6 +63,8 @@ fragment MangaMedia on Media {
 fragment MangaDetail on Media {
   ...MangaBase
   description
+  format
+  countryOfOrigin
   bannerImage
   ...MangaStats
   # Whole dates, as Read next's and Prequels': a date object has no id, so a
