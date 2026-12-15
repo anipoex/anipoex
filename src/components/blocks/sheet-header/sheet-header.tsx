@@ -44,7 +44,14 @@ export function SheetHeader({
 }: SheetHeaderProps) {
   return (
     <View className="gap-1 p-4">
-      <View className="flex-row items-start gap-2">
+      {/* A lone title centers on the buttons; a title and subtitle top-align. */}
+      <View
+        className={
+          subtitle == null
+            ? "flex-row items-center gap-2"
+            : "flex-row items-start gap-2"
+        }
+      >
         <Sheet.Header className="min-w-0 flex-1 p-0">
           <Sheet.Title className="line-clamp-2">
             {title}
