@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GUTTER } from "@/components/native/constants";
 import { heading } from "@/components/native/jetpack-compose/heading";
 import { Text } from "@/components/native/jetpack-compose/text";
+import { Dialog } from "@/components/ui/dialog";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { THREAD_LIMITS } from "@/features/manga/utils/threads";
@@ -47,7 +48,7 @@ export function NewThreadSheet() {
           modifiers={[fillMaxWidth()]}
         >
           <IconButton
-            onClick={thread.close}
+            onClick={thread.guard(thread.close)}
             modifiers={[semantics({ contentDescription: "Cancel" })]}
           >
             <Icon name={Icons.close} color="inherit" />
@@ -104,6 +105,7 @@ export function NewThreadSheet() {
         <Text style={{ typography: "bodySmall" }} color={m3.onSurfaceVariant}>
           {thread.hint ?? ""}
         </Text>
+        <Dialog {...thread.dialog} />
       </Column>
     </Host>
   );

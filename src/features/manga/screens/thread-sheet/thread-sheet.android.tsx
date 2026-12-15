@@ -22,6 +22,7 @@ import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
 import { nestedScrollInteropConnection } from "@/components/native/jetpack-compose/nested-scroll-interop-connection";
 import { Text } from "@/components/native/jetpack-compose/text";
+import { Dialog } from "@/components/ui/dialog";
 import { Host } from "@/components/ui/host";
 import { ListFooter } from "@/features/manga/components/list-footer";
 import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
@@ -33,7 +34,7 @@ import { useThreadSheet } from "./hooks/use-thread-sheet";
 
 /** A thread as a sheet over the detail: its post, then its comments as a tree. */
 export function ThreadSheet() {
-  const { title, subtitle, actions, post, comments, writing, notice } =
+  const { title, subtitle, actions, post, comments, writing, notice, dialog } =
     useThreadSheet();
   const m3 = useThemeM3Colors();
   const insets = useSafeAreaInsets();
@@ -181,6 +182,7 @@ export function ThreadSheet() {
         onCancel={writing.cancel}
         notice={notice}
       />
+      <Dialog {...dialog} />
     </View>
   );
 }

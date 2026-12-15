@@ -1,14 +1,18 @@
 import { useApolloClient, useQuery } from "@apollo/client/react";
+import { useValue } from "@legendapp/state/react";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
 import type { SheetHeaderAction } from "@/components/blocks/sheet-header";
 import { Icons } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { ThreadDocument } from "@/features/manga/graphql/manga-threads.generated";
+import { useConfirmLeave } from "@/features/manga/hooks/use-confirm-leave";
 import { useSheetOver } from "@/features/manga/hooks/use-sheet-over";
 import { isOverDetail } from "@/features/manga/utils/source-list-href";
 import type { ThreadNode } from "@/features/manga/utils/thread-tree";
 import { threadHref } from "@/features/manga/utils/threads";
+import { STILL_DELETING, STILL_SENDING } from "../constants";
+import { deleting$ } from "../state/deleting";
 import { isGone } from "../utils/gone";
 import { useThreadComments } from "./use-thread-comments";
 import { useThreadWriting } from "./use-thread-writing";
@@ -69,6 +73,18 @@ export function useThreadSheet() {
     () => setDeleted(true),
   );
 
+  // The post deletes by its negative id; a gone thread leaves without asking.
+  const deletingThread = useValue(() => !!deleting$[-Number(threadId)].get());
+  const leave = useConfirmLeave(
+    gone
+      ? undefined
+      : deletingThread
+        ? STILL_DELETING
+        : writing.status === "sending"
+          ? STILL_SENDING
+          : undefined,
+  );
+
   // The opening post draws as a comment; a negative id keeps its spoilers
   // apart from the comments'.
   const post: ThreadNode | undefined =
@@ -122,5 +138,8 @@ export function useThreadSheet() {
         : undefined,
     /** Leaves this route only, as the source list does. */
     close: () => navigation.goBack(),
+    /** Web's own dismiss, which asks before `close` like the others. */
+    guard: leave.guard,
+    dialog: leave.dialog,
   };
 }

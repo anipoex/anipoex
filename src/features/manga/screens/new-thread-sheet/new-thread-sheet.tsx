@@ -7,6 +7,7 @@ import { Textarea } from "panelui-web/textarea";
 import { useEffect, useState } from "react";
 import { SheetHeader } from "@/components/blocks/sheet-header";
 import { BottomSheet, SHEET_CLOSE_MS } from "@/components/ui/bottom-sheet";
+import { Dialog } from "@/components/ui/dialog";
 import { THREAD_LIMITS } from "@/features/manga/utils/threads";
 import { useNewThread } from "./hooks/use-new-thread";
 
@@ -21,13 +22,14 @@ export function NewThreadSheet() {
     setOpen(true);
   }, []);
 
-  const close = () => {
+  const leave = () => {
     // A second dismiss while it closes would go back twice.
     if (!open) return;
     setOpen(false);
     // shortcut: the sheet has no close-end event; leave once it's down.
     setTimeout(thread.close, SHEET_CLOSE_MS);
   };
+  const close = thread.guard(leave);
 
   return (
     <BottomSheet
@@ -78,6 +80,7 @@ export function NewThreadSheet() {
           </Button>
         </Sheet.Footer>
       </form>
+      <Dialog {...thread.dialog} />
     </BottomSheet>
   );
 }

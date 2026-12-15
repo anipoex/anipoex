@@ -1,3 +1,5 @@
+import type { LeaveConfirm } from "@/features/manga/hooks/use-confirm-leave";
+
 export const POLL_MS = 60_000;
 /** No paging or unfolding for this long stops the poll: 5 minutes. */
 export const POLL_IDLE_MS = 300_000;
@@ -22,3 +24,17 @@ export const THUMB_HEIGHT = 140;
 
 /** Taps on a like wait this long before one is sent. */
 export const LIKE_DELAY_MS = 800;
+
+export const STILL_SENDING: LeaveConfirm = {
+  title: "Your comment is still sending",
+  description: "If you leave and it fails, what you wrote is lost.",
+  confirmLabel: "Leave",
+  cancelLabel: "Stay",
+};
+
+export const STILL_DELETING: LeaveConfirm = {
+  title: "The thread is still being deleted",
+  description: "If you leave, Discussions may show it until it refreshes.",
+  confirmLabel: "Leave",
+  cancelLabel: "Stay",
+};

@@ -22,6 +22,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { GUTTER } from "@/components/native/constants";
 import { Text, useFont } from "@/components/native/swift-ui/text";
+import { Dialog } from "@/components/ui/dialog";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { SheetToastHost } from "@/components/ui/toast";
@@ -116,6 +117,7 @@ export function NewThreadSheet() {
         </VStack>
       </Host>
       <SheetToastHost />
+      <Dialog {...thread.dialog} />
     </>
   );
 }

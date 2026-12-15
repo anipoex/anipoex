@@ -12,6 +12,7 @@ import {
 import { EmptyState } from "@/components/blocks/empty-state";
 import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
+import { Dialog } from "@/components/ui/dialog";
 import { Host } from "@/components/ui/host";
 import { Icons } from "@/components/ui/icon";
 import { SheetToastHost } from "@/components/ui/toast";
@@ -29,8 +30,17 @@ const ROW = [
 
 /** A thread as a sheet over the detail: its post, then its comments as a tree. */
 export function ThreadSheet() {
-  const { title, subtitle, actions, post, comments, writing, notice, close } =
-    useThreadSheet();
+  const {
+    title,
+    subtitle,
+    actions,
+    post,
+    comments,
+    writing,
+    notice,
+    close,
+    dialog,
+  } = useThreadSheet();
 
   return (
     <>
@@ -178,6 +188,7 @@ export function ThreadSheet() {
         </VStack>
       </Host>
       <SheetToastHost />
+      <Dialog {...dialog} />
     </>
   );
 }

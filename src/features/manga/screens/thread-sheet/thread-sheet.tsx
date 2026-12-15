@@ -8,6 +8,7 @@ import {
   type LegendListRef,
 } from "@/components/layout/legend-list";
 import { BottomSheet, SHEET_CLOSE_MS } from "@/components/ui/bottom-sheet";
+import { Dialog } from "@/components/ui/dialog";
 import { Icon, Icons } from "@/components/ui/icon";
 import { ListFooter } from "@/features/manga/components/list-footer";
 import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
@@ -25,7 +26,9 @@ export function ThreadSheet() {
     comments,
     writing,
     notice,
-    close: leave,
+    close: goBack,
+    guard,
+    dialog,
   } = useThreadSheet();
   const [open, setOpen] = useState(false);
   const list = useRef<LegendListRef>(null);
@@ -34,13 +37,13 @@ export function ThreadSheet() {
     setOpen(true);
   }, []);
 
-  const close = () => {
+  const close = guard(() => {
     // A second dismiss while it closes would go back twice.
     if (!open) return;
     setOpen(false);
     // shortcut: the sheet has no close-end event; leave once it's down.
-    setTimeout(leave, SHEET_CLOSE_MS);
-  };
+    setTimeout(goBack, SHEET_CLOSE_MS);
+  });
 
   return (
     <BottomSheet
@@ -178,6 +181,7 @@ export function ThreadSheet() {
           notice={notice}
         />
       </View>
+      <Dialog {...dialog} />
     </BottomSheet>
   );
 }

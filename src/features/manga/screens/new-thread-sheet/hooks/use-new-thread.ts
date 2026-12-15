@@ -1,9 +1,10 @@
 import { useMutation } from "@apollo/client/react";
 import { useValue } from "@legendapp/state/react";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { SaveThreadDocument } from "@/features/manga/graphql/thread-mutations.generated";
+import { useConfirmLeave } from "@/features/manga/hooks/use-confirm-leave";
 import { useSheetOver } from "@/features/manga/hooks/use-sheet-over";
 import { isOverDetail } from "@/features/manga/utils/source-list-href";
 import { addThread } from "@/features/manga/utils/thread-edits";
@@ -17,6 +18,7 @@ import { network$ } from "@/state/network";
 import { session$ } from "@/state/session";
 import { announce } from "@/utils/announce";
 import { failed, succeeded } from "@/utils/haptics";
+import { DISCARD, STILL_POSTING } from "../constants";
 
 /** A new thread's draft and its send; a sent one opens in its own sheet. */
 export function useNewThread() {
@@ -45,6 +47,15 @@ export function useNewThread() {
   });
 
   const problem = threadProblem(title, body);
+  const leave = useConfirmLeave(
+    sending ? STILL_POSTING : title || body ? DISCARD : undefined,
+  );
+  // A replace is a removal too: it runs once `release` has let the screen go.
+  const [posted, setPosted] = useState<ReturnType<typeof threadHref>>();
+  useEffect(() => {
+    // Dismissed meanwhile: a replace would swap out the screen below.
+    if (posted && navigation.isFocused()) router.replace(posted);
+  }, [posted, navigation, router]);
 
   const send = async () => {
     if (busy.current || problem) return;
@@ -73,9 +84,8 @@ export function useNewThread() {
       }
       succeeded();
       announce("Posted");
-      // Dismissed meanwhile: a replace would swap out the screen below.
-      if (navigation.isFocused())
-        router.replace(threadHref(mangaId, thread.id));
+      leave.release();
+      setPosted(threadHref(mangaId, thread.id));
     } catch {
       // The draft stays; a toast has said why.
       failed();
@@ -102,5 +112,8 @@ export function useNewThread() {
     canSend: signedIn && online && !sending && !problem,
     send: () => void send(),
     close: () => navigation.goBack(),
+    /** Web's own dismiss, which asks before `close` like the others. */
+    guard: leave.guard,
+    dialog: leave.dialog,
   };
 }
