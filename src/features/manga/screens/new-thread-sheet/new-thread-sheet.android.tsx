@@ -48,7 +48,7 @@ export function NewThreadSheet() {
           modifiers={[fillMaxWidth()]}
         >
           <IconButton
-            onClick={thread.guard(thread.close)}
+            onClick={thread.close}
             modifiers={[semantics({ contentDescription: "Cancel" })]}
           >
             <Icon name={Icons.close} color="inherit" />

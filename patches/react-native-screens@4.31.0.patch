@@ -1,0 +1,148 @@
+diff --git a/node_modules/react-native-screens/.bun-tag-2742a2e86e4d074a b/.bun-tag-2742a2e86e4d074a
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/node_modules/react-native-screens/.bun-tag-c915e3e538e2a5b4 b/.bun-tag-c915e3e538e2a5b4
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/android/src/main/java/com/swmansion/rnscreens/Screen.kt b/android/src/main/java/com/swmansion/rnscreens/Screen.kt
+index a80aabbc3f9cd9e02799d891a8b80f28b21e5302..8b42cda4329890fe6a70ee1575cc842c226d5f2e 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/Screen.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/Screen.kt
+@@ -17,10 +17,13 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout
+ import androidx.core.view.children
+ import androidx.fragment.app.Fragment
+ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
++import com.facebook.react.bridge.Arguments
+ import com.facebook.react.bridge.ReactContext
++import com.facebook.react.bridge.WritableMap
+ import com.facebook.react.uimanager.PixelUtil
+ import com.facebook.react.uimanager.ThemedReactContext
+ import com.facebook.react.uimanager.UIManagerHelper
++import com.facebook.react.uimanager.events.Event
+ import com.facebook.react.uimanager.events.EventDispatcher
+ import com.google.android.material.bottomsheet.BottomSheetBehavior
+ import com.google.android.material.shape.CornerFamily
+@@ -68,6 +71,10 @@ class Screen(
+     var replaceAnimation = ReplaceAnimation.POP
+     var stackAnimation = StackAnimation.DEFAULT
+     var isGestureEnabled = true
++
++    // anipoex: v4 drops it on Android; remove with a 4.x backport or v5 (#5259).
++    // https://github.com/software-mansion/react-native-screens/issues/4331
++    var preventNativeDismiss = false
+     var screenOrientation: Int? = null
+         private set
+     var screenId: String? = null
+@@ -589,6 +596,11 @@ class Screen(
+         }
+     }
+ 
++    internal fun dispatchNativeDismissCancelled() {
++        val surfaceId = UIManagerHelper.getSurfaceId(reactContext)
++        reactEventDispatcher?.dispatchEvent(NativeDismissCancelledEvent(surfaceId, id))
++    }
++
+     private fun dispatchSheetDetentChanged(
+         detentIndex: Int,
+         isStable: Boolean,
+@@ -668,6 +680,22 @@ class Screen(
+     companion object {
+         const val TAG = "Screen"
+     }
++
++    class NativeDismissCancelledEvent(
++        surfaceId: Int,
++        viewId: Int,
++    ) : Event<NativeDismissCancelledEvent>(surfaceId, viewId) {
++        override fun getEventName() = EVENT_NAME
++
++        override fun getCoalescingKey(): Short = 0
++
++        override fun getEventData(): WritableMap? = Arguments.createMap().apply { putInt("dismissCount", 1) }
++
++        companion object {
++            const val EVENT_NAME = "topNativeDismissCancelled"
++        }
++    }
++
+ }
+ 
+ internal fun View.asScreen() = this as Screen
+diff --git a/android/src/main/java/com/swmansion/rnscreens/ScreenViewManager.kt b/android/src/main/java/com/swmansion/rnscreens/ScreenViewManager.kt
+index 81a3119f5aa20974c6a94256eb96913aa4323f9d..243e1bed329593bf257d4682ee84b70c2fc7384a 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/ScreenViewManager.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/ScreenViewManager.kt
+@@ -296,7 +296,9 @@ open class ScreenViewManager :
+     override fun setPreventNativeDismiss(
+         view: Screen?,
+         value: Boolean,
+-    ) = Unit
++    ) {
++        view?.preventNativeDismiss = value
++    }
+ 
+     override fun setSwipeDirection(
+         view: Screen?,
+@@ -415,6 +417,7 @@ open class ScreenViewManager :
+             HeaderBackButtonClickedEvent.EVENT_NAME to hashMapOf("registrationName" to "onHeaderBackButtonClicked"),
+             ScreenTransitionProgressEvent.EVENT_NAME to hashMapOf("registrationName" to "onTransitionProgress"),
+             SheetDetentChangedEvent.EVENT_NAME to hashMapOf("registrationName" to "onSheetDetentChanged"),
++            Screen.NativeDismissCancelledEvent.EVENT_NAME to hashMapOf("registrationName" to "onNativeDismissCancelled"),
+         )
+ 
+     protected override fun getDelegate(): ViewManagerDelegate<Screen> = delegate
+diff --git a/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt b/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt
+index bc002d95cc94ea3c31a7eda9ed8dccce1444746b..6218661e383f7f46af4df05a44c00d39e0406839 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt
+@@ -104,6 +104,11 @@ class SheetDelegate(
+     }
+ 
+     private fun onSheetStateChanged(newState: Int) {
++        // anipoex: a refused swipe that reached hidden comes back instead.
++        if (shouldDismissSheetInState(newState) && screen.preventNativeDismiss) {
++            refuseDismiss()
++            return
++        }
+         val isStable = SheetUtils.isStateStable(newState)
+ 
+         if (isStable) {
+@@ -499,18 +504,37 @@ class SheetDelegate(
+         ) = Unit
+     }
+ 
++    // Back to where the drag began, as iOS does, then JS asks.
++    private fun refuseDismiss() {
++        screen.sheetBehavior?.state = lastStableState
++        screen.dispatchNativeDismissCancelled()
++    }
++
+     private inner class SheetStateObserver : BottomSheetBehavior.BottomSheetCallback() {
++        private var lastOffset = 0f
++        private var releasedAt: Float? = null
++
+         override fun onStateChanged(
+             bottomSheet: View,
+             newState: Int,
+         ) {
++            releasedAt = if (newState == BottomSheetBehavior.STATE_SETTLING) lastOffset else null
+             this@SheetDelegate.onSheetStateChanged(newState)
+         }
+ 
++        // anipoex: a refused dismiss springs back and asks JS, as on iOS (issue #4331).
+         override fun onSlide(
+             bottomSheet: View,
+             slideOffset: Float,
+-        ) = Unit
++        ) {
++            lastOffset = slideOffset
++            val from = releasedAt ?: return
++            // Settling further down past the lowest detent means it's heading to hidden.
++            if (!screen.preventNativeDismiss || slideOffset >= 0f || slideOffset >= from) return
++            releasedAt = null
++            // Posted: a state set inside the settle is overwritten by its pending target.
++            bottomSheet.post { refuseDismiss() }
++        }
+     }
+ 
+     internal data class SheetAnimationContext(
