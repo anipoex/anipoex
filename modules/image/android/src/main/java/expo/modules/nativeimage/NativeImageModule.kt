@@ -29,6 +29,8 @@ import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.model.LazyHeaders
+import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
+import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy.SampleSizeRounding
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import expo.modules.kotlin.modules.Module
@@ -81,6 +83,16 @@ data class LoadEvent(@Field val cacheType: String = "none", @Field val source: L
 
 data class ErrorEvent(@Field val error: String = "") : Record
 
+// Glide's default scales a small file up to the view: a 460px hero cover
+// became 1216×1763 (8.5 MB), and drawing scales it the same way anyway.
+private object NoUpscale : DownsampleStrategy() {
+  override fun getScaleFactor(sourceWidth: Int, sourceHeight: Int, requestedWidth: Int, requestedHeight: Int) =
+    minOf(1f, CENTER_OUTSIDE.getScaleFactor(sourceWidth, sourceHeight, requestedWidth, requestedHeight))
+
+  override fun getSampleSizeRounding(sourceWidth: Int, sourceHeight: Int, requestedWidth: Int, requestedHeight: Int) =
+    SampleSizeRounding.QUALITY
+}
+
 private class Loaded(
   val url: String,
   val bitmap: ImageBitmap,
@@ -111,7 +123,7 @@ fun FunctionalComposableScope.ImageContent(
     } ?: url
     var from: DataSource? = null
     // Glide downsamples to this size: the bitmap is never bigger than the view.
-    val target = Glide.with(context).asBitmap().load(model)
+    val target = Glide.with(context).asBitmap().load(model).downsample(NoUpscale)
       .listener(object : RequestListener<Bitmap> {
         override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Bitmap>, isFirstResource: Boolean) = false
 
