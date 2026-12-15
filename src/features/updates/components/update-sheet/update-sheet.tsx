@@ -3,6 +3,7 @@ import { Typography } from "panelui-native/components/typography";
 import { Button } from "panelui-web/button";
 import { Sheet } from "panelui-web/sheet";
 import { View } from "react-native";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Progress } from "@/components/ui/progress";
 import { desktop } from "@/utils/desktop";
@@ -25,10 +26,9 @@ export function UpdateSheet() {
     <BottomSheet isPresented={open && !!update} onDismiss={close}>
       {update ? (
         <>
-          <Sheet.Header
+          <SheetHeader
             title="Update available"
-            description={`Anipoex ${update.version} · ${megabytes(update.fileSize)}`}
-            className="p-4"
+            subtitle={`Anipoex ${update.version} · ${megabytes(update.fileSize)}`}
           />
           <Sheet.Body className="min-w-0! px-4 pb-4">
             {/* The body's own children don't take a gap. */}

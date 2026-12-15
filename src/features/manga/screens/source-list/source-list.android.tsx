@@ -1,12 +1,9 @@
 import {
   Box,
   Column,
-  FilledIconButton,
-  FilledTonalIconButton,
   IconButton,
   LazyColumn,
   Row,
-  Spacer,
 } from "@expo/ui/jetpack-compose";
 import {
   align,
@@ -27,14 +24,13 @@ import { Computed } from "@legendapp/state/react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/blocks/empty-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
-import { CountedTitle } from "@/components/native/jetpack-compose/counted-title";
 import { nestedScrollInteropConnection } from "@/components/native/jetpack-compose/nested-scroll-interop-connection";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Badge } from "@/components/ui/badge";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
-import { Loader } from "@/components/ui/loader";
 import { Menu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import { SearchBar } from "@/components/ui/search-bar";
@@ -68,30 +64,6 @@ import { titleMenuItems } from "./utils/title-menu";
 const EMPTY_HEIGHT = 320;
 
 /** Opens the title search menu; filled while title search is on. */
-function SearchTitlesButton({
-  onPress,
-  searching,
-}: {
-  onPress?: () => void;
-  searching: boolean;
-}) {
-  const Button = searching ? FilledIconButton : FilledTonalIconButton;
-  return (
-    <Button
-      onClick={onPress}
-      modifiers={[
-        semantics({
-          contentDescription: searching
-            ? "Search titles, searching"
-            : "Search titles",
-        }),
-      ]}
-    >
-      <Icon name={Icons.searchTitles} color="inherit" />
-    </Button>
-  );
-}
-
 function TitlesButton({ onPress }: { onPress?: () => void }) {
   return (
     <IconButton
@@ -142,6 +114,50 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
 
   const items = sheetItems(available, excluded);
 
+  // Built here, so a probe that re-runs the header's `Computed` skips them.
+  const subtitle = (
+    <Computed>
+      {() => {
+        const progress = scanProgress$[key].get();
+
+        return progress ? (
+          <Column
+            verticalArrangement={{ spacedBy: 8 }}
+            modifiers={[padding(0, 4, 0, 0)]}
+          >
+            <Text
+              style={{ typography: "bodyMedium" }}
+              color={m3.onSurfaceVariant}
+            >
+              Scanning {progress.done} of {progress.total}
+            </Text>
+            <Progress value={progress.done} maxValue={progress.total} />
+          </Column>
+        ) : (
+          <Row
+            verticalAlignment="center"
+            horizontalArrangement={{ spacedBy: 6 }}
+          >
+            <Text
+              style={{ typography: "bodyMedium" }}
+              color={m3.onSurfaceVariant}
+              maxLines={1}
+              overflow="ellipsis"
+            >
+              {reading
+                ? `Reading on ${reading.baseName ?? reading.name}`
+                : read > 0
+                  ? "Read"
+                  : "Not started"}
+            </Text>
+            {read > 0 && <Badge>c.{read}</Badge>}
+          </Row>
+        );
+      }}
+    </Computed>
+  );
+  const season = <SeasonStart mangaKey={key} selectedId={selectedId} />;
+
   return (
     <>
       {/* Two Hosts: the sheet drags from the header, while the list's Host
@@ -158,105 +174,39 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
               background(m3.onSurfaceVariant),
             ]}
           />
-          <Column modifiers={[padding(GUTTER, 0, GUTTER, 0)]}>
-            <Column modifiers={[padding(0, GUTTER, 0, GUTTER)]}>
-              <Row
-                verticalAlignment="center"
-                horizontalArrangement={{ spacedBy: 8 }}
+          <Computed>
+            {() => (
+              <SheetHeader
+                title="Sources"
+                count={available.length + excluded.length}
+                subtitle={subtitle}
+                actions={[
+                  {
+                    icon: Icons.searchTitles,
+                    label: "Search titles",
+                    selected: title.searching,
+                    menu: titleSearchItems(
+                      available,
+                      excluded,
+                      (id) => probes$[key][id].get(),
+                      (id) => titleSearch$[key][id].status.get() !== undefined,
+                      actions.searchSources,
+                      () => actions.stopSearch(),
+                    ),
+                  },
+                  {
+                    icon: Icons.refresh,
+                    label: "Scan all sources",
+                    loading: scanningAll$[key].get() === true,
+                    onPress: actions.scanAll,
+                  },
+                ]}
               >
-                <CountedTitle
-                  title="Sources"
-                  count={available.length + excluded.length}
-                  typography="titleLarge"
-                />
-                <Spacer modifiers={[weight(1)]} />
-                <Row horizontalArrangement={{ spacedBy: 8 }}>
-                  <Computed>
-                    {() => (
-                      <Menu
-                        items={titleSearchItems(
-                          available,
-                          excluded,
-                          (id) => probes$[key][id].get(),
-                          (id) =>
-                            titleSearch$[key][id].status.get() !== undefined,
-                          actions.searchSources,
-                          () => actions.stopSearch(),
-                        )}
-                      >
-                        <SearchTitlesButton searching={title.searching} />
-                      </Menu>
-                    )}
-                  </Computed>
-                  <Computed>
-                    {() => {
-                      const scanning = scanningAll$[key].get() === true;
-
-                      return (
-                        <FilledTonalIconButton
-                          enabled={!scanning}
-                          onClick={actions.scanAll}
-                          modifiers={[
-                            semantics({
-                              contentDescription: "Scan all sources",
-                            }),
-                          ]}
-                        >
-                          {scanning ? (
-                            <Loader size="sm" />
-                          ) : (
-                            <Icon name={Icons.refresh} color="inherit" />
-                          )}
-                        </FilledTonalIconButton>
-                      );
-                    }}
-                  </Computed>
-                </Row>
-              </Row>
-              <Computed>
-                {() => {
-                  const progress = scanProgress$[key].get();
-
-                  return progress ? (
-                    <Column
-                      verticalArrangement={{ spacedBy: 8 }}
-                      modifiers={[padding(0, 4, 0, 0)]}
-                    >
-                      <Text
-                        style={{ typography: "bodyMedium" }}
-                        color={m3.onSurfaceVariant}
-                      >
-                        Scanning {progress.done} of {progress.total}
-                      </Text>
-                      <Progress
-                        value={progress.done}
-                        maxValue={progress.total}
-                      />
-                    </Column>
-                  ) : (
-                    <Row
-                      verticalAlignment="center"
-                      horizontalArrangement={{ spacedBy: 6 }}
-                    >
-                      <Text
-                        style={{ typography: "bodyMedium" }}
-                        color={m3.onSurfaceVariant}
-                        maxLines={1}
-                        overflow="ellipsis"
-                      >
-                        {reading
-                          ? `Reading on ${reading.baseName ?? reading.name}`
-                          : read > 0
-                            ? "Read"
-                            : "Not started"}
-                      </Text>
-                      {read > 0 && <Badge>c.{read}</Badge>}
-                    </Row>
-                  );
-                }}
-              </Computed>
-              <SeasonStart mangaKey={key} selectedId={selectedId} />
-            </Column>
+                {season}
+              </SheetHeader>
+            )}
+          </Computed>
+          <Column modifiers={[padding(GUTTER, 0, GUTTER, 0)]}>
             {title.searching ? (
               <SearchBar
                 key={title.fieldKey}

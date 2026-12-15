@@ -1,39 +1,26 @@
+import { HStack, List, ScrollView, Section, VStack } from "@expo/ui/swift-ui";
 import {
-  Button,
-  HStack,
-  List,
-  ScrollView,
-  Section,
-  Spacer,
-  VStack,
-} from "@expo/ui/swift-ui";
-import {
-  accessibilityHidden,
   accessibilityLabel,
-  buttonStyle,
   contentShape,
   defaultScrollAnchorForRole,
-  disabled,
   foregroundStyle,
   frame,
-  glassEffect,
   listRowBackground,
   listStyle,
   padding,
   scrollContentBackground,
   shapes,
-  zIndex,
 } from "@expo/ui/swift-ui/modifiers";
 import { Computed } from "@legendapp/state/react";
 import { useState } from "react";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
 import { Text } from "@/components/native/swift-ui/text";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
-import { Loader } from "@/components/ui/loader";
 import { Menu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import { SearchBar } from "@/components/ui/search-bar";
@@ -73,13 +60,8 @@ import {
 import { titleSearchItems } from "./utils/search-presets";
 import { titleMenuItems } from "./utils/title-menu";
 
-/** A glass circle's icon slot, as on the tracking overview's menu button. */
-// A plain button only takes taps on its label: it fills its slot in the group.
-const GROUP_SLOT = [
-  frame({ width: 40, height: 40 }),
-  contentShape(shapes.rectangle()),
-];
-// The same, sized to the search field's clear button.
+// A plain button only takes taps on its label: sized to the search field's
+// clear button.
 const GROUP_SLOT_SM = [
   frame({ width: 28, height: 28 }),
   contentShape(shapes.rectangle()),
@@ -132,18 +114,41 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
   // Rows as in the extension list: inset-grouped cards, default row insets.
   const rowBackground = listRowBackground(surfaceSecondary);
 
+  // Built here, so a probe that re-runs the header's `Computed` skips them.
+  const subtitle = (
+    <Computed>
+      {() => {
+        const progress = scanProgress$[key].get();
+
+        return progress ? (
+          <Text
+            textStyle="subheadline"
+            modifiers={[foregroundStyle("secondary")]}
+          >
+            {`Scanning ${progress.done} of ${progress.total}`}
+          </Text>
+        ) : (
+          <HStack spacing={6}>
+            <Text
+              textStyle="subheadline"
+              modifiers={[foregroundStyle("secondary")]}
+            >
+              {read > 0 ? "Read" : "Not started"}
+            </Text>
+            {read > 0 && <Badge>c.{read}</Badge>}
+          </HStack>
+        );
+      }}
+    </Computed>
+  );
+  const season = <SeasonStart mangaKey={key} selectedId={selectedId} />;
+
   return (
     <>
       <Host className="flex-1">
         <VStack alignment="leading" spacing={0}>
-          <VStack
-            alignment="leading"
-            spacing={16}
-            // 10: the grabber's room, as `BottomSheet` leaves it.
-            modifiers={[
-              padding({ top: 10 + GUTTER, horizontal: GUTTER, bottom: GUTTER }),
-            ]}
-          >
+          {/* 10: the grabber's room, as `BottomSheet` leaves it. */}
+          <VStack modifiers={[padding({ top: 10 })]}>
             {/* The reason and error dialogs hang off the header: `.alert`
               needs a view that outlives the swiped row. */}
             <Dialog
@@ -176,123 +181,47 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
               }
             >
               <Dialog.Trigger>
-                <VStack alignment="leading" spacing={2}>
-                  {/* Over the season line, whose 44pt tap area reaches it. */}
-                  <HStack modifiers={[zIndex(1)]}>
-                    <VStack alignment="leading" spacing={2}>
-                      <HStack spacing={8}>
-                        <Text textStyle="title3">Sources</Text>
-                        <Badge>{available.length + excluded.length}</Badge>
-                      </HStack>
-                      <Computed>
-                        {() => {
-                          const progress = scanProgress$[key].get();
-
-                          return progress ? (
-                            <Text
-                              textStyle="subheadline"
-                              modifiers={[foregroundStyle("secondary")]}
-                            >
-                              {`Scanning ${progress.done} of ${progress.total}`}
-                            </Text>
-                          ) : (
-                            <HStack spacing={6}>
-                              <Text
-                                textStyle="subheadline"
-                                modifiers={[foregroundStyle("secondary")]}
-                              >
-                                {read > 0 ? "Read" : "Not started"}
-                              </Text>
-                              {read > 0 && <Badge>c.{read}</Badge>}
-                            </HStack>
-                          );
-                        }}
-                      </Computed>
-                    </VStack>
-                    <Spacer />
-                    {/* One glass capsule for both, as a native toolbar groups
-                  its items. */}
-                    <HStack
-                      spacing={0}
-                      modifiers={[
-                        padding({ horizontal: 2 }),
-                        glassEffect({
-                          glass: { variant: "regular", interactive: true },
-                          shape: "capsule",
-                        }),
+                <Computed>
+                  {() => (
+                    <SheetHeader
+                      title="Sources"
+                      count={available.length + excluded.length}
+                      subtitle={subtitle}
+                      actions={[
+                        {
+                          icon: Icons.searchTitles,
+                          label: "Search titles",
+                          selected: title.searching,
+                          menu: titleSearchItems(
+                            available,
+                            excluded,
+                            (id) => probes$[key][id].get(),
+                            (id) =>
+                              titleSearch$[key][id].status.get() !== undefined,
+                            actions.searchSources,
+                            () => actions.stopSearch(),
+                          ),
+                        },
+                        {
+                          icon: Icons.refresh,
+                          label: "Scan all sources",
+                          loading: scanningAll$[key].get() === true,
+                          onPress: actions.scanAll,
+                        },
                       ]}
                     >
-                      <Computed>
-                        {() => (
-                          <Menu
-                            items={titleSearchItems(
-                              available,
-                              excluded,
-                              (id) => probes$[key][id].get(),
-                              (id) =>
-                                titleSearch$[key][id].status.get() !==
-                                undefined,
-                              actions.searchSources,
-                              () => actions.stopSearch(),
-                            )}
-                          >
-                            {/* The menu's label is SwiftUI content: the icon,
-                          tinted while title search is on, as a native
-                          toolbar shows an active item. */}
-                            <Icon
-                              name={Icons.searchTitles}
-                              color="inherit"
-                              modifiers={[
-                                ...GROUP_SLOT,
-                                foregroundStyle(
-                                  title.searching ? primary : "secondary",
-                                ),
-                                accessibilityLabel("Search titles"),
-                              ]}
-                            />
-                          </Menu>
-                        )}
-                      </Computed>
-                      <Computed>
-                        {() => (
-                          <Button
-                            onPress={actions.scanAll}
-                            modifiers={[
-                              buttonStyle("plain"),
-                              foregroundStyle("secondary"),
-                              disabled(scanningAll$[key].get() === true),
-                              accessibilityLabel("Scan all sources"),
-                            ]}
-                          >
-                            {scanningAll$[key].get() ? (
-                              // The icon's slot, so the group never resizes;
-                              // the button already reads its label.
-                              <HStack
-                                modifiers={[
-                                  ...GROUP_SLOT,
-                                  accessibilityHidden(true),
-                                ]}
-                              >
-                                <Loader size="sm" />
-                              </HStack>
-                            ) : (
-                              <Icon
-                                name={Icons.refresh}
-                                color="inherit"
-                                modifiers={GROUP_SLOT}
-                              />
-                            )}
-                          </Button>
-                        )}
-                      </Computed>
-                    </HStack>
-                  </HStack>
-                  {/* Full width: beside the buttons it wrapped. */}
-                  <SeasonStart mangaKey={key} selectedId={selectedId} />
-                </VStack>
+                      {season}
+                    </SheetHeader>
+                  )}
+                </Computed>
               </Dialog.Trigger>
             </Dialog>
-
+          </VStack>
+          <VStack
+            alignment="leading"
+            spacing={16}
+            modifiers={[padding({ horizontal: GUTTER, bottom: GUTTER })]}
+          >
             <Computed>
               {() => {
                 const progress = scanProgress$[key].get();

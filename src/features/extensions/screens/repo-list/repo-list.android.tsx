@@ -1,12 +1,10 @@
 import {
   Box,
   Column,
-  FilledTonalIconButton,
   IconButton,
   LazyColumn,
   OutlinedTextField,
   Row,
-  Spacer,
   useNativeState,
 } from "@expo/ui/jetpack-compose";
 import {
@@ -21,12 +19,12 @@ import {
   size,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { Memo, useValue } from "@legendapp/state/react";
+import { Computed, Memo, useValue } from "@legendapp/state/react";
 import { memo, useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
-import { CountedTitle } from "@/components/native/jetpack-compose/counted-title";
 import { nestedScrollInteropConnection } from "@/components/native/jetpack-compose/nested-scroll-interop-connection";
 import {
   SEGMENTED_GAP,
@@ -89,40 +87,24 @@ export function RepoList() {
             ]}
           />
           <Column modifiers={[padding(insets.left, 0, insets.right, 0)]}>
-            <Row
-              verticalAlignment="center"
-              horizontalArrangement={{ spacedBy: 8 }}
-              modifiers={[padding(GUTTER, GUTTER, GUTTER, GUTTER)]}
-            >
-              <CountedTitle
-                title="Repositories"
-                count={repos.length}
-                typography="titleLarge"
-              />
-              <Spacer modifiers={[weight(1)]} />
-              <Memo>
-                {() => {
-                  const open = fieldOpen$.get();
-                  return (
-                    <FilledTonalIconButton
-                      onClick={toggleField}
-                      modifiers={[
-                        semantics({
-                          contentDescription: open
-                            ? "Close"
-                            : "Add a repository",
-                        }),
-                      ]}
-                    >
-                      <Icon
-                        name={open ? Icons.close : Icons.add}
-                        color="inherit"
-                      />
-                    </FilledTonalIconButton>
-                  );
-                }}
-              </Memo>
-            </Row>
+            <Computed>
+              {() => {
+                const open = fieldOpen$.get();
+                return (
+                  <SheetHeader
+                    title="Repositories"
+                    count={repos.length}
+                    actions={[
+                      {
+                        icon: open ? Icons.close : Icons.add,
+                        label: open ? "Close" : "Add a repository",
+                        onPress: toggleField,
+                      },
+                    ]}
+                  />
+                );
+              }}
+            </Computed>
             <Memo>
               {() => {
                 const error = error$.get();

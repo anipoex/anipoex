@@ -6,6 +6,7 @@ import { Input } from "panelui-web/input";
 import { Sheet } from "panelui-web/sheet";
 import { useState } from "react";
 import { View } from "react-native";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
   closeConnect,
@@ -100,7 +101,7 @@ export function ConnectSheet() {
 
   return (
     <BottomSheet isPresented={open} onDismiss={closeConnect}>
-      <Sheet.Header title="Connect GitHub" className="p-4" />
+      <SheetHeader title="Connect GitHub" />
       <Sheet.Body className="px-4 pb-4">
         {canUseDeviceFlow ? <CodeStep /> : <TokenStep />}
       </Sheet.Body>

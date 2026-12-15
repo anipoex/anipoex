@@ -3,9 +3,8 @@ import { Button } from "panelui-web/button";
 import { ButtonGroup } from "panelui-web/button-group";
 import { Sheet } from "panelui-web/sheet";
 import type { ReactNode } from "react";
-import { View } from "react-native";
-import { Icon, Icons } from "@/components/ui/icon";
-import { Menu } from "@/components/ui/menu";
+import { SheetHeader } from "@/components/blocks/sheet-header";
+import { Icons } from "@/components/ui/icon";
 import { MANGA_STATUSES } from "@/features/manga/constants";
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
 import { formatDate } from "@/utils/utils";
@@ -69,21 +68,16 @@ export function Overview({
 
   return (
     <>
-      <Sheet.Header className="p-4">
-        <View className="flex-row items-center gap-2">
-          <Sheet.Title className="min-w-0 truncate">{title}</Sheet.Title>
-          <ButtonGroup
-            aria-label="Entry actions"
-            className="glass-chrome ms-auto rounded-full! border **:rounded-full!"
-          >
-            <Menu items={[removeItem(onRemove, !canRemove || removing)]}>
-              <Button variant="ghost" size="icon" aria-label="More actions">
-                <Icon name={Icons.more} />
-              </Button>
-            </Menu>
-          </ButtonGroup>
-        </View>
-      </Sheet.Header>
+      <SheetHeader
+        title={title}
+        actions={[
+          {
+            icon: Icons.more,
+            label: "More actions",
+            menu: [removeItem(onRemove, !canRemove || removing)],
+          },
+        ]}
+      />
 
       <Sheet.Body className="px-4 pb-4">
         <ButtonGroup orientation="vertical" className="w-full">

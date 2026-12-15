@@ -1,13 +1,12 @@
 import { Column } from "@expo/ui/jetpack-compose";
 import {
   fillMaxWidth,
-  padding,
   verticalScroll,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { useState } from "react";
-import { Text } from "@/components/native/jetpack-compose/text";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Calendar } from "@/components/ui/calendar";
 import { Footer } from "@/features/manga/components/field-footer";
 import type { DateViewProps } from "./date-view";
@@ -19,14 +18,7 @@ export function DateView({ title, value, onCancel, onConfirm }: DateViewProps) {
 
   return (
     <Column>
-      <Text
-        style={{ typography: "titleLarge" }}
-        maxLines={1}
-        overflow="ellipsis"
-        modifiers={[padding(16, 16, 16, 16)]}
-      >
-        {title}
-      </Text>
+      <SheetHeader title={title} />
 
       <Column
         modifiers={[

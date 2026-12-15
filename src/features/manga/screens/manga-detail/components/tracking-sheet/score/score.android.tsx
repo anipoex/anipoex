@@ -6,6 +6,7 @@ import {
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Rating } from "@/components/ui/rating";
@@ -23,14 +24,7 @@ export function Score({ value, onCancel, onConfirm }: ScoreProps) {
 
   return (
     <Column>
-      <Text
-        style={{ typography: "titleLarge" }}
-        maxLines={1}
-        overflow="ellipsis"
-        modifiers={[padding(16, 16, 16, 16)]}
-      >
-        Score
-      </Text>
+      <SheetHeader title="Score" />
 
       <Column
         horizontalAlignment="center"

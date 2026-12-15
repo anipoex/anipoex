@@ -7,6 +7,7 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import {
   SEGMENTED_GAP,
   SegmentedListItem,
@@ -23,14 +24,7 @@ export function CustomLists({ form, onCancel, onConfirm }: CustomListsProps) {
 
   return (
     <Column>
-      <Text
-        style={{ typography: "titleLarge" }}
-        maxLines={1}
-        overflow="ellipsis"
-        modifiers={[padding(16, 16, 16, 16)]}
-      >
-        Custom lists
-      </Text>
+      <SheetHeader title="Custom lists" />
 
       <Column
         verticalArrangement={{ spacedBy: 16 }}

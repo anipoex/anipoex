@@ -1,6 +1,6 @@
 import { Typography } from "panelui-native/components/typography";
 import { Sheet } from "panelui-web/sheet";
-import { View } from "react-native";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Rating } from "@/components/ui/rating";
 import { Slider } from "@/components/ui/slider";
@@ -19,14 +19,14 @@ export function Score({ value, onCancel, onConfirm }: ScoreProps) {
 
   return (
     <>
-      <Sheet.Header className="p-4">
-        <View className="flex-row items-center justify-between gap-2">
-          <Sheet.Title>Score</Sheet.Title>
-          <Typography.Code className="ms-auto">
+      <SheetHeader
+        title="Score"
+        accessory={
+          <Typography.Code className="self-center">
             {score || "_"}/{scale.max}
           </Typography.Code>
-        </View>
-      </Sheet.Header>
+        }
+      />
 
       <Sheet.Body className="px-4 pb-0">
         <BottomSheet.LockDrag className="items-center">

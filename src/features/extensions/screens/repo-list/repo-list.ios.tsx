@@ -1,9 +1,7 @@
 import {
   Button,
-  HStack,
   List,
   Section,
-  Spacer,
   SwipeActions,
   TextField,
   useNativeState,
@@ -12,13 +10,10 @@ import {
 import {
   accessibilityLabel,
   autocorrectionDisabled,
-  buttonBorderShape,
   buttonStyle,
   disabled,
   foregroundStyle,
-  frame,
   keyboardType,
-  labelStyle,
   lineLimit,
   listRowBackground,
   listStyle,
@@ -32,11 +27,11 @@ import {
 import { Computed, useValue } from "@legendapp/state/react";
 import { memo, useEffect, useState } from "react";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import { TextFieldGroup } from "@/components/native/swift-ui/text-field-group";
-import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons, sfSymbol } from "@/components/ui/icon";
@@ -87,80 +82,66 @@ export function RepoList() {
     <>
       <Host className="flex-1">
         <VStack alignment="leading" spacing={0}>
-          <VStack
-            alignment="leading"
-            spacing={16}
-            // 10: the grabber's room, as `BottomSheet` leaves it.
-            modifiers={[
-              padding({ top: 10 + GUTTER, horizontal: GUTTER, bottom: GUTTER }),
-            ]}
-          >
-            <HStack spacing={8}>
-              <Text textStyle="title3">Repositories</Text>
-              <Badge>{repos.length}</Badge>
-              <Spacer />
-              <Button
-                onPress={toggleField}
-                modifiers={[
-                  buttonStyle("glass"),
-                  buttonBorderShape("circle"),
-                  labelStyle("iconOnly"),
-                  foregroundStyle("secondary"),
-                  accessibilityLabel(fieldOpen ? "Close" : "Add a repository"),
-                ]}
-              >
-                <Icon
-                  name={fieldOpen ? Icons.close : Icons.add}
-                  color="inherit"
-                  modifiers={[frame({ width: 20, height: 20 })]}
-                />
-              </Button>
-            </HStack>
-            {fieldOpen && (
-              <VStack alignment="leading" spacing={8}>
-                <TextFieldGroup
-                  clearAction={clear}
-                  showClear={!empty}
-                  suffix={
-                    <Computed>
-                      {() => (
-                        <Button
-                          onPress={add}
-                          modifiers={[
-                            buttonStyle("borderless"),
-                            accessibilityLabel("Add"),
-                            disabled(!canAdd$.get()),
-                          ]}
-                        >
-                          <Icon name={Icons.add} color="inherit" />
-                        </Button>
-                      )}
-                    </Computed>
-                  }
-                >
-                  <TextField
-                    text={text}
-                    placeholder="Repository URL"
-                    onTextChange={setUrl}
-                    autoFocus
-                    modifiers={[
-                      keyboardType("url"),
-                      textInputAutocapitalization("never"),
-                      autocorrectionDisabled(),
-                      submitLabel("done"),
-                      onSubmit(add),
-                      font,
-                    ]}
-                  />
-                </TextFieldGroup>
-                {error && (
-                  <Text modifiers={[foregroundStyle(destructive)]}>
-                    {error}
-                  </Text>
-                )}
-              </VStack>
-            )}
+          {/* 10: the grabber's room, as `BottomSheet` leaves it. */}
+          <VStack modifiers={[padding({ top: 10 })]}>
+            <SheetHeader
+              title="Repositories"
+              count={repos.length}
+              actions={[
+                {
+                  icon: fieldOpen ? Icons.close : Icons.add,
+                  label: fieldOpen ? "Close" : "Add a repository",
+                  onPress: toggleField,
+                },
+              ]}
+            />
           </VStack>
+          {fieldOpen && (
+            <VStack
+              alignment="leading"
+              spacing={8}
+              modifiers={[padding({ horizontal: GUTTER, bottom: GUTTER })]}
+            >
+              <TextFieldGroup
+                clearAction={clear}
+                showClear={!empty}
+                suffix={
+                  <Computed>
+                    {() => (
+                      <Button
+                        onPress={add}
+                        modifiers={[
+                          buttonStyle("borderless"),
+                          accessibilityLabel("Add"),
+                          disabled(!canAdd$.get()),
+                        ]}
+                      >
+                        <Icon name={Icons.add} color="inherit" />
+                      </Button>
+                    )}
+                  </Computed>
+                }
+              >
+                <TextField
+                  text={text}
+                  placeholder="Repository URL"
+                  onTextChange={setUrl}
+                  autoFocus
+                  modifiers={[
+                    keyboardType("url"),
+                    textInputAutocapitalization("never"),
+                    autocorrectionDisabled(),
+                    submitLabel("done"),
+                    onSubmit(add),
+                    font,
+                  ]}
+                />
+              </TextFieldGroup>
+              {error && (
+                <Text modifiers={[foregroundStyle(destructive)]}>{error}</Text>
+              )}
+            </VStack>
+          )}
           <List
             modifiers={[
               listStyle("insetGrouped"),

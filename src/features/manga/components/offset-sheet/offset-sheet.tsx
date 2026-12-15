@@ -2,6 +2,7 @@ import { Typography } from "panelui-native/components/typography";
 import { Button } from "panelui-web/button";
 import { Sheet } from "panelui-web/sheet";
 import { useRef } from "react";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { NumberInput } from "@/components/ui/number-input";
 import { Footer } from "@/features/manga/components/field-footer";
@@ -25,11 +26,7 @@ export function OffsetSheet({ mangaId }: OffsetSheetProps) {
 
   return (
     <BottomSheet isPresented={sheet.open} onDismiss={sheet.close}>
-      <Sheet.Header
-        title={OFFSET_TITLE}
-        description={sheet.name}
-        className="p-4"
-      />
+      <SheetHeader title={OFFSET_TITLE} subtitle={sheet.name} />
 
       <Sheet.Body className="flex flex-col gap-2 px-4 pb-0">
         <Typography type="small">{OFFSET_LABEL}</Typography>

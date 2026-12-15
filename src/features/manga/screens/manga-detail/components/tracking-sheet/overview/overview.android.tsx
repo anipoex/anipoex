@@ -1,10 +1,4 @@
-import {
-  Column,
-  IconButton,
-  Row,
-  Shape,
-  Surface,
-} from "@expo/ui/jetpack-compose";
+import { Column, Row, Shape, Surface } from "@expo/ui/jetpack-compose";
 import {
   fillMaxWidth,
   padding,
@@ -12,13 +6,13 @@ import {
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import {
   SEGMENTED_CORNER,
   SEGMENTED_GAP,
 } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
-import { Menu } from "@/components/ui/menu";
 import { MANGA_STATUSES } from "@/features/manga/constants";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { formatDate } from "@/utils/utils";
@@ -97,18 +91,6 @@ function Field({
 }
 
 /** The menu hands its trigger an `onPress` to open it. */
-function MoreButton({ onPress }: { onPress?: () => void }) {
-  return (
-    <IconButton onClick={onPress}>
-      <Icon
-        name={Icons.more}
-        accessibilityLabel="More options"
-        color="inherit"
-      />
-    </IconButton>
-  );
-}
-
 /** The entry's fields as a connected group, under the title and its menu. */
 export function Overview({
   title,
@@ -123,23 +105,16 @@ export function Overview({
 
   return (
     <Column>
-      <Row
-        verticalAlignment="center"
-        horizontalArrangement={{ spacedBy: 8 }}
-        modifiers={[padding(16, 16, 16, 16)]}
-      >
-        <Text
-          style={{ typography: "titleLarge" }}
-          maxLines={1}
-          overflow="ellipsis"
-          modifiers={[weight(1)]}
-        >
-          {title}
-        </Text>
-        <Menu items={[removeItem(onRemove, !canRemove || removing)]}>
-          <MoreButton />
-        </Menu>
-      </Row>
+      <SheetHeader
+        title={title}
+        actions={[
+          {
+            icon: Icons.more,
+            label: "More actions",
+            menu: [removeItem(onRemove, !canRemove || removing)],
+          },
+        ]}
+      />
 
       <Column
         modifiers={[

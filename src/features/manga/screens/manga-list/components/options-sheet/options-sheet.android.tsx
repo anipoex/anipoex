@@ -6,10 +6,9 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
 import type { ReactNode } from "react";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { ButtonGroup } from "@/components/native/jetpack-compose/button-group";
-import { heading } from "@/components/native/jetpack-compose/heading";
 import { SEGMENTED_GAP } from "@/components/native/jetpack-compose/segmented-list-item";
-import { Text } from "@/components/native/jetpack-compose/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { SORT_KEYS } from "@/features/manga/utils/list-options";
 import { SHOWN_FILTERS, TABS } from "./constants";
@@ -34,13 +33,8 @@ export function OptionsSheet() {
       expanded
     >
       <Column modifiers={[fillMaxWidth()]}>
-        <Column
-          verticalArrangement={{ spacedBy: 12 }}
-          modifiers={[fillMaxWidth(), padding(16, 16, 16, 16)]}
-        >
-          <Text style={{ typography: "titleLarge" }} modifiers={[heading()]}>
-            Options
-          </Text>
+        <SheetHeader title="Options" />
+        <Column modifiers={[fillMaxWidth(), padding(16, 0, 16, 16)]}>
           <ButtonGroup
             options={TABS.map(([, label]) => label)}
             selected={[TABS.findIndex(([value]) => value === tab)]}

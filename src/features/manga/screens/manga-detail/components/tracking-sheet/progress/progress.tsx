@@ -1,4 +1,5 @@
 import { Sheet } from "panelui-web/sheet";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { NumberInput } from "@/components/ui/number-input";
 import { Footer } from "@/features/manga/components/field-footer";
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
@@ -31,7 +32,7 @@ export function Progress({
 
   return (
     <>
-      <Sheet.Header title="Progress" className="p-4" />
+      <SheetHeader title="Progress" />
 
       <Sheet.Body className="px-4 pb-0">
         <NumberInput

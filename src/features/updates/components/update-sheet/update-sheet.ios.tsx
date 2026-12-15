@@ -3,12 +3,12 @@ import {
   buttonBorderShape,
   buttonStyle,
   controlSize,
-  foregroundStyle,
   frame,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { Linking } from "react-native";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Text } from "@/components/native/swift-ui/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { openExternal } from "@/utils/open-external";
@@ -18,7 +18,6 @@ import { type Store, useStore } from "./hooks/use-store";
 import { ReleaseNotes } from "./release-notes";
 import { megabytes } from "./utils";
 
-const SECONDARY = [foregroundStyle("secondary")];
 const close = () => updates$.open.set(false);
 
 /**
@@ -49,50 +48,51 @@ export function UpdateSheet() {
       snapPoints={["half", "full"]}
     >
       {update ? (
-        <ScrollView>
-          <VStack
-            alignment="leading"
-            spacing={16}
-            modifiers={[
-              padding({ all: 16 }),
-              frame({ maxWidth: Infinity, alignment: "leading" }),
-            ]}
-          >
-            <VStack alignment="leading" spacing={2}>
-              <Text textStyle="title3" weight="semibold">
-                Update available
-              </Text>
-              <Text textStyle="subheadline" modifiers={SECONDARY}>
-                {`Anipoex ${update.version} · ${megabytes(update.fileSize)}`}
-              </Text>
-            </VStack>
-            <VStack spacing={4}>
-              <Button
-                onPress={() => install(update, store)}
-                modifiers={[
-                  buttonStyle("borderedProminent"),
-                  buttonBorderShape("capsule"),
-                  controlSize("large"),
-                ]}
-              >
-                <Text modifiers={[frame({ maxWidth: Infinity })]}>
-                  {store ? `Update in ${store.name}` : "Download from GitHub"}
-                </Text>
-              </Button>
-              {store ? (
+        <VStack alignment="leading" spacing={0}>
+          <SheetHeader
+            title="Update available"
+            subtitle={`Anipoex ${update.version} · ${megabytes(update.fileSize)}`}
+          />
+          <ScrollView>
+            <VStack
+              alignment="leading"
+              spacing={16}
+              modifiers={[
+                padding({ horizontal: 16, bottom: 16 }),
+                frame({ maxWidth: Infinity, alignment: "leading" }),
+              ]}
+            >
+              <VStack spacing={4}>
                 <Button
-                  onPress={() => openExternal(update.url)}
-                  modifiers={[buttonStyle("borderless"), controlSize("large")]}
+                  onPress={() => install(update, store)}
+                  modifiers={[
+                    buttonStyle("borderedProminent"),
+                    buttonBorderShape("capsule"),
+                    controlSize("large"),
+                  ]}
                 >
                   <Text modifiers={[frame({ maxWidth: Infinity })]}>
-                    View on GitHub
+                    {store ? `Update in ${store.name}` : "Download from GitHub"}
                   </Text>
                 </Button>
-              ) : null}
+                {store ? (
+                  <Button
+                    onPress={() => openExternal(update.url)}
+                    modifiers={[
+                      buttonStyle("borderless"),
+                      controlSize("large"),
+                    ]}
+                  >
+                    <Text modifiers={[frame({ maxWidth: Infinity })]}>
+                      View on GitHub
+                    </Text>
+                  </Button>
+                ) : null}
+              </VStack>
+              <ReleaseNotes markdown={update.notes} />
             </VStack>
-            <ReleaseNotes markdown={update.notes} />
-          </VStack>
-        </ScrollView>
+          </ScrollView>
+        </VStack>
       ) : null}
     </BottomSheet>
   );

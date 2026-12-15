@@ -10,6 +10,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useValue } from "@legendapp/state/react";
 import type { ReactNode } from "react";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { SORT_KEYS } from "@/features/manga/utils/list-options";
@@ -36,12 +37,13 @@ export function OptionsSheet() {
       // The six sorts at default text size; larger text scrolls them.
       snapPoints={[{ height: SHEET_HEIGHT }, "full"]}
     >
+      <SheetHeader title="Options" />
       <VStack
-        alignment="leading"
-        spacing={12}
-        modifiers={[padding({ all: 16 }), frame({ maxWidth: Infinity })]}
+        modifiers={[
+          padding({ horizontal: 16, bottom: 16 }),
+          frame({ maxWidth: Infinity }),
+        ]}
       >
-        <Text textStyle="title3">Options</Text>
         <Picker
           selection={tab}
           onSelectionChange={(selected) => tab$.set(selected as OptionsTab)}

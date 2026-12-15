@@ -3,12 +3,11 @@ import { useObservable, useValue } from "@legendapp/state/react";
 import { useRouter } from "expo-router";
 import { Button } from "panelui-web/button";
 import { Frame } from "panelui-web/frame";
-import { Sheet } from "panelui-web/sheet";
 import { memo, useEffect, useState } from "react";
 import { View } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { LegendList } from "@/components/layout/legend-list";
-import { Badge } from "@/components/ui/badge";
 import { BottomSheet, SHEET_CLOSE_MS } from "@/components/ui/bottom-sheet";
 import { Icon, Icons } from "@/components/ui/icon";
 import { InfoPopover } from "@/components/ui/info-popover";
@@ -55,14 +54,11 @@ function CustomListsBody() {
 
   return (
     <>
-      <Sheet.Header className="p-4">
-        <View className="flex-row items-center justify-between gap-1">
-          <Sheet.Title>
-            Custom lists <Badge>{names.length}</Badge>
-          </Sheet.Title>
-          <InfoPopover {...CUSTOM_LISTS_HELP} />
-        </View>
-      </Sheet.Header>
+      <SheetHeader
+        title="Custom lists"
+        count={names.length}
+        accessory={<InfoPopover {...CUSTOM_LISTS_HELP} />}
+      />
       <View className="gap-2 px-4">
         <ListNameField
           names={names}

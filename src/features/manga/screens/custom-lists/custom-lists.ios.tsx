@@ -22,10 +22,10 @@ import type { Observable } from "@legendapp/state";
 import { useObservable, useValue } from "@legendapp/state/react";
 import { memo, useState } from "react";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text, useFont } from "@/components/native/swift-ui/text";
-import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons, sfSymbol } from "@/components/ui/icon";
@@ -65,20 +65,18 @@ export function CustomLists() {
     <>
       <Host className="flex-1">
         <VStack alignment="leading" spacing={0}>
+          {/* 10: the grabber's room, as `BottomSheet` leaves it. */}
+          <VStack modifiers={[padding({ top: 10 })]}>
+            <SheetHeader
+              title="Custom lists"
+              count={names.length}
+              accessory={<InfoPopover {...CUSTOM_LISTS_HELP} />}
+            />
+          </VStack>
           <VStack
             alignment="leading"
-            spacing={16}
-            // 10: the grabber's room, as `BottomSheet` leaves it.
-            modifiers={[
-              padding({ top: 10 + GUTTER, horizontal: GUTTER, bottom: GUTTER }),
-            ]}
+            modifiers={[padding({ horizontal: GUTTER, bottom: GUTTER })]}
           >
-            <HStack spacing={8}>
-              <Text textStyle="title3">Custom lists</Text>
-              <Badge>{names.length}</Badge>
-              <Spacer />
-              <InfoPopover {...CUSTOM_LISTS_HELP} />
-            </HStack>
             <ListNameField
               names={names}
               renaming$={renaming$}

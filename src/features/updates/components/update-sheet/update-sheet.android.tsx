@@ -5,7 +5,7 @@ import {
   verticalScroll,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
-import { heading } from "@/components/native/jetpack-compose/heading";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Progress } from "@/components/ui/progress";
@@ -28,49 +28,50 @@ export function UpdateSheet() {
   return (
     <BottomSheet isPresented={open && !!update} onDismiss={close}>
       {update ? (
-        <Column
-          verticalArrangement={{ spacedBy: 16 }}
-          modifiers={[verticalScroll(), fillMaxWidth(), padding(16, 0, 16, 16)]}
-        >
-          <Column>
-            <Text style={{ typography: "titleLarge" }} modifiers={[heading()]}>
-              Update available
-            </Text>
-            <Text
-              style={{ typography: "bodyMedium" }}
-              color={m3.onSurfaceVariant}
-            >
-              {`Anipoex ${update.version} · ${megabytes(update.fileSize)}`}
-            </Text>
-          </Column>
-          {progress === undefined ? (
-            <Row horizontalArrangement={{ spacedBy: 8 }}>
-              <Button onClick={installUpdate}>
-                <Text style={{ typography: "labelLarge" }}>
-                  {ready ? "Install" : "Update"}
+        <Column modifiers={[fillMaxWidth()]}>
+          <SheetHeader
+            title="Update available"
+            subtitle={`Anipoex ${update.version} · ${megabytes(update.fileSize)}`}
+          />
+          <Column
+            verticalArrangement={{ spacedBy: 16 }}
+            modifiers={[
+              verticalScroll(),
+              fillMaxWidth(),
+              padding(16, 0, 16, 16),
+            ]}
+          >
+            {progress === undefined ? (
+              <Row horizontalArrangement={{ spacedBy: 8 }}>
+                <Button onClick={installUpdate}>
+                  <Text style={{ typography: "labelLarge" }}>
+                    {ready ? "Install" : "Update"}
+                  </Text>
+                </Button>
+                <TextButton onClick={() => openExternal(update.url)}>
+                  <Text style={{ typography: "labelLarge" }}>
+                    View on GitHub
+                  </Text>
+                </TextButton>
+              </Row>
+            ) : (
+              <Column verticalArrangement={{ spacedBy: 8 }}>
+                <Text
+                  style={{ typography: "bodyMedium" }}
+                  color={m3.onSurfaceVariant}
+                >
+                  {`Downloading… ${Math.round(progress * 100)}%`}
                 </Text>
-              </Button>
-              <TextButton onClick={() => openExternal(update.url)}>
-                <Text style={{ typography: "labelLarge" }}>View on GitHub</Text>
-              </TextButton>
-            </Row>
-          ) : (
-            <Column verticalArrangement={{ spacedBy: 8 }}>
-              <Text
-                style={{ typography: "bodyMedium" }}
-                color={m3.onSurfaceVariant}
-              >
-                {`Downloading… ${Math.round(progress * 100)}%`}
+                <Progress value={progress * 100} />
+              </Column>
+            )}
+            {error ? (
+              <Text style={{ typography: "bodyMedium" }} color={m3.error}>
+                {error}
               </Text>
-              <Progress value={progress * 100} />
-            </Column>
-          )}
-          {error ? (
-            <Text style={{ typography: "bodyMedium" }} color={m3.error}>
-              {error}
-            </Text>
-          ) : null}
-          <ReleaseNotes markdown={update.notes} />
+            ) : null}
+            <ReleaseNotes markdown={update.notes} />
+          </Column>
         </Column>
       ) : null}
     </BottomSheet>

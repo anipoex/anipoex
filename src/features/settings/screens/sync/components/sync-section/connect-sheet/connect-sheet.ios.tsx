@@ -11,6 +11,7 @@ import {
   padding,
 } from "@expo/ui/swift-ui/modifiers";
 import { useValue } from "@legendapp/state/react";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Text } from "@/components/native/swift-ui/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Loader } from "@/components/ui/loader";
@@ -37,13 +38,7 @@ export function ConnectSheet() {
       onDismiss={closeConnect}
       contentKey={code ? 1 : 0}
     >
-      <Text
-        textStyle="title3"
-        weight="semibold"
-        modifiers={[padding({ all: 16 })]}
-      >
-        Connect GitHub
-      </Text>
+      <SheetHeader title="Connect GitHub" />
       <VStack
         alignment="leading"
         spacing={14}

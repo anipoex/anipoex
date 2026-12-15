@@ -1,12 +1,11 @@
 import { Computed } from "@legendapp/state/react";
 import { Typography } from "panelui-native/components/typography";
 import { Button } from "panelui-web/button";
-import { ButtonGroup } from "panelui-web/button-group";
-import { Sheet } from "panelui-web/sheet";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { LegendList } from "@/components/layout/legend-list";
 import { Badge } from "@/components/ui/badge";
 import { BottomSheet, SHEET_CLOSE_MS } from "@/components/ui/bottom-sheet";
@@ -127,6 +126,27 @@ function ListBody({
     (item) => item.kind === "available" && item.row.source.id === selectedId,
   );
 
+  // Built here, so a probe that re-runs the header's `Computed` skips them.
+  const subtitle = (
+    <Computed>
+      {() => {
+        const progress = scanProgress$[key].get();
+
+        return progress ? (
+          `Scanning ${progress.done} of ${progress.total}`
+        ) : read > 0 ? (
+          <>
+            {/* biome-ignore lint/correctness/noReactNativeRawText: SheetHeader's subtitle is a <p>. */}
+            Read <Badge>c.{read}</Badge>
+          </>
+        ) : (
+          "Not started"
+        );
+      }}
+    </Computed>
+  );
+  const season = <SeasonStart mangaKey={key} selectedId={selectedId} />;
+
   return (
     <BottomSheet
       isPresented={isPresented}
@@ -137,80 +157,41 @@ function ListBody({
       snapPointsDirection="bottom"
     >
       <View className="flex-1">
-        <Sheet.Header className="p-4">
-          <View className="flex-row items-center gap-2">
-            <View>
-              <Sheet.Title>
-                Sources <Badge>{available.length + excluded.length}</Badge>
-              </Sheet.Title>
-              <Sheet.Description>
-                <Computed>
-                  {() => {
-                    const progress = scanProgress$[key].get();
-
-                    return progress ? (
-                      `Scanning ${progress.done} of ${progress.total}`
-                    ) : read > 0 ? (
-                      <>
-                        Read <Badge>c.{read}</Badge>
-                      </>
-                    ) : (
-                      "Not started"
-                    );
-                  }}
-                </Computed>
-              </Sheet.Description>
-            </View>
-            <ButtonGroup
-              aria-label="Sources actions"
-              className="glass-chrome ms-auto rounded-full! border **:rounded-full!"
+        <Computed>
+          {() => (
+            <SheetHeader
+              title="Sources"
+              count={available.length + excluded.length}
+              subtitle={subtitle}
+              actions={[
+                {
+                  icon: Icons.searchTitles,
+                  label: "Search titles",
+                  selected: title.searching,
+                  disabled: !installed,
+                  menu: titleSearchItems(
+                    available,
+                    excluded,
+                    (id) => probes$[key][id].get(),
+                    (id) => titleSearch$[key][id].status.get() !== undefined,
+                    actions.searchSources,
+                    () => actions.stopSearch(),
+                  ),
+                },
+                {
+                  icon: Icons.refresh,
+                  label: "Scan all sources",
+                  // A plain browser has no sources, so nothing to scan.
+                  disabled: !installed,
+                  loading: scanningAll$[key].get() === true,
+                  onPress: actions.scanAll,
+                },
+              ]}
             >
-              <Computed>
-                {() => (
-                  <Menu
-                    items={titleSearchItems(
-                      available,
-                      excluded,
-                      (id) => probes$[key][id].get(),
-                      (id) => titleSearch$[key][id].status.get() !== undefined,
-                      actions.searchSources,
-                      () => actions.stopSearch(),
-                    )}
-                  >
-                    <Button
-                      variant={title.searching ? "default" : "ghost"}
-                      size="icon"
-                      disabled={!installed}
-                      aria-label="Search titles"
-                    >
-                      <Icon name={Icons.searchTitles} />
-                    </Button>
-                  </Menu>
-                )}
-              </Computed>
-              <Computed>
-                {() => {
-                  const scanning = scanningAll$[key].get() === true;
-                  return (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      // A plain browser has no sources, so nothing to scan.
-                      disabled={!installed}
-                      loading={scanning}
-                      onClick={actions.scanAll}
-                      aria-label="Scan all sources"
-                    >
-                      <Icon name={Icons.refresh} />
-                    </Button>
-                  );
-                }}
-              </Computed>
-            </ButtonGroup>
-          </View>
-          {/* Full width: in the title column it pushed the buttons out. */}
-          <SeasonStart mangaKey={key} selectedId={selectedId} />
-        </Sheet.Header>
+              {season}
+            </SheetHeader>
+          )}
+        </Computed>
 
         {/* Rows draw their own inset: the sticky headers span the sheet. */}
         <View className="flex-1 gap-4">

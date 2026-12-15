@@ -1,5 +1,6 @@
 import { Sheet } from "panelui-web/sheet";
 import { useState } from "react";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Calendar } from "@/components/ui/calendar";
 import { Footer } from "@/features/manga/components/field-footer";
 
@@ -19,7 +20,7 @@ export function DateView({ title, value, onCancel, onConfirm }: DateViewProps) {
 
   return (
     <>
-      <Sheet.Header title={title} className="p-4" />
+      <SheetHeader title={title} />
 
       <Sheet.Body className="px-4 pb-0">
         <Calendar

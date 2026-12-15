@@ -3,6 +3,7 @@ import { Frame } from "panelui-web/frame";
 import { RadioGroup } from "panelui-web/radio-group";
 import { Sheet } from "panelui-web/sheet";
 import { Tabs } from "panelui-web/tabs";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { chooseSort, listOptions$ } from "@/features/manga/state/list-options";
 import { SORT_KEYS, type SortKey } from "@/features/manga/utils/list-options";
@@ -21,7 +22,7 @@ export function OptionsSheet() {
 
   return (
     <BottomSheet isPresented={isPresented} onDismiss={() => open$.set(false)}>
-      <Sheet.Header title="Options" className="p-4" />
+      <SheetHeader title="Options" />
       <Tabs
         value={tab}
         onValueChange={(value) => tab$.set(value as OptionsTab)}

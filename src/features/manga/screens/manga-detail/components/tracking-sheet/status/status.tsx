@@ -1,6 +1,7 @@
 import { Frame } from "panelui-web/frame";
 import { Radio, RadioGroup } from "panelui-web/radio-group";
 import { Sheet } from "panelui-web/sheet";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Footer } from "@/features/manga/components/field-footer";
 import { MANGA_STATUS_ENTRIES } from "@/features/manga/constants";
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
@@ -62,7 +63,7 @@ export function Status({
 
   return (
     <>
-      <Sheet.Header title="Status" className="p-4" />
+      <SheetHeader title="Status" />
       <Sheet.Body className="px-4 pb-0">
         {options}
         <ChangesPreview changes={changes} />

@@ -1,10 +1,9 @@
-import { Box, Column, LazyColumn, Row, Spacer } from "@expo/ui/jetpack-compose";
+import { Box, Column, LazyColumn } from "@expo/ui/jetpack-compose";
 import {
   align,
   background,
   clip,
   fillMaxSize,
-  fillMaxWidth,
   padding,
   Shapes,
   size,
@@ -15,8 +14,8 @@ import { useObservable, useValue } from "@legendapp/state/react";
 import { memo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
-import { CountedTitle } from "@/components/native/jetpack-compose/counted-title";
 import { nestedScrollInteropConnection } from "@/components/native/jetpack-compose/nested-scroll-interop-connection";
 import {
   SEGMENTED_GAP,
@@ -63,22 +62,11 @@ export function CustomLists() {
             ]}
           />
           <Column modifiers={[padding(insets.left, 0, insets.right, 0)]}>
-            <Row
-              verticalAlignment="center"
-              horizontalArrangement={{ spacedBy: 8 }}
-              modifiers={[
-                fillMaxWidth(),
-                padding(GUTTER, GUTTER, GUTTER, GUTTER),
-              ]}
-            >
-              <CountedTitle
-                title="Custom lists"
-                count={names.length}
-                typography="titleLarge"
-              />
-              <Spacer modifiers={[weight(1)]} />
-              <InfoPopover {...CUSTOM_LISTS_HELP} />
-            </Row>
+            <SheetHeader
+              title="Custom lists"
+              count={names.length}
+              accessory={<InfoPopover {...CUSTOM_LISTS_HELP} />}
+            />
             <Box modifiers={[padding(GUTTER, 0, GUTTER, 8)]}>
               <ListNameField
                 names={names}

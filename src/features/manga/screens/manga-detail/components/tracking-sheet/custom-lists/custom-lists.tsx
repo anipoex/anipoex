@@ -3,6 +3,7 @@ import { Frame } from "panelui-web/frame";
 import { Sheet } from "panelui-web/sheet";
 import { View } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Footer } from "@/features/manga/components/field-footer";
 import { NewListField } from "@/features/manga/components/new-list-field";
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
@@ -19,7 +20,7 @@ export function CustomLists({ form, onCancel, onConfirm }: CustomListsProps) {
 
   return (
     <>
-      <Sheet.Header title="Custom lists" className="p-4" />
+      <SheetHeader title="Custom lists" />
       <Sheet.Body className="px-4 pb-0">
         {/* The body is a scroll area's content, not a flex column. */}
         <View className="gap-4">

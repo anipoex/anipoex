@@ -8,7 +8,7 @@ import {
   semantics,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
-import { heading } from "@/components/native/jetpack-compose/heading";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Loader } from "@/components/ui/loader";
@@ -28,12 +28,7 @@ export function ConnectSheet() {
 
   return (
     <BottomSheet isPresented={open} onDismiss={closeConnect}>
-      <Text
-        style={{ typography: "titleLarge" }}
-        modifiers={[padding(16, 16, 16, 16), heading()]}
-      >
-        Connect GitHub
-      </Text>
+      <SheetHeader title="Connect GitHub" />
       <Column
         verticalArrangement={{ spacedBy: 14 }}
         modifiers={[fillMaxWidth(), padding(16, 0, 16, 16)]}

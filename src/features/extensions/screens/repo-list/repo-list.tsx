@@ -6,13 +6,12 @@ import { ButtonGroup } from "panelui-web/button-group";
 import { Field } from "panelui-web/field";
 import { Frame } from "panelui-web/frame";
 import { Input } from "panelui-web/input";
-import { Sheet } from "panelui-web/sheet";
 import { memo, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { LegendList } from "@/components/layout/legend-list";
 import { AnimatedVisibility } from "@/components/ui/animated-visibility";
-import { Badge } from "@/components/ui/badge";
 import { BottomSheet, SHEET_CLOSE_MS } from "@/components/ui/bottom-sheet";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
@@ -64,12 +63,12 @@ function RepoListBody() {
 
   return (
     <>
-      <Sheet.Header className="p-4">
-        <View className="flex-row items-center justify-between">
-          <Sheet.Title>
-            Repositories <Badge>{repos.length}</Badge>
-          </Sheet.Title>
-          <ButtonGroup className="glass-chrome ms-auto rounded-full! border **:rounded-full!">
+      <SheetHeader
+        title="Repositories"
+        count={repos.length}
+        // Not an action: the + turns into a ×.
+        accessory={
+          <ButtonGroup className="glass-chrome rounded-full! border **:rounded-full!">
             <Memo>
               {() => {
                 const open = fieldOpen$.get();
@@ -99,8 +98,8 @@ function RepoListBody() {
               }}
             </Memo>
           </ButtonGroup>
-        </View>
-      </Sheet.Header>
+        }
+      />
       <View className="px-4">
         <Memo>
           {() => {

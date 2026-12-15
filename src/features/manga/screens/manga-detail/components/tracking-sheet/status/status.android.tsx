@@ -11,6 +11,7 @@ import {
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import {
   SEGMENTED_GAP,
   SegmentedListItem,
@@ -49,14 +50,7 @@ export function Status({
 
   return (
     <Column>
-      <Text
-        style={{ typography: "titleLarge" }}
-        maxLines={1}
-        overflow="ellipsis"
-        modifiers={[padding(16, 16, 16, 16)]}
-      >
-        Status
-      </Text>
+      <SheetHeader title="Status" />
 
       <Column
         modifiers={[

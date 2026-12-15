@@ -4,7 +4,7 @@ import {
   padding,
   verticalScroll,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { Text } from "@/components/native/jetpack-compose/text";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { NumberInput } from "@/components/ui/number-input";
 import { Progress as ProgressBar } from "@/components/ui/progress";
 import { Footer } from "@/features/manga/components/field-footer";
@@ -29,14 +29,7 @@ export function Progress({
     // The whole view scrolls: in landscape the keyboard leaves no room
     // for a pinned title and footer around the field.
     <Column modifiers={[verticalScroll()]}>
-      <Text
-        style={{ typography: "titleLarge" }}
-        maxLines={1}
-        overflow="ellipsis"
-        modifiers={[padding(16, 16, 16, 16)]}
-      >
-        Progress
-      </Text>
+      <SheetHeader title="Progress" />
 
       <Column
         verticalArrangement={{ spacedBy: 16 }}
