@@ -1,4 +1,5 @@
 import {
+  Button,
   HStack,
   Picker,
   RoundedRectangle,
@@ -12,6 +13,7 @@ import {
   accessibilityHidden,
   accessibilityLabel,
   background,
+  buttonStyle,
   clipShape,
   cornerRadius,
   fixedSize,
@@ -20,7 +22,6 @@ import {
   lineLimit,
   listRowBackground,
   listRowInsets,
-  onTapGesture,
   padding,
   pickerStyle,
   tag,
@@ -580,44 +581,42 @@ function RecentItem({ row, compact }: { row: RecentRow; compact: boolean }) {
   const pill = <Pill text={row.status} color={color[row.tone]} />;
 
   return (
-    // A Button row reads twice in VoiceOver: as the List's row and the button
-    <HStack
-      spacing={12}
-      modifiers={[
-        ...ROW_FILL,
-        onTapGesture(() => router.push(`/manga/${row.id}`)),
-        accessibilityElement("ignore"),
-        accessibilityLabel(row.spoken),
-        accessibilityAddTraits(["isButton"]),
-      ]}
+    <Button
+      onPress={() => router.push(`/manga/${row.id}`)}
+      modifiers={[buttonStyle("plain"), accessibilityLabel(row.spoken)]}
     >
-      {row.cover ? (
-        <Image
-          source={{ uri: row.cover }}
-          modifiers={[
-            frame({ width: 38, height: 54 }),
-            clipShape("roundedRectangle", 8),
-          ]}
-        />
-      ) : (
-        <Spacer modifiers={[frame({ width: 38, height: 54 })]} />
-      )}
-      <VStack
-        alignment="leading"
-        spacing={2}
-        // The whole row's width: beside a Spacer it got half and wrapped early
-        modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-      >
-        <Text modifiers={[lineLimit(compact ? 3 : 1)]}>{row.title}</Text>
-        <Text
-          textStyle="subheadline"
-          modifiers={[foregroundStyle("secondary"), lineLimit(compact ? 2 : 1)]}
+      <HStack spacing={12} modifiers={ROW_FILL}>
+        {row.cover ? (
+          <Image
+            source={{ uri: row.cover }}
+            modifiers={[
+              frame({ width: 38, height: 54 }),
+              clipShape("roundedRectangle", 8),
+            ]}
+          />
+        ) : (
+          <Spacer modifiers={[frame({ width: 38, height: 54 })]} />
+        )}
+        <VStack
+          alignment="leading"
+          spacing={2}
+          // The whole row's width: beside a Spacer it got half and wrapped early
+          modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
         >
-          {row.detail}
-        </Text>
-        {compact && pill}
-      </VStack>
-      {!compact && pill}
-    </HStack>
+          <Text modifiers={[lineLimit(compact ? 3 : 1)]}>{row.title}</Text>
+          <Text
+            textStyle="subheadline"
+            modifiers={[
+              foregroundStyle("secondary"),
+              lineLimit(compact ? 2 : 1),
+            ]}
+          >
+            {row.detail}
+          </Text>
+          {compact && pill}
+        </VStack>
+        {!compact && pill}
+      </HStack>
+    </Button>
   );
 }
