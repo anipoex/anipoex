@@ -69,6 +69,7 @@ Legend State gotchas:
 # Images
 
 - On Android, expo-image with `contentFit` `fill` or `none` decodes at the file's full size, never the view's, and Glide stores a `file://` image in its disk cache re-encoded as a JPEG at quality 100 (1.5 MB for a 130 KB page). Reader pages, strips up to 900×16000 (58 MB each), are decoded in bands by `modules/bitmap-region-image` instead (`chapter-reader/components/page-image/page-image.android.tsx`).
+- Glide's default downsampling scales a small file up to fill its view: a 460×667 hero cover became an 8.5 MB bitmap, and every Android cover was decoded 2–3× too large (~200 MB at the Reading grid). A Glide request in our native code caps the scale at 1, as `NoUpscale` does (`modules/image/android/…/NativeImageModule.kt`).
 
 # Gestures and animation
 

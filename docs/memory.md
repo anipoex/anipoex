@@ -1,12 +1,13 @@
 # Memory
 
-How much memory the app uses on Android, iOS and desktop, what we fixed, and what's still left. Measured on 2026-11-22; Android again on 2026-12-06.
+How much memory the app uses on Android, iOS and desktop, what we fixed, and what's still left. Measured on 2026-11-22; Android again on 2026-12-06 and 2026-12-14.
 
 ## In short
 
 - **The app's memory grows most during a source scan,** above all "Scan all sources" followed by "Search titles → Search all". It reads every source's chapters and searches every source's catalog at once.
 - **Most of that growth isn't data the app keeps.** The JavaScript engine (Hermes) reserves room for the busiest moment and doesn't give it back afterwards. The real fix is to make that busiest moment lighter.
-- **Eight fixes landed:**
+- **Nine fixes landed:**
+  - **Covers on Android, at their file's size:** they were scaled up to fill their card (a hero cover took 8.5 MB instead of 1.2), about 150–240 MB less in everyday use (below).
   - **Scan all and Search all:** they ask 3 sources at a time instead of 10, so the engine's busiest moment is smaller (on Android, about 30 MB less kept after Scan all and Search all together, about 21 MB after Scan all alone).
   - **Covers on Android:** they're freed once they stop showing.
   - **Covers on iOS:** they're decoded at the size they're shown.
@@ -17,7 +18,7 @@ How much memory the app uses on Android, iOS and desktop, what we fixed, and wha
   - **Chapter lists:** the app no longer keeps a tracked value for every field of every chapter list it reads (~112,000 of them), about 11 MB less JavaScript memory in use on a dev build.
 - **Android's native memory isn't leaking.** What a scan adds is mostly old copies of the screen's layout, freed only when the JavaScript engine cleans up, and React Native never tells it how big they are. A memory warning from Android makes it clean up, and about 80 MB comes back.
 - **Typical numbers:**
-  - **Android phone:** about 670 MB at startup and about 1 GB after a heavy scan.
+  - **Android phone (2026-12-14, PSS):** about 430–470 MB on Home after startup, 495 MB after scrolling the Reading grid, about 700 MB on Home after a heavy scan (it was 580–605, 700 and 940 MB the same day before the cover fix).
   - **Desktop:** about 510 MB at startup and 670 MB once a scan has settled.
 
 ## What we measure
@@ -41,7 +42,22 @@ The library and sources behind these numbers (2026-11-22, one AniList account sy
 
 ## Android
 
-Measured on a Samsung S23 Ultra with the release APK at `2aa307e0`, no filters on the list, three runs (2026-12-06):
+**2026-12-14, release APK, same scenario, PSS.** Before is `502c71e5` (one run), after is `38f19ee5` (two runs for steps 1–2):
+
+| Step | Before | After |
+|---|---|---|
+| Home after opening | 580–605 MB | 432–472 MB |
+| Reading list scrolled (all 75) | 699 MB | 494–495 MB |
+| A Planning manga's detail | 772 MB | 565 MB |
+| After Scan all + Search all (+95 s) | 883 MB | 721 MB |
+| Back on Home, a minute later | 938 MB | 699 MB |
+| Then Android's memory warning | 896 MB | 627 MB |
+
+The before run matched 2026-12-06's, so nothing grew in between. The scan rows aren't like for like: the before run scanned all 36 sources, the after run only the 15 not scanned minutes earlier.
+
+**What changed:** Glide, which loads covers, scales a file up to fill its view by default. Home's hero turned 460×667 covers into 1216×1763 bitmaps (8.5 MB each instead of 1.2) and the grid's 100×142 covers into 311×466 (580 KB instead of 57). Every decode in the before run was scaled up. Now a cover is decoded no larger than its file (`NoUpscale` in `modules/image/android`) and the screen scales it when drawing. Cover bitmaps at Home went 83 → 12 MB, and Graphics 153 → 92 MB, since Android's texture cache holds the same smaller pictures.
+
+**Measured on 2026-12-06:** a Samsung S23 Ultra with the release APK at `2aa307e0`, no filters on the list, three runs (2026-12-06):
 
 | Step | Memory (RSS) |
 |---|---|
