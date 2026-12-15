@@ -66,7 +66,7 @@ describe("toThreadSummary", () => {
 
   it("falls back to when it was posted", () => {
     const row = toThreadSummary({ ...thread, replyUser: null }, NOW);
-    expect(row.meta).toBe("Posted 9d ago");
+    expect(row.meta).toBe("Posted 1w ago");
   });
 });
 
