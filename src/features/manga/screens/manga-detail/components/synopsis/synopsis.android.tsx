@@ -3,7 +3,9 @@ import {
   animateContentSize,
   background,
   clickable,
+  clip,
   padding,
+  Shapes,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useState } from "react";
 import { Text } from "@/components/native/jetpack-compose/text";
@@ -25,7 +27,10 @@ export function Synopsis({ text }: { text: string | undefined }) {
   return (
     <Box
       contentAlignment="bottomEnd"
-      modifiers={[clickable(() => setExpanded((e) => !e))]}
+      modifiers={[
+        clip(Shapes.RoundedCorner(4)),
+        clickable(() => setExpanded((e) => !e)),
+      ]}
     >
       <Text
         color={m3.onSurfaceVariant}

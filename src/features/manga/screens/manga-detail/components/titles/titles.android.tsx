@@ -6,13 +6,16 @@ import {
 } from "@expo/ui/jetpack-compose";
 import {
   clickable,
+  clip,
   fillMaxWidth,
   height,
   padding,
+  Shapes,
   verticalScroll,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useRef } from "react";
+import { heading } from "@/components/native/jetpack-compose/heading";
 import { role } from "@/components/native/jetpack-compose/role";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
@@ -24,6 +27,8 @@ import type { TitlesProps } from "./titles";
 // @expo/ui has no heightIn; register one in modules/modifiers to cap it.
 const ROWS_BEFORE_SCROLL = 6;
 const SCROLL_HEIGHT = 360;
+// Our own heading, not the Title slot: with one, M3 pads the text from its
+// first baseline, which moves as the list scrolls and slid the rows down.
 
 /** M3's rich tooltip from the titles line, one row to copy per title. */
 export function Titles({ titles }: TitlesProps) {
@@ -39,49 +44,59 @@ export function Titles({ titles }: TitlesProps) {
   return (
     <TooltipBox ref={tooltip} isPersistent focusable>
       <TooltipBox.RichTooltip>
-        <TooltipBox.RichTooltip.Title>
-          <Text style={{ typography: "titleSmall" }}>Titles</Text>
-        </TooltipBox.RichTooltip.Title>
-        <TooltipBox.RichTooltip.Action>
-          <Column
-            modifiers={
-              titles.length > ROWS_BEFORE_SCROLL
-                ? [height(SCROLL_HEIGHT), verticalScroll()]
-                : []
-            }
-          >
-            {titles.map((row) => (
-              <Row
-                key={row.title}
-                verticalAlignment="center"
-                horizontalArrangement={{ spacedBy: 12 }}
-                modifiers={[
-                  fillMaxWidth(),
-                  clickable(() => copy(row.title)),
-                  role("button"),
-                  padding(0, 8, 0, 8),
-                ]}
-              >
-                <Column modifiers={[weight(1)]}>
-                  <Text
-                    style={{ typography: "labelSmall" }}
+        <TooltipBox.RichTooltip.Text>
+          <Column modifiers={[padding(0, 10, 0, 4)]}>
+            <Text
+              style={{ typography: "titleSmall" }}
+              color={m3.onSurfaceVariant}
+              modifiers={[heading(), padding(0, 0, 0, 4)]}
+            >
+              Titles
+            </Text>
+            <Column
+              modifiers={
+                titles.length > ROWS_BEFORE_SCROLL
+                  ? [height(SCROLL_HEIGHT), verticalScroll()]
+                  : []
+              }
+            >
+              {titles.map((row) => (
+                <Row
+                  key={row.title}
+                  verticalAlignment="center"
+                  horizontalArrangement={{ spacedBy: 12 }}
+                  modifiers={[
+                    fillMaxWidth(),
+                    clip(Shapes.RoundedCorner(8)),
+                    clickable(() => copy(row.title)),
+                    role("button"),
+                    padding(0, 8, 0, 8),
+                  ]}
+                >
+                  <Column modifiers={[weight(1)]}>
+                    <Text
+                      style={{ typography: "labelSmall" }}
+                      color={m3.onSurfaceVariant}
+                    >
+                      {row.label}
+                    </Text>
+                    <Text
+                      style={{ typography: "bodyMedium" }}
+                      color={m3.onSurface}
+                    >
+                      {row.title}
+                    </Text>
+                  </Column>
+                  <Icon
+                    name={Icons.copy}
+                    size={18}
                     color={m3.onSurfaceVariant}
-                  >
-                    {row.label}
-                  </Text>
-                  {/* The action slot tints its text primary, as for links. */}
-                  <Text
-                    style={{ typography: "bodyMedium" }}
-                    color={m3.onSurface}
-                  >
-                    {row.title}
-                  </Text>
-                </Column>
-                <Icon name={Icons.copy} size={18} color={m3.onSurfaceVariant} />
-              </Row>
-            ))}
+                  />
+                </Row>
+              ))}
+            </Column>
           </Column>
-        </TooltipBox.RichTooltip.Action>
+        </TooltipBox.RichTooltip.Text>
       </TooltipBox.RichTooltip>
       <Text
         style={{ typography: "bodyMedium" }}
@@ -89,6 +104,7 @@ export function Titles({ titles }: TitlesProps) {
         maxLines={1}
         overflow="ellipsis"
         modifiers={[
+          clip(Shapes.RoundedCorner(4)),
           clickable(() => void tooltip.current?.show()),
           role("button"),
         ]}
