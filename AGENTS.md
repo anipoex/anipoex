@@ -122,6 +122,7 @@ Legend State gotchas:
 - Sheet insets are 16 on every platform: the header 16 on all sides; the body 16 horizontal and no top (the header's bottom is the gap), plus 16 at the bottom only when there's no footer; the footer 16 on all sides. An iOS `List` keeps its own insets. On web that's `p-4` / `px-4 pb-0` (or `pb-4`) / `p-4`: `Sheet.Body` brings its own `pb-2`, so a body over a footer says `pb-0` (`tracking-sheet/status/status.tsx`, `manga/components/field-footer/field-footer.tsx`).
 - Web corners are theme tokens (`rounded-sm`…`rounded-3xl`), never px: each theme family sets its own scale (Grass's `2xl` is 22px, the default's 16), so a fixed radius stops matching the `Frame` around it. A cover takes `COVER_ROUNDED` (`manga/components/manga-card/manga-card.tsx`); native views read `COVER_RADIUS.ios` / `.android` (`manga-card/constants.ts`).
 - Web glass is the `glass-*` utilities in `src/global.css`, on what floats over content: header button groups, sticky `Frame.Header`, menu, bottom sheet (and the `Sheet.Next` it opens, through its `sheet-next:` classes), dialog, and sonner's toast through its `classNames`, tinted by its type (`toast.tsx`). Reduce transparency makes each one solid. `glass-<color>` tints any of them (`glass-chrome glass-muted`), and glass inside inherits it: a `bg-*` can't, since glass clears the background color with `!important` (ButtonGroup's higher-specificity `bg-muted` painted under the veil). `glass-sheet` is `glass-chrome` tinted `popover` with its own `glass-veil-*`, `glass-blur-*` and `glass-saturate-*`, in an `@apply` after the base one, since a single `@apply` sorts its utilities. The base can't be a bare `glass`: beside `glass-*`, Tailwind calls its `@apply glass-veil-*` circular. Over a panelui-web surface it takes the `!` form: the menu popup's `bg-popover` won the cascade (`menu.tsx`).
+- panelui-web's `BarChart.Tooltip` lists a grouped chart's rows by bar height, so they swapped places from band to band: `patches/panelui-web@0.19.0.patch` keeps them in series order (`sort: 'color-domain'`; the Stats chart, `stats/screens/stats/stats.tsx`). Drop it once upstream takes a `sort` ([panel-ui/PanelUI#334](https://github.com/panel-ui/PanelUI/issues/334)).
 
 # Accessibility (web)
 
@@ -177,7 +178,7 @@ Legend State gotchas:
 
 # Android dependencies
 
-- The extension runtime's `okhttp-bom` 5.x lifts OkHttp for the whole app, and libraries built against OkHttp 4 that call `okhttp3.internal.*` crash at runtime with NoClassDefFoundError. `patches/expo-modules-core@58.1.0.patch` fixes the one call found (a cancelled `@expo/ui` image load): carry it over or drop it on each expo-modules-core upgrade, and grep a new native dependency for `okhttp3.internal`.
+- The extension runtime's `okhttp-bom` 5.x lifts OkHttp for the whole app, and libraries built against OkHttp 4 that call `okhttp3.internal.*` crash at runtime with NoClassDefFoundError. `patches/expo-modules-core@58.1.0.patch` fixes the one call found (a cancelled `@expo/ui` image load), reported in [expo/expo#55555](https://github.com/expo/expo/issues/55555): carry it over or drop it on each expo-modules-core upgrade, and grep a new native dependency for `okhttp3.internal`.
 
 # Dev builds
 
