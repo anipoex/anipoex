@@ -1,6 +1,8 @@
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
+import type { SheetHeaderAction } from "@/components/blocks/sheet-header";
+import { Icons } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { ThreadDocument } from "@/features/manga/graphql/manga-threads.generated";
 import { useSheetOver } from "@/features/manga/hooks/use-sheet-over";
@@ -88,9 +90,27 @@ export function useThreadSheet() {
         }
       : undefined;
 
+  const replies = thread?.replyCount ?? 0;
+  const actions: SheetHeaderAction[] =
+    writing.signedIn && thread
+      ? [
+          {
+            icon: writing.subscribed ? Icons.subscribed : Icons.subscribe,
+            label: "Subscribe",
+            selected: writing.subscribed,
+            onPress: () => void writing.toggleSubscribed(),
+          },
+        ]
+      : [];
+
   return {
     thread,
     title: thread?.title?.trim() || "Thread",
+    subtitle: thread
+      ? `${replies} ${replies === 1 ? "comment" : "comments"}`
+      : undefined,
+    /** The header's actions; iOS adds its own Close. */
+    actions,
     post,
     comments,
     writing,

@@ -22,8 +22,6 @@ export interface ReplyFieldProps {
   onCancel: () => void;
   /** Said instead of the field: signed out, or a locked thread. */
   notice?: string;
-  /** The field took focus: the sheet goes full height. */
-  onFocus?: () => void;
 }
 
 /** The thread's reply field, pinned under its list. */
@@ -35,7 +33,6 @@ export function ReplyField({
   onSend,
   onCancel,
   notice,
-  onFocus,
 }: ReplyFieldProps) {
   const [text, setText] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
@@ -150,7 +147,6 @@ export function ReplyField({
           maxLength={MAX_LENGTH}
           minRows={1}
           maxRows={6}
-          onFocus={onFocus}
           onKeyDown={(event) => {
             // No files go to AniList: keep ⌘U / Ctrl+U from opening a picker.
             if (

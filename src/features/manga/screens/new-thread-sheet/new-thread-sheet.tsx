@@ -5,6 +5,7 @@ import { Input } from "panelui-web/input";
 import { Sheet } from "panelui-web/sheet";
 import { Textarea } from "panelui-web/textarea";
 import { useEffect, useState } from "react";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { BottomSheet, SHEET_CLOSE_MS } from "@/components/ui/bottom-sheet";
 import { THREAD_LIMITS } from "@/features/manga/utils/threads";
 import { useNewThread } from "./hooks/use-new-thread";
@@ -29,8 +30,13 @@ export function NewThreadSheet() {
   };
 
   return (
-    <BottomSheet isPresented={open} onDismiss={close} expanded>
-      <Sheet.Header title="New thread" className="p-4" />
+    <BottomSheet
+      isPresented={open}
+      onDismiss={close}
+      snapPoints={["full"]}
+      snapPointsDirection="bottom"
+    >
+      <SheetHeader title="New thread" />
       <form
         noValidate
         className="flex min-h-0 flex-1 flex-col"

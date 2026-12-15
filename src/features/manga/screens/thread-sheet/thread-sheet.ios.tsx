@@ -1,22 +1,7 @@
+import { Button, List, Section, VStack, ZStack } from "@expo/ui/swift-ui";
 import {
-  Button,
-  HStack,
-  List,
-  Section,
-  Spacer,
-  VStack,
-  ZStack,
-} from "@expo/ui/swift-ui";
-import {
-  accessibilityAddTraits,
-  accessibilityLabel,
-  accessibilityValue,
   buttonBorderShape,
   buttonStyle,
-  foregroundStyle,
-  frame,
-  labelStyle,
-  lineLimit,
   listRowBackground,
   listRowInsets,
   listRowSeparator,
@@ -25,13 +10,13 @@ import {
   scrollContentBackground,
 } from "@expo/ui/swift-ui/modifiers";
 import { EmptyState } from "@/components/blocks/empty-state";
-import { LoadingState } from "@/components/blocks/loading-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
-import { Text } from "@/components/native/swift-ui/text";
 import { Host } from "@/components/ui/host";
-import { Icon, Icons } from "@/components/ui/icon";
+import { Icons } from "@/components/ui/icon";
 import { SheetToastHost } from "@/components/ui/toast";
 import { ListFooter } from "@/features/manga/components/list-footer";
+import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
 import { CommentItem, FoldItem } from "./components/comment-item";
 import { ReplyField } from "./components/reply-field";
 import { useThreadSheet } from "./hooks/use-thread-sheet";
@@ -44,74 +29,24 @@ const ROW = [
 
 /** A thread as a sheet over the detail: its post, then its comments as a tree. */
 export function ThreadSheet() {
-  const { thread, title, post, comments, writing, notice, close } =
+  const { title, subtitle, actions, post, comments, writing, notice, close } =
     useThreadSheet();
-  const replies = thread?.replyCount ?? 0;
 
   return (
     <>
       <Host className="flex-1">
         <VStack alignment="leading" spacing={0}>
           {/* 10: the grabber's room, as the source list leaves it. */}
-          <HStack
-            alignment="top"
-            spacing={12}
-            modifiers={[
-              padding({ top: 10 + GUTTER, horizontal: GUTTER, bottom: 8 }),
-            ]}
-          >
-            <VStack alignment="leading" spacing={2}>
-              <Text
-                textStyle="title3"
-                weight="semibold"
-                modifiers={[lineLimit(2), accessibilityAddTraits(["isHeader"])]}
-              >
-                {title}
-              </Text>
-              <Text
-                textStyle="subheadline"
-                modifiers={[foregroundStyle("secondary")]}
-              >
-                {`${replies} ${replies === 1 ? "comment" : "comments"}`}
-              </Text>
-            </VStack>
-            <Spacer />
-            {writing.signedIn && thread && (
-              <Button
-                onPress={() => void writing.toggleSubscribed()}
-                modifiers={[
-                  buttonStyle("glass"),
-                  buttonBorderShape("circle"),
-                  labelStyle("iconOnly"),
-                  foregroundStyle(writing.subscribed ? "primary" : "secondary"),
-                  accessibilityLabel("Subscribe"),
-                  accessibilityValue(writing.subscribed ? "On" : "Off"),
-                ]}
-              >
-                <Icon
-                  name={writing.subscribed ? Icons.subscribed : Icons.subscribe}
-                  color="inherit"
-                  modifiers={[frame({ width: 20, height: 20 })]}
-                />
-              </Button>
-            )}
-            <Button
-              onPress={close}
-              modifiers={[
-                buttonStyle("glass"),
-                buttonBorderShape("circle"),
-                labelStyle("iconOnly"),
-                foregroundStyle("secondary"),
-                accessibilityLabel("Close"),
+          <VStack modifiers={[padding({ top: 10 })]}>
+            <SheetHeader
+              title={title}
+              subtitle={subtitle}
+              actions={[
+                ...actions,
+                { icon: Icons.close, label: "Close", onPress: close },
               ]}
-            >
-              <Icon
-                name={Icons.close}
-                color="inherit"
-                modifiers={[frame({ width: 20, height: 20 })]}
-              />
-            </Button>
-          </HStack>
+            />
+          </VStack>
 
           <ZStack alignment="bottom">
             <List
@@ -158,7 +93,12 @@ export function ThreadSheet() {
                     actions={[{ label: "Try again", onPress: comments.retry }]}
                   />
                 ) : comments.loading ? (
-                  <LoadingState />
+                  <VStack modifiers={ROW}>
+                    <RowsSkeleton
+                      label={post ? "Loading comments" : "Loading thread"}
+                      post={!post}
+                    />
+                  </VStack>
                 ) : comments.complete && comments.rows.length === 0 ? (
                   <EmptyState
                     title="No comments yet"

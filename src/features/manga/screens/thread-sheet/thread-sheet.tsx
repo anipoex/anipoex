@@ -1,9 +1,8 @@
 import { Button } from "panelui-web/button";
-import { Sheet } from "panelui-web/sheet";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
-import { LoadingState } from "@/components/blocks/loading-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import {
   LegendList,
   type LegendListRef,
@@ -11,6 +10,7 @@ import {
 import { BottomSheet, SHEET_CLOSE_MS } from "@/components/ui/bottom-sheet";
 import { Icon, Icons } from "@/components/ui/icon";
 import { ListFooter } from "@/features/manga/components/list-footer";
+import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
 import { CommentItem, FoldItem } from "./components/comment-item";
 import { ReplyField } from "./components/reply-field";
 import { useThreadSheet } from "./hooks/use-thread-sheet";
@@ -18,8 +18,9 @@ import { useThreadSheet } from "./hooks/use-thread-sheet";
 /** A thread as a sheet over the detail: its post, then its comments as a tree. */
 export function ThreadSheet() {
   const {
-    thread,
     title,
+    subtitle,
+    actions,
     post,
     comments,
     writing,
@@ -27,10 +28,7 @@ export function ThreadSheet() {
     close: leave,
   } = useThreadSheet();
   const [open, setOpen] = useState(false);
-  // Writing takes the whole height: the drawer has no detents to drag.
-  const [expanded, setExpanded] = useState(false);
   const list = useRef<LegendListRef>(null);
-  const replies = thread?.replyCount ?? 0;
 
   useEffect(() => {
     setOpen(true);
@@ -48,34 +46,11 @@ export function ThreadSheet() {
     <BottomSheet
       isPresented={open}
       onDismiss={close}
-      snapPoints={["half", "full"]}
+      snapPoints={["full"]}
       snapPointsDirection="bottom"
-      expanded={expanded}
     >
       <View className="flex-1">
-        <View className="flex-row items-start gap-2 p-4">
-          <Sheet.Header className="min-w-0 flex-1 p-0">
-            <Sheet.Title>{title}</Sheet.Title>
-            <Sheet.Description>
-              {`${replies} ${replies === 1 ? "comment" : "comments"}`}
-            </Sheet.Description>
-          </Sheet.Header>
-          {writing.signedIn && thread && (
-            <Button
-              variant={writing.subscribed ? "secondary" : "ghost"}
-              size="icon"
-              shape="pill"
-              aria-label="Subscribe"
-              aria-pressed={writing.subscribed}
-              title={writing.subscribed ? "Subscribed" : "Subscribe"}
-              onClick={() => void writing.toggleSubscribed()}
-            >
-              <Icon
-                name={writing.subscribed ? Icons.subscribed : Icons.subscribe}
-              />
-            </Button>
-          )}
-        </View>
+        <SheetHeader title={title} subtitle={subtitle} actions={actions} />
         <LegendList
           ref={list}
           contentContainerClassName="pb-4"
@@ -124,7 +99,10 @@ export function ThreadSheet() {
                 actions={[{ label: "Try again", onPress: comments.retry }]}
               />
             ) : comments.loading ? (
-              <LoadingState />
+              <RowsSkeleton
+                label={post ? "Loading comments" : "Loading thread"}
+                post={!post}
+              />
             ) : comments.complete ? (
               <EmptyState
                 title="No comments yet"
@@ -198,7 +176,6 @@ export function ThreadSheet() {
           onSend={writing.send}
           onCancel={writing.cancel}
           notice={notice}
-          onFocus={() => setExpanded(true)}
         />
       </View>
     </BottomSheet>

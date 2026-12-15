@@ -2,9 +2,7 @@ import {
   Box,
   Column,
   FilledTonalButton,
-  IconToggleButton,
   LazyColumn,
-  Row,
   TextButton,
 } from "@expo/ui/jetpack-compose";
 import {
@@ -15,21 +13,18 @@ import {
   fillMaxWidth,
   padding,
   Shapes,
-  semantics,
   size,
-  weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/blocks/empty-state";
-import { LoadingState } from "@/components/blocks/loading-state";
+import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
-import { heading } from "@/components/native/jetpack-compose/heading";
 import { nestedScrollInteropConnection } from "@/components/native/jetpack-compose/nested-scroll-interop-connection";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Host } from "@/components/ui/host";
-import { Icon, Icons } from "@/components/ui/icon";
 import { ListFooter } from "@/features/manga/components/list-footer";
+import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { CommentItem, FoldItem } from "./components/comment-item";
 import { ReplyField } from "./components/reply-field";
@@ -38,10 +33,10 @@ import { useThreadSheet } from "./hooks/use-thread-sheet";
 
 /** A thread as a sheet over the detail: its post, then its comments as a tree. */
 export function ThreadSheet() {
-  const { thread, title, post, comments, writing, notice } = useThreadSheet();
+  const { title, subtitle, actions, post, comments, writing, notice } =
+    useThreadSheet();
   const m3 = useThemeM3Colors();
   const insets = useSafeAreaInsets();
-  const replies = thread?.replyCount ?? 0;
   const { hidden, sheet, measure } = useSheetFoot();
 
   return (
@@ -59,48 +54,13 @@ export function ThreadSheet() {
           <Box
             modifiers={[
               align("centerHorizontally"),
-              padding(0, 22, 0, 22),
+              padding(0, 22, 0, 6),
               size(32, 4),
               clip(Shapes.RoundedCorner(2)),
               background(m3.onSurfaceVariant),
             ]}
           />
-          <Row
-            verticalAlignment="top"
-            modifiers={[padding(GUTTER, 0, GUTTER - 8, 0)]}
-          >
-            <Column
-              verticalArrangement={{ spacedBy: 2 }}
-              modifiers={[weight(1)]}
-            >
-              <Text
-                style={{ typography: "titleLarge" }}
-                maxLines={2}
-                overflow="ellipsis"
-                modifiers={[heading()]}
-              >
-                {title}
-              </Text>
-              <Text
-                style={{ typography: "bodyMedium" }}
-                color={m3.onSurfaceVariant}
-              >
-                {`${replies} ${replies === 1 ? "comment" : "comments"}`}
-              </Text>
-            </Column>
-            {writing.signedIn && thread ? (
-              <IconToggleButton
-                checked={writing.subscribed}
-                onCheckedChange={() => void writing.toggleSubscribed()}
-                modifiers={[semantics({ contentDescription: "Subscribe" })]}
-              >
-                <Icon
-                  name={writing.subscribed ? Icons.subscribed : Icons.subscribe}
-                  color="inherit"
-                />
-              </IconToggleButton>
-            ) : null}
-          </Row>
+          <SheetHeader title={title} subtitle={subtitle} actions={actions} />
         </Column>
       </Host>
       <Host className="flex-1">
@@ -143,7 +103,10 @@ export function ThreadSheet() {
                 actions={[{ label: "Try again", onPress: comments.retry }]}
               />
             ) : comments.loading ? (
-              <LoadingState />
+              <RowsSkeleton
+                label={post ? "Loading comments" : "Loading thread"}
+                post={!post}
+              />
             ) : (
               comments.complete &&
               comments.rows.length === 0 && (
