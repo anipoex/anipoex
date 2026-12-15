@@ -210,7 +210,11 @@ export function DetailList({
         ) : tab === "reviews" ? (
           reviews.items.length === 0 ? (
             <Section modifiers={[listRowBackground("clear")]}>
-              <ReviewsState complete={reviews.complete} {...community} />
+              <ReviewsState
+                mangaId={manga.id}
+                complete={reviews.complete}
+                {...community}
+              />
             </Section>
           ) : (
             <>

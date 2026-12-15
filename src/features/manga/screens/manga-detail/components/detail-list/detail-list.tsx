@@ -378,7 +378,11 @@ export function DetailList({
                       </Frame.Panel>
                     </Frame>
                   ) : (
-                    <ReviewsState complete={reviews.complete} {...community} />
+                    <ReviewsState
+                      mangaId={manga.id}
+                      complete={reviews.complete}
+                      {...community}
+                    />
                   )}
                 </View>
               ) : typeof item === "object" && "replies" in item ? (

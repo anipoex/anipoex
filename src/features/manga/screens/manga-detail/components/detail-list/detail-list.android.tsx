@@ -228,6 +228,7 @@ export function DetailList({
                   <Column modifiers={[padding(start, 20, end, 0)]}>
                     {reviews.items.length === 0 && (
                       <ReviewsState
+                        mangaId={manga.id}
                         complete={reviews.complete}
                         {...community}
                       />

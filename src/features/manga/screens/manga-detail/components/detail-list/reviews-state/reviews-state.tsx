@@ -1,14 +1,16 @@
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
+import { openExternal } from "@/utils/open-external";
 import type { CommunityProps } from "../../community";
 
-interface ReviewsStateProps extends Omit<CommunityProps, "mangaId"> {
+interface ReviewsStateProps extends CommunityProps {
   /** The detail's fields are in, so there are no reviews to list. */
   complete: boolean;
 }
 
 /** In place of the reviews: the detail loading, failed, or none written. */
 export function ReviewsState({
+  mangaId,
   complete,
   loading,
   onRetry,
@@ -17,7 +19,14 @@ export function ReviewsState({
     return (
       <EmptyState
         title="No reviews yet"
-        description="Reviews written on AniList show here."
+        description="Reviews written on AniList show here. Write the first one there."
+        actions={[
+          {
+            label: "Open reviews on AniList",
+            onPress: () =>
+              openExternal(`https://anilist.co/manga/${mangaId}/reviews`),
+          },
+        ]}
       />
     );
   return loading ? (
