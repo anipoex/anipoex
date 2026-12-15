@@ -25,6 +25,7 @@ import {
   type LegendListRef,
 } from "@/components/layout/legend-list";
 import { ListFooter } from "@/features/manga/components/list-footer";
+import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
 import { isSheetOverDetail } from "@/features/manga/utils/source-list-href";
 import type { ThreadSummary } from "@/features/manga/utils/threads";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
@@ -449,13 +450,23 @@ export function DetailList({
             }
             // The reviews' next page; elsewhere, room for the floating Continue.
             ListFooterComponent={
-              tab === "community" &&
-              !(threads.complete && threads.items.length === 0) ? (
+              tab === "community" && !threads.complete && threads.busy ? (
+                <Frame className="gutters mx-gx lg:ml-4">
+                  <Frame.Panel>
+                    <RowsSkeleton label="Loading discussions" />
+                  </Frame.Panel>
+                </Frame>
+              ) : tab === "community" &&
+                !(threads.complete && threads.items.length === 0) ? (
                 <ListFooter
                   loadingMore={threads.busy}
                   moreFailed={threads.moreFailed}
                   ended={threads.ended}
-                  failedText="Couldn't load more discussions"
+                  failedText={
+                    threads.items.length
+                      ? "Couldn't load more discussions"
+                      : "Couldn't load discussions"
+                  }
                   endText="No more discussions"
                   paused={threads.paused}
                   onLoadMore={threads.loadMore}

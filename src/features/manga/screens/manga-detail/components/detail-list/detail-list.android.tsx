@@ -25,6 +25,7 @@ import { pinnedScrollBehavior } from "@/components/native/jetpack-compose/pinned
 import { SEGMENTED_GAP } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Host } from "@/components/ui/host";
 import { ListFooter } from "@/features/manga/components/list-footer";
+import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
 import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useDetailTab } from "../../hooks/use-detail-tab";
@@ -185,22 +186,39 @@ export function DetailList({
                   )}
                 </LazyColumn.Items>
               )}
-              {onCommunity && !noThreads && (
+              {onCommunity && !threads.complete && threads.busy && (
                 <Box
-                  key={String(threads.busy)}
-                  modifiers={[fillMaxWidth(), background(sheet)]}
+                  modifiers={[
+                    fillMaxWidth(),
+                    background(sheet),
+                    padding(start, 0, end, 0),
+                  ]}
                 >
-                  <ListFooter
-                    loadingMore={threads.busy}
-                    moreFailed={threads.moreFailed}
-                    ended={threads.ended}
-                    failedText="Couldn't load more discussions"
-                    endText="No more discussions"
-                    paused={threads.paused}
-                    onLoadMore={threads.loadMore}
-                  />
+                  <RowsSkeleton label="Loading discussions" />
                 </Box>
               )}
+              {onCommunity &&
+                !noThreads &&
+                (threads.complete || !threads.busy) && (
+                  <Box
+                    key={String(threads.busy)}
+                    modifiers={[fillMaxWidth(), background(sheet)]}
+                  >
+                    <ListFooter
+                      loadingMore={threads.busy}
+                      moreFailed={threads.moreFailed}
+                      ended={threads.ended}
+                      failedText={
+                        threads.items.length
+                          ? "Couldn't load more discussions"
+                          : "Couldn't load discussions"
+                      }
+                      endText="No more discussions"
+                      paused={threads.paused}
+                      onLoadMore={threads.loadMore}
+                    />
+                  </Box>
+                )}
               {tab === "reviews" && (
                 <Surface
                   color={sheet}

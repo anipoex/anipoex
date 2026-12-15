@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { Host } from "@/components/ui/host";
 import { ListFooter } from "@/features/manga/components/list-footer";
+import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useDetailTab } from "../../hooks/use-detail-tab";
 import { ChapterItem } from "../chapter-item";
@@ -153,7 +154,13 @@ export function DetailList({
                 <Community mangaId={manga.id} {...community} />
               </VStack>
             </Section>
-            {threads.complete && threads.items.length === 0 ? (
+            {!threads.complete && threads.busy ? (
+              <Section header={discussionsHeader} modifiers={[rowBackground]}>
+                <VStack modifiers={[NO_INSETS]}>
+                  <RowsSkeleton label="Loading discussions" />
+                </VStack>
+              </Section>
+            ) : threads.complete && threads.items.length === 0 ? (
               <Section
                 header={discussionsHeader}
                 modifiers={[listRowBackground("clear")]}
@@ -187,7 +194,11 @@ export function DetailList({
                     loadingMore={threads.busy}
                     moreFailed={threads.moreFailed}
                     ended={threads.ended}
-                    failedText="Couldn't load more discussions"
+                    failedText={
+                      threads.items.length
+                        ? "Couldn't load more discussions"
+                        : "Couldn't load discussions"
+                    }
                     endText="No more discussions"
                     paused={threads.paused}
                     onLoadMore={threads.loadMore}
