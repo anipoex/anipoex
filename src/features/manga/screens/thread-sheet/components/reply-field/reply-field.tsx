@@ -20,6 +20,8 @@ export interface ReplyFieldProps {
   onSend: (text: string) => Promise<boolean>;
   /** Drops the reply or edit target; the draft stays. */
   onCancel: () => void;
+  /** Whether the field holds text, so the sheet asks before closing. */
+  onDrafted: (drafted: boolean) => void;
   /** Said instead of the field: signed out, or a locked thread. */
   notice?: string;
 }
@@ -32,6 +34,7 @@ export function ReplyField({
   focusKey,
   onSend,
   onCancel,
+  onDrafted,
   notice,
 }: ReplyFieldProps) {
   const [text, setText] = useState("");
@@ -43,6 +46,7 @@ export function ReplyField({
     text,
     setText,
     onSend,
+    onDrafted,
   });
   const copy = fieldCopy(target, status, online);
   // Prompt empties itself on submit; the draft empties only once AniList has it.

@@ -12,6 +12,7 @@ export function useDraft({
   text,
   setText,
   onSend,
+  onDrafted,
 }: {
   target: Target;
   status: SendStatus;
@@ -19,6 +20,7 @@ export function useDraft({
   text: string;
   setText: (text: string) => void;
   onSend: (text: string) => Promise<boolean>;
+  onDrafted: (drafted: boolean) => void;
 }) {
   const editing = target.kind === "edit" ? target : undefined;
   const typed = useRef(text);
@@ -38,6 +40,9 @@ export function useDraft({
       draft.current = undefined;
     }
   }, [editing?.id]);
+
+  const drafted = text.trim() !== "";
+  useEffect(() => onDrafted(drafted), [drafted, onDrafted]);
 
   return {
     canSend: online && status !== "sending" && text.trim() !== "",

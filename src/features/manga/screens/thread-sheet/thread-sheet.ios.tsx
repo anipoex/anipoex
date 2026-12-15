@@ -188,6 +188,7 @@ export function ThreadSheet() {
             focusKey={writing.focusKey}
             onSend={writing.send}
             onCancel={writing.cancel}
+            onDrafted={writing.setDrafted}
             notice={notice}
           />
         </VStack>

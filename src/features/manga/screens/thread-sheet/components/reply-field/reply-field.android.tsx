@@ -31,6 +31,7 @@ export function ReplyField({
   focusKey,
   onSend,
   onCancel,
+  onDrafted,
   notice,
 }: ReplyFieldProps) {
   const m3 = useThemeM3Colors();
@@ -53,6 +54,7 @@ export function ReplyField({
     text,
     setText,
     onSend,
+    onDrafted,
   });
   const copy = fieldCopy(target, status, online);
   // Centers the 48dp buttons on the 56dp field's last line.

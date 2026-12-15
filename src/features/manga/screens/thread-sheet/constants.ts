@@ -38,3 +38,17 @@ export const STILL_DELETING: LeaveConfirm = {
   confirmLabel: "Leave",
   cancelLabel: "Stay",
 };
+
+export const STILL_DELETING_COMMENT: LeaveConfirm = {
+  title: "Your comment is still being deleted",
+  description: "If you leave and it fails, the comment stays.",
+  confirmLabel: "Leave",
+  cancelLabel: "Stay",
+};
+
+export const DISCARD: LeaveConfirm = {
+  title: "Discard this comment?",
+  confirmLabel: "Discard",
+  cancelLabel: "Keep editing",
+  destructive: true,
+};

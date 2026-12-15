@@ -11,7 +11,12 @@ import { useSheetOver } from "@/features/manga/hooks/use-sheet-over";
 import { isOverDetail } from "@/features/manga/utils/source-list-href";
 import type { ThreadNode } from "@/features/manga/utils/thread-tree";
 import { threadHref } from "@/features/manga/utils/threads";
-import { STILL_DELETING, STILL_SENDING } from "../constants";
+import {
+  DISCARD,
+  STILL_DELETING,
+  STILL_DELETING_COMMENT,
+  STILL_SENDING,
+} from "../constants";
 import { deleting$ } from "../state/deleting";
 import { isGone } from "../utils/gone";
 import { useThreadComments } from "./use-thread-comments";
@@ -75,6 +80,9 @@ export function useThreadSheet() {
 
   // The post deletes by its negative id; a gone thread leaves without asking.
   const deletingThread = useValue(() => !!deleting$[-Number(threadId)].get());
+  const deletingComment = useValue(() =>
+    Object.keys(deleting$.get()).some((id) => Number(id) > 0),
+  );
   const leave = useConfirmLeave(
     gone
       ? undefined
@@ -82,7 +90,11 @@ export function useThreadSheet() {
         ? STILL_DELETING
         : writing.status === "sending"
           ? STILL_SENDING
-          : undefined,
+          : deletingComment
+            ? STILL_DELETING_COMMENT
+            : writing.drafted
+              ? DISCARD
+              : undefined,
   );
 
   // The opening post draws as a comment; a negative id keeps its spoilers

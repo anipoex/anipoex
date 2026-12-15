@@ -38,6 +38,7 @@ export function ReplyField({
   focusKey,
   onSend,
   onCancel,
+  onDrafted,
   notice,
 }: ReplyFieldProps) {
   const [text, setTextState] = useState("");
@@ -59,6 +60,7 @@ export function ReplyField({
     text,
     setText,
     onSend,
+    onDrafted,
   });
   const copy = fieldCopy(target, status, online);
 

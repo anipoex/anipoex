@@ -66,6 +66,7 @@ export function useThreadWriting(
   const online = useValue(network$.online);
   const [target, setTarget] = useState<Target>({ kind: "comment" });
   const [status, setStatus] = useState<SendStatus>("idle");
+  const [drafted, setDrafted] = useState(false);
   // Bumped by Reply and Edit, so the field takes focus each time.
   const [focusKey, setFocusKey] = useState(0);
 
@@ -138,6 +139,9 @@ export function useThreadWriting(
     target,
     status,
     focusKey,
+    /** The field holds text: closing would lose it. */
+    drafted,
+    setDrafted,
     /** Answers `node`: its name goes over the field. */
     reply: (node: ThreadNode) => {
       const rootId = comments.rootIdOf(node.id);
