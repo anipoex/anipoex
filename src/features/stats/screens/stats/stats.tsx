@@ -233,28 +233,31 @@ function KpiCard({
           {title}
         </Frame.Title>
       </Frame.Header>
-      <Frame.Panel className="gap-2 p-3" aria-hidden>
-        <View className="flex-row flex-wrap items-center justify-between gap-2">
-          <View className="flex-row items-baseline gap-1">
-            <Kpi.Value className="text-3xl">{value}</Kpi.Value>
-            {unit && (
-              <Typography type="body-xs" muted>
-                {unit}
-              </Typography>
+      {/* No `surface`: the frame's panel is the card */}
+      <Frame.Panel className="p-3" aria-hidden>
+        <Kpi>
+          <Kpi.Content className="flex-wrap items-center gap-2">
+            <View className="flex-row items-baseline gap-1">
+              <Kpi.Value className="text-3xl">{value}</Kpi.Value>
+              {unit && (
+                <Typography type="body-xs" muted>
+                  {unit}
+                </Typography>
+              )}
+            </View>
+            {delta ? (
+              <Kpi.Trend
+                value={delta.value}
+                variant="badge"
+                format={() => delta.text}
+                className={TREND_TEXT[delta.trend]}
+              />
+            ) : (
+              badge && <Badge variant="secondary">{badge}</Badge>
             )}
-          </View>
-          {delta ? (
-            <Kpi.Trend
-              value={delta.value}
-              variant="badge"
-              format={() => delta.text}
-              className={TREND_TEXT[delta.trend]}
-            />
-          ) : (
-            badge && <Badge variant="secondary">{badge}</Badge>
-          )}
-        </View>
-        {chart}
+          </Kpi.Content>
+          {chart}
+        </Kpi>
       </Frame.Panel>
     </Frame>
   );
@@ -262,7 +265,7 @@ function KpiCard({
 
 /** Mini area of the period, or nothing over an empty one: no line on 0. */
 function Spark({ data, color }: { data: number[]; color?: "success" }) {
-  if (!data.some(Boolean)) return <View className="h-[34px]" />;
+  if (!data.some(Boolean)) return <View className="h-8.5" />;
   return <Kpi.Chart data={data} color={color} filled height={34} aria-hidden />;
 }
 
@@ -271,7 +274,7 @@ function Strip({ days }: { days: boolean[] }) {
   return (
     <View
       className={cn(
-        "h-[34px] flex-row items-center",
+        "h-8.5 flex-row items-center",
         days.length > 14 ? "gap-px" : "gap-1",
       )}
     >
