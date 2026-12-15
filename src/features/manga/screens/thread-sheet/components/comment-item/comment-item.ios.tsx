@@ -3,6 +3,8 @@ import {
   Button,
   HStack,
   Rectangle,
+  // biome-ignore lint/style/noRestrictedImports: spans must be @expo/ui's Text
+  Text as Span,
   VStack,
   ZStack,
 } from "@expo/ui/swift-ui";
@@ -14,10 +16,12 @@ import {
   accessibilityLabel,
   accessibilityValue,
   buttonStyle,
+  contentShape,
   foregroundStyle,
   frame,
   lineLimit,
   padding,
+  shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { memo } from "react";
@@ -40,6 +44,9 @@ import { foldLabel } from "../../utils/fold";
 import { guideSegments, type Segment } from "../../utils/guides";
 import { ThreadText } from "../thread-text";
 import type { CommentItemProps, FoldItemProps } from "./comment-item";
+
+// A 28pt tap target, as on web, that also spaces the actions from the text.
+const ACTION = [padding({ vertical: 5 }), contentShape(shapes.rectangle())];
 
 /** The row's lines, drawn behind it at its own size. */
 function Guides({ segments }: { segments: Segment[] }) {
@@ -96,6 +103,7 @@ export const CommentItem = memo(function CommentItem({
   const access = writeAccess(node, actions, me, locked);
   const deleting = useValue(() => !!deleting$[node.id].get());
   const primary = useThemeColor("primary");
+  const meta = `${replyTo ? ` · @${replyTo}` : ""} · ${timeAgo(node.createdAt)}`;
   return (
     <ContextMenu
       items={commentMenu(node, revealed, actions, access)}
@@ -135,8 +143,14 @@ export const CommentItem = memo(function CommentItem({
                 accessibilityLabel(commentSpoken(node, parent, revealed)),
               ]}
             >
-              <Text textStyle="subheadline" modifiers={[lineLimit(1)]}>
-                {`${node.user.name}${replyTo ? ` · @${replyTo}` : ""} · ${timeAgo(node.createdAt)}`}
+              {/* Keyed on the meta: SwiftUI's Text misses a span changed in place. */}
+              <Text
+                key={meta}
+                textStyle="subheadline"
+                modifiers={[lineLimit(1)]}
+              >
+                <Span>{node.user.name}</Span>
+                <Span modifiers={[foregroundStyle("secondary")]}>{meta}</Span>
               </Text>
               <ThreadText blocks={blocks} revealed={revealed} />
             </VStack>
@@ -163,20 +177,20 @@ export const CommentItem = memo(function CommentItem({
                         : []),
                     ]}
                   >
-                    <HStack spacing={4}>
+                    <HStack spacing={4} modifiers={ACTION}>
                       <Icon
                         name={
                           node.isLiked ? "hand.thumbsup.fill" : Icons.thumbUp
                         }
                         size={13}
                         color={node.isLiked ? primary : undefined}
-                        muted={!node.isLiked}
                       />
                       <Text
                         textStyle="footnote"
-                        modifiers={[
-                          foregroundStyle(node.isLiked ? primary : "secondary"),
-                        ]}
+                        weight="medium"
+                        modifiers={
+                          node.isLiked ? [foregroundStyle(primary)] : undefined
+                        }
                       >
                         {node.likeCount > 0 ? String(node.likeCount) : "Like"}
                       </Text>
@@ -193,7 +207,8 @@ export const CommentItem = memo(function CommentItem({
                   >
                     <Text
                       textStyle="footnote"
-                      modifiers={[foregroundStyle("secondary")]}
+                      weight="medium"
+                      modifiers={ACTION}
                     >
                       Reply
                     </Text>

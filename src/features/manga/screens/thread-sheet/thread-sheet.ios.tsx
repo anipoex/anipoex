@@ -150,7 +150,12 @@ export function ThreadSheet() {
                 )}
               </Section>
               {comments.rows.length > 0 && (
-                <Section modifiers={[listRowBackground("clear")]}>
+                <Section
+                  modifiers={[
+                    listRowBackground("clear"),
+                    listRowSeparator("hidden"),
+                  ]}
+                >
                   <ListFooter
                     key={String(comments.busy)}
                     loadingMore={comments.busy}

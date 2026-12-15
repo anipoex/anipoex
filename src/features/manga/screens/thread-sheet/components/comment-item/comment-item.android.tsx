@@ -1,4 +1,11 @@
-import { Box, Column, Row, TextButton } from "@expo/ui/jetpack-compose";
+import {
+  Box,
+  Column,
+  Row,
+  // biome-ignore lint/style/noRestrictedImports: a span takes its own style, which the house Text sets
+  Text as Span,
+  TextButton,
+} from "@expo/ui/jetpack-compose";
 import {
   background,
   combinedClickable,
@@ -130,7 +137,10 @@ export const CommentItem = memo(function CommentItem({
                 maxLines={1}
                 overflow="ellipsis"
               >
-                {`${node.user.name}${replyTo ? ` · @${replyTo}` : ""} · ${timeAgo(node.createdAt)}`}
+                <Span>{node.user.name}</Span>
+                <Span color={m3.onSurfaceVariant}>
+                  {`${replyTo ? ` · @${replyTo}` : ""} · ${timeAgo(node.createdAt)}`}
+                </Span>
               </Text>
               <ThreadText blocks={blocks} revealed={revealed} />
             </Column>
