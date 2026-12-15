@@ -172,17 +172,15 @@ export function ThreadSheet() {
           )}
         </Box>
       </Host>
-      <Host matchContents={{ vertical: true }}>
-        <ReplyField
-          target={writing.target}
-          status={writing.status}
-          online={writing.online}
-          focusKey={writing.focusKey}
-          onSend={writing.send}
-          onCancel={writing.cancel}
-          notice={notice}
-        />
-      </Host>
+      <ReplyField
+        target={writing.target}
+        status={writing.status}
+        online={writing.online}
+        focusKey={writing.focusKey}
+        onSend={writing.send}
+        onCancel={writing.cancel}
+        notice={notice}
+      />
     </View>
   );
 }
