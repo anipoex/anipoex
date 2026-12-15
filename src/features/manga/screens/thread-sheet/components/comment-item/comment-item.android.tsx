@@ -11,6 +11,7 @@ import {
   weight,
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
+import { useValue } from "@legendapp/state/react";
 import { memo, type ReactNode } from "react";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { role } from "@/components/native/jetpack-compose/role";
@@ -27,6 +28,7 @@ import {
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { timeAgo } from "@/utils/time-ago";
 import { INDENT, ROW_TOP } from "../../constants";
+import { deleting$ } from "../../state/deleting";
 import { commentMenu, writeAccess } from "../../utils/comment-menu";
 import { foldLabel } from "../../utils/fold";
 import { guideSegments, type Segment } from "../../utils/guides";
@@ -98,6 +100,7 @@ export const CommentItem = memo(function CommentItem({
   locked,
 }: CommentItemProps) {
   const m3 = useThemeM3Colors();
+  const deleting = useValue(() => !!deleting$[node.id].get());
   const blocks = blocksOf(node.comment);
   const spoiler = hasSpoiler(blocks);
   const access = writeAccess(node, actions, me, locked);
@@ -106,7 +109,10 @@ export const CommentItem = memo(function CommentItem({
     <Box modifiers={[fillMaxWidth()]}>
       <Guides segments={guideSegments(indent, guides, opens)} />
       <Column modifiers={[padding(START + indent * INDENT, ROW_TOP, START, 8)]}>
-        <ContextMenu items={commentMenu(node, revealed, actions, access)}>
+        <ContextMenu
+          items={commentMenu(node, revealed, actions, access)}
+          disabled={deleting}
+        >
           <Pressed label={commentSpoken(node, parent, revealed)}>
             <Box modifiers={[clearAndSetSemantics()]}>
               <Avatar
@@ -130,22 +136,69 @@ export const CommentItem = memo(function CommentItem({
             </Column>
           </Pressed>
         </ContextMenu>
-        {(node.likeCount > 0 || spoiler || actions) && (
-          // Out of the row's click, so the button stays its own TalkBack item.
-          <Row
-            verticalAlignment="center"
-            horizontalArrangement={{ spacedBy: 12 }}
-            modifiers={[padding(indent === 0 ? 40 : 32, 0, 0, 0)]}
+        {deleting ? (
+          <Text
+            style={{ typography: "bodySmall" }}
+            color={m3.onSurfaceVariant}
+            modifiers={[padding(indent === 0 ? 40 : 32, 12, 0, 12)]}
           >
-            {actions && (
-              <TextButton
-                onClick={() => actions.like(node)}
-                modifiers={[
-                  role("button"),
-                  stateDescription(node.isLiked ? "Liked" : "Not liked"),
-                  semantics({ contentDescription: `Like, ${likes}` }),
-                ]}
-              >
+            Deleting…
+          </Text>
+        ) : (
+          (node.likeCount > 0 || spoiler || actions) && (
+            // Out of the row's click, so the button stays its own TalkBack item.
+            <Row
+              verticalAlignment="center"
+              horizontalArrangement={{ spacedBy: 12 }}
+              modifiers={[padding(indent === 0 ? 40 : 32, 0, 0, 0)]}
+            >
+              {actions && (
+                <TextButton
+                  onClick={() => actions.like(node)}
+                  modifiers={[
+                    role("button"),
+                    stateDescription(node.isLiked ? "Liked" : "Not liked"),
+                    semantics({ contentDescription: `Like, ${likes}` }),
+                  ]}
+                >
+                  <Row
+                    verticalAlignment="center"
+                    horizontalArrangement={{ spacedBy: 4 }}
+                    modifiers={[clearAndSetSemantics()]}
+                  >
+                    <Icon
+                      name={Icons.thumbUp}
+                      size={16}
+                      color={node.isLiked ? m3.primary : m3.onSurfaceVariant}
+                    />
+                    <Text
+                      style={{ typography: "labelLarge" }}
+                      color={node.isLiked ? m3.primary : m3.onSurfaceVariant}
+                    >
+                      {node.likeCount > 0 ? String(node.likeCount) : "Like"}
+                    </Text>
+                  </Row>
+                </TextButton>
+              )}
+              {actions && access.canReply && (
+                <TextButton
+                  onClick={() => actions.reply(node)}
+                  modifiers={[
+                    semantics({
+                      contentDescription: `Reply to ${node.user.name}`,
+                    }),
+                  ]}
+                >
+                  <Text
+                    style={{ typography: "labelLarge" }}
+                    color={m3.onSurfaceVariant}
+                    modifiers={[clearAndSetSemantics()]}
+                  >
+                    Reply
+                  </Text>
+                </TextButton>
+              )}
+              {!actions && node.likeCount > 0 && (
                 <Row
                   verticalAlignment="center"
                   horizontalArrangement={{ spacedBy: 4 }}
@@ -153,63 +206,26 @@ export const CommentItem = memo(function CommentItem({
                 >
                   <Icon
                     name={Icons.thumbUp}
-                    size={16}
-                    color={node.isLiked ? m3.primary : m3.onSurfaceVariant}
+                    size={14}
+                    color={m3.onSurfaceVariant}
                   />
                   <Text
-                    style={{ typography: "labelLarge" }}
-                    color={node.isLiked ? m3.primary : m3.onSurfaceVariant}
+                    style={{ typography: "bodySmall" }}
+                    color={m3.onSurfaceVariant}
                   >
-                    {node.likeCount > 0 ? String(node.likeCount) : "Like"}
+                    {String(node.likeCount)}
                   </Text>
                 </Row>
-              </TextButton>
-            )}
-            {actions && access.canReply && (
-              <TextButton
-                onClick={() => actions.reply(node)}
-                modifiers={[
-                  semantics({
-                    contentDescription: `Reply to ${node.user.name}`,
-                  }),
-                ]}
-              >
-                <Text
-                  style={{ typography: "labelLarge" }}
-                  color={m3.onSurfaceVariant}
-                  modifiers={[clearAndSetSemantics()]}
-                >
-                  Reply
-                </Text>
-              </TextButton>
-            )}
-            {!actions && node.likeCount > 0 && (
-              <Row
-                verticalAlignment="center"
-                horizontalArrangement={{ spacedBy: 4 }}
-                modifiers={[clearAndSetSemantics()]}
-              >
-                <Icon
-                  name={Icons.thumbUp}
-                  size={14}
-                  color={m3.onSurfaceVariant}
-                />
-                <Text
-                  style={{ typography: "bodySmall" }}
-                  color={m3.onSurfaceVariant}
-                >
-                  {String(node.likeCount)}
-                </Text>
-              </Row>
-            )}
-            {spoiler && (
-              <TextButton onClick={() => onToggleSpoilers(node.id)}>
-                <Text style={{ typography: "labelLarge" }}>
-                  {revealed ? "Hide spoiler" : "Show spoiler"}
-                </Text>
-              </TextButton>
-            )}
-          </Row>
+              )}
+              {spoiler && (
+                <TextButton onClick={() => onToggleSpoilers(node.id)}>
+                  <Text style={{ typography: "labelLarge" }}>
+                    {revealed ? "Hide spoiler" : "Show spoiler"}
+                  </Text>
+                </TextButton>
+              )}
+            </Row>
+          )
         )}
       </Column>
     </Box>

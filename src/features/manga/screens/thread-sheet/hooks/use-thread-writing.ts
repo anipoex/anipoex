@@ -25,6 +25,7 @@ import { announce } from "@/utils/announce";
 import { failed, succeeded } from "@/utils/haptics";
 import type { CommentActions } from "../components/comment-item";
 import { LIKE_DELAY_MS } from "../constants";
+import { deleting$ } from "../state/deleting";
 import type { useThreadComments } from "./use-thread-comments";
 
 type Thread = NonNullable<ThreadQuery["Thread"]>;
@@ -222,10 +223,11 @@ export function useThreadWriting(
     },
     /** Deletes `node`, or the thread from its post; its menu row asks first. */
     remove: async (node: ThreadNode) => {
-      if (refuseOffline()) return;
+      if (refuseOffline() || deleting$[node.id].peek()) return;
       if (node.id < 0) {
         if (sending.current) return;
         sending.current = true;
+        deleting$[node.id].set(true);
         try {
           const { data } = await destroyThread({ variables: { id: threadId } });
           if (!data?.DeleteThread?.deleted) {
@@ -239,9 +241,11 @@ export function useThreadWriting(
           failed();
         } finally {
           sending.current = false;
+          deleting$[node.id].delete();
         }
         return;
       }
+      deleting$[node.id].set(true);
       const rootId = comments.rootIdOf(node.id) ?? node.id;
       if (target.kind !== "comment" && target.id === node.id)
         setTarget({ kind: "comment" });
@@ -267,6 +271,8 @@ export function useThreadWriting(
         announce("Comment deleted");
       } catch {
         failed();
+      } finally {
+        deleting$[node.id].delete();
       }
     },
     /** Shown at once, sent once taps pause. */

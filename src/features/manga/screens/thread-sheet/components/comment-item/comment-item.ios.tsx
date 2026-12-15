@@ -19,6 +19,7 @@ import {
   lineLimit,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
+import { useValue } from "@legendapp/state/react";
 import { memo } from "react";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text } from "@/components/native/swift-ui/text";
@@ -33,6 +34,7 @@ import {
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { timeAgo } from "@/utils/time-ago";
 import { INDENT, ROW_TOP } from "../../constants";
+import { deleting$ } from "../../state/deleting";
 import { commentMenu, writeAccess } from "../../utils/comment-menu";
 import { foldLabel } from "../../utils/fold";
 import { guideSegments, type Segment } from "../../utils/guides";
@@ -92,9 +94,13 @@ export const CommentItem = memo(function CommentItem({
   const blocks = blocksOf(node.comment);
   const spoiler = hasSpoiler(blocks);
   const access = writeAccess(node, actions, me, locked);
+  const deleting = useValue(() => !!deleting$[node.id].get());
   const primary = useThemeColor("primary");
   return (
-    <ContextMenu items={commentMenu(node, revealed, actions, access)}>
+    <ContextMenu
+      items={commentMenu(node, revealed, actions, access)}
+      disabled={deleting}
+    >
       <Background alignment="topLeading">
         <HStack
           alignment="top"
@@ -134,74 +140,85 @@ export const CommentItem = memo(function CommentItem({
               </Text>
               <ThreadText blocks={blocks} revealed={revealed} />
             </VStack>
-            <HStack spacing={12}>
-              {actions && (
-                <Button
-                  onPress={() => actions.like(node)}
-                  modifiers={[
-                    buttonStyle("plain"),
-                    accessibilityLabel("Like"),
-                    accessibilityValue(
-                      `${node.likeCount} ${node.likeCount === 1 ? "like" : "likes"}`,
-                    ),
-                    ...(node.isLiked
-                      ? [accessibilityAddTraits(["isSelected"])]
-                      : []),
-                  ]}
-                >
-                  <HStack spacing={4}>
-                    <Icon
-                      name={node.isLiked ? "hand.thumbsup.fill" : Icons.thumbUp}
-                      size={13}
-                      color={node.isLiked ? primary : undefined}
-                      muted={!node.isLiked}
-                    />
+            {deleting ? (
+              <Text
+                textStyle="footnote"
+                modifiers={[foregroundStyle("secondary")]}
+              >
+                Deleting…
+              </Text>
+            ) : (
+              <HStack spacing={12}>
+                {actions && (
+                  <Button
+                    onPress={() => actions.like(node)}
+                    modifiers={[
+                      buttonStyle("plain"),
+                      accessibilityLabel("Like"),
+                      accessibilityValue(
+                        `${node.likeCount} ${node.likeCount === 1 ? "like" : "likes"}`,
+                      ),
+                      ...(node.isLiked
+                        ? [accessibilityAddTraits(["isSelected"])]
+                        : []),
+                    ]}
+                  >
+                    <HStack spacing={4}>
+                      <Icon
+                        name={
+                          node.isLiked ? "hand.thumbsup.fill" : Icons.thumbUp
+                        }
+                        size={13}
+                        color={node.isLiked ? primary : undefined}
+                        muted={!node.isLiked}
+                      />
+                      <Text
+                        textStyle="footnote"
+                        modifiers={[
+                          foregroundStyle(node.isLiked ? primary : "secondary"),
+                        ]}
+                      >
+                        {node.likeCount > 0 ? String(node.likeCount) : "Like"}
+                      </Text>
+                    </HStack>
+                  </Button>
+                )}
+                {access.canReply && actions && (
+                  <Button
+                    onPress={() => actions.reply(node)}
+                    modifiers={[
+                      buttonStyle("plain"),
+                      accessibilityLabel(`Reply to ${node.user.name}`),
+                    ]}
+                  >
                     <Text
                       textStyle="footnote"
-                      modifiers={[
-                        foregroundStyle(node.isLiked ? primary : "secondary"),
-                      ]}
+                      modifiers={[foregroundStyle("secondary")]}
                     >
-                      {node.likeCount > 0 ? String(node.likeCount) : "Like"}
+                      Reply
+                    </Text>
+                  </Button>
+                )}
+                {!actions && node.likeCount > 0 && (
+                  <HStack spacing={4} modifiers={[accessibilityHidden(true)]}>
+                    <Icon name={Icons.thumbUp} size={13} muted />
+                    <Text
+                      textStyle="footnote"
+                      modifiers={[foregroundStyle("secondary")]}
+                    >
+                      {String(node.likeCount)}
                     </Text>
                   </HStack>
-                </Button>
-              )}
-              {access.canReply && actions && (
-                <Button
-                  onPress={() => actions.reply(node)}
-                  modifiers={[
-                    buttonStyle("plain"),
-                    accessibilityLabel(`Reply to ${node.user.name}`),
-                  ]}
-                >
-                  <Text
-                    textStyle="footnote"
-                    modifiers={[foregroundStyle("secondary")]}
-                  >
-                    Reply
-                  </Text>
-                </Button>
-              )}
-              {!actions && node.likeCount > 0 && (
-                <HStack spacing={4} modifiers={[accessibilityHidden(true)]}>
-                  <Icon name={Icons.thumbUp} size={13} muted />
-                  <Text
-                    textStyle="footnote"
-                    modifiers={[foregroundStyle("secondary")]}
-                  >
-                    {String(node.likeCount)}
-                  </Text>
-                </HStack>
-              )}
-              {spoiler && (
-                <Button
-                  label={revealed ? "Hide spoiler" : "Show spoiler"}
-                  onPress={() => onToggleSpoilers(node.id)}
-                  modifiers={[buttonStyle("borderless")]}
-                />
-              )}
-            </HStack>
+                )}
+                {spoiler && (
+                  <Button
+                    label={revealed ? "Hide spoiler" : "Show spoiler"}
+                    onPress={() => onToggleSpoilers(node.id)}
+                    modifiers={[buttonStyle("borderless")]}
+                  />
+                )}
+              </HStack>
+            )}
           </VStack>
         </HStack>
         <Background.Content>

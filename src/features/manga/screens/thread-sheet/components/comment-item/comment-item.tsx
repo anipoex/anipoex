@@ -1,3 +1,4 @@
+import { useValue } from "@legendapp/state/react";
 import { Typography } from "panelui-native/components/typography";
 import { cn } from "panelui-native/utils/cn";
 import { Button } from "panelui-web/button";
@@ -14,6 +15,7 @@ import {
 } from "@/features/manga/utils/threads";
 import { timeAgo } from "@/utils/time-ago";
 import { INDENT, ROW_TOP } from "../../constants";
+import { deleting$ } from "../../state/deleting";
 import { commentMenu, writeAccess } from "../../utils/comment-menu";
 import { foldLabel } from "../../utils/fold";
 import { guideSegments, type Segment } from "../../utils/guides";
@@ -99,10 +101,15 @@ export const CommentItem = memo(function CommentItem({
 }: CommentItemProps) {
   const blocks = blocksOf(node.comment);
   const access = writeAccess(node, actions, me, locked);
+  const deleting = useValue(() => !!deleting$[node.id].get());
   return (
-    <ContextMenu items={commentMenu(node, revealed, actions, access)}>
+    <ContextMenu
+      items={commentMenu(node, revealed, actions, access)}
+      disabled={deleting}
+    >
       <article
         aria-label={commentSpoken(node, parent, revealed)}
+        aria-busy={deleting || undefined}
         className="relative px-4"
       >
         {/* biome-ignore lint/a11y/noStaticElementInteractions: links and images keep the browser's menu. */}
@@ -129,67 +136,73 @@ export const CommentItem = memo(function CommentItem({
                 </Typography>
               </Typography>
               <ThreadText blocks={blocks} revealed={revealed} />
-              <View className="flex-row items-center gap-3">
-                {actions ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className={cn(
-                      "-ms-2 h-7 gap-1 px-2",
-                      node.isLiked && "text-primary",
-                    )}
-                    aria-pressed={node.isLiked}
-                    aria-label={`Like, ${node.likeCount} ${node.likeCount === 1 ? "like" : "likes"}`}
-                    onClick={() => actions.like(node)}
-                  >
-                    <Icon name={Icons.thumbUp} size={14} color="inherit" />
-                    {node.likeCount > 0 && node.likeCount}
-                  </Button>
-                ) : (
-                  node.likeCount > 0 && (
-                    <View className="flex-row items-center gap-1" aria-hidden>
-                      <Icon name={Icons.thumbUp} size={14} muted />
+              {deleting ? (
+                <Typography type="body-xs" muted className="py-1.5">
+                  Deleting…
+                </Typography>
+              ) : (
+                <View className="flex-row items-center gap-3">
+                  {actions ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={cn(
+                        "-ms-2 h-7 gap-1 px-2",
+                        node.isLiked && "text-primary",
+                      )}
+                      aria-pressed={node.isLiked}
+                      aria-label={`Like, ${node.likeCount} ${node.likeCount === 1 ? "like" : "likes"}`}
+                      onClick={() => actions.like(node)}
+                    >
+                      <Icon name={Icons.thumbUp} size={14} color="inherit" />
+                      {node.likeCount > 0 && node.likeCount}
+                    </Button>
+                  ) : (
+                    node.likeCount > 0 && (
+                      <View className="flex-row items-center gap-1" aria-hidden>
+                        <Icon name={Icons.thumbUp} size={14} muted />
+                        <Typography type="body-xs" muted>
+                          {node.likeCount}
+                        </Typography>
+                      </View>
+                    )
+                  )}
+                  {actions && access.canReply && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 gap-1 px-2"
+                      aria-label={`Reply to ${node.user.name}`}
+                      onClick={() => actions.reply(node)}
+                    >
+                      <Icon name={Icons.reply} size={14} color="inherit" />
+                      Reply
+                    </Button>
+                  )}
+                  {node.siteUrl && (
+                    <a
+                      href={node.siteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:underline"
+                    >
                       <Typography type="body-xs" muted>
-                        {node.likeCount}
+                        Open on AniList
                       </Typography>
-                    </View>
-                  )
-                )}
-                {actions && access.canReply && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 gap-1 px-2"
-                    aria-label={`Reply to ${node.user.name}`}
-                    onClick={() => actions.reply(node)}
-                  >
-                    <Icon name={Icons.reply} size={14} color="inherit" />
-                    Reply
-                  </Button>
-                )}
-                {node.siteUrl && (
-                  <a
-                    href={node.siteUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:underline"
-                  >
-                    <Typography type="body-xs" muted>
-                      Open on AniList
-                    </Typography>
-                  </a>
-                )}
-                {hasSpoiler(blocks) && (
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0"
-                    onClick={() => onToggleSpoilers(node.id)}
-                  >
-                    {revealed ? "Hide spoiler" : "Show spoiler"}
-                  </Button>
-                )}
-              </View>
+                    </a>
+                  )}
+                  {hasSpoiler(blocks) && (
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0"
+                      onClick={() => onToggleSpoilers(node.id)}
+                    >
+                      {revealed ? "Hide spoiler" : "Show spoiler"}
+                    </Button>
+                  )}
+                </View>
+              )}
             </View>
           </View>
         </div>
