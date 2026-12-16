@@ -1,60 +1,45 @@
-import { useMutation } from "@apollo/client/react";
-import {
-  DeleteMangaTrackingDocument,
-  SaveMangaTrackingDocument,
-} from "../graphql/manga-tracking.generated";
-import {
-  felt,
-  onDeleted,
-  onSaved,
-  REMOVE_ERROR,
-  SAVE_ERROR,
-} from "../utils/save-tracking";
+import { useState } from "react";
+import { catalogFor } from "../utils/catalog";
+import type { MangaKey } from "../utils/manga-key";
 import type { SaveVariables } from "../utils/tracking-form";
 
-/** Without a `mediaId` (nothing loaded yet) the cache isn't updated. */
-export function useSaveTracking(mediaId: number | undefined) {
-  const [saveEntry, { loading: saving }] = useMutation(
-    SaveMangaTrackingDocument,
-    {
-      context: { errorMessage: SAVE_ERROR },
-      update: mediaId == null ? undefined : onSaved(mediaId),
-    },
-  );
+/** Saves through the manga's catalog; without a key nothing is loaded yet. */
+export function useSaveTracking(key: MangaKey | null) {
+  const [saving, setSaving] = useState(0);
+  const [removing, setRemoving] = useState(0);
 
-  const [deleteEntry, { loading: removing }] = useMutation(
-    DeleteMangaTrackingDocument,
-    {
-      context: { errorMessage: REMOVE_ERROR },
-      update: mediaId == null ? undefined : onDeleted(mediaId),
-    },
-  );
+  const busy = async <T>(
+    set: (change: (n: number) => number) => void,
+    work: () => Promise<T>,
+  ) => {
+    set((n) => n + 1);
+    try {
+      return await work();
+    } finally {
+      set((n) => n - 1);
+    }
+  };
+  const target = () => {
+    if (!key) throw new Error("No manga to save");
+    return { key, catalog: catalogFor(key) };
+  };
 
   return {
-    saving,
-    removing,
+    saving: saving > 0,
+    removing: removing > 0,
     /**
      * `queueOffline`: the caller keeps the change when AniList can't take it
      * now (no connection, its rate limit or a server error).
      */
-    save: async (variables: SaveVariables, { queueOffline = false } = {}) => {
-      const result = await felt(
-        saveEntry({
-          variables,
-          context: (base) => ({ ...base, queueOffline }),
-        }),
-        queueOffline,
-      );
-      return result.data?.SaveMediaListEntry;
-    },
-    remove: async (entryId: number, { queueOffline = false } = {}) => {
-      await felt(
-        deleteEntry({
-          variables: { id: entryId },
-          context: (base) => ({ ...base, queueOffline }),
-        }),
-        queueOffline,
-      );
-    },
+    save: (variables: SaveVariables, { queueOffline = false } = {}) =>
+      busy(setSaving, () => {
+        const { key, catalog } = target();
+        return catalog.saveProgress(key, variables, { queueOffline });
+      }),
+    remove: (entryId: number, { queueOffline = false } = {}) =>
+      busy(setRemoving, () => {
+        const { key, catalog } = target();
+        return catalog.remove(key, entryId, { queueOffline });
+      }),
   };
 }

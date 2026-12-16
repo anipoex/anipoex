@@ -69,7 +69,7 @@ export function useReadingProgress(
 ) {
   const entryId = manga?.mediaListEntry?.id;
   const entry = useTrackingEntry(entryId);
-  const { save, remove } = useSaveTracking(manga?.id);
+  const { save, remove } = useSaveTracking(manga ? key : null);
   const [notice, setNotice] = useState<Notice>();
   const done = useRef(new Set<string>());
   const notNow = useRef(false);
