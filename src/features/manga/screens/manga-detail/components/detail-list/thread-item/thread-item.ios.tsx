@@ -17,6 +17,7 @@ import { Text } from "@/components/native/swift-ui/text";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ContextMenu } from "@/components/ui/menu";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import { threadHref } from "@/features/manga/utils/threads";
 import type { ThreadItemProps } from "./thread-item";
 import { threadMenu } from "./utils";
@@ -30,7 +31,9 @@ export const ThreadItem = memo(function ThreadItem({
   return (
     <ContextMenu items={threadMenu(thread)}>
       <Button
-        onPress={() => router.push(threadHref(mangaId, thread.id))}
+        onPress={() =>
+          router.push(threadHref(mangaKey("anilist", mangaId), thread.id))
+        }
         modifiers={[
           buttonStyle("plain"),
           accessibilityLabel(thread.spoken),

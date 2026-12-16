@@ -24,6 +24,7 @@ import { Image } from "@/components/native/swift-ui/image";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import { Icon, Icons, sfSymbol } from "@/components/ui/icon";
 import { addToPlanning } from "@/features/manga/state/planning-adds";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { hideWithUndo, useSeasonCard } from "./hooks/use-season-card";
 import type { SeasonCardProps } from "./season-card";
@@ -98,7 +99,9 @@ export function SeasonCard({ manga }: SeasonCardProps) {
           modifiers={[
             frame({ maxWidth: Infinity, alignment: "leading" }),
             contentShape(shapes.rectangle()),
-            onTapGesture(() => router.push(`/manga/${row.id}`)),
+            onTapGesture(() =>
+              router.push(mangaHref(mangaKey("anilist", row.id))),
+            ),
             accessibilityElement("ignore"),
             accessibilityLabel(row.label),
             accessibilityAddTraits(["isLink"]),

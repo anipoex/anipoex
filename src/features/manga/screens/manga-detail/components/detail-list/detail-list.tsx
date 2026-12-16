@@ -26,6 +26,7 @@ import {
 } from "@/components/layout/legend-list";
 import { ListFooter } from "@/features/manga/components/list-footer";
 import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import { isSheetOverDetail } from "@/features/manga/utils/source-list-href";
 import type { ThreadSummary } from "@/features/manga/utils/threads";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
@@ -134,7 +135,7 @@ export function DetailList({
   const entryId = manga.mediaListEntry?.id;
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
   const covered = useNavigationState((state) =>
-    isSheetOverDetail(state, String(manga.id)),
+    isSheetOverDetail(state, mangaKey("anilist", manga.id)),
   );
   const [earlierOpen, setEarlierOpen] = useState(false);
   const [nextOpen, setNextOpen] = useState(false);

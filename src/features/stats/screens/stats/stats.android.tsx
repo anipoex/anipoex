@@ -29,6 +29,7 @@ import {
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
 import { Progress } from "@/components/ui/progress";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { SettingsPage } from "@/features/settings/components/settings-page";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { Delta, Period, PeriodStats } from "../../utils/period";
@@ -650,7 +651,7 @@ function RecentItem({
       count={count}
       colors={{ containerColor: m3.surfaceContainer }}
       accessibilityLabel={row.spoken}
-      onPress={() => router.push(`/manga/${row.id}`)}
+      onPress={() => router.push(mangaHref(mangaKey("anilist", row.id)))}
     >
       <SegmentedListItem.Leading>
         <Box modifiers={[size(38, 54)]}>

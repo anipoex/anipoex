@@ -25,6 +25,7 @@ import { Image } from "@/components/native/jetpack-compose/image";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
 import { addToPlanning } from "@/features/manga/state/planning-adds";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { hideWithUndo, useSeasonCard } from "./hooks/use-season-card";
 import type { SeasonCardProps } from "./season-card";
@@ -78,7 +79,8 @@ export function SeasonCard({ manga }: SeasonCardProps) {
             fillMaxWidth(),
             clip(Shapes.RoundedCorner(12)),
             combinedClickable({
-              onClick: () => router.push(`/manga/${row.id}`),
+              onClick: () =>
+                router.push(mangaHref(mangaKey("anilist", row.id))),
             }),
             semantics({ contentDescription: row.label }),
             padding(0, 4, 8, 4),

@@ -42,6 +42,7 @@ import {
 } from "@/utils/widget-updates";
 import { scanStops } from "../../state/scan-views";
 import { type LibraryActivity, libraryStatus } from "../library-run";
+import { mangaKey, mangaLink } from "../manga-key";
 import type {
   LibraryActivityArgs,
   ScanActivity,
@@ -381,7 +382,10 @@ export function startScanActivity({
   else {
     // An ended Live Activity can't take updates: a new one replaces it.
     void group.activity?.end("immediate").catch(() => {});
-    group.activity = start(propsOf(group), `anipoex://manga/${mangaId}`);
+    group.activity = start(
+      propsOf(group),
+      mangaLink(mangaKey("anilist", mangaId)),
+    );
     group.updates = updates(group.activity);
   }
 

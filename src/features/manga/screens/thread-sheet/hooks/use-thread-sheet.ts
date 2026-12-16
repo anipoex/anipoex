@@ -7,8 +7,7 @@ import { Icons } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { ThreadDocument } from "@/features/manga/graphql/manga-threads.generated";
 import { useConfirmLeave } from "@/features/manga/hooks/use-confirm-leave";
-import { useSheetOver } from "@/features/manga/hooks/use-sheet-over";
-import { isOverDetail } from "@/features/manga/utils/source-list-href";
+import { useSheetOverDetail } from "@/features/manga/hooks/use-sheet-over";
 import type { ThreadNode } from "@/features/manga/utils/thread-tree";
 import { threadHref } from "@/features/manga/utils/threads";
 import {
@@ -24,17 +23,9 @@ import { useThreadWriting } from "./use-thread-writing";
 
 /** The route's thread: its row's cached post, then its comments. */
 export function useThreadSheet() {
-  const { id, threadId } = useLocalSearchParams<{
-    id: string;
-    threadId: string;
-  }>();
+  const { threadId } = useLocalSearchParams<{ threadId: string }>();
   const navigation = useNavigation();
-
-  useSheetOver(
-    (state) => isOverDetail(state, id),
-    `/manga/${id}`,
-    threadHref(id, Number(threadId)),
-  );
+  useSheetOverDetail((key) => threadHref(key, Number(threadId)));
 
   const client = useApolloClient();
   const variables = { id: Number(threadId) };

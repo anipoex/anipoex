@@ -11,6 +11,7 @@ import {
 } from "@/utils/local-notifications";
 import { widgetImage } from "@/utils/widget-image";
 import { findSequelNotices, markNoticed } from "../state/next-seasons";
+import { mangaKey, mangaLink } from "./manga-key";
 import {
   chapterLabel,
   type NewChapters,
@@ -109,7 +110,7 @@ export async function prepareNewChapterPosts(
           title: m.name,
           body: chapterLabel(m.from, m.to),
           image: images[i],
-          url: `anipoex://manga/${m.mangaId}`,
+          url: mangaLink(mangaKey("anilist", m.mangaId)),
           group: GROUP,
           sortKey: newestFirst(m.uploadedAt),
           silent: true,
@@ -121,7 +122,7 @@ export async function prepareNewChapterPosts(
           title: s.title,
           body: s.body,
           image: images[shown.length + i],
-          url: `anipoex://manga/${s.sequelId}`,
+          url: mangaLink(mangaKey("anilist", s.sequelId)),
           group: GROUP,
           sortKey: newestFirst(now),
           silent: true,

@@ -20,6 +20,7 @@ import {
   DISCARD_DIALOG,
   discardItem,
 } from "@/features/activity/utils/row-menu";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { EntryItemProps } from "./entry-item";
 import { useEntryItem } from "./hooks/use-entry-item";
@@ -35,7 +36,9 @@ export const EntryItem = memo(function EntryItem({ id }: EntryItemProps) {
     <SwipeActions>
       <ContextMenu items={[discardItem(id, discard)]}>
         <Button
-          onPress={() => router.navigate(`/manga/${id}`)}
+          onPress={() =>
+            router.navigate(mangaHref(mangaKey("anilist", Number(id))))
+          }
           modifiers={[buttonStyle("plain")]}
         >
           <HStack spacing={12} modifiers={ROW_FILL}>

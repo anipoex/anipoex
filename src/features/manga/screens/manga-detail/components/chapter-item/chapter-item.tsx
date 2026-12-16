@@ -11,6 +11,8 @@ import { Menu } from "@/components/ui/menu";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { downloadFraction, type QueuedDownload } from "@/features/downloads";
 import { chapterMeta } from "@/features/manga/utils/continue-label";
+import { mangaKey } from "@/features/manga/utils/manga-key";
+import { readerHref } from "@/features/manga/utils/source-list-href";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { Continue$ } from "../../hooks/use-continue";
 import { useChapterDownload } from "./hooks/use-chapter-download";
@@ -85,13 +87,7 @@ export const ChapterItem = memo(function ChapterItem({
     <View>
       <Frame.Row
         onClick={() =>
-          router.push({
-            pathname: "/manga/[id]/reader",
-            params: {
-              id: manga.id,
-              chapter: chapter.id,
-            },
-          })
+          router.push(readerHref(mangaKey("anilist", manga.id), chapter.id))
         }
         // Dimmed, not `disabled`: a read chapter still opens.
         className={cn(

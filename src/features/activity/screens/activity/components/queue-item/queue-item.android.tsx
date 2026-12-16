@@ -20,6 +20,7 @@ import { ContextMenu } from "@/components/ui/menu";
 import { queuedIds } from "@/features/activity/utils/ids";
 import { split } from "@/features/activity/utils/state";
 import { readingQueue$ } from "@/features/manga/state/reading-queue";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { queuedMenu } from "../../utils/row-menu";
 import type { QueueItemProps } from "./queue-item";
@@ -34,7 +35,8 @@ export const QueueItem = memo(function QueueItem({
   const cover = useValue(item$.cover);
   const retry = useValue(() => item$.only.get()?.length ?? 0);
   const m3 = useThemeM3Colors();
-  const open = () => router.navigate(`/manga/${item$.mangaId.peek()}`);
+  const open = () =>
+    router.navigate(mangaHref(mangaKey("anilist", item$.mangaId.peek())));
 
   return (
     <Box

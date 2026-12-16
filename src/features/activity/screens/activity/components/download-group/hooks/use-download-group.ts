@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { groupDownloadIds } from "@/features/activity/utils/ids";
 import { split } from "@/features/activity/utils/state";
 import { downloadFraction, downloadQueue$ } from "@/features/downloads";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { groupProgress } from "../../../utils/progress";
 import { expanded$ } from "../../../utils/state";
 
@@ -22,7 +23,7 @@ export function useDownloadGroup(id: string) {
     cover,
     expanded,
     group: { id, mangaId, sourceId: id.slice(slash + 1) },
-    open: () => router.navigate(`/manga/${mangaId}`),
+    open: () => router.navigate(mangaHref(mangaKey("anilist", mangaId))),
     summary: () =>
       groupProgress(
         source,

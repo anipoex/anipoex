@@ -18,6 +18,7 @@ import { LegendList } from "@/components/layout/legend-list";
 import { PRESS } from "@/components/ui/press";
 import { ScrimGradient } from "@/components/ui/scrim";
 import { COVER_ROUNDED } from "@/features/manga/components/manga-card";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import type { SearchParams } from "@/features/manga/utils/search-params";
 import type { MangaEntry } from "@/features/manga/utils/to-entries";
 import { useRailScroll } from "../../hooks/use-rail-scroll";
@@ -68,7 +69,8 @@ export function HeroSection({ title, media, params }: HeroSectionProps) {
 
 function useOpen() {
   const router = useRouter();
-  return (manga: MangaEntry) => router.push(`/manga/${manga.id}`);
+  return (manga: MangaEntry) =>
+    router.push(mangaHref(mangaKey("anilist", manga.id)));
 }
 
 /** Moves on by itself; a hover or keyboard focus picks one and holds it. */

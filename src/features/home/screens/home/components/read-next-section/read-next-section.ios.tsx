@@ -36,6 +36,7 @@ import { cardLabel } from "@/features/home/utils/read-next-card";
 import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
 import { addToPlanning } from "@/features/manga/state/planning-adds";
 import { scoreBand } from "@/features/manga/utils/community-stats";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { toRouteParams } from "@/features/manga/utils/search-params";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { SectionPlaceholder } from "../section-placeholder";
@@ -156,7 +157,9 @@ const ReadNextCard = memo(function ReadNextCard(card: ReadNextCardValues) {
           shape: "roundedRectangle",
           cornerRadius: 18,
         }),
-        onTapGesture(() => router.push(`/manga/${card.id}`)),
+        onTapGesture(() =>
+          router.push(mangaHref(mangaKey("anilist", card.id))),
+        ),
       ]}
     >
       <ZStack

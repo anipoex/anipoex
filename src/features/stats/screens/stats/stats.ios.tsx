@@ -37,6 +37,7 @@ import { Image } from "@/components/native/swift-ui/image";
 import { Text } from "@/components/native/swift-ui/text";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
 import { Progress } from "@/components/ui/progress";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { SettingsPage } from "@/features/settings/components/settings-page";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { Delta, PeriodStats } from "../../utils/period";
@@ -582,7 +583,7 @@ function RecentItem({ row, compact }: { row: RecentRow; compact: boolean }) {
 
   return (
     <Button
-      onPress={() => router.push(`/manga/${row.id}`)}
+      onPress={() => router.push(mangaHref(mangaKey("anilist", row.id)))}
       modifiers={[buttonStyle("plain"), accessibilityLabel(row.spoken)]}
     >
       <HStack spacing={12} modifiers={ROW_FILL}>

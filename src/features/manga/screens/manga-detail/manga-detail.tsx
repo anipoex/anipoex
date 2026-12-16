@@ -1,5 +1,5 @@
 import { Computed, useObservable, useValue } from "@legendapp/state/react";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { Typography } from "panelui-native/components/typography";
 import { cn } from "panelui-native/utils/cn";
 import { useEffect, useState } from "react";
@@ -17,12 +17,17 @@ import {
 } from "@/features/extensions";
 import { OffsetSheet } from "@/features/manga/components/offset-sheet";
 import { useMangaEntry } from "@/features/manga/hooks/use-manga-entry";
+import { useRouteMangaKey } from "@/features/manga/hooks/use-route-manga-key";
 import { useSourceChapters } from "@/features/manga/hooks/use-source-chapters";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
 import { startTitleSearch } from "@/features/manga/state/title-search";
+import { anilistIdOf } from "@/features/manga/utils/manga-key";
 import { clearNewChapters } from "@/features/manga/utils/new-chapter-notifications";
-import { sourceListHref } from "@/features/manga/utils/source-list-href";
+import {
+  readerHref,
+  sourceListHref,
+} from "@/features/manga/utils/source-list-href";
 import { searchTitles } from "@/features/manga/utils/source-match";
 import { client } from "@/graphql/client";
 import { useMaxHeaderHeight } from "@/hooks/use-max-header-height";
@@ -34,7 +39,9 @@ import type { ContinueAction } from "./hooks/use-continue";
 import { refreshReviews } from "./utils/reviews";
 
 export function MangaDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const key = useRouteMangaKey();
+  // Not found until P3 opens other sources.
+  const id = String((key && anilistIdOf(key)) ?? Number.NaN);
   const maxHeaderHeight = useMaxHeaderHeight();
   const { manga, loading, fetching, refreshing, refresh, queued } =
     useMangaEntry(id);
@@ -91,12 +98,9 @@ export function MangaDetail() {
     : [chapters, season, earlier, next];
   const openContinue = () => {
     const action = continue$.peek();
-    if (action?.chapter)
-      router.push({
-        pathname: "/manga/[id]/reader",
-        params: { id, chapter: action.chapter.id },
-      });
-    else if (action) router.push(sourceListHref(id));
+    if (!key) return;
+    if (action?.chapter) router.push(readerHref(key, action.chapter.id));
+    else if (action) router.push(sourceListHref(key));
   };
 
   const refreshAll = () =>
@@ -140,12 +144,14 @@ export function MangaDetail() {
                       [match.sourceId],
                       searchTitles(manga).search[0] ?? "",
                     );
-                  router.push(sourceListHref(id, true));
+                  if (key) router.push(sourceListHref(key, true));
                 },
               },
               {
                 label: "Choose another source",
-                onPress: () => router.push(sourceListHref(id)),
+                onPress: () => {
+                  if (key) router.push(sourceListHref(key));
+                },
               },
             ],
           }

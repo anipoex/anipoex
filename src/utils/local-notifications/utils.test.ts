@@ -3,12 +3,15 @@ import { focusedRoutes, linkHref, routePath } from "./utils";
 
 describe("focusedRoutes", () => {
   test("walks the focused branch and drops preloaded screens", () => {
-    const sheet = { name: "manga/[id]/sources", params: { id: "1" } };
+    const sheet = {
+      name: "manga/[source]/[id]/sources",
+      params: { source: "anilist", id: "1" },
+    };
     const stack = {
       index: 2,
       routes: [
         { name: "index" },
-        { name: "manga/[id]/index" },
+        { name: "manga/[source]/[id]/index" },
         sheet,
         { name: "preloaded" },
       ],
@@ -19,8 +22,8 @@ describe("focusedRoutes", () => {
     };
     expect(focusedRoutes(root).map((r) => r.name)).toEqual([
       "index",
-      "manga/[id]/index",
-      "manga/[id]/sources",
+      "manga/[source]/[id]/index",
+      "manga/[source]/[id]/sources",
     ]);
   });
 });
@@ -28,8 +31,11 @@ describe("focusedRoutes", () => {
 describe("routePath", () => {
   test("fills the params and drops index", () => {
     expect(
-      routePath({ name: "manga/[id]/index", params: { id: "151460" } }),
-    ).toBe("/manga/151460");
+      routePath({
+        name: "manga/[source]/[id]/index",
+        params: { source: "anilist", id: "151460" },
+      }),
+    ).toBe("/manga/anilist/151460");
   });
 
   test("keeps a static route and ignores query params", () => {
@@ -44,8 +50,15 @@ describe("routePath", () => {
 });
 
 describe("linkHref", () => {
+  test("moves a manga link posted by an older build", () => {
+    expect(linkHref("anipoex://manga/1")).toBe("/manga/anilist/1");
+    expect(linkHref("anipoex://manga/1/reader?chapter=c")).toBe(
+      "/manga/anilist/1/reader?chapter=c",
+    );
+  });
+
   test("drops the scheme and moves Activity's old path", () => {
-    expect(linkHref("anipoex://manga/1")).toBe("/manga/1");
+    expect(linkHref("anipoex://manga/anilist/1")).toBe("/manga/anilist/1");
     expect(linkHref("anipoex://settings/activity?filter=send")).toBe(
       "/activity?filter=send",
     );

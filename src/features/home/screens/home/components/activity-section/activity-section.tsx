@@ -4,6 +4,7 @@ import { Frame } from "panelui-web/frame";
 import { memo } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import type { HomeActivityFragment } from "@/features/home/graphql/home-sections.generated";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { timeAgo } from "@/utils/time-ago";
 import { activityAction } from "./utils";
 
@@ -42,7 +43,11 @@ const ActivityRow = memo(function ActivityRow({
   return (
     <Frame.Row
       aria-label={`${name} ${action} ${title}, ${ago.spoken}`}
-      onClick={media ? () => router.push(`/manga/${media.id}`) : undefined}
+      onClick={
+        media
+          ? () => router.push(mangaHref(mangaKey("anilist", media.id)))
+          : undefined
+      }
     >
       <Frame.Media>
         <Avatar src={user?.avatar?.medium} name={name} size="sm" />

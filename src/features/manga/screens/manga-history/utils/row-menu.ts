@@ -1,8 +1,10 @@
 import { router } from "expo-router";
 import { Icons } from "@/components/ui/icon";
 import type { MenuItem } from "@/components/ui/menu";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 
-export const openManga = (mediaId: number) => router.push(`/manga/${mediaId}`);
+export const openManga = (mediaId: number) =>
+  router.push(mangaHref(mangaKey("anilist", mediaId)));
 
 /** Shows only this manga's activity; `undefined` shows everything again. */
 export const filterBy = (mediaId: number | undefined) =>

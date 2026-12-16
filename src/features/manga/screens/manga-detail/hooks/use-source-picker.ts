@@ -21,6 +21,7 @@ import {
   chaptersAheadOf,
   latestChapterOf,
 } from "@/features/manga/utils/latest-chapter";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import { mediaKey } from "@/features/manga/utils/msu";
 import { openSourcePage } from "@/features/manga/utils/open-source-page";
 import { sourceListHref } from "@/features/manga/utils/source-list-href";
@@ -72,7 +73,7 @@ export function useSourcePicker(manga: SourcePickerManga) {
     });
   };
 
-  const open = () => router.push(sourceListHref(manga.id));
+  const open = () => router.push(sourceListHref(mangaKey("anilist", manga.id)));
 
   const menu: MenuItem[] = [
     // Only a matched manga on an installed source has a page to open.

@@ -49,16 +49,16 @@ describe("a Scan all's toast", () => {
   test("hides under its source list and comes back when it closes", () => {
     const scan = start(9101);
     expect(shown()).toHaveLength(1);
-    shownPath$.set("/manga/9101/sources");
+    shownPath$.set("/manga/anilist/9101/sources");
     expect(shown()).toHaveLength(0);
-    shownPath$.set("/manga/9101");
+    shownPath$.set("/manga/anilist/9101");
     expect(shown()).toHaveLength(1);
     scan.end(0);
   });
 
   test("stays under another manga's source list", () => {
     const scan = start(9102);
-    shownPath$.set("/manga/9109/sources");
+    shownPath$.set("/manga/anilist/9109/sources");
     expect(shown()).toHaveLength(1);
     scan.end(0);
   });

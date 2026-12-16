@@ -10,6 +10,7 @@ import { isModifiedClick } from "@/components/layout/tabs/hooks/use-tab-press";
 import { Icon, Icons } from "@/components/ui/icon";
 import { PRESS } from "@/components/ui/press";
 import { addToPlanning } from "@/features/manga/state/planning-adds";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { hideWithUndo, useSeasonCard } from "./hooks/use-season-card";
 
@@ -87,12 +88,15 @@ export function SeasonCard({ manga }: SeasonCardProps) {
           key={row.id}
           role="link"
           // An href, so a modified or middle click opens a new tab.
-          {...{ href: `/manga/${row.id}`, dataSet: { sequel: row.id } }}
+          {...{
+            href: mangaHref(mangaKey("anilist", row.id)),
+            dataSet: { sequel: row.id },
+          }}
           aria-label={row.label}
           onPress={(event) => {
             if (isModifiedClick(event as unknown as MouseEvent)) return;
             event.preventDefault();
-            router.push(`/manga/${row.id}`);
+            router.push(mangaHref(mangaKey("anilist", row.id)));
           }}
           className={cn("flex-row items-center gap-3 rounded-lg", PRESS)}
         >

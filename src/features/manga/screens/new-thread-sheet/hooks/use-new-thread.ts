@@ -1,12 +1,12 @@
 import { useMutation } from "@apollo/client/react";
 import { useValue } from "@legendapp/state/react";
-import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { SaveThreadDocument } from "@/features/manga/graphql/thread-mutations.generated";
 import { useConfirmLeave } from "@/features/manga/hooks/use-confirm-leave";
-import { useSheetOver } from "@/features/manga/hooks/use-sheet-over";
-import { isOverDetail } from "@/features/manga/utils/source-list-href";
+import { useSheetOverDetail } from "@/features/manga/hooks/use-sheet-over";
+import { anilistIdOf } from "@/features/manga/utils/manga-key";
 import { addThread } from "@/features/manga/utils/thread-edits";
 import {
   MANGA_FORUM,
@@ -22,16 +22,10 @@ import { DISCARD, STILL_POSTING } from "../constants";
 
 /** A new thread's draft and its send; a sent one opens in its own sheet. */
 export function useNewThread() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const mangaId = Number(id);
   const navigation = useNavigation();
   const router = useRouter();
-
-  useSheetOver(
-    (state) => isOverDetail(state, id),
-    `/manga/${id}`,
-    newThreadHref(id),
-  );
+  const key = useSheetOverDetail(newThreadHref);
+  const mangaId = key && anilistIdOf(key);
 
   const online = useValue(network$.online);
   // A link can open the sheet signed out; the entry points hide it then.
@@ -58,7 +52,8 @@ export function useNewThread() {
   }, [posted, navigation, router]);
 
   const send = async () => {
-    if (busy.current || problem) return;
+    // Threads are AniList's: another source's manga has no forum.
+    if (busy.current || problem || !key || mangaId == null) return;
     if (!network$.online.peek()) {
       toast.error("You're offline. Try again once you're back.");
       return;
@@ -85,7 +80,7 @@ export function useNewThread() {
       succeeded();
       announce("Posted");
       leave.release();
-      setPosted(threadHref(mangaId, thread.id));
+      setPosted(threadHref(key, thread.id));
     } catch {
       // The draft stays; a toast has said why.
       failed();

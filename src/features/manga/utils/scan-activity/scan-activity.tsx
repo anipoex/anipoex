@@ -4,8 +4,9 @@ import { desktop } from "@/utils/desktop";
 import { ScanCard } from "../../components/scan-card";
 import { scanStops, scanViews$, shownPath$ } from "../../state/scan-views";
 import { type LibraryActivity, libraryStatus } from "../library-run";
+import { mangaKey } from "../manga-key";
 import type { NewChapterPosts } from "../new-chapter-notifications";
-import { sourceListMangaId } from "../source-list-href";
+import { sourceListKey } from "../source-list-href";
 import { marksById, orderMarks, type SourceMark, setMark } from "./utils/marks";
 import {
   counted,
@@ -161,7 +162,9 @@ export function startScanActivity({
         group.live = scanToast(
           "Scanning sources",
           String(mangaId),
-          (path) => path === ACTIVITY || sourceListMangaId(path) === mangaId,
+          (path) =>
+            path === ACTIVITY ||
+            sourceListKey(path) === mangaKey("anilist", mangaId),
         );
       return;
     }

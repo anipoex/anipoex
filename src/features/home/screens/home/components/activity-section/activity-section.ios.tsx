@@ -20,6 +20,7 @@ import { Image } from "@/components/native/swift-ui/image";
 import { Text } from "@/components/native/swift-ui/text";
 import { AVATAR_SIZE, Avatar } from "@/components/ui/avatar";
 import type { HomeActivityFragment } from "@/features/home/graphql/home-sections.generated";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { timeAgo } from "@/utils/time-ago";
 import type { ActivitySectionProps } from "./activity-section";
@@ -86,7 +87,11 @@ const ActivityRow = memo(function ActivityRow({
         frame({ maxWidth: Infinity, alignment: "leading" }),
         contentShape(shapes.rectangle()),
         ...(media
-          ? [onTapGesture(() => router.push(`/manga/${media.id}`))]
+          ? [
+              onTapGesture(() =>
+                router.push(mangaHref(mangaKey("anilist", media.id))),
+              ),
+            ]
           : []),
         accessibilityElement("ignore"),
         accessibilityLabel(`${line}, ${when.spoken}`),

@@ -21,6 +21,7 @@ import { Image } from "@/components/native/jetpack-compose/image";
 import { linearGradient } from "@/components/native/jetpack-compose/linear-gradient";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
 import { Text } from "@/components/native/jetpack-compose/text";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { toRouteParams } from "@/features/manga/utils/search-params";
 import { useScreenReader } from "@/hooks/use-screen-reader";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
@@ -72,7 +73,9 @@ export function HeroSection({ title, media, params }: HeroSectionProps) {
                 background(
                   item.coverImage?.color ?? m3.surfaceContainerHighest,
                 ),
-                clickable(() => router.push(`/manga/${item.id}`)),
+                clickable(() =>
+                  router.push(mangaHref(mangaKey("anilist", item.id))),
+                ),
                 semantics({
                   contentDescription: `#${i + 1} trending, ${name}`,
                 }),

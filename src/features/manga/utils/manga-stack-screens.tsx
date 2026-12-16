@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import { Platform } from "react-native";
 import type { useThemeM3Colors } from "@/hooks/use-theme";
-import { DETAIL_ROUTE, DETAIL_SHEETS } from "./source-list-href";
+import { DETAIL_ROUTE, DETAIL_SHEETS, READER_ROUTE } from "./source-list-href";
 
 /** A sheet over the detail: half height, full on a drag. */
 function sheetOptions(
@@ -35,7 +35,7 @@ export function mangaStackScreens(m3: ReturnType<typeof useThemeM3Colors>) {
     <Stack.Screen key="history" name="manga/history" />,
     <Stack.Screen
       key="reader"
-      name="manga/[id]/reader"
+      name={READER_ROUTE}
       options={{
         // The web header blurs what scrolls under it only with a shadow.
         headerShadowVisible: Platform.OS === "web",

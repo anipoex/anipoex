@@ -14,6 +14,7 @@ import { EndAction } from "@/components/blocks/end-action";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
 import { Progress } from "@/components/ui/progress";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { SettingsPage } from "@/features/settings/components/settings-page";
 import type { Delta, Period } from "../../utils/period";
 import { chaptersLabel } from "../../utils/reading-stats";
@@ -467,7 +468,7 @@ function RecentItem({ row }: { row: RecentRow }) {
   return (
     <Frame.Row
       aria-label={row.spoken}
-      onClick={() => router.push(`/manga/${row.id}`)}
+      onClick={() => router.push(mangaHref(mangaKey("anilist", row.id)))}
     >
       <Frame.Media>
         <Image

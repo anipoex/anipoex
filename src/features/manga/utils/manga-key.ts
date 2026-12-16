@@ -74,5 +74,12 @@ export function mangaHref(key: MangaKey, rest?: string) {
   return `/manga/${source}/${id}${rest ? `/${rest}` : ""}` as const;
 }
 
+/** The manga's deep link, for notifications and Live Activities. */
+export const mangaLink = (key: MangaKey) => `anipoex:/${mangaHref(key)}`;
+
 /** The key as a folder name: Windows and SAF refuse a colon. */
 export const pathSafeKey = (key: MangaKey) => key.replace(":", "_");
+
+/** A path from before keys (`/manga/123/reader`) under its keyed route. */
+export const upgradeMangaPath = (path: string) =>
+  path.replace(/^\/manga\/(\d+)(?=[/?#]|$)/, "/manga/anilist/$1");

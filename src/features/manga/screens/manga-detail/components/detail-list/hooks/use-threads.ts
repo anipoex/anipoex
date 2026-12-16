@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MangaThreadsDocument } from "@/features/manga/graphql/manga-threads.generated";
 import { usePagePace } from "@/features/manga/hooks/use-page-pace";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import {
   mergeThreadPage,
   newThreadHref,
@@ -109,6 +110,8 @@ export function useThreads(mangaId: number, shown: boolean) {
     /** Paged too fast: the footer's button asks for the next page. */
     paused: pace.paused,
     /** Opens the new thread sheet; none signed out. */
-    newThread: signedIn ? () => router.push(newThreadHref(mangaId)) : undefined,
+    newThread: signedIn
+      ? () => router.push(newThreadHref(mangaKey("anilist", mangaId)))
+      : undefined,
   };
 }

@@ -12,6 +12,7 @@ import {
   DISCARD_DIALOG,
   discardItem,
 } from "@/features/activity/utils/row-menu";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { useEntryItem } from "./hooks/use-entry-item";
 
 export interface EntryItemProps {
@@ -35,7 +36,9 @@ export const EntryItem = memo(function EntryItem({ id }: EntryItemProps) {
     <View>
       <ContextMenu items={[discardItem(id)]}>
         <Frame.Row
-          onClick={() => router.navigate(`/manga/${id}`)}
+          onClick={() =>
+            router.navigate(mangaHref(mangaKey("anilist", Number(id))))
+          }
           className="pe-17"
         >
           <Frame.Media>

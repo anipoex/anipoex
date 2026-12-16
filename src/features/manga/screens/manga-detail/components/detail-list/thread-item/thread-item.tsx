@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ContextMenu } from "@/components/ui/menu";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import { type ThreadSummary, threadHref } from "@/features/manga/utils/threads";
 import { threadMenu } from "./utils";
 
@@ -33,7 +34,9 @@ export const ThreadItem = memo(function ThreadItem({
   return (
     <ContextMenu items={threadMenu(thread)}>
       <Frame.Row
-        onClick={() => router.push(threadHref(mangaId, thread.id))}
+        onClick={() =>
+          router.push(threadHref(mangaKey("anilist", mangaId), thread.id))
+        }
         aria-label={thread.spoken}
       >
         <Frame.Content>

@@ -40,6 +40,7 @@ import {
   aheadLabel,
   chaptersAheadOf,
 } from "@/features/manga/utils/latest-chapter";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { mediaKey } from "@/features/manga/utils/msu";
 import { toProgress } from "@/features/manga/utils/progress";
 import type { MangaEntry } from "@/features/manga/utils/to-entries";
@@ -175,7 +176,11 @@ export const GridItem = memo(function GridItem({
       tilt
       accessibilityLabel={spoken}
       testID={testID}
-      onPress={selecting ? toggle : () => router.push(`/manga/${item.id}`)}
+      onPress={
+        selecting
+          ? toggle
+          : () => router.push(mangaHref(mangaKey("anilist", item.id)))
+      }
     />
   );
 

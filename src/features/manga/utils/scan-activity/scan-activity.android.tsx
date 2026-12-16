@@ -31,6 +31,7 @@ import {
 import { imageLoader, type WidgetUpdates } from "@/utils/widget-updates";
 import { scanStops } from "../../state/scan-views";
 import { type LibraryActivity, libraryStatus } from "../library-run";
+import { mangaKey, mangaLink } from "../manga-key";
 import type {
   LibraryActivityArgs,
   ScanActivity,
@@ -364,7 +365,7 @@ export function startScanActivity({
     group.shown = post(propsOf(group), {
       id: `scan-${mangaId}`,
       ongoing: true,
-      url: `anipoex://manga/${mangaId}`,
+      url: mangaLink(mangaKey("anilist", mangaId)),
     });
     group.updates = updates(group.shown);
   }

@@ -1,12 +1,16 @@
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import { Glob } from "bun";
 import {
   anilistIdOf,
   keyParts,
   mangaHref,
   mangaKey,
+  mangaLink,
   parseMangaKey,
   pathSafeKey,
   routeMangaKey,
+  upgradeMangaPath,
 } from "./manga-key";
 
 const UUID = "0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0";
@@ -93,8 +97,38 @@ test("mangaHref links a page under the detail", () => {
   );
 });
 
+test("mangaLink is the app's deep link to the detail", () => {
+  expect(mangaLink(mangaKey("anilist", 12))).toBe("anipoex://manga/anilist/12");
+});
+
 test("pathSafeKey leaves an AniList id as it is and drops the colon", () => {
   expect(pathSafeKey(mangaKey("anilist", 12))).toBe("12");
   expect(pathSafeKey(mangaKey("local", "123"))).toBe("local_123");
   expect(pathSafeKey(mangaKey("myanimelist", UUID))).not.toContain(":");
+});
+
+test("upgradeMangaPath moves only an old AniList path", () => {
+  expect(upgradeMangaPath("/manga/12")).toBe("/manga/anilist/12");
+  expect(upgradeMangaPath("/manga/12/sources?expanded=1")).toBe(
+    "/manga/anilist/12/sources?expanded=1",
+  );
+  expect(upgradeMangaPath("/manga/anilist/12")).toBe("/manga/anilist/12");
+  expect(upgradeMangaPath("/manga/history")).toBe("/manga/history");
+  expect(upgradeMangaPath("/manga/12abc")).toBe("/manga/12abc");
+});
+
+test("app links to a manga go through mangaHref", async () => {
+  // An app path or deep link, not a site's URL (`anilist.co/manga/${…}`).
+  const built = /(?<![\w.])\/manga\/\$\{/;
+  const src = join(import.meta.dir, "../../..");
+  const offenders: string[] = [];
+  let scanned = 0;
+  for await (const file of new Glob("**/*.{ts,tsx}").scan(src)) {
+    if (file.endsWith("manga-key.ts") || file.endsWith(".test.ts")) continue;
+    scanned++;
+    if (built.test(await Bun.file(join(src, file)).text()))
+      offenders.push(file);
+  }
+  expect(scanned).toBeGreaterThan(100);
+  expect(offenders).toEqual([]);
 });

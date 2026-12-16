@@ -16,6 +16,7 @@ import {
 import { Text } from "@/components/native/jetpack-compose/text";
 import { ContextMenu } from "@/components/ui/menu";
 import { discardItem } from "@/features/activity/utils/row-menu";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { EntryItemProps } from "./entry-item";
 import { useEntryItem } from "./hooks/use-entry-item";
@@ -37,7 +38,9 @@ export const EntryItem = memo(function EntryItem({
           index={index}
           count={count}
           colors={{ containerColor: m3.surfaceContainerHigh }}
-          onPress={() => router.navigate(`/manga/${id}`)}
+          onPress={() =>
+            router.navigate(mangaHref(mangaKey("anilist", Number(id))))
+          }
         >
           <SegmentedListItem.Leading>
             {cover ? (

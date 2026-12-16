@@ -30,6 +30,7 @@ import { cardLabel } from "@/features/home/utils/read-next-card";
 import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
 import { addToPlanning } from "@/features/manga/state/planning-adds";
 import { scoreBand } from "@/features/manga/utils/community-stats";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { toRouteParams } from "@/features/manga/utils/search-params";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -111,7 +112,9 @@ const ReadNextCard = memo(function ReadNextCard(card: ReadNextCardValues) {
         size(CARD_WIDTH, CARD_HEIGHT),
         clip(Shapes.RoundedCorner(24)),
         background(m3.surfaceContainer),
-        combinedClickable({ onClick: () => router.push(`/manga/${card.id}`) }),
+        combinedClickable({
+          onClick: () => router.push(mangaHref(mangaKey("anilist", card.id))),
+        }),
         semantics({ contentDescription: cardLabel(title, card) }),
         padding(12, 12, 12, 12),
       ]}

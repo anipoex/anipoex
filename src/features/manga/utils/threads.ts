@@ -9,6 +9,7 @@ import {
   parseAniListMarkdown,
   type Span,
 } from "./anilist-markdown";
+import { keyParts, type MangaKey } from "./manga-key";
 import type { ThreadNode } from "./thread-tree";
 
 export type ThreadSortKey = "latest" | "new" | "popular";
@@ -132,18 +133,15 @@ export const forumUrl = (id: number) =>
   `https://anilist.co/forum/recent?media=${id}`;
 
 /** A thread's sheet over its manga's detail. */
-export const threadHref = (
-  mangaId: number | string,
-  threadId: number,
-): Href => ({
-  pathname: "/manga/[id]/thread/[threadId]",
-  params: { id: String(mangaId), threadId: String(threadId) },
+export const threadHref = (key: MangaKey, threadId: number): Href => ({
+  pathname: "/manga/[source]/[id]/thread/[threadId]",
+  params: { ...keyParts(key), threadId: String(threadId) },
 });
 
 /** The sheet that starts a thread on a manga. */
-export const newThreadHref = (mangaId: number | string): Href => ({
-  pathname: "/manga/[id]/new-thread",
-  params: { id: String(mangaId) },
+export const newThreadHref = (key: MangaKey): Href => ({
+  pathname: "/manga/[source]/[id]/new-thread",
+  params: keyParts(key),
 });
 
 /** AniList's Manga forum, the category its manga threads carry. */

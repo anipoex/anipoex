@@ -18,6 +18,7 @@ import {
   type ScoreBand,
   scoreBand,
 } from "@/features/manga/utils/community-stats";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { useRailScroll } from "../../hooks/use-rail-scroll";
 import { SectionActions } from "../section-actions";
 import { SectionPlaceholder } from "../section-placeholder";
@@ -95,7 +96,7 @@ const ReadNextCard = memo(function ReadNextCard(card: ReadNextCardValues) {
       <Pressable
         role="link"
         aria-label={cardLabel(title, card)}
-        onPress={() => router.push(`/manga/${card.id}`)}
+        onPress={() => router.push(mangaHref(mangaKey("anilist", card.id)))}
         className={cn(
           "bg-secondary hover:bg-secondary/80 h-full flex-row gap-3 rounded-2xl p-3",
           PRESS,

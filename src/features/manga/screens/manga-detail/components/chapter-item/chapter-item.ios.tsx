@@ -27,6 +27,8 @@ import { ContextMenu } from "@/components/ui/menu";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { type DownloadState, downloadFraction } from "@/features/downloads";
 import { chapterMeta } from "@/features/manga/utils/continue-label";
+import { mangaKey } from "@/features/manga/utils/manga-key";
+import { readerHref } from "@/features/manga/utils/source-list-href";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { ChapterItemProps } from "./chapter-item";
 import { useChapterDownload } from "./hooks/use-chapter-download";
@@ -63,13 +65,7 @@ export const ChapterItem = memo(function ChapterItem({
   const row = (
     <Button
       onPress={() =>
-        router.push({
-          pathname: "/manga/[id]/reader",
-          params: {
-            id: manga.id,
-            chapter: chapter.id,
-          },
-        })
+        router.push(readerHref(mangaKey("anilist", manga.id), chapter.id))
       }
       modifiers={[buttonStyle("plain")]}
     >

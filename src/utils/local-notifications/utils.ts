@@ -1,3 +1,5 @@
+import { upgradeMangaPath } from "@/features/manga/utils/manga-key";
+
 interface Route {
   name: string;
   params?: object;
@@ -20,8 +22,8 @@ export function focusedRoutes(state: State): Route[] {
 }
 
 /**
- * A route's path from its file name: `manga/[id]/index` and `{ id: 1 }`
- * give `/manga/1`.
+ * A route's path from its file name: `manga/[source]/[id]/index` and
+ * `{ source: "anilist", id: 1 }` give `/manga/anilist/1`.
  */
 export function routePath(route: Route) {
   const params = (route.params ?? {}) as Record<string, unknown>;
@@ -30,8 +32,10 @@ export function routePath(route: Route) {
     .replace(/\/?index$/, "")}`;
 }
 
-/** A notification's URL as an app path; Activity's old path takes its new one. */
+/** A notification's URL as an app path; old paths take their new ones. */
 export const linkHref = (url: string) =>
-  url
-    .replace(/^[\w+.-]+:\/\//, "/")
-    .replace(/^\/settings\/activity(?=$|\?)/, "/activity");
+  upgradeMangaPath(
+    url
+      .replace(/^[\w+.-]+:\/\//, "/")
+      .replace(/^\/settings\/activity(?=$|\?)/, "/activity"),
+  );

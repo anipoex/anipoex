@@ -1,5 +1,8 @@
 import { type Href, useNavigation, useRouter } from "expo-router";
 import { useEffect } from "react";
+import { type MangaKey, mangaHref } from "@/features/manga/utils/manga-key";
+import { isOverDetail } from "@/features/manga/utils/source-list-href";
+import { useRouteMangaKey } from "./use-route-manga-key";
 
 type StackState = {
   routes: { name: string; params?: object }[];
@@ -23,4 +26,16 @@ export function useSheetOver(
     router.replace(base);
     router.push(self);
   }, [navigation, router, isOver, base, self]);
+}
+
+/** `useSheetOver` for a sheet over the route's manga detail; its key. */
+export function useSheetOverDetail(self: (key: MangaKey) => Href) {
+  const key = useRouteMangaKey();
+  // A bad link has no detail to put under it.
+  useSheetOver(
+    (state) => !key || isOverDetail(state, key),
+    key ? mangaHref(key) : "/",
+    key ? self(key) : "/",
+  );
+  return key;
 }

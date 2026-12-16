@@ -20,6 +20,7 @@ import { ContextMenu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import { MarkRail } from "@/features/manga/components/mark-rail";
 import { activeScans$ } from "@/features/manga/state/active-scans";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { orderMarks } from "@/features/manga/utils/scan-activity/utils/marks";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { scanProgress } from "../../utils/progress";
@@ -38,7 +39,7 @@ export const RunningItem = memo(function RunningItem({
   const expanded = useValue(() => !!expanded$[mangaId].get());
   const m3 = useThemeM3Colors();
   const id = Number(mangaId);
-  const open = () => router.navigate(`/manga/${id}`);
+  const open = () => router.navigate(mangaHref(mangaKey("anilist", id)));
 
   return (
     <Box

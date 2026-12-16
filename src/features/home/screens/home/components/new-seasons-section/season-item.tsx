@@ -6,6 +6,7 @@ import { toast } from "@/components/ui/toast";
 import { MangaCard } from "@/features/manga/components/manga-card";
 import { hideSequel, unhideSequel } from "@/features/manga/state/next-seasons";
 import { addToPlanning } from "@/features/manga/state/planning-adds";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import type { NewSeason } from "./hooks/use-new-seasons";
 
 /** Hides the sequel's suggestion everywhere, with an Undo. */
@@ -42,7 +43,7 @@ export const SeasonItem = memo(function SeasonItem({
     {
       label: `Open ${afterTitle}`,
       icon: Icons.chevronRight,
-      onPress: () => router.push(`/manga/${afterId}`),
+      onPress: () => router.push(mangaHref(mangaKey("anilist", afterId))),
     },
     {
       label: "Not interested",
@@ -63,7 +64,7 @@ export const SeasonItem = memo(function SeasonItem({
         tilt
         accessibilityLabel={`${title}, new season ${label}, ${count} ${count === 1 ? "chapter" : "chapters"}`}
         testID={`new-season-${id}`}
-        onPress={() => router.push(`/manga/${id}`)}
+        onPress={() => router.push(mangaHref(mangaKey("anilist", id)))}
       />
     </ContextMenu>
   );

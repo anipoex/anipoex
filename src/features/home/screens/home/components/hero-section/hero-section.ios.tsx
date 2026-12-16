@@ -36,6 +36,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { GUTTER } from "@/components/native/constants";
 import { Image } from "@/components/native/swift-ui/image";
 import { Text, useFont } from "@/components/native/swift-ui/text";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { toRouteParams } from "@/features/manga/utils/search-params";
 import type { MangaEntry } from "@/features/manga/utils/to-entries";
 import { useScreenReader } from "@/hooks/use-screen-reader";
@@ -169,7 +170,9 @@ const HeroCard = memo(function HeroCard({
           shape: "roundedRectangle",
           cornerRadius: RADIUS,
         }),
-        onTapGesture(() => router.push(`/manga/${item.id}`)),
+        onTapGesture(() =>
+          router.push(mangaHref(mangaKey("anilist", item.id))),
+        ),
         accessibilityAddTraits(["isButton"]),
       ]}
     >

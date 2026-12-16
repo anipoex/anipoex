@@ -7,6 +7,7 @@ import { Text } from "@/components/native/jetpack-compose/text";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ContextMenu } from "@/components/ui/menu";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import { threadHref } from "@/features/manga/utils/threads";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { ThreadItemProps } from "./thread-item";
@@ -28,7 +29,9 @@ export const ThreadItem = memo(function ThreadItem({
         index={index}
         count={last ? index + 1 : index + 2}
         colors={{ containerColor: m3.surfaceContainerLow }}
-        onPress={() => router.push(threadHref(mangaId, thread.id))}
+        onPress={() =>
+          router.push(threadHref(mangaKey("anilist", mangaId), thread.id))
+        }
         accessibilityLabel={thread.spoken}
       >
         <SegmentedListItem.Leading>

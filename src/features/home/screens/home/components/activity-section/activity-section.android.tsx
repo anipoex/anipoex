@@ -17,6 +17,7 @@ import {
 } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Avatar } from "@/components/ui/avatar";
+import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { ActivitySectionProps } from "./activity-section";
 import { activityAction } from "./utils";
@@ -43,7 +44,9 @@ export function ActivitySection({ title, activities }: ActivitySectionProps) {
               count={activities.length}
               colors={{ containerColor: m3.surfaceContainerLow }}
               onPress={
-                media ? () => router.push(`/manga/${media.id}`) : undefined
+                media
+                  ? () => router.push(mangaHref(mangaKey("anilist", media.id)))
+                  : undefined
               }
             >
               <SegmentedListItem.Leading>

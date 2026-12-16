@@ -11,6 +11,8 @@ import { ContextMenu, Menu } from "@/components/ui/menu";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { type DownloadState, downloadFraction } from "@/features/downloads";
 import { chapterMeta } from "@/features/manga/utils/continue-label";
+import { mangaKey } from "@/features/manga/utils/manga-key";
+import { readerHref } from "@/features/manga/utils/source-list-href";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { ChapterItemProps } from "./chapter-item";
 import { useChapterDownload } from "./hooks/use-chapter-download";
@@ -45,10 +47,7 @@ export const ChapterItem = memo(function ChapterItem({
       count={count}
       colors={{ containerColor: m3.surfaceContainerLow }}
       onPress={() =>
-        router.push({
-          pathname: "/manga/[id]/reader",
-          params: { id: manga.id, chapter: chapter.id },
-        })
+        router.push(readerHref(mangaKey("anilist", manga.id), chapter.id))
       }
     >
       {/* The text dims when read, not the row: the download button stays full. */}

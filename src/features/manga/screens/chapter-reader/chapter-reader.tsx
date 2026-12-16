@@ -17,8 +17,10 @@ import {
   type SourcePage,
 } from "@/features/extensions";
 import { useMangaEntry } from "@/features/manga/hooks/use-manga-entry";
+import { useRouteMangaKey } from "@/features/manga/hooks/use-route-manga-key";
 import { useSourceChapters } from "@/features/manga/hooks/use-source-chapters";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
+import { anilistIdOf, mangaHref } from "@/features/manga/utils/manga-key";
 import { nextChapter } from "@/features/manga/utils/next-chapter";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import { useThemeM3Colors } from "@/hooks/use-theme";
@@ -50,12 +52,14 @@ const chapterName = (chapter: Chapter | undefined) =>
       : chapter.title;
 
 export function ChapterReader() {
-  const { id: mediaId, chapter: chapterUrl } = useLocalSearchParams<{
-    id: string;
+  const { chapter: chapterUrl } = useLocalSearchParams<{
     /** The chapter's url in its source. */
     chapter: string;
   }>();
   const router = useRouter();
+  const key = useRouteMangaKey();
+  // Not found until P3 opens other sources.
+  const mediaId = String((key && anilistIdOf(key)) ?? Number.NaN);
   const { manga, loading: mangaLoading } = useMangaEntry(mediaId);
   const { match, matching } = useSourceMatch(Number(mediaId));
   // The list the detail stored; fetched when there is none or it's behind.
@@ -107,7 +111,9 @@ export function ChapterReader() {
   const name = chapterName(current);
 
   const back = () =>
-    router.canGoBack() ? router.back() : router.replace(`/manga/${mediaId}`);
+    router.canGoBack()
+      ? router.back()
+      : router.replace(key ? mangaHref(key) : "/");
   const toggle = useCallback(() => {
     runStart.current = lastScroll.current;
     visible$.set((shown) => !shown);
