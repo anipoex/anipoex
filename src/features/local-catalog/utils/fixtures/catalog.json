@@ -1,0 +1,258 @@
+{
+  "version": 2,
+  "updatedAt": 1797396427381,
+  "manga": [
+    {
+      "id": 417346150192,
+      "title": {
+        "english": "Example 1",
+        "native": "예시 1",
+        "userPreferred": "Example 1"
+      },
+      "bannerImage": "https://example.com/banners/1.jpg",
+      "countryOfOrigin": "KR",
+      "coverImage": {
+        "extraLarge": "https://example.com/covers/1-extraLarge.jpg",
+        "large": "https://example.com/covers/1-large.jpg",
+        "medium": "https://example.com/covers/1-medium.jpg"
+      },
+      "description": "An example description for entry 1: é, “quotes”, <br> and\nnew lines.",
+      "format": "MANGA",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Drama",
+        "Fantasy",
+        "Romance",
+        "School Life",
+        "Shounen",
+        "Supernatural"
+      ],
+      "siteUrl": "https://example.com/series/1",
+      "startDate": {
+        "month": 3,
+        "year": 2018
+      },
+      "status": "RELEASING",
+      "synonyms": [
+        "Example 1 alt 1",
+        "Example 1 alt 2",
+        "Example 1 alt 3"
+      ],
+      "type": "MANGA",
+      "updatedAt": 1780470972169
+    },
+    {
+      "id": 46986115,
+      "title": {
+        "english": "Example 2",
+        "userPreferred": "Example 2"
+      },
+      "bannerImage": "https://example.com/banners/2.jpg",
+      "countryOfOrigin": "US",
+      "coverImage": {
+        "extraLarge": "https://example.com/covers/2-extraLarge.jpg",
+        "large": "https://example.com/covers/2-large.jpg",
+        "medium": "https://example.com/covers/2-medium.jpg"
+      },
+      "description": "An example description for entry 2: é, “quotes”, <br> and\nnew lines.",
+      "format": "MANGA",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Supernatural",
+        "Fantasy",
+        "Shonen"
+      ],
+      "siteUrl": "https://example.com/series/2",
+      "startDate": {
+        "month": 4,
+        "year": 2021
+      },
+      "status": "RELEASING",
+      "type": "MANGA",
+      "updatedAt": 1780470972169
+    },
+    {
+      "id": 790278299642,
+      "title": {
+        "english": "Example 3",
+        "userPreferred": "Example 3"
+      },
+      "bannerImage": "https://example.com/banners/3.jpg",
+      "countryOfOrigin": "KR",
+      "coverImage": {
+        "extraLarge": "https://example.com/covers/3-extraLarge.jpg",
+        "large": "https://example.com/covers/3-large.jpg",
+        "medium": "https://example.com/covers/3-medium.jpg"
+      },
+      "description": "An example description for entry 3: é, “quotes”, <br> and\nnew lines.",
+      "format": "MANGA",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Fantasy",
+        "School Life"
+      ],
+      "siteUrl": "https://example.com/series/3",
+      "startDate": {
+        "month": 9,
+        "year": 2024
+      },
+      "status": "RELEASING",
+      "type": "MANGA",
+      "updatedAt": 1780470972169
+    },
+    {
+      "id": 748232344142,
+      "title": {
+        "english": "Example 4",
+        "userPreferred": "Example 4"
+      },
+      "bannerImage": "https://example.com/banners/4.jpg",
+      "countryOfOrigin": "US",
+      "coverImage": {
+        "extraLarge": "https://example.com/covers/4-extraLarge.jpg",
+        "large": "https://example.com/covers/4-large.jpg",
+        "medium": "https://example.com/covers/4-medium.jpg"
+      },
+      "description": "An example description for entry 4: é, “quotes”, <br> and\nnew lines.",
+      "format": "MANGA",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Fantasy"
+      ],
+      "siteUrl": "https://example.com/series/4",
+      "startDate": {
+        "month": 4,
+        "year": 2025
+      },
+      "status": "RELEASING",
+      "type": "MANGA",
+      "updatedAt": 1780470972169
+    },
+    {
+      "id": 687667196604,
+      "title": {
+        "english": "Example 5",
+        "native": "예시 5",
+        "userPreferred": "Example 5"
+      },
+      "bannerImage": "https://example.com/banners/5.jpg",
+      "countryOfOrigin": "US",
+      "coverImage": {
+        "extraLarge": "https://example.com/covers/5-extraLarge.jpg",
+        "large": "https://example.com/covers/5-large.jpg",
+        "medium": "https://example.com/covers/5-medium.jpg"
+      },
+      "description": "An example description for entry 5: é, “quotes”, <br> and\nnew lines.",
+      "format": "MANGA",
+      "genres": [
+        "Action",
+        "Comedy",
+        "Drama",
+        "Fantasy",
+        "Mystery",
+        "Psychological",
+        "Romance",
+        "School Life",
+        "Shounen",
+        "Tragedy"
+      ],
+      "siteUrl": "https://example.com/series/5",
+      "startDate": {
+        "month": 5,
+        "year": 2016
+      },
+      "status": "RELEASING",
+      "synonyms": [
+        "Example 5 alt 1",
+        "Example 5 alt 2",
+        "Example 5 alt 3"
+      ],
+      "type": "MANGA",
+      "updatedAt": 1780470972169
+    },
+    {
+      "id": 1011824155650,
+      "title": {
+        "english": "Example 6",
+        "native": "예시 6",
+        "userPreferred": "Example 6"
+      },
+      "bannerImage": "https://example.com/banners/6.jpg",
+      "countryOfOrigin": "KR",
+      "coverImage": {
+        "extraLarge": "https://example.com/covers/6-extraLarge.jpg",
+        "large": "https://example.com/covers/6-large.jpg",
+        "medium": "https://example.com/covers/6-medium.jpg"
+      },
+      "description": "An example description for entry 6: é, “quotes”, <br> and\nnew lines.",
+      "format": "MANGA",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Drama",
+        "Mature",
+        "Seinen"
+      ],
+      "siteUrl": "https://example.com/series/6",
+      "startDate": {
+        "month": 6,
+        "year": 2024
+      },
+      "status": "RELEASING",
+      "synonyms": [
+        "Example 6 alt 1",
+        "Example 6 alt 2",
+        "Example 6 alt 3"
+      ],
+      "type": "MANGA",
+      "updatedAt": 1780470972169
+    },
+    {
+      "id": 1091610978332,
+      "title": {
+        "english": "Example 7",
+        "native": "예시 7",
+        "romaji": "Rei 7",
+        "userPreferred": "Example 7"
+      },
+      "countryOfOrigin": "CN",
+      "coverImage": {
+        "extraLarge": "https://example.com/covers/7-extraLarge.jpg",
+        "large": "https://example.com/covers/7-large.jpg",
+        "medium": "https://example.com/covers/7-medium.jpg"
+      },
+      "description": "An example description for entry 7: é, “quotes”, <br> and\nnew lines.",
+      "format": "MANGA",
+      "genres": [
+        "Action",
+        "Adult",
+        "Adventure",
+        "Comedy",
+        "Drama",
+        "Fantasy",
+        "Harem",
+        "Horror",
+        "Mature",
+        "Shounen"
+      ],
+      "siteUrl": "https://example.com/series/7",
+      "startDate": {
+        "month": 3,
+        "year": 2021
+      },
+      "status": "HIATUS",
+      "synonyms": [
+        "Example 7 alt 1",
+        "Example 7 alt 2",
+        "Example 7 alt 3"
+      ],
+      "type": "MANGA",
+      "updatedAt": 1780470972169
+    }
+  ],
+  "anime": []
+}

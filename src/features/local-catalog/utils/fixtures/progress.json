@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "updatedAt": 1797396542403,
+  "manga": {
+    "46986115": {
+      "progress": 161,
+      "status": "CURRENT",
+      "updatedAt": 1783924500133
+    },
+    "417346150192": {
+      "progress": 248,
+      "status": "CURRENT",
+      "updatedAt": 1787291001557
+    },
+    "687667196604": {
+      "progress": 198,
+      "status": "DROPPED",
+      "updatedAt": 1783924505769
+    },
+    "748232344142": {
+      "progress": 14,
+      "status": "DROPPED",
+      "updatedAt": 1783924503890
+    },
+    "790278299642": {
+      "progress": 92,
+      "status": "CURRENT",
+      "updatedAt": 1797392588965
+    },
+    "1011824155650": {
+      "progress": 12,
+      "status": "DROPPED",
+      "updatedAt": 1783924509108
+    },
+    "1091610978332": {
+      "progress": 23,
+      "status": "DROPPED",
+      "updatedAt": 1783924512954
+    }
+  },
+  "anime": {}
+}

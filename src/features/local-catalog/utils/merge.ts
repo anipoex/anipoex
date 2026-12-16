@@ -1,0 +1,91 @@
+import {
+  type CatalogDoc,
+  type CatalogEntry,
+  isLocalKey,
+  type ProgressDoc,
+  type ProgressEntry,
+  serializeCatalog,
+  serializeProgress,
+} from "./files";
+
+/** Each id's `updatedAt` in the last gist read, to tell a removal apart. */
+export type Seen = Record<string, number>;
+
+/**
+ * Union by id, newer `updatedAt` wins, a tie goes to this device. An id
+ * missing on one side that `seen` has, unedited since, was removed there.
+ */
+export function mergeCatalog(
+  local: CatalogDoc,
+  remote: CatalogDoc,
+  seen: Seen,
+): CatalogDoc {
+  // shortcut: an empty gist catalog removes nothing, so a broken file can't
+  // wipe the device's; removing every entry elsewhere then doesn't carry over.
+  const removes = remote.manga.length > 0;
+  const removed = (e: CatalogEntry, other: Set<number>) => {
+    const read = seen[e.id];
+    return (
+      removes && !other.has(e.id) && read != null && (e.updatedAt ?? 0) <= read
+    );
+  };
+  const inLocal = new Set(local.manga.map((e) => e.id));
+  const inRemote = new Set(remote.manga.map((e) => e.id));
+  const byId = new Map<number, CatalogEntry>();
+  for (const e of remote.manga) if (!removed(e, inLocal)) byId.set(e.id, e);
+  for (const e of local.manga) {
+    if (removed(e, inRemote)) continue;
+    const r = byId.get(e.id);
+    if (!r || (e.updatedAt ?? 0) >= (r.updatedAt ?? 0)) byId.set(e.id, e);
+  }
+  // Anime and other apps' keys are only ever the gist's.
+  return {
+    ...remote,
+    manga: [...byId.values()].sort((a, b) => a.id - b.id),
+  };
+}
+
+/** The `seen` to keep after reading `remote`. */
+export const seenOf = (remote: CatalogDoc): Seen =>
+  Object.fromEntries(remote.manga.map((e) => [e.id, e.updatedAt ?? 0]));
+
+/**
+ * Newer `updatedAt` wins, then the higher progress, then this device. Catalog
+ * ids must be in `catalog`; other apps' keys come only from the gist.
+ */
+export function mergeProgress(
+  local: ProgressDoc,
+  remote: ProgressDoc,
+  catalog: CatalogDoc,
+): ProgressDoc {
+  const ids = new Set(catalog.manga.map((e) => String(e.id)));
+  // shortcut: an empty catalog keeps every key, so a broken file can't wipe
+  // progress; stale keys then wait for the next sync.
+  const keep = (key: string) => ids.size === 0 || ids.has(key);
+  const manga: Record<string, ProgressEntry> = {};
+  for (const [key, r] of Object.entries(remote.manga))
+    if (!isLocalKey(key) || keep(key)) manga[key] = r;
+  for (const [key, l] of Object.entries(local.manga)) {
+    if (!isLocalKey(key) || !keep(key)) continue;
+    const r = manga[key];
+    if (!r || newer(l, r)) manga[key] = l;
+  }
+  return { ...remote, manga };
+}
+
+function newer(l: ProgressEntry, r: ProgressEntry) {
+  if (l.updatedAt !== r.updatedAt) return l.updatedAt > r.updatedAt;
+  return (l.progress ?? 0) >= (r.progress ?? 0);
+}
+
+/** Whether two catalogs write the same file, whatever their order and time. */
+export const sameCatalog = (a: CatalogDoc, b: CatalogDoc) =>
+  serializeCatalog({ ...a, updatedAt: 0, manga: byId(a.manga) }) ===
+  serializeCatalog({ ...b, updatedAt: 0, manga: byId(b.manga) });
+
+/** Whether two progress docs write the same file, whatever their time. */
+export const sameProgress = (a: ProgressDoc, b: ProgressDoc) =>
+  serializeProgress({ ...a, updatedAt: 0 }) ===
+  serializeProgress({ ...b, updatedAt: 0 });
+
+const byId = (list: CatalogEntry[]) => [...list].sort((a, b) => a.id - b.id);
