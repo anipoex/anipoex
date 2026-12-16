@@ -1,0 +1,145 @@
+import {
+  ObservableHint,
+  type OpaqueObject,
+  observable,
+} from "@legendapp/state";
+import { syncObservable } from "@legendapp/state/sync";
+import { SyncError } from "@/features/sync/utils/github";
+import { ObservablePersist } from "@/state/observable-persist";
+import { parseCatalog, parseProgress } from "../utils/files";
+import { type CatalogDocs, syncCatalogGist } from "../utils/gist";
+
+const running = new Map<"pull" | "push", Promise<void>>();
+/** The one push that runs after the running one, shared by every call. */
+let pushAgain: Promise<void> | undefined;
+// Fast Refresh leaves the old copy of this module running: both share the
+// lock and the run id, bumped by a reset so an outlived run writes nothing.
+const shared = globalThis as {
+  __localCatalogLock?: Promise<void>;
+  __localCatalogRun?: number;
+};
+const runId = () => shared.__localCatalogRun ?? 0;
+
+/** The gist to sync with and the GitHub token that reaches it. */
+export interface GistAccess {
+  token: string;
+  gistId: string;
+}
+
+/**
+ * The device's copy of the shared catalog, read whole: opaque, so Legend
+ * keeps no node per entry field. Read it as `docs.get()?.catalog`.
+ */
+export const localCatalog$ = observable({
+  docs: undefined as OpaqueObject<CatalogDocs> | undefined,
+  etag: undefined as string | undefined,
+  /** The device has changes the gist doesn't. */
+  dirty: false,
+  /** When GitHub said to try again, in epoch ms. */
+  retryAt: undefined as number | undefined,
+});
+
+syncObservable(localCatalog$, {
+  persist: {
+    name: "local-catalog",
+    plugin: ObservablePersist,
+    transform: {
+      load: (value?: { docs?: CatalogDocs }) =>
+        value && {
+          ...value,
+          docs: value.docs && ObservableHint.opaque(value.docs),
+        },
+    },
+  },
+});
+
+const emptyDocs = (): CatalogDocs => ({
+  catalog: parseCatalog(""),
+  progress: parseProgress(""),
+  seen: {},
+});
+
+/** Keeps a change made on this device; the next push sends it. */
+export function setLocalDocs(docs: Pick<CatalogDocs, "catalog" | "progress">) {
+  const seen = localCatalog$.docs.peek()?.seen ?? {};
+  localCatalog$.assign({
+    docs: ObservableHint.opaque({ ...docs, seen }),
+    dirty: true,
+  });
+}
+
+/** Forgets the device's copy, as when the gist is unbound. */
+export function resetLocalCatalog() {
+  shared.__localCatalogRun = runId() + 1;
+  running.clear();
+  pushAgain = undefined;
+  localCatalog$.set({
+    docs: undefined,
+    etag: undefined,
+    dirty: false,
+    retryAt: undefined,
+  });
+}
+
+function locked(kind: "pull" | "push", run: () => Promise<void>) {
+  const task = (shared.__localCatalogLock ?? Promise.resolve()).then(run);
+  shared.__localCatalogLock = task.catch(() => {});
+  const done = task.finally(() => {
+    if (running.get(kind) === done) running.delete(kind);
+  });
+  running.set(kind, done);
+  return done;
+}
+
+/** `run` is the run id when called: a reset while it waited for the lock wins. */
+async function sync(access: GistAccess, write: boolean, run: number) {
+  if (run !== runId()) return;
+  if ((localCatalog$.retryAt.peek() ?? 0) > Date.now()) return;
+  const before = localCatalog$.docs.peek();
+  try {
+    const synced = await syncCatalogGist({
+      ...access,
+      local: before ?? emptyDocs(),
+      etag: localCatalog$.etag.peek(),
+      write,
+    });
+    // A reset or a change here meanwhile wins; the next push merges again.
+    if (!synced || run !== runId() || localCatalog$.docs.peek() !== before)
+      return;
+    const { etag, dirty, ...docs } = synced;
+    localCatalog$.assign({
+      docs: ObservableHint.opaque(docs),
+      etag: etag ?? undefined,
+      dirty,
+    });
+  } catch (error) {
+    if (error instanceof SyncError && error.retryAt && run === runId())
+      localCatalog$.retryAt.set(error.retryAt);
+    throw error;
+  }
+}
+
+/** Reads the gist into the device's copy; a pull already running is shared. */
+export function pull(access: GistAccess): Promise<void> {
+  const run = runId();
+  return running.get("pull") ?? locked("pull", () => sync(access, false, run));
+}
+
+/** Sends the device's changes, if any, after a push already running. */
+export function push(access: GistAccess): Promise<void> {
+  const run = runId();
+  // The running push may have read the docs before a newer change.
+  const pending = running.get("push");
+  if (pending) {
+    pushAgain ??= pending
+      .catch(() => {})
+      .then(() => {
+        pushAgain = undefined;
+        if (run === runId()) return push(access);
+      });
+    return pushAgain;
+  }
+  return locked("push", async () => {
+    if (localCatalog$.dirty.peek()) await sync(access, true, run);
+  });
+}

@@ -1,0 +1,191 @@
+import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
+import {
+  CATALOG_FILE,
+  type CatalogDoc,
+  serializeCatalog,
+} from "../utils/files";
+
+const tables: Record<string, unknown> = {};
+mock.module("@/state/observable-persist", () => ({
+  ObservablePersist: class {
+    getTable = (name: string) => tables[name];
+    getMetadata = () => undefined;
+    set = () => {};
+    setMetadata = () => {};
+    deleteTable = () => {};
+    deleteMetadata = () => {};
+  },
+}));
+
+const catalog = (...ids: number[]): CatalogDoc => ({
+  updatedAt: 1,
+  manga: ids.map((id) => ({
+    id,
+    title: { userPreferred: `Example ${id}` },
+    updatedAt: 1,
+  })),
+  anime: [],
+});
+const progress = { version: 1, updatedAt: 1, manga: {}, anime: {} };
+
+// What the device stored before this launch.
+tables["local-catalog"] = {
+  docs: { catalog: catalog(1), progress, seen: { 1: 1 } },
+  etag: '"v1"',
+  dirty: false,
+};
+
+const { localCatalog$, pull, push, resetLocalCatalog, setLocalDocs } =
+  await import("./local-catalog");
+
+/** The gist's catalog file, what each request did, and a gate to hold them. */
+let gistFile = serializeCatalog(catalog(1));
+let calls: string[] = [];
+let offline = false;
+let gate: Promise<void> | undefined;
+const realFetch = globalThis.fetch;
+globalThis.fetch = (async (_url: string, init: RequestInit = {}) => {
+  const method = init.method ?? "GET";
+  calls.push(method);
+  await gate;
+  if (offline) throw new TypeError("Network request failed");
+  if (method === "PATCH") {
+    const body = JSON.parse(String(init.body));
+    gistFile = body.files[CATALOG_FILE]?.content ?? gistFile;
+    return Response.json({});
+  }
+  return Response.json(
+    { id: "g", files: { [CATALOG_FILE]: { content: gistFile } } },
+    { headers: { etag: `"${gistFile.length}"` } },
+  );
+}) as typeof fetch;
+afterAll(() => {
+  globalThis.fetch = realFetch;
+});
+
+const access = { token: "t", gistId: "g" };
+const ids = () => localCatalog$.docs.get()?.catalog.manga.map((e) => e.id);
+
+describe("localCatalog$", () => {
+  it("restores the device's copy from storage", () => {
+    expect(ids()).toEqual([1]);
+    expect(localCatalog$.etag.get()).toBe('"v1"');
+    // Opaque: Legend keeps no node per entry field.
+    const marks = Object.getOwnPropertySymbols(localCatalog$.docs.peek());
+    expect(marks.map((mark) => mark.description)).toContain("opaque");
+  });
+
+  describe("syncing", () => {
+    beforeEach(() => {
+      resetLocalCatalog();
+      gistFile = serializeCatalog(catalog(1));
+      calls = [];
+      offline = false;
+      gate = undefined;
+    });
+
+    it("pulls the gist, then asks again with its ETag", async () => {
+      await pull(access);
+      expect(ids()).toEqual([1]);
+      expect(localCatalog$.dirty.get()).toBe(false);
+      gistFile = serializeCatalog(catalog(1, 2));
+      await pull(access);
+      expect(ids()).toEqual([1, 2]);
+    });
+
+    it("keeps an offline change dirty and sends it on the next push", async () => {
+      await pull(access);
+      setLocalDocs({ catalog: catalog(1, 3), progress });
+      offline = true;
+      await expect(push(access)).rejects.toThrow();
+      expect(localCatalog$.dirty.get()).toBe(true);
+      offline = false;
+      await push(access);
+      expect(calls).toContain("PATCH");
+      expect(localCatalog$.dirty.get()).toBe(false);
+      expect(
+        JSON.parse(gistFile).manga.map((e: { id: number }) => e.id),
+      ).toEqual([1, 3]);
+    });
+
+    it("runs two pulls at once only once", async () => {
+      await Promise.all([pull(access), pull(access)]);
+      expect(calls).toEqual(["GET"]);
+    });
+
+    it("pushes nothing when the device has no changes", async () => {
+      await push(access);
+      expect(calls).toEqual([]);
+    });
+
+    it("drops what a run brings after a reset", async () => {
+      let open = () => {};
+      gate = new Promise((resolve) => (open = resolve));
+      const running = pull(access);
+      await Bun.sleep(0);
+      resetLocalCatalog();
+      open();
+      await running;
+      expect(localCatalog$.docs.get()).toBeUndefined();
+    });
+
+    it("drops a pull that waited behind a push through a reset", async () => {
+      await pull(access);
+      setLocalDocs({ catalog: catalog(1, 2), progress });
+      let open = () => {};
+      gate = new Promise((resolve) => (open = resolve));
+      const pushing = push(access);
+      const waiting = pull(access);
+      await Bun.sleep(0);
+      resetLocalCatalog();
+      open();
+      await Promise.all([pushing, waiting]);
+      expect(localCatalog$.docs.get()).toBeUndefined();
+      expect(localCatalog$.etag.get()).toBeUndefined();
+    });
+
+    it("sends a change made while a push runs", async () => {
+      await pull(access);
+      setLocalDocs({ catalog: catalog(1, 2), progress });
+      let open = () => {};
+      gate = new Promise((resolve) => (open = resolve));
+      const first = push(access);
+      await Bun.sleep(0);
+      setLocalDocs({ catalog: catalog(1, 2, 3), progress });
+      const second = push(access);
+      expect(push(access)).toBe(second);
+      open();
+      await Promise.all([first, second]);
+      expect(localCatalog$.dirty.get()).toBe(false);
+      expect(
+        JSON.parse(gistFile).manga.map((e: { id: number }) => e.id),
+      ).toEqual([1, 2, 3]);
+    });
+
+    it("keeps a change made while a pull runs", async () => {
+      let open = () => {};
+      gate = new Promise((resolve) => (open = resolve));
+      const running = pull(access);
+      await Bun.sleep(0);
+      setLocalDocs({ catalog: catalog(4), progress });
+      open();
+      await running;
+      expect(ids()).toEqual([4]);
+      expect(localCatalog$.dirty.get()).toBe(true);
+    });
+
+    it("waits as long as GitHub asks", async () => {
+      const ok = globalThis.fetch;
+      globalThis.fetch = (async () =>
+        new Response("", {
+          status: 429,
+          headers: { "retry-after": "60" },
+        })) as unknown as typeof fetch;
+      await pull(access).catch(() => {});
+      globalThis.fetch = ok;
+      await pull(access);
+      expect(calls).toEqual([]);
+      expect(localCatalog$.retryAt.get()).toBeGreaterThan(Date.now());
+    });
+  });
+});
