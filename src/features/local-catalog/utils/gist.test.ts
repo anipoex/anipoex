@@ -108,10 +108,10 @@ describe("syncCatalogGist", () => {
     expect((await sync(fn))?.catalog.manga[0]?.id).toBe(4);
   });
 
-  it("sends both files in one PATCH, under the names read", async () => {
+  it("sends both files in one PATCH", async () => {
     const gist = fakeGist({
-      "app-local-catalog.json": serializeCatalog(catalog(1)),
-      "app-local-progress.json": serializeProgress(progress()),
+      [CATALOG_FILE]: serializeCatalog(catalog(1)),
+      [PROGRESS_FILE]: serializeProgress(progress()),
     });
     const local = {
       catalog: catalog(1, 2),
@@ -123,13 +123,11 @@ describe("syncCatalogGist", () => {
     expect(patches).toHaveLength(1);
     const sent = patches[0]?.body as { files: object } | undefined;
     expect(Object.keys(sent?.files ?? {})).toEqual([
-      "app-local-catalog.json",
-      "app-local-progress.json",
+      CATALOG_FILE,
+      PROGRESS_FILE,
     ]);
     expect(Object.keys(gist.files)).toHaveLength(2);
-    expect(
-      JSON.parse(gist.files["app-local-catalog.json"] ?? "").updatedAt,
-    ).toBe(9);
+    expect(JSON.parse(gist.files[CATALOG_FILE] ?? "").updatedAt).toBe(9);
     // Read again after the write: nothing left to send.
     expect(gist.calls.at(-1)?.method).toBe("GET");
     expect(synced?.dirty).toBe(false);
@@ -190,14 +188,13 @@ describe("syncCatalogGist", () => {
 });
 
 describe("findCatalogGists", () => {
-  it("finds every gist with a catalog file, current or old name", async () => {
+  it("finds every gist with a catalog file", async () => {
     const fn = (async () =>
       Response.json([
         { id: "a", files: { [CATALOG_FILE]: {} } },
         { id: "b", files: { "notes.md": {} } },
-        { id: "c", files: { "app-local-catalog.json": {} } },
         { id: "d", files: { [PROGRESS_FILE]: {} } },
       ])) as unknown as typeof fetch;
-    expect(await findCatalogGists("t", fn)).toEqual(["a", "c"]);
+    expect(await findCatalogGists("t", fn)).toEqual(["a"]);
   });
 });

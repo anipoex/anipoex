@@ -39,20 +39,6 @@ export type ProgressDoc = {
 export const CATALOG_FILE = "local-catalog.json";
 export const PROGRESS_FILE = "local-catalog-progress.json";
 
-// The files had the app's name in front before a second app shared the gist.
-const OLD_CATALOG = /-local-catalog\.json$/;
-const OLD_PROGRESS = /-local-progress\.json$/;
-
-/** Each file's name in a gist: the current one, else an old one, else new. */
-export function pickFiles(names: string[]) {
-  const pick = (name: string, old: RegExp) =>
-    names.includes(name) ? name : (names.find((n) => old.test(n)) ?? name);
-  return {
-    catalog: pick(CATALOG_FILE, OLD_CATALOG),
-    progress: pick(PROGRESS_FILE, OLD_PROGRESS),
-  };
-}
-
 /** Whether a progress key is a catalog id rather than another app's key. */
 export const isLocalKey = (key: string) => Number.isFinite(Number(key));
 

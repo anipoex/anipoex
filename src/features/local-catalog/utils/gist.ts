@@ -6,11 +6,12 @@ import {
   SyncError,
 } from "@/features/sync/utils/github";
 import {
+  CATALOG_FILE,
   type CatalogDoc,
+  PROGRESS_FILE,
   type ProgressDoc,
   parseCatalog,
   parseProgress,
-  pickFiles,
   serializeCatalog,
   serializeProgress,
 } from "./files";
@@ -58,8 +59,7 @@ export async function findCatalogGists(token: string, fetchFn?: Fetch) {
       fetchFn,
     );
     for (const gist of gists) {
-      const names = Object.keys(gist.files);
-      if (names.includes(pickFiles(names).catalog)) found.push(gist.id);
+      if (CATALOG_FILE in gist.files) found.push(gist.id);
     }
     if (gists.length < 100) return found;
   }
@@ -90,7 +90,6 @@ export async function syncCatalogGist({
   const read = await fetchGist(gistId, token, write ? null : etag, fetchFn);
   if (!read) return;
   const { files } = read.gist;
-  const names = pickFiles(Object.keys(files));
   // Only a missing file reads as empty: one read as empty and written back
   // would drop what other apps keep in it.
   const text = async (name: string) => {
@@ -102,8 +101,8 @@ export async function syncCatalogGist({
     return content;
   };
   const remote = {
-    catalog: parseCatalog(await text(names.catalog)),
-    progress: parseProgress(await text(names.progress)),
+    catalog: parseCatalog(await text(CATALOG_FILE)),
+    progress: parseProgress(await text(PROGRESS_FILE)),
   };
   const catalog = mergeCatalog(local.catalog, remote.catalog, local.seen);
   const progress = mergeProgress(local.progress, remote.progress, catalog);
@@ -122,7 +121,6 @@ export async function syncCatalogGist({
     catalog: { ...catalog, updatedAt: now },
     progress: { ...progress, updatedAt: now },
   };
-  // Under the names read: a new name would add a second file.
   await github(
     `/gists/${gistId}`,
     token,
@@ -130,8 +128,8 @@ export async function syncCatalogGist({
       method: "PATCH",
       body: JSON.stringify({
         files: {
-          [names.catalog]: { content: serializeCatalog(sent.catalog) },
-          [names.progress]: { content: serializeProgress(sent.progress) },
+          [CATALOG_FILE]: { content: serializeCatalog(sent.catalog) },
+          [PROGRESS_FILE]: { content: serializeProgress(sent.progress) },
         },
       }),
     },

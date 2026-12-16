@@ -1,10 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
-  CATALOG_FILE,
-  PROGRESS_FILE,
   parseCatalog,
   parseProgress,
-  pickFiles,
   serializeCatalog,
   serializeProgress,
 } from "./files";
@@ -117,21 +114,5 @@ describe("local catalog files", () => {
     ).toEqual(["C"]);
     expect(parseCatalog("not json").manga).toEqual([]);
     expect(parseProgress("").manga).toEqual({});
-  });
-
-  it("picks the current file names, else the old ones", () => {
-    expect(pickFiles([])).toEqual({
-      catalog: CATALOG_FILE,
-      progress: PROGRESS_FILE,
-    });
-    expect(
-      pickFiles(["app-local-catalog.json", "app-local-progress.json"]),
-    ).toEqual({
-      catalog: "app-local-catalog.json",
-      progress: "app-local-progress.json",
-    });
-    expect(
-      pickFiles([PROGRESS_FILE, "app-local-catalog.json", CATALOG_FILE]),
-    ).toEqual({ catalog: CATALOG_FILE, progress: PROGRESS_FILE });
   });
 });
