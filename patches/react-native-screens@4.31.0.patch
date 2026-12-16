@@ -1,6 +1,9 @@
 diff --git a/node_modules/react-native-screens/.bun-tag-2742a2e86e4d074a b/.bun-tag-2742a2e86e4d074a
 new file mode 100644
 index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/node_modules/react-native-screens/.bun-tag-336d6f12be8b9373 b/.bun-tag-336d6f12be8b9373
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/node_modules/react-native-screens/.bun-tag-c915e3e538e2a5b4 b/.bun-tag-c915e3e538e2a5b4
 new file mode 100644
 index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
@@ -91,6 +94,24 @@ index 81a3119f5aa20974c6a94256eb96913aa4323f9d..243e1bed329593bf257d4682ee84b70c
          )
  
      protected override fun getDelegate(): ViewManagerDelegate<Screen> = delegate
+diff --git a/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingViewManager.kt b/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingViewManager.kt
+index 885c2b0e1fd5e94371d104d7eb294d093c56770a..ea39e73595ae574c50c3775674b13280eec35a00 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingViewManager.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingViewManager.kt
+@@ -163,7 +163,12 @@ class DimmingViewManager(
+                 )
+             setOnClickListener {
+                 if (screen.sheetClosesOnTouchOutside) {
+-                    (screen.fragment as ScreenStackFragment).dismissSelf()
++                    // anipoex: a refused tap outside asks JS, as a refused swipe does.
++                    if (screen.preventNativeDismiss) {
++                        screen.dispatchNativeDismissCancelled()
++                    } else {
++                        (screen.fragment as ScreenStackFragment).dismissSelf()
++                    }
+                 }
+             }
+         }
 diff --git a/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt b/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt
 index bc002d95cc94ea3c31a7eda9ed8dccce1444746b..6218661e383f7f46af4df05a44c00d39e0406839 100644
 --- a/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt
