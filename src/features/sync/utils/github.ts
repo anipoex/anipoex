@@ -22,13 +22,13 @@ const LIMIT_WAIT_MS = 5 * 60 * 1000;
 
 type Fetch = typeof fetch;
 
-interface GistFile {
+export interface GistFile {
   content?: string;
   truncated?: boolean;
   raw_url?: string;
 }
 
-interface Gist {
+export interface Gist {
   id: string;
   files: Record<string, GistFile | null>;
 }
@@ -148,6 +148,43 @@ export async function findOrCreateGist(token: string, fetchFn?: Fetch) {
 }
 
 /**
+ * A gist and its ETag; undefined when it hasn't changed since `etag` (a 304,
+ * which doesn't count against GitHub's rate limit).
+ */
+export async function fetchGist(
+  id: string,
+  token: string,
+  etag?: string | null,
+  fetchFn?: Fetch,
+) {
+  try {
+    const res = await request(
+      `/gists/${id}`,
+      token,
+      etag ? { headers: { "If-None-Match": etag } } : {},
+      fetchFn,
+    );
+    return {
+      etag: res.headers.get("etag"),
+      gist: (await res.json()) as Gist,
+    };
+  } catch (error) {
+    if (etag && (error as { status?: number }).status === 304) return;
+    throw error;
+  }
+}
+
+/** A gist file's whole text. */
+export async function fileText(file: GistFile, fetchFn: Fetch = fetch) {
+  // The API cuts a file's content at 1 MB; the raw URL has it whole.
+  if (!file.truncated && file.content != null) return file.content;
+  // A secret gist's raw URL needs no token; without headers a browser
+  // sends it as is, with no preflight to another host.
+  if (!file.raw_url) return undefined;
+  return (await send(file.raw_url, {}, fetchFn)).text();
+}
+
+/**
  * The gist as a sync target. `gistId` is read and kept by the caller, so a
  * device finds its gist once; a deleted gist is looked up (or made) again.
  */
@@ -167,23 +204,15 @@ export function createGistTarget({
   const raws = new Map<string, string>();
 
   const getGist = async (id: string) => {
-    const etag = cached?.id === id ? cached.etag : null;
-    try {
-      const res = await request(
-        `/gists/${id}`,
-        token,
-        etag ? { headers: { "If-None-Match": etag } } : {},
-        fetchFn,
-      );
-      const gist = (await res.json()) as Gist;
-      cached = { id, etag: res.headers.get("etag"), gist };
-      return gist;
-    } catch (error) {
-      if (cached && (error as { status?: number }).status === 304) {
-        return cached.gist;
-      }
-      throw error;
-    }
+    const fresh = await fetchGist(
+      id,
+      token,
+      cached?.id === id ? cached.etag : null,
+      fetchFn,
+    );
+    if (fresh) cached = { id, ...fresh };
+    // A 304 comes only to a cached gist's ETag.
+    return (cached as NonNullable<typeof cached>).gist;
   };
 
   const load = async () => {
@@ -210,17 +239,12 @@ export function createGistTarget({
     async read(name) {
       const file = files[name];
       if (!file) return undefined;
-      // The API cuts a file's content at 1 MB; the raw URL has it whole.
-      if (!file.truncated && file.content != null) return file.content;
-      // A secret gist's raw URL needs no token; without headers a browser
-      // sends it as is, with no preflight to another host.
-      if (!file.raw_url) return undefined;
+      const whole = !file.truncated && file.content != null;
+      if (whole || !file.raw_url) return fileText(file, fetchFn);
       const known = raws.get(file.raw_url);
       if (known !== undefined) return known;
-      const text = await (
-        await send(file.raw_url, {}, fetchFn ?? fetch)
-      ).text();
-      raws.set(file.raw_url, text);
+      const text = await fileText(file, fetchFn);
+      if (text !== undefined) raws.set(file.raw_url, text);
       return text;
     },
     async write(next) {
