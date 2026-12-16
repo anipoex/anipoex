@@ -39,6 +39,14 @@ interface SManga {
 
     var initialized: Boolean
 
+    // 1.7 types without their properties: extensions probe for the getters and
+    // skip them, but the desktop JVM's verifier still loads the types they name.
+    enum class ContentRating { Everyone, Teen, Mature, Adults }
+
+    enum class ReadingMode { RightToLeft, LeftToRight, LongStrip }
+
+    enum class Tracker
+
     companion object {
         const val UNKNOWN = 0
         const val ONGOING = 1

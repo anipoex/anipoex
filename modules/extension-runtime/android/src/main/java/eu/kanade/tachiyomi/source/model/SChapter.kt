@@ -29,6 +29,9 @@ interface SChapter {
      */
     var memo: JsonObject
 
+    /** A 1.7 type without its property: see [SManga.ContentRating]. */
+    class Thumbnail(val url: String, val aspectRatio: Double = 1.0)
+
     companion object {
         fun create(): SChapter = SChapterImpl()
     }
