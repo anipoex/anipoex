@@ -1,11 +1,12 @@
 import { memo } from "react";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import type { Source } from "@/features/manga/utils/source";
 import { useSearching } from "../hooks/use-searching";
 import type { SourceActions } from "../hooks/use-source-actions";
 import { RailContent } from "./rail-content";
 
 export interface RailProps {
-  mangaKey: string;
+  mangaKey: MangaKey;
   mangaId: number;
   source: Source;
   actions: SourceActions;

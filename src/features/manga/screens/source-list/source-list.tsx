@@ -114,7 +114,7 @@ function ListBody({
       ),
       actions,
     );
-  const title = useTitleMode(manga.id, key);
+  const title = useTitleMode(key);
   const installed = all.length > 0;
 
   // One list, so both sections scroll as one; both empty shows the empty state.
@@ -225,7 +225,7 @@ function ListBody({
                           manga,
                           title.fieldText(),
                           title.pick,
-                          manualTitles(manga.id),
+                          manualTitles(key),
                         )}
                       >
                         <Button

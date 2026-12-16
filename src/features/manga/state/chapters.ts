@@ -11,12 +11,13 @@ import {
   type StoredChapters,
   writeStoredChapters,
 } from "../utils/chapter-storage";
+import type { MangaKey } from "../utils/manga-key";
 import { isLive } from "../utils/source-exclusions";
 import { exclusions$ } from "./exclusions";
 
 /** Where one manga's chapters in one source are kept. */
-export const chaptersKey = (mangaId: number | string, sourceId: string) =>
-  `${mangaId}/${sourceId}`;
+export const chaptersKey = (key: string, sourceId: string) =>
+  `${key}/${sourceId}`;
 
 /**
  * Per manga and source, the chapters it last answered with, read on first use.
@@ -33,11 +34,11 @@ export const chapters$ = observable<
 );
 
 export function setChapters(
-  mangaId: number | string,
+  key: MangaKey,
   sourceId: string,
   value: StoredChapters,
 ) {
-  const entry$ = chapters$[chaptersKey(mangaId, sourceId)];
+  const entry$ = chapters$[chaptersKey(key, sourceId)];
   const old = entry$.peek();
   // Legend's own diff stops at an opaque value: an equal list would notify.
   // Cheap checks first, so a changed list skips stringifying both.
@@ -54,8 +55,8 @@ export function setChapters(
  * The stored chapters once storage answers; undefined when there are none or
  * they can't be read.
  */
-export async function readChapters(mangaId: number, sourceId: string) {
-  const entry$ = chapters$[chaptersKey(mangaId, sourceId)];
+export async function readChapters(key: MangaKey, sourceId: string) {
+  const entry$ = chapters$[chaptersKey(key, sourceId)];
   const state$ = syncState(entry$);
   entry$.peek();
   await when(() => state$.isLoaded.get() || !!state$.error.get());
@@ -69,8 +70,8 @@ function drop(key: string) {
   else writeStoredChapters(key, undefined);
 }
 
-export const dropChapters = (mangaId: number, sourceId: string) =>
-  drop(chaptersKey(mangaId, sourceId));
+export const dropChapters = (key: MangaKey, sourceId: string) =>
+  drop(chaptersKey(key, sourceId));
 
 // A source that becomes excluded loses its stored list.
 exclusions$.onChange(({ changes, getPrevious, isFromPersist }) => {

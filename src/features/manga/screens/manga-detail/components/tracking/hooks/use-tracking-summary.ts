@@ -4,6 +4,7 @@ import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
 import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
 import { chapterOffset } from "@/features/manga/state/season-offsets";
 import { source$ } from "@/features/manga/state/source";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import { readMatch } from "@/features/manga/utils/source-match";
 import {
   lastChapterNumber,
@@ -20,12 +21,13 @@ export function useTrackingSummary(manga: MangaDetail) {
 
   // AniList has no total while a manga runs: the selected source's last one.
   const sourceLast = useValue(() => {
-    const match = readMatch(source$[manga.id].get());
+    const key = mangaKey("anilist", manga.id);
+    const match = readMatch(source$[key].get());
     if (!match?.manga) return 0;
-    const list = chapters$[chaptersKey(manga.id, match.sourceId)].get();
+    const list = chapters$[chaptersKey(key, match.sourceId)].get();
     if (list?.manga.url !== match.manga.url) return 0;
     const offset = chapterOffset(
-      manga.id,
+      key,
       match.sourceId,
       list.manga.title,
       list.chapters,

@@ -1,9 +1,10 @@
 import type { SourceChapter } from "@/features/extensions/runtime";
+import type { MangaKey } from "./manga-key";
 import { seasonNumber } from "./to-chapters";
 
 /** The chapters a scan found for a manga, as a notification shows them. */
 export interface NewChapters {
-  mangaId: number;
+  key: MangaKey;
   name: string;
   cover?: string;
   from: number;

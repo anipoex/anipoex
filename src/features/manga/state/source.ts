@@ -4,22 +4,23 @@ import { toast } from "@/components/ui/toast";
 import { runtime, type SourceManga } from "@/features/extensions";
 import { network$ } from "@/state/network";
 import { ObservablePersist } from "@/state/observable-persist";
+import type { MangaKey } from "../utils/manga-key";
 import { pickMatch, readMatch, type Titles } from "../utils/source-match";
 import { SEARCH_TIMEOUT_MS, withTimeout } from "../utils/with-timeout";
 import { readChapters } from "./chapters";
 import { readManual } from "./manual-matches";
 
-/** Per AniList id, the chapters' source and its match; read via `readMatch`. */
-export const source$ = observable<Record<number, unknown>>({});
+/** Per manga key, the chapters' source and its match; read via `readMatch`. */
+export const source$ = observable<Record<string, unknown>>({});
 
 /** Mangas whose source search is in flight; not persisted. */
-export const matching$ = observable<Record<number, boolean>>({});
+export const matching$ = observable<Record<string, boolean>>({});
 
 syncObservable(source$, {
   persist: { name: "source-matches", plugin: ObservablePersist },
 });
 
-const tickets: Record<number, number> = {};
+const tickets: Record<string, number> = {};
 
 /**
  * The source's page for the manga, or null when no result equals a title;
@@ -52,59 +53,59 @@ export async function findManga(
  * (null for none), `{ error }`, or undefined when a later pick took over.
  */
 export async function selectSource(
-  mangaId: number,
+  key: MangaKey,
   source: { id: string; name: string },
   titles: Titles,
   timeoutMs = SEARCH_TIMEOUT_MS,
   auto = false,
 ) {
-  const ticket = (tickets[mangaId] ?? 0) + 1;
-  tickets[mangaId] = ticket;
+  const ticket = (tickets[key] ?? 0) + 1;
+  tickets[key] = ticket;
   const mark = auto ? { auto: true as const } : {};
-  source$[mangaId].set({ sourceId: source.id, ...mark });
-  matching$[mangaId].set(true);
+  source$[key].set({ sourceId: source.id, ...mark });
+  matching$[key].set(true);
 
   try {
     // A page set by hand wins; a source with stored chapters keeps the page
     // it matched then.
     const manga =
-      readManual(mangaId, source.id) ??
-      (await readChapters(mangaId, source.id))?.manga ??
+      readManual(key, source.id) ??
+      (await readChapters(key, source.id))?.manga ??
       (await findManga(source.id, titles, timeoutMs));
-    if (ticket !== tickets[mangaId]) return;
+    if (ticket !== tickets[key]) return;
     const match = manga && {
       url: manga.url,
       title: manga.title,
       memo: manga.memo,
     };
-    source$[mangaId].set({ sourceId: source.id, manga: match, ...mark });
+    source$[key].set({ sourceId: source.id, manga: match, ...mark });
     return match;
   } catch (error) {
-    if (ticket !== tickets[mangaId]) return;
+    if (ticket !== tickets[key]) return;
     if (network$.online.peek()) toast.error(`Couldn't search ${source.name}`);
     return { error };
   } finally {
-    if (ticket === tickets[mangaId]) matching$[mangaId].set(false);
+    if (ticket === tickets[key]) matching$[key].set(false);
   }
 }
 
 /** Stores the match as given, dropping a search still running for the manga. */
 export function storeMatch(
-  mangaId: number,
+  key: MangaKey,
   sourceId: string,
   manga: { url: string; title: string; memo?: string | null },
 ) {
-  tickets[mangaId] = (tickets[mangaId] ?? 0) + 1;
-  source$[mangaId].set({ sourceId, manga });
-  matching$[mangaId].set(false);
+  tickets[key] = (tickets[key] ?? 0) + 1;
+  source$[key].set({ sourceId, manga });
+  matching$[key].set(false);
 }
 
 /** Puts back what `source$` held before, dropping a search still running. */
-export function restoreMatch(mangaId: number, previous: unknown) {
-  tickets[mangaId] = (tickets[mangaId] ?? 0) + 1;
-  if (previous === undefined) source$[mangaId].delete();
-  else source$[mangaId].set(previous as object);
-  matching$[mangaId].set(false);
+export function restoreMatch(key: MangaKey, previous: unknown) {
+  tickets[key] = (tickets[key] ?? 0) + 1;
+  if (previous === undefined) source$[key].delete();
+  else source$[key].set(previous as object);
+  matching$[key].set(false);
 }
 
 /**
@@ -119,29 +120,29 @@ export const isDeselected = (value: unknown) =>
  * keeps it cleared on opening; otherwise the key goes and the detail picks.
  */
 export function deselectSource(
-  mangaId: number,
+  key: MangaKey,
   sourceId: string,
   byHand = false,
 ) {
-  if (readMatch(source$[mangaId].peek())?.sourceId !== sourceId) return;
-  tickets[mangaId] = (tickets[mangaId] ?? 0) + 1;
-  if (byHand) source$[mangaId].set({ deselected: true });
-  else source$[mangaId].delete();
-  matching$[mangaId].set(false);
+  if (readMatch(source$[key].peek())?.sourceId !== sourceId) return;
+  tickets[key] = (tickets[key] ?? 0) + 1;
+  if (byHand) source$[key].set({ deselected: true });
+  else source$[key].delete();
+  matching$[key].set(false);
 }
 
 /** Searches a pick whose search never finished, unless one is running. */
 export function resumeSource(
-  mangaId: number,
+  key: MangaKey,
   source: { id: string; name: string },
   titles: Titles,
 ) {
-  const stored = readMatch(source$[mangaId].get());
+  const stored = readMatch(source$[key].get());
   if (
     stored?.sourceId !== source.id ||
     stored.manga !== undefined ||
-    matching$[mangaId].get()
+    matching$[key].get()
   )
     return;
-  return selectSource(mangaId, source, titles, undefined, stored.auto);
+  return selectSource(key, source, titles, undefined, stored.auto);
 }

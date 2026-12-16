@@ -17,7 +17,11 @@ import { source$ } from "@/features/manga/state/source";
 import type { StoredChapters } from "@/features/manga/utils/chapter-storage";
 import { wholeCollection } from "@/features/manga/utils/file-entry";
 import { latestChapterOf } from "@/features/manga/utils/latest-chapter";
-import { mediaKey } from "@/features/manga/utils/msu";
+import {
+  anilistIdOf,
+  mangaKey,
+  parseMangaKey,
+} from "@/features/manga/utils/manga-key";
 import {
   readMatch,
   type SourceMatch,
@@ -36,16 +40,21 @@ export function useContinueReading(): ContinueItem[] {
   // alone, not every manga a source was ever picked for.
   const idsKey = useValue(() =>
     Object.keys(source$.get())
-      .map(Number)
-      .filter((id) => {
-        const match = readMatch(source$[id].get());
+      .flatMap((raw) => {
+        const key = parseMangaKey(raw);
+        const id = key && anilistIdOf(key);
+        return key && id ? [{ key, id }] : [];
+      })
+      .filter(({ key }) => {
+        const match = readMatch(source$[key].get());
         if (!match?.manga) return false;
-        const stored = chapters$[chaptersKey(id, match.sourceId)].get();
+        const stored = chapters$[chaptersKey(key, match.sourceId)].get();
         return (
           stored?.manga.url === match.manga.url ||
-          !!probes$[mediaKey(id)][match.sourceId].matched.get()
+          !!probes$[key][match.sourceId].matched.get()
         );
       })
+      .map(({ id }) => id)
       .join(),
   );
   const ids = idsKey ? idsKey.split(",").map(Number) : [];
@@ -85,17 +94,18 @@ export function useContinueReading(): ContinueItem[] {
     const ends: Record<number, number | undefined> = {};
     const lasts: Record<number, number | undefined> = {};
     for (const id of ids) {
-      positions[id] = readingPositions$[id].get();
-      ends[id] = seasonEnd(id);
-      const match = readMatch(source$[id].get());
+      const key = mangaKey("anilist", id);
+      positions[id] = readingPositions$[key].get();
+      ends[id] = seasonEnd(key);
+      const match = readMatch(source$[key].get());
       matches[id] = match;
       if (!match) continue;
-      const list = chapters$[chaptersKey(id, match.sourceId)].get();
+      const list = chapters$[chaptersKey(key, match.sourceId)].get();
       stored[id] = list;
       lasts[id] = latestChapterOf(id, progress[id] ?? 0);
       if (list)
         offsets[id] = chapterOffset(
-          id,
+          key,
           match.sourceId,
           list.manga.title,
           list.chapters,

@@ -31,7 +31,7 @@ import {
 import { imageLoader, type WidgetUpdates } from "@/utils/widget-updates";
 import { scanStops } from "../../state/scan-views";
 import { type LibraryActivity, libraryStatus } from "../library-run";
-import { mangaKey, mangaLink } from "../manga-key";
+import { type MangaKey, mangaLink } from "../manga-key";
 import type {
   LibraryActivityArgs,
   ScanActivity,
@@ -303,7 +303,7 @@ interface Group {
   notifyNew?: ScanActivityArgs["notifyNew"];
 }
 
-const groups = new Map<number, Group>();
+const groups = new Map<MangaKey, Group>();
 
 const propsOf = (group: Group): Props => {
   const { key, name, scans, image } = group;
@@ -333,7 +333,7 @@ const render = (group: Group) => {
  * together; a tap opens the manga.
  */
 export function startScanActivity({
-  mangaId,
+  key,
   name,
   total,
   source,
@@ -344,9 +344,9 @@ export function startScanActivity({
   notifyNew,
 }: ScanActivityArgs): ScanActivity {
   const scan: Scan = { done: 0, total, found: null, source: source?.name };
-  const { group, running } = joinGroup(groups, mangaId, scan, () => {
+  const { group, running } = joinGroup(groups, key, scan, () => {
     const next: Group = {
-      key: String(mangaId),
+      key,
       name,
       cover,
       scans: [],
@@ -363,9 +363,9 @@ export function startScanActivity({
   if (running) render(group);
   else {
     group.shown = post(propsOf(group), {
-      id: `scan-${mangaId}`,
+      id: `scan-${key}`,
       ongoing: true,
-      url: mangaLink(mangaKey("anilist", mangaId)),
+      url: mangaLink(key),
     });
     group.updates = updates(group.shown);
   }
@@ -393,7 +393,7 @@ export function startScanActivity({
         .then(([, posts]) => {
           if (!posts) return;
           // A scan started since then reposted under the same id.
-          if (groups.get(mangaId)?.shown === shown)
+          if (groups.get(key)?.shown === shown)
             void shown?.then((n) => n?.cancel());
           return posts();
         })

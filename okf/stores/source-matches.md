@@ -1,13 +1,13 @@
 ---
 type: Persisted Store
 title: Chosen source
-description: The source picked for each manga, keyed by AniList id.
+description: The source picked for each manga, keyed by manga key (the AniList id for AniList manga).
 resource: ../../src/features/manga/state/source.ts
 tags: [sources, preferences, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-21T00:00:00Z }
 ---
 
-Key `source-matches`: `{ [anilistId]: { sourceId, manga?, auto? } }`. The pick is stored the moment
+Key `source-matches`: `{ [key]: { sourceId, manga?, auto? } }`. The pick is stored the moment
 the user makes it, so the detail names the source at once; `manga` is added when the search
 ends. A `sourceId` without `manga` is a search still pending: it resumes when the detail
 opens and retries on refresh, and a failed search leaves it that way. `manga` is the title the
@@ -47,3 +47,6 @@ default). A missing key means no source chosen; so does a match whose source no 
 a source again instead of failing to load chapters. [Excluding](../concepts/source-exclusion.md) the source, by hand or by a scan, removes the key.
 Deselecting it stores `{ deselected: true }`: no source is chosen, opening the detail picks none and the list shows no `+N`, until
 the user picks a source or a scan does as it would with none chosen; it syncs like a pick by hand. Survives sign-out (it is not cleared) and [syncs](sync-meta.md) when picked by hand; a scan's pick stays on its device.
+
+`key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
+records stored before keys read unchanged.

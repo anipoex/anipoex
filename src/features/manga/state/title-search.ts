@@ -1,6 +1,7 @@
 import { observable } from "@legendapp/state";
 import { runtime, type SourceManga } from "@/features/extensions";
-import { mediaKey, PARALLEL_BATCH } from "../utils/msu";
+import type { MangaKey } from "../utils/manga-key";
+import { PARALLEL_BATCH } from "../utils/msu";
 import { SEARCH_TIMEOUT_MS, withTimeout } from "../utils/with-timeout";
 import { chapters$, chaptersKey, setChapters } from "./chapters";
 
@@ -36,10 +37,9 @@ const pageListeners: Record<string, (sourceId: string) => void> = {};
  * manga, a stale answer aside; returns what removes it.
  */
 export function onTitlePage(
-  mangaId: number,
+  key: MangaKey,
   listener: (sourceId: string) => void,
 ) {
-  const key = mediaKey(mangaId);
   pageListeners[key] = listener;
   return () => {
     if (pageListeners[key] === listener) delete pageListeners[key];
@@ -57,7 +57,7 @@ const fetchPage = (sourceId: string, query: string, page: number) =>
   withTimeout(runtime.search(sourceId, query, page), SEARCH_TIMEOUT_MS);
 
 // Lists stored before covers were kept get one when a search finds their page.
-function keepCover(key: string, sourceId: string, mangas: SourceManga[]) {
+function keepCover(key: MangaKey, sourceId: string, mangas: SourceManga[]) {
   const entry = chapters$[chaptersKey(key, sourceId)].peek();
   if (!entry || entry.manga.thumbnailUrl) return;
   const found = mangas.find((manga) => manga.url === entry.manga.url);
@@ -77,7 +77,7 @@ const LOADING: RailState = {
 };
 
 async function loadFirst(
-  key: string,
+  key: MangaKey,
   sourceId: string,
   query: string,
   mine: number,
@@ -112,11 +112,10 @@ async function loadFirst(
 
 /** Searches page 1 of each source for `query`, a few at a time like a scan. */
 export async function startTitleSearch(
-  mangaId: number,
+  key: MangaKey,
   sourceIds: string[],
   query: string,
 ) {
-  const key = mediaKey(mangaId);
   titleQuery$[key].set(query);
   // Every source shows loading at once; the rest wait for a free slot.
   const queue = sourceIds.map((sourceId) => {
@@ -133,16 +132,11 @@ export async function startTitleSearch(
 }
 
 /** A new title for every source already searching. */
-export const submitTitleQuery = (mangaId: number, query: string) =>
-  startTitleSearch(
-    mangaId,
-    Object.keys(titleSearch$[mediaKey(mangaId)].peek() ?? {}),
-    query,
-  );
+export const submitTitleQuery = (key: MangaKey, query: string) =>
+  startTitleSearch(key, Object.keys(titleSearch$[key].peek() ?? {}), query);
 
 /** Appends the next page minus results listed; a failure keeps the rows. */
-export async function loadMoreTitles(mangaId: number, sourceId: string) {
-  const key = mediaKey(mangaId);
+export async function loadMoreTitles(key: MangaKey, sourceId: string) {
   const rail$ = titleSearch$[key][sourceId];
   const rail = rail$.peek();
   if (rail?.status !== "done" || rail.loadingMore || !rail.hasNextPage) return;
@@ -176,8 +170,7 @@ export async function loadMoreTitles(mangaId: number, sourceId: string) {
 }
 
 /** Ends the search of one source, or of every source and the title. */
-export function stopTitleSearch(mangaId: number, sourceId?: string) {
-  const key = mediaKey(mangaId);
+export function stopTitleSearch(key: MangaKey, sourceId?: string) {
   const ids = sourceId
     ? [sourceId]
     : Object.keys(titleSearch$[key].peek() ?? {});
@@ -192,10 +185,10 @@ export function stopTitleSearch(mangaId: number, sourceId?: string) {
 }
 
 /** Whether every one of `ids` searches by title; tracked. */
-export const areTitleSearching = (key: string, ids: string[]) =>
+export const areTitleSearching = (key: MangaKey, ids: string[]) =>
   ids.length > 0 &&
   ids.every((id) => titleSearch$[key][id].status.get() !== undefined);
 
 /** Whether any source of the manga searches by title; tracked. */
-export const isTitleSearching = (key: string) =>
+export const isTitleSearching = (key: MangaKey) =>
   Object.keys(titleSearch$[key].get() ?? {}).length > 0;

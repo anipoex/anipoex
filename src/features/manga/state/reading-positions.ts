@@ -1,7 +1,7 @@
 import { observable } from "@legendapp/state";
 import { syncObservable } from "@legendapp/state/sync";
 import { ObservablePersist } from "@/state/observable-persist";
-import { mediaKey } from "../utils/msu";
+import type { MangaKey } from "../utils/manga-key";
 import { outranksTop, pastTop } from "../utils/reading-position";
 
 /** Where the user is in the chapter they're reading of a manga. */
@@ -29,10 +29,10 @@ syncObservable(readingPositions$, {
 });
 
 export function savePosition(
-  mangaId: number,
+  key: MangaKey,
   position: Omit<ReadingPosition, "readAt">,
 ) {
-  const entry$ = readingPositions$[mediaKey(mangaId)];
+  const entry$ = readingPositions$[key];
   const current = entry$.peek();
   // A peek at an earlier chapter keeps the page read.
   if (current && outranksTop(current, position)) return;
@@ -48,8 +48,8 @@ export function savePosition(
 }
 
 /** Removes it if it is for `chapterId` (or any); returns what it removed. */
-export function dropPosition(mangaId: number, chapterId?: string) {
-  const entry$ = readingPositions$[mediaKey(mangaId)];
+export function dropPosition(key: MangaKey, chapterId?: string) {
+  const entry$ = readingPositions$[key];
   const current = entry$.peek();
   if (!current || (chapterId !== undefined && current.chapterId !== chapterId))
     return undefined;
@@ -57,15 +57,15 @@ export function dropPosition(mangaId: number, chapterId?: string) {
   return current;
 }
 
-export const restorePosition = (mangaId: number, position: ReadingPosition) =>
-  readingPositions$[mediaKey(mangaId)].set(position);
+export const restorePosition = (key: MangaKey, position: ReadingPosition) =>
+  readingPositions$[key].set(position);
 
 /**
  * Where a chapter opens: its saved page and offset when the position is this
  * very chapter in this source, past the top.
  */
-export function startAt(mangaId: number, sourceId: string, chapterId: string) {
-  const saved = readingPositions$[mediaKey(mangaId)].peek();
+export function startAt(key: MangaKey, sourceId: string, chapterId: string) {
+  const saved = readingPositions$[key].peek();
   return saved?.sourceId === sourceId &&
     saved.chapterId === chapterId &&
     pastTop(saved)

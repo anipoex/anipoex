@@ -11,6 +11,7 @@ import {
 } from "@/features/manga/state/continue-reading";
 import { effectiveProgress } from "@/features/manga/state/pending-entries";
 import type { ContinueKind } from "@/features/manga/utils/continue-label";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import { continueChapter } from "@/features/manga/utils/next-chapter";
 import { resolvePosition } from "@/features/manga/utils/reading-position";
 import type { SourceMatch } from "@/features/manga/utils/source-match";
@@ -66,7 +67,7 @@ export function useContinue(
     useCallback(() => {
       if (!chapter) return;
       const value: ContinueReading = {
-        mangaId: manga.id,
+        key: mangaKey("anilist", manga.id),
         chapterId: chapter.id,
         number: chapter.number,
         title: chapter.title,

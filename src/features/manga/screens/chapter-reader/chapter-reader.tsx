@@ -67,7 +67,7 @@ export function ChapterReader() {
     chapters,
     loading: chaptersLoading,
     refreshing: chaptersRefreshing,
-  } = useSourceChapters(Number(mediaId), match);
+  } = useSourceChapters(key, match);
   const current = chapters.find((chapter) => chapter.id === chapterUrl);
   // Pages wait for the list: some sources find them by the chapter's memo.
   const { pages, loading, error, reload } = useChapterPages(
@@ -89,10 +89,11 @@ export function ChapterReader() {
   const progress = useReadingProgress(
     manga ?? { id: Number(mediaId) },
     chapterUrl,
+    key,
   );
 
   const savePositionOnScroll = useSavePosition({
-    mangaId: Number(mediaId),
+    mangaKey: key,
     sourceId: match?.sourceId,
     chapter: current,
     pages: pages.length,
@@ -101,7 +102,7 @@ export function ChapterReader() {
   });
 
   const start = useStartPosition({
-    mangaId: Number(mediaId),
+    mangaKey: key,
     sourceId: match?.sourceId,
     chapterId: chapterUrl,
     pages: pages.length,

@@ -26,7 +26,7 @@ import {
 import { deselectSource } from "@/features/manga/state/source";
 import type { StoredChapters } from "@/features/manga/utils/chapter-storage";
 import { fetchChapters } from "@/features/manga/utils/fetch-chapters";
-import { mediaKey } from "@/features/manga/utils/msu";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import type { SourceMatch } from "@/features/manga/utils/source-match";
 import { type Chapter, toChapters } from "@/features/manga/utils/to-chapters";
 import { network$ } from "@/state/network";
@@ -49,7 +49,7 @@ const NONE: Chapter[] = [];
  * when its probe saw more), else fetched and stored; `refresh` fetches again.
  */
 export function useSourceChapters(
-  mangaId: number,
+  manga: MangaKey | null,
   match: SourceMatch | undefined,
 ) {
   const [state, setState] = useState<State>(EMPTY);
@@ -70,7 +70,7 @@ export function useSourceChapters(
   const load = useCallback(
     async (reset: boolean) => {
       const current = ++ticket.current;
-      if (!sourceId || url === undefined || title === undefined) {
+      if (!manga || !sourceId || url === undefined || title === undefined) {
         setState(EMPTY);
         return;
       }
@@ -91,17 +91,17 @@ export function useSourceChapters(
       // A stored list behind its source's probe: fetched again, quietly.
       let behind = false;
       if (reset) {
-        const stored = await readChapters(mangaId, sourceId);
+        const stored = await readChapters(manga, sourceId);
         if (current !== ticket.current) return;
         if (stored?.manga.url === url) {
           // Stored before the rule, or before the offset that makes it so.
-          if (rejectPrequelPage(mangaId, source, page, stored.chapters)) {
-            deselectSource(mangaId, sourceId);
+          if (rejectPrequelPage(manga, source, page, stored.chapters)) {
+            deselectSource(manga, sourceId);
             return;
           }
           // Probes sync and lists don't: another device may have seen more.
-          const probe = probes$[mediaKey(mangaId)][sourceId].peek();
-          const count = countWith(mangaId, sourceId, title, stored.chapters);
+          const probe = probes$[manga][sourceId].peek();
+          const count = countWith(manga, sourceId, title, stored.chapters);
           const rows = toChapters(
             stored.chapters,
             title,
@@ -125,28 +125,28 @@ export function useSourceChapters(
           title,
           memo,
         });
-        if (rejectPrequelPage(mangaId, source, page, chapters)) {
+        if (rejectPrequelPage(manga, source, page, chapters)) {
           // A later pick (a page set meanwhile) stands.
-          if (current === ticket.current) deselectSource(mangaId, sourceId);
+          if (current === ticket.current) deselectSource(manga, sourceId);
           return;
         }
         // A refresh keeps the cover a scan stored for the same page.
-        const kept = chapters$[chaptersKey(mangaId, sourceId)].peek()?.manga;
+        const kept = chapters$[chaptersKey(manga, sourceId)].peek()?.manga;
         const thumbnailUrl = kept?.url === url ? kept.thumbnailUrl : undefined;
         written.current = {
           manga: { url, title, thumbnailUrl, memo },
           chapters,
         };
-        setChapters(mangaId, sourceId, written.current);
-        const count = countWith(mangaId, sourceId, title, chapters);
-        recordProbe(mangaId, source, {
+        setChapters(manga, sourceId, written.current);
+        const count = countWith(manga, sourceId, title, chapters);
+        recordProbe(manga, source, {
           chapters: toChapters(chapters, title, count.offset, count.end),
           ...count,
         });
         if (current === ticket.current)
           setState({ key, chapters, loading: false, error: null });
       } catch (error) {
-        recordProbe(mangaId, source, { error });
+        recordProbe(manga, source, { error });
         if (current !== ticket.current) return;
         const message = error instanceof Error ? error.message : String(error);
         if (!reset && network$.online.peek())
@@ -159,7 +159,7 @@ export function useSourceChapters(
         }));
       }
     },
-    [mangaId, sourceId, url, title, memo, key],
+    [manga, sourceId, url, title, memo, key],
   );
 
   useEffect(() => {
@@ -168,8 +168,8 @@ export function useSourceChapters(
 
   // A scan stores a newer list for this source: the rows follow it.
   useEffect(() => {
-    if (!sourceId || url === undefined || title === undefined) return;
-    return chapters$[chaptersKey(mangaId, sourceId)].onChange(
+    if (!manga || !sourceId || url === undefined || title === undefined) return;
+    return chapters$[chaptersKey(manga, sourceId)].onChange(
       ({ value, isFromSync }) => {
         if (isFromSync || value === written.current || value?.manga.url !== url)
           return;
@@ -181,7 +181,7 @@ export function useSourceChapters(
         });
       },
     );
-  }, [mangaId, sourceId, url, title, key]);
+  }, [manga, sourceId, url, title, key]);
 
   const refresh = useCallback(() => load(false), [load]);
 
@@ -189,11 +189,11 @@ export function useSourceChapters(
   // never hand that out as loaded.
   const shown = state.key === key ? state : LOADING;
   const offset = useValue(() =>
-    sourceId && title !== undefined
-      ? chapterOffset(mangaId, sourceId, title, shown.chapters)
+    manga && sourceId && title !== undefined
+      ? chapterOffset(manga, sourceId, title, shown.chapters)
       : 0,
   );
-  const end = useValue(() => seasonEnd(mangaId));
+  const end = useValue(() => (manga ? seasonEnd(manga) : undefined));
   // By hand: the Compiler skips this hook (the try above), and new rows on
   // each render re-render every memo row.
   const rows = useMemo(() => {
@@ -213,8 +213,8 @@ export function useSourceChapters(
   }, [shown.chapters, title, offset, end]);
   const last = Math.floor(Math.max(0, ...rows.next.map((c) => c.sequel ?? 0)));
   useEffect(() => {
-    if (last && sourceId) showLast(mangaId, sourceId, last);
-  }, [mangaId, sourceId, last]);
+    if (manga && last && sourceId) showLast(manga, sourceId, last);
+  }, [manga, sourceId, last]);
   return {
     ...shown,
     chapters: rows.all,

@@ -4,7 +4,7 @@ import {
   dropPosition,
   readingPositions$,
 } from "@/features/manga/state/reading-positions";
-import { mediaKey } from "@/features/manga/utils/msu";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import { livePosition } from "@/features/manga/utils/reading-position";
 
 /**
@@ -15,14 +15,15 @@ export function useLivePosition(
   mangaId: number,
   progress: number | null | undefined,
 ) {
-  const entry$ = readingPositions$[mediaKey(mangaId)];
+  const key = mangaKey("anilist", mangaId);
+  const entry$ = readingPositions$[key];
   const live = useValue(() => livePosition(entry$.get(), progress ?? 0));
   const dead = useValue(() => {
     const saved = entry$.get();
     return progress !== undefined && !!saved && !livePosition(saved, progress);
   });
   useEffect(() => {
-    if (dead) dropPosition(mangaId);
-  }, [dead, mangaId]);
+    if (dead) dropPosition(key);
+  }, [dead, key]);
   return dead ? undefined : live;
 }

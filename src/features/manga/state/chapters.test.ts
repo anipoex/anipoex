@@ -32,40 +32,40 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 10));
 
 describe("chapters$", () => {
   it("reads one manga's entry in one source once storage answers", async () => {
-    expect(await readChapters(101, "a")).toEqual(page);
-    expect(await readChapters(101, "b")).toBeUndefined();
+    expect(await readChapters("101", "a")).toEqual(page);
+    expect(await readChapters("101", "b")).toBeUndefined();
   });
 
   it("reads nothing when storage fails", async () => {
-    expect(await readChapters(103, "a")).toBeUndefined();
+    expect(await readChapters("103", "a")).toBeUndefined();
   });
 
   it("writes only the entry that changed", async () => {
     const value = { manga: { url: "/2", title: "Two" }, chapters: [] };
-    await readChapters(102, "b");
+    await readChapters("102", "b");
     writes.length = 0;
-    setChapters(102, "b", value);
+    setChapters("102", "b", value);
     await flush();
     expect(writes).toEqual([["102/b", value]]);
-    expect(await readChapters(102, "b")).toEqual(value);
+    expect(await readChapters("102", "b")).toEqual(value);
   });
 
   it("writes an entry it never read", async () => {
     const value = { manga: { url: "/6", title: "Six" }, chapters: [] };
     writes.length = 0;
-    setChapters(106, "a", value);
+    setChapters("106", "a", value);
     await flush();
     expect(writes).toEqual([["106/a", value]]);
-    expect(await readChapters(106, "a")).toEqual(value);
+    expect(await readChapters("106", "a")).toEqual(value);
   });
 
   it("drops the entry of a source when it becomes excluded", async () => {
-    await readChapters(104, "a");
+    await readChapters("104", "a");
     writes.length = 0;
     exclusions$["104"].set({ a: { reason: "other", updatedAt: 1 } });
     await flush();
     expect(writes).toEqual([["104/a", undefined]]);
-    expect(await readChapters(104, "a")).toBeUndefined();
+    expect(await readChapters("104", "a")).toBeUndefined();
 
     // An exclusion already in place doesn't drop the list again.
     writes.length = 0;
@@ -86,10 +86,10 @@ describe("chapters$", () => {
 
   it("keeps no node per field of an entry, read or set", async () => {
     const nodes = (key: string) => internal.getNode(chapters$[key]).children;
-    await readChapters(101, "a");
+    await readChapters("101", "a");
     chapters$["101/a"].get();
     expect(nodes("101/a")).toBeUndefined();
-    setChapters(107, "a", {
+    setChapters("107", "a", {
       manga: { url: "/7", title: "Seven" },
       chapters: [],
     });
@@ -99,12 +99,12 @@ describe("chapters$", () => {
 
   it("leaves an entry alone when it's set to an equal list", async () => {
     const value = { manga: { url: "/8", title: "Eight" }, chapters: [] };
-    setChapters(108, "a", value);
+    setChapters("108", "a", value);
     await flush();
     let changes = 0;
     chapters$["108/a"].onChange(() => changes++);
     writes.length = 0;
-    setChapters(108, "a", structuredClone(value));
+    setChapters("108", "a", structuredClone(value));
     await flush();
     expect(changes).toBe(0);
     expect(writes).toEqual([]);

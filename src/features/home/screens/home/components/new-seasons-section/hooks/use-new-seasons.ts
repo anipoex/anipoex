@@ -13,6 +13,7 @@ import {
 import { isAdding } from "@/features/manga/state/planning-adds";
 import { seasonEnd } from "@/features/manga/state/season-offsets";
 import { wholeCollection } from "@/features/manga/utils/file-entry";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import { nextSeasons } from "@/features/manga/utils/next-seasons";
 import { MediaStatus } from "@/graphql/types.generated";
 import { session$ } from "@/state/session";
@@ -70,8 +71,9 @@ export function useNewSeasons(): NewSeason[] {
   const past = useValue(() =>
     finished
       .flatMap(({ id, chapters }) => {
-        const end = seasonEnd(id) ?? chapters;
-        const last = sourceLast(id);
+        const key = mangaKey("anilist", id);
+        const end = seasonEnd(key) ?? chapters;
+        const last = sourceLast(key);
         return last > end ? [`${id}:${end}:${last}`] : [];
       })
       .join(),
@@ -109,7 +111,7 @@ export function useNewSeasons(): NewSeason[] {
       if (!cached?.relations) return [];
       const found = nextSeasons(
         cached,
-        seasonStart(id),
+        seasonStart(mangaKey("anilist", id)),
         end,
         last,
         relationsOf,

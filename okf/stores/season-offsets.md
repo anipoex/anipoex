@@ -13,7 +13,7 @@ Some sources carry a sequel on its prequel's page and keep counting: a third sea
 AniList numbers from 1 lists as Chapter 82 onwards after a prequel of 81. Two stores turn
 those numbers into AniList's.
 
-- **Prequels** (key `prequels`): `{ [anilistId]: { start?, chapters?, sequel?, prequels: {
+- **Prequels** (key `prequels`): `{ [key]: { start?, chapters?, sequel?, prequels: {
   id, titles, chapters, start?, end? }[] } }`: the manga's own start date (ms) and, once it
   is finished, its chapter total, with `sequel` when AniList lists a sequel in print (a novel
   or one-shot doesn't count); and its prequels in print, nearest first, up to three back and
@@ -27,7 +27,7 @@ those numbers into AniList's.
   has no total. A detail that stops short at a prequel the stored record has a total for (an
   older cache on this device) leaves the record as it is. A finished manga with a sequel
   keeps its record with no prequels too, for its total alone (its end, below).
-- **Chapter offsets** (key `chapter-offsets`): `{ [anilistId]: { [sourceId]: number } }`,
+- **Chapter offsets** (key `chapter-offsets`): `{ [key]: { [sourceId]: number } }`,
   the offset the user set for one source, 0 included, from *Chapter offset…*;
   *Use automatic* removes it, and with the manga's last one its record.
   The row offers *Chapter offset…*, and so does the detail's source menu for the selected
@@ -142,3 +142,6 @@ matching only those, so a manga's own page always wins.
 
 Both survive sign-out and [sync](sync-meta.md) per record, so a device that never opened
 the detail numbers the page too.
+
+`key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
+records stored before keys read unchanged.

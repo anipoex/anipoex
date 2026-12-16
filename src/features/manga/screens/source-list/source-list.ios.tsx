@@ -98,7 +98,7 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
       ),
       actions,
     );
-  const title = useTitleMode(manga.id, key);
+  const title = useTitleMode(key);
   // One dialog for both row requests: a view presents one alert.
   const [request, setRequest] = useState<ExcludeRequest | ErrorRequest | null>(
     null,
@@ -248,7 +248,7 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
                           manga,
                           title.fieldText(),
                           title.pick,
-                          manualTitles(manga.id),
+                          manualTitles(key),
                         )}
                       >
                         <Icon

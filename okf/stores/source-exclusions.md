@@ -7,7 +7,7 @@ tags: [sources, exclusions, persistence]
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-10-20T00:00:00Z }
 ---
 
-Key `source-exclusions`: `{ [anilistId]: { [sourceId]: { reason, updatedAt, deletedAt? } } }`.
+Key `source-exclusions`: `{ [key]: { [sourceId]: { reason, updatedAt, deletedAt? } } }`.
 Times are epoch ms; a record with `deletedAt` is a removed exclusion, kept so the removal
 can sync.
 
@@ -18,3 +18,6 @@ Records of an uninstalled source stay and apply again if it's reinstalled. Survi
 sign-out and [syncs](sync-meta.md), except an exclusion for errors, which stays on its device.
 
 Meaning: [source exclusion](../concepts/source-exclusion.md).
+
+`key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
+records stored before keys read unchanged.

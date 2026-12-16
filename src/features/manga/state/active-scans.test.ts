@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import type { MangaKey } from "../utils/manga-key";
 import type { ScanActivityArgs } from "../utils/scan-activity";
 import { activeScans$, teeActivity, trackActiveScan } from "./active-scans";
 
-const args = (mangaId: number, ...ids: string[]): ScanActivityArgs => ({
-  mangaId,
-  name: `Manga ${mangaId}`,
+const args = (key: MangaKey, ...ids: string[]): ScanActivityArgs => ({
+  key,
+  name: `Manga ${key}`,
   total: ids.length,
   sources: ids.map((id) => ({
     id,
@@ -16,9 +17,9 @@ const args = (mangaId: number, ...ids: string[]): ScanActivityArgs => ({
 
 describe("trackActiveScan", () => {
   test("adds the manga with its sources pending and drops it when the scan ends", () => {
-    const scan = trackActiveScan(args(901, "source-1", "source-2"));
+    const scan = trackActiveScan(args("901", "source-1", "source-2"));
     expect(activeScans$["901"].peek()).toMatchObject({
-      mangaId: 901,
+      key: "901",
       name: "Manga 901",
     });
     expect(activeScans$["901"].marks["source-1"].state.peek()).toBe("pending");
@@ -33,8 +34,8 @@ describe("trackActiveScan", () => {
   });
 
   test("keeps a manga until its last scan ends", () => {
-    const first = trackActiveScan(args(902, "source-1"));
-    const second = trackActiveScan(args(902, "source-2"));
+    const first = trackActiveScan(args("902", "source-1"));
+    const second = trackActiveScan(args("902", "source-2"));
     expect(Object.keys(activeScans$["902"].marks.peek())).toEqual([
       "source-1",
       "source-2",
@@ -46,7 +47,7 @@ describe("trackActiveScan", () => {
   });
 
   test("leave marks a source skipped or stopped", () => {
-    const scan = trackActiveScan(args(903, "source-1", "source-2"));
+    const scan = trackActiveScan(args("903", "source-1", "source-2"));
     scan.leave("source-1", "skipped");
     scan.leave("source-2", "stopped");
     expect(activeScans$["903"].marks["source-1"].state.peek()).toBe("skipped");

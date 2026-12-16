@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
 import { ContextMenu, Menu } from "@/components/ui/menu";
 import { probes$, scanning$ } from "@/features/manga/state/probes";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { type ExcludeReason, REASONS } from "@/features/manga/utils/msu";
 import type { Source } from "@/features/manga/utils/source";
 import { useMatchUrl } from "../../hooks/use-match-url";
@@ -29,7 +30,7 @@ export interface ExcludedItemProps {
   first?: boolean;
   /** @platform android */
   last?: boolean;
-  mangaKey: string;
+  mangaKey: MangaKey;
   actions: SourceActions;
   /** iOS: See error shows the message in the sheet's dialog. */
   onError?: (row: ErrorRequest) => void;

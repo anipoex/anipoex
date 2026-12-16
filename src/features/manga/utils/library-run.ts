@@ -1,5 +1,6 @@
 import type { ScanResult } from "../state/probes";
-import { mediaKey, type ProbeMap } from "./msu";
+import { mangaKey } from "./manga-key";
+import type { ProbeMap } from "./msu";
 import type { ScanActivity, ScanActivityArgs } from "./scan-activity";
 
 export interface LibraryEntry {
@@ -57,7 +58,7 @@ export function scanOrder<T extends { mangaId: number }>(
   entries: T[],
   probes: Record<string, ProbeMap>,
 ): T[] {
-  const at = (e: T) => newest(probes[mediaKey(e.mangaId)]);
+  const at = (e: T) => newest(probes[mangaKey("anilist", e.mangaId)]);
   return [...entries].sort((a, b) => at(a) - at(b));
 }
 

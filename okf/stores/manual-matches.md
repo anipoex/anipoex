@@ -7,7 +7,7 @@ tags: [sources, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-21T00:00:00Z }
 ---
 
-Key `source-manual-matches`: `{ [anilistId]: { [sourceId]: { url, title, thumbnailUrl, memo?, by? } } }`,
+Key `source-manual-matches`: `{ [key]: { [sourceId]: { url, title, thumbnailUrl, memo?, by? } } }`,
 `memo` being the source's own data for the page, absent on matches set before it was kept;
 `by: "title"` on a page taken because its title equals a known one, not picked by the user.
 A **manual match** is the result the user chose from a title search of a
@@ -33,3 +33,6 @@ title, the other sources whose loaded results hold that title take it as a `by: 
 record; undoing that, or removing one of those, drops it and leaves the source unmatched
 without searching again, as a search would take the same page back. A removed match no longer
 teaches.
+
+`key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
+records stored before keys read unchanged.

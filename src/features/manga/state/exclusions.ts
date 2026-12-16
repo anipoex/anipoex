@@ -1,12 +1,8 @@
 import { observable } from "@legendapp/state";
 import { syncObservable } from "@legendapp/state/sync";
 import { ObservablePersist } from "@/state/observable-persist";
-import {
-  type ExcludedMap,
-  type ExcludeReason,
-  mediaKey,
-  type PinnedMap,
-} from "../utils/msu";
+import type { MangaKey } from "../utils/manga-key";
+import type { ExcludedMap, ExcludeReason, PinnedMap } from "../utils/msu";
 import { toggleExcluded } from "../utils/source-exclusions";
 
 /**
@@ -30,12 +26,11 @@ syncObservable(pins$, {
 
 /** Excludes or includes a source by hand; the pin stops a scan undoing it. */
 export function decideByHand(
-  mangaId: number,
+  key: MangaKey,
   sourceId: string,
   exclude: boolean,
   reason: ExcludeReason,
 ) {
-  const key = mediaKey(mangaId);
   const next = toggleExcluded(
     exclusions$[key].peek() ?? {},
     pins$[key].peek() ?? {},

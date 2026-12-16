@@ -11,7 +11,7 @@ import {
   MangaMediaFragmentDoc,
   MangaPrequelsFragmentDoc,
 } from "../graphql/manga-fragments.generated";
-import { mediaKey } from "../utils/msu";
+import { anilistIdOf, type MangaKey, mangaKey } from "../utils/manga-key";
 import {
   type NextSeason,
   nextSeasons,
@@ -44,21 +44,21 @@ syncObservable(detailAsked$, {
 });
 
 export const hideSequel = (id: number) =>
-  sequelMarks$[mediaKey(id)].hiddenAt.set(Date.now());
+  sequelMarks$[mangaKey("anilist", id)].hiddenAt.set(Date.now());
 
 export const unhideSequel = (id: number) =>
-  sequelMarks$[mediaKey(id)].hiddenAt.delete();
+  sequelMarks$[mangaKey("anilist", id)].hiddenAt.delete();
 
 /** Tracked. */
 export const isSequelHidden = (id: number) =>
-  !!sequelMarks$[mediaKey(id)].hiddenAt.get();
+  !!sequelMarks$[mangaKey("anilist", id)].hiddenAt.get();
 
 /** Per manga and source, the furthest its loaded chapter list reached, this run. */
 const shownLast$ = observable<Record<string, Record<string, number>>>({});
 
 /** A list a screen loaded counts too: the probes can be older than it. */
-export function showLast(mangaId: number, sourceId: string, last: number) {
-  const node = shownLast$[mediaKey(mangaId)][sourceId];
+export function showLast(key: MangaKey, sourceId: string, last: number) {
+  const node = shownLast$[key][sourceId];
   if (last > (node.peek() ?? 0)) node.set(last);
 }
 
@@ -66,8 +66,7 @@ export function showLast(mangaId: number, sourceId: string, last: number) {
  * The last whole chapter the manga's sources reach in its own count, past its
  * end included, by their last scan alone: what a notice counts from. Tracked.
  */
-export function probedLast(mangaId: number) {
-  const key = mediaKey(mangaId);
+export function probedLast(key: MangaKey) {
   const excluded = exclusions$[key].get() ?? {};
   const probes = countedProbes(key, probes$[key].get() ?? {});
   return Math.max(
@@ -82,11 +81,10 @@ export function probedLast(mangaId: number) {
  * `probedLast` or a list loaded since: what sequels' cards and Home count
  * from. A notice doesn't, or one would announce chapters just seen. Tracked.
  */
-export function sourceLast(mangaId: number) {
-  const key = mediaKey(mangaId);
+export function sourceLast(key: MangaKey) {
   const excluded = exclusions$[key].get() ?? {};
   return Math.max(
-    probedLast(mangaId),
+    probedLast(key),
     ...Object.entries(shownLast$[key].get() ?? {})
       .filter(([id]) => !isLive(excluded[id]))
       .map(([, last]) => last),
@@ -121,8 +119,8 @@ export function cachedListed(id: number): Listed | undefined {
 }
 
 /** A finished manga's own start (ms), as its detail kept it. */
-export function seasonStart(mangaId: number) {
-  const record = prequels$[mediaKey(mangaId)].peek();
+export function seasonStart(key: MangaKey) {
+  const record = prequels$[key].peek();
   return Array.isArray(record) ? undefined : record?.start;
 }
 
@@ -141,14 +139,14 @@ export const suggested = (seasons: NextSeason[]) =>
       s.count > 0 &&
       !cachedListed(s.node.id) &&
       !queuedAdd(s.node.id) &&
-      !sequelMarks$[mediaKey(s.node.id)].hiddenAt.peek(),
+      !sequelMarks$[mangaKey("anilist", s.node.id)].hiddenAt.peek(),
   );
 
 /** Notices to post, and where each scanned manga's own news ends. */
 export interface SequelNews {
   notices: SequelNotice[];
   /** Every scanned manga with a known sequel: its news stops at its total. */
-  ends: Map<number, number>;
+  ends: Map<MangaKey, number>;
 }
 
 const silently = <T>(request: Promise<{ data?: T }>) =>
@@ -160,25 +158,27 @@ const silently = <T>(request: Promise<{ data?: T }>) =>
  * asks for one missing detail (once per device) and a chain's missing links.
  */
 export async function findSequelNotices(
-  manga: { mangaId: number; name: string }[],
+  manga: { key: MangaKey; name: string }[],
   { ask = false } = {},
 ): Promise<SequelNews> {
   const notices: SequelNotice[] = [];
-  const ends = new Map<number, number>();
+  const ends = new Map<MangaKey, number>();
   // A Reading scan passes every manga: a few requests per scan, never a burst.
   let details = ask ? 1 : 0;
   let links = ask ? SEQUEL_DEPTH - 1 : 0;
-  for (const { mangaId, name } of manga) {
-    const key = mediaKey(mangaId);
+  for (const { key, name } of manga) {
+    const mangaId = anilistIdOf(key);
+    // Sequels are AniList's relations: other manga have none.
+    if (mangaId === null) continue;
     const media = cachedMedia(mangaId);
     const total =
       media?.status === MediaStatus.Finished ? media.chapters : undefined;
-    const end = seasonEnd(mangaId) ?? total;
+    const end = seasonEnd(key) ?? total;
     if (!end) continue;
-    const last = probedLast(mangaId);
+    const last = probedLast(key);
     if (last <= end) continue;
     let relations = cachedRelations(mangaId);
-    let start = seasonStart(mangaId);
+    let start = seasonStart(key);
     if (!relations) {
       if (!details || detailAsked$[key].peek()) continue;
       details--;
@@ -209,9 +209,12 @@ export async function findSequelNotices(
       found = nextSeasons(relations, start, end, last, cachedRelations);
     }
     if (!found.seasons.length) continue;
-    ends.set(mangaId, end);
+    ends.set(key, end);
     const season = suggested(found.seasons);
-    if (!season || sequelMarks$[mediaKey(season.node.id)].noticedAt.peek())
+    if (
+      !season ||
+      sequelMarks$[mangaKey("anilist", season.node.id)].noticedAt.peek()
+    )
       continue;
     notices.push({
       mangaId,
@@ -226,4 +229,4 @@ export async function findSequelNotices(
 
 /** Marks the sequel noticed, as its notice posts. */
 export const markNoticed = (sequelId: number) =>
-  sequelMarks$[mediaKey(sequelId)].noticedAt.set(Date.now());
+  sequelMarks$[mangaKey("anilist", sequelId)].noticedAt.set(Date.now());

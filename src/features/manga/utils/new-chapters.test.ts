@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { SourceChapter } from "@/features/extensions/runtime";
+import { mangaKey } from "./manga-key";
 import {
   chapterLabel,
   type NewChapters,
@@ -18,9 +19,9 @@ const chapter = (number: number, dateUpload: number): SourceChapter => ({
   memo: null,
 });
 
-const manga = (mangaId: number, uploadedAt: number): NewChapters => ({
-  mangaId,
-  name: `Title ${mangaId}`,
+const manga = (id: number, uploadedAt: number): NewChapters => ({
+  key: `${id}`,
+  name: `Title ${id}`,
   from: 1,
   to: 1,
   uploadedAt,
@@ -57,13 +58,13 @@ describe("chapterLabel", () => {
 describe("postOrder", () => {
   it("undated last", () => {
     const shown = postOrder([manga(1, 0), manga(2, 5), manga(3, 3)]);
-    expect(shown.map((m) => m.mangaId)).toEqual([1, 3, 2]);
+    expect(shown.map((m) => m.key)).toEqual(["1", "3", "2"]);
   });
 
   it("cap keeps the newest", () => {
     const list = Array.from({ length: 25 }, (_, i) => manga(i, i + 1));
-    expect(postOrder(list, 20).map((m) => m.mangaId)).toEqual(
-      Array.from({ length: 20 }, (_, i) => i + 5),
+    expect(postOrder(list, 20).map((m) => m.key)).toEqual(
+      Array.from({ length: 20 }, (_, i) => mangaKey("anilist", i + 5)),
     );
   });
 });

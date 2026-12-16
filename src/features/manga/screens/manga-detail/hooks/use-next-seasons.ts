@@ -14,6 +14,7 @@ import {
 } from "@/features/manga/state/next-seasons";
 import { isAdding } from "@/features/manga/state/planning-adds";
 import { seasonEnd } from "@/features/manga/state/season-offsets";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import {
   type NextSeason,
   nextSeasons,
@@ -38,8 +39,9 @@ export interface NextSeasonsState {
  */
 export function useNextSeasons(manga: MangaDetail): NextSeasonsState {
   const { id } = manga;
-  const end = useValue(() => seasonEnd(id));
-  const last = useValue(() => sourceLast(id));
+  const key = mangaKey("anilist", id);
+  const end = useValue(() => seasonEnd(key));
+  const last = useValue(() => sourceLast(key));
   const relations = useFragment({
     fragment: MangaPrequelsFragmentDoc,
     fragmentName: "MangaPrequels",

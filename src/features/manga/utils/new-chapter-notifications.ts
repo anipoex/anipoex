@@ -11,7 +11,7 @@ import {
 } from "@/utils/local-notifications";
 import { widgetImage } from "@/utils/widget-image";
 import { findSequelNotices, markNoticed } from "../state/next-seasons";
-import { mangaKey, mangaLink } from "./manga-key";
+import { type MangaKey, mangaKey, mangaLink } from "./manga-key";
 import {
   chapterLabel,
   type NewChapters,
@@ -22,7 +22,8 @@ import {
 
 const GROUP = "new-chapters";
 
-const chaptersNotificationId = (mangaId: number) => `chapters-${mangaId}`;
+// An AniList id and its key give the same id.
+const chaptersNotificationId = (id: number | MangaKey) => `chapters-${id}`;
 
 const turnedOn = () =>
   settings$.device.newChapterNotifications.peek() !== false;
@@ -67,9 +68,9 @@ export type NewChapterPosts = () => Promise<void>;
  * A manga's chapters past its total, when it has a known sequel, are the
  * sequel's: only what falls within the total is still its own news.
  */
-function ownNews(list: NewChapters[], ends: Map<number, number>) {
+function ownNews(list: NewChapters[], ends: Map<MangaKey, number>) {
   return list.flatMap((m) => {
-    const end = ends.get(m.mangaId);
+    const end = ends.get(m.key);
     if (end === undefined) return [m];
     return m.from > end ? [] : [{ ...m, to: Math.min(m.to, end) }];
   });
@@ -83,10 +84,7 @@ function ownNews(list: NewChapters[], ends: Map<number, number>) {
  */
 export async function prepareNewChapterPosts(
   found: NewChapters[],
-  {
-    offScreen = false,
-    scanned = [] as { mangaId: number; name: string }[],
-  } = {},
+  { offScreen = false, scanned = [] as { key: MangaKey; name: string }[] } = {},
 ): Promise<NewChapterPosts | undefined> {
   if (!turnedOn() || (offScreen && appOnScreen())) return;
   // A detail is asked for only on screen: off screen it waits to be opened.
@@ -106,11 +104,11 @@ export async function prepareNewChapterPosts(
     const posts = [
       ...shown.map(
         (m, i): LocalNotification => ({
-          id: chaptersNotificationId(m.mangaId),
+          id: chaptersNotificationId(m.key),
           title: m.name,
           body: chapterLabel(m.from, m.to),
           image: images[i],
-          url: mangaLink(mangaKey("anilist", m.mangaId)),
+          url: mangaLink(m.key),
           group: GROUP,
           sortKey: newestFirst(m.uploadedAt),
           silent: true,

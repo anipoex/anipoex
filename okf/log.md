@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-16
+
+* **Per-manga stores keyed by manga key**: positions, picks, hand matches, probes, exclusions, pins, offsets, seen reach and stored chapter lists are keyed by a [manga key](concepts/manga-key.md), the AniList id for AniList manga, so nothing stored moves. A sync drops a read position only for an AniList manga. Updated those [stores](stores/index.md), [source](concepts/source.md) and [sync stamps](stores/sync-meta.md).
+
 ## 2026-12-15
 
 * **Discussions is a tab, the figures a popover**: the detail's switch reads Chapters | Discussions | Reviews (`?tab=discussions`; an old `?tab=community` opens Chapters), and Discussions opens straight on the threads. The community figures and readers bar moved out of it into a popover the detail's cover opens. Updated [community stats](concepts/community-stats.md), [MangaThreads](operations/manga-threads.md) and [MangaDetail](operations/manga-detail.md).

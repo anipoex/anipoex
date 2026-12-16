@@ -76,5 +76,3 @@ export const SUSPICIOUS_FACTOR = 2;
 export const MAX_GAPS = 20;
 /** A source probed this recently is left out of a list-wide scan. */
 export const RECENT_SCAN_MS = 60 * 60_000;
-
-export const mediaKey = (mediaId: number) => String(mediaId);

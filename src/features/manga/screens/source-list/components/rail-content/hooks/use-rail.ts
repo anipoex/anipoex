@@ -6,6 +6,7 @@ import {
   loadMoreTitles,
   titleSearch$,
 } from "@/features/manga/state/title-search";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { bestSimilar } from "@/features/manga/utils/source-match";
 import type { SourceActions } from "../../../hooks/use-source-actions";
 import {
@@ -17,8 +18,7 @@ import { cardMenu } from "../utils/card-menu";
 
 /** A source's rail: its results, current match first, and each card's menu. */
 export function useRail(
-  mangaKey: string,
-  mangaId: number,
+  mangaKey: MangaKey,
   sourceId: string,
   actions: SourceActions,
 ) {
@@ -26,7 +26,7 @@ export function useRail(
   const manual = useValue(manualMatches$[mangaKey][sourceId]);
   // The page the source matched before, which its stored chapters came from.
   const stored = useValue(
-    () => chapters$[chaptersKey(mangaId, sourceId)].get()?.manga,
+    () => chapters$[chaptersKey(mangaKey, sourceId)].get()?.manga,
   );
   // A probe in flight would land over a match change: match actions wait.
   const scanning = useValue(() => scanning$[mangaKey][sourceId].get() === true);
@@ -60,7 +60,7 @@ export function useRail(
         },
         scanning,
       ),
-    loadMore: () => void loadMoreTitles(mangaId, sourceId),
+    loadMore: () => void loadMoreTitles(mangaKey, sourceId),
     retry: () => actions.searchOn(sourceId),
   };
 }

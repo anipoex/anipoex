@@ -8,6 +8,7 @@ import type {
 } from "../graphql/manga-fragments.generated";
 import { renumberProbes } from "../state/probes";
 import { type Prequel, setPrequels } from "../state/season-offsets";
+import { mangaKey } from "../utils/manga-key";
 import {
   dayOf,
   hasSequel,
@@ -31,6 +32,7 @@ export function usePrequels(
   const client = useApolloClient();
   useEffect(() => {
     if (!media) return;
+    const key = mangaKey("anilist", mangaId);
     let live = true;
     (async () => {
       const prequels: Prequel[] = [];
@@ -58,7 +60,7 @@ export function usePrequels(
         media.status === MediaStatus.Finished ? media.chapters : undefined;
       if (live)
         setPrequels(
-          mangaId,
+          key,
           {
             ...(start !== undefined && { start }),
             ...(chapters && { chapters }),
@@ -68,7 +70,7 @@ export function usePrequels(
           stoppedAt,
         );
       // Probes from before they kept their offset, counted from a list here.
-      if (live) await renumberProbes(mangaId, true);
+      if (live) await renumberProbes(key, true);
     })().catch(() => {});
     return () => {
       live = false;

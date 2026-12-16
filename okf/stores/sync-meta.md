@@ -48,5 +48,5 @@ other devices apply.
 
 Survives sign-out. Sync isn't tied to the AniList account: its files carry no user, and
 none of its records belongs to one (settings, extensions, search history, and data per manga
-kept by its AniList id, the same for every user), so signing in with another account keeps
+kept by its [manga key](../concepts/manga-key.md), the AniList id for AniList manga, the same for every user), so signing in with another account keeps
 them all. The chapter lists, cookies, the session and extension DNS never sync.

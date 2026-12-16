@@ -32,7 +32,8 @@ import {
   titleSearch$,
 } from "@/features/manga/state/title-search";
 import { forgetByTitle, takeByTitle } from "@/features/manga/state/title-takes";
-import { type ExcludeReason, mediaKey } from "@/features/manga/utils/msu";
+import { mangaKey } from "@/features/manga/utils/manga-key";
+import type { ExcludeReason } from "@/features/manga/utils/msu";
 import { openSourcePage } from "@/features/manga/utils/open-source-page";
 import type { Source } from "@/features/manga/utils/source";
 import {
@@ -56,7 +57,7 @@ export function useSourceActions({
 }) {
   const sources = useInstalledSources(selectedId);
   const openOffset = useOpenOffsetSheet(manga.id);
-  const key = mediaKey(manga.id);
+  const key = mangaKey("anilist", manga.id);
   // A scan outlives the sheet; it reads the latest progress when it ends.
   // Synced in an effect: a render-time write makes the Compiler skip the hook.
   const readRef = useRef(read);
@@ -70,13 +71,9 @@ export function useSourceActions({
       return Promise.resolve(undefined);
     }
     return scanSources({
-      mangaId: manga.id,
+      key,
       sources,
-      titles: searchTitles(
-        manga,
-        manualTitles(manga.id),
-        prequelTitles(manga.id),
-      ),
+      titles: searchTitles(manga, manualTitles(key), prequelTitles(key)),
       read: () => readRef.current,
       keep: selectedId,
       only,
@@ -90,20 +87,20 @@ export function useSourceActions({
   const stop = (id: string) => stopScan(key, id);
 
   const toggle = (id: string, exclude: boolean, reason: ExcludeReason) =>
-    decideByHand(manga.id, id, exclude, reason);
+    decideByHand(key, id, exclude, reason);
   const source = (id: string) =>
     sources.find((entry) => entry.id === id) ?? { id, name: id };
   // The title being searched, else the first one a pick searches by.
   const query = () =>
     titleQuery$[key].peek() ?? searchTitles(manga).search[0] ?? "";
-  const titles = () => searchTitles(manga, manualTitles(manga.id));
-  const take = (ids?: string[]) => takeByTitle(manga.id, titles(), source, ids);
-  const forget = (id: string) => forgetByTitle(manga.id, id, source);
+  const titles = () => searchTitles(manga, manualTitles(key));
+  const take = (ids?: string[]) => takeByTitle(key, titles(), source, ids);
+  const forget = (id: string) => forgetByTitle(key, id, source);
 
   // Each page of title results that lands is checked for a known title.
   // Registered on every render, so it reads the latest sources and pick.
   useEffect(() =>
-    onTitlePage(manga.id, (sourceId) => {
+    onTitlePage(key, (sourceId) => {
       const taken = take([sourceId]);
       if (taken.length) void scan(taken);
     }),
@@ -114,27 +111,26 @@ export function useSourceActions({
     scanAll,
     rescan,
     stop,
-    searchOn: (id: string) => void startTitleSearch(manga.id, [id], query()),
-    stopSearch: (id?: string) => stopTitleSearch(manga.id, id),
+    searchOn: (id: string) => void startTitleSearch(key, [id], query()),
+    stopSearch: (id?: string) => stopTitleSearch(key, id),
     // Adds sources to the title search; the ones searching keep their results.
-    searchSources: (ids: string[]) =>
-      void startTitleSearch(manga.id, ids, query()),
+    searchSources: (ids: string[]) => void startTitleSearch(key, ids, query()),
     // A few sources (the Excluded section): adds the ones not searching, and
     // stops them once all are.
     searchIn: (ids: string[]) => {
       const idle = ids.filter(
         (id) => titleSearch$[key][id].peek() === undefined,
       );
-      if (idle.length) void startTitleSearch(manga.id, idle, query());
-      else for (const id of ids) stopTitleSearch(manga.id, id);
+      if (idle.length) void startTitleSearch(key, idle, query());
+      else for (const id of ids) stopTitleSearch(key, id);
     },
     // Sources whose title results hold the same title follow it, undoable
     // together.
     setMatch: (id: string, match: ManualMatch) => {
       // A probe of this source in flight would land over the change.
       if (scanning$[key][id].peek()) return;
-      setMatchByHand(manga.id, source(id), match);
-      stopTitleSearch(manga.id, id);
+      setMatchByHand(key, source(id), match);
+      stopTitleSearch(key, id);
       const taken = take();
       void scan([id, ...taken]);
       if (taken.length)
@@ -149,18 +145,14 @@ export function useSourceActions({
         );
     },
     removeMatch: (id: string) =>
-      readManual(manga.id, id)?.by === "title"
+      readManual(key, id)?.by === "title"
         ? forget(id)
         : !scanning$[key][id].peek() &&
           void removeMatchByHand(
-            manga.id,
+            key,
             source(id),
             // Without the page being removed, or the search would take it again.
-            searchTitles(
-              manga,
-              manualTitles(manga.id, id),
-              prequelTitles(manga.id),
-            ),
+            searchTitles(manga, manualTitles(key, id), prequelTitles(key)),
           ).then(() => rescan(id)),
     openPage: (id: string, url: string) => void openSourcePage(id, url),
     /** Opens the sheet that sets where the source's numbers start. */
@@ -173,9 +165,9 @@ export function useSourceActions({
     // An excluded source isn't read, so it stops being the chosen one.
     exclude: (id: string, reason: ExcludeReason) => {
       toggle(id, true, reason);
-      deselectSource(manga.id, id);
+      deselectSource(key, id);
     },
-    deselect: (id: string) => deselectSource(manga.id, id, true),
+    deselect: (id: string) => deselectSource(key, id, true),
     // A dialog opened before this source's probe can confirm during it; the
     // rescan guard would drop the follow-up, so nothing is written.
     include: (id: string) => {
@@ -184,7 +176,7 @@ export function useSourceActions({
       rescan(id);
     },
     retryAuto: () => {
-      if (isScanning(manga.id)) return;
+      if (isScanning(key)) return;
       exclusions$[key].set(
         clearAutoExclusions(
           exclusions$[key].peek() ?? {},
@@ -195,7 +187,7 @@ export function useSourceActions({
       scanAll();
     },
     resetAll: () => {
-      if (isScanning(manga.id)) return;
+      if (isScanning(key)) return;
       const next = clearExclusions(
         exclusions$[key].peek() ?? {},
         pins$[key].peek() ?? {},

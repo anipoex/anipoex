@@ -11,6 +11,7 @@ Domain ideas and rules. Read these before the [operations](../operations/) and
 # The list
 
 * [Manga](manga.md) - An AniList media of type MANGA: titles, cover, genres, publication status, chapter total.
+* [Manga key](manga-key.md) - The one name of a manga in every per-manga store and route: the AniList id, or `source:id`.
 * [List entry](list-entry.md) - The user's row for one manga: status, progress, score, dates; created on first save.
 * [List status](list-status.md) - The six places a manga can be filed, their labels, and the `?list=` param.
 * [Custom list](custom-list.md) - A named group of manga already on the list, a label over the statuses; kept by position on AniList.

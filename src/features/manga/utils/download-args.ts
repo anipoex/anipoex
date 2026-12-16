@@ -6,6 +6,7 @@ import { installed$, toSources } from "@/features/extensions";
 import { chapters$, chaptersKey } from "../state/chapters";
 import { countWith } from "../state/season-offsets";
 import { source$ } from "../state/source";
+import { mangaKey } from "./manga-key";
 import { readMatch } from "./source-match";
 import { toChapters } from "./to-chapters";
 import type { MangaEntry } from "./to-entries";
@@ -34,11 +35,12 @@ export function installedMatch(mangaId: number, track = false) {
 export function downloadFlags(mangaId: number, progress: number) {
   const match = installedMatch(mangaId, true);
   if (!match?.manga) return "";
-  const key = chaptersKey(mangaId, match.sourceId);
+  const manga = mangaKey("anilist", mangaId);
+  const key = chaptersKey(manga, match.sourceId);
   const stored = chapters$[key].get();
   if (stored?.manga.url !== match.manga.url) return "unread missing";
   const { offset, end } = countWith(
-    mangaId,
+    manga,
     match.sourceId,
     stored.manga.title,
     stored.chapters,
@@ -61,11 +63,12 @@ export function downloadArgs(
 ): DownloadMenuArgs | undefined {
   const match = installedMatch(item.id);
   if (!match?.manga) return undefined;
-  const key = chaptersKey(item.id, match.sourceId);
+  const manga = mangaKey("anilist", item.id);
+  const key = chaptersKey(manga, match.sourceId);
   const stored = chapters$[key].peek();
   const page = stored?.manga.url === match.manga.url ? stored : undefined;
   const count =
-    page && countWith(item.id, match.sourceId, page.manga.title, page.chapters);
+    page && countWith(manga, match.sourceId, page.manga.title, page.chapters);
   const source = toSources(installed$.peek(), { all: true }).find(
     ({ id }) => id === match.sourceId,
   );

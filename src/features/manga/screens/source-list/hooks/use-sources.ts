@@ -11,7 +11,7 @@ import { probes$ } from "@/features/manga/state/probes";
 import { countedProbes } from "@/features/manga/state/season-offsets";
 import { source$ } from "@/features/manga/state/source";
 import { titleSearch$ } from "@/features/manga/state/title-search";
-import { mediaKey } from "@/features/manga/utils/msu";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import { readMatch } from "@/features/manga/utils/source-match";
 import {
   applyOrder,
@@ -31,9 +31,9 @@ export function useSources({
   read: number;
 }) {
   const [query, setQuery] = useState("");
-  const chosenId = useValue(() => readMatch(source$[mangaId].get())?.sourceId);
+  const key = mangaKey("anilist", mangaId);
+  const chosenId = useValue(() => readMatch(source$[key].get())?.sourceId);
   const all = useInstalledSources(chosenId);
-  const key = mediaKey(mangaId);
   const excluded = useValue(exclusions$[key]) ?? {};
   const pinned = useValue(pins$[key]) ?? {};
 

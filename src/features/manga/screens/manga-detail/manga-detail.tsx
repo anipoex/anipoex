@@ -22,7 +22,7 @@ import { useSourceChapters } from "@/features/manga/hooks/use-source-chapters";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
 import { startTitleSearch } from "@/features/manga/state/title-search";
-import { anilistIdOf } from "@/features/manga/utils/manga-key";
+import { anilistIdOf, mangaKey } from "@/features/manga/utils/manga-key";
 import { clearNewChapters } from "@/features/manga/utils/new-chapter-notifications";
 import {
   readerHref,
@@ -63,7 +63,7 @@ export function MangaDetail() {
     refreshing: chaptersRefreshing,
     error,
     refresh: refreshChapters,
-  } = useSourceChapters(Number(id), match);
+  } = useSourceChapters(key, match);
 
   const { resume, pick } = useSourceSearch(manga);
   const [resumed, setResumed] = useState(false);
@@ -140,7 +140,7 @@ export function MangaDetail() {
                 onPress: () => {
                   if (manga)
                     void startTitleSearch(
-                      manga.id,
+                      mangaKey("anilist", manga.id),
                       [match.sourceId],
                       searchTitles(manga).search[0] ?? "",
                     );

@@ -41,7 +41,6 @@ import {
   chaptersAheadOf,
 } from "@/features/manga/utils/latest-chapter";
 import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
-import { mediaKey } from "@/features/manga/utils/msu";
 import { toProgress } from "@/features/manga/utils/progress";
 import type { MangaEntry } from "@/features/manga/utils/to-entries";
 import { MediaStatus } from "@/graphql/types.generated";
@@ -106,7 +105,7 @@ export const GridItem = memo(function GridItem({
   const router = useRouter();
   const progress = useProgress(item);
   // Any scan of the manga: a Scan all, a rescan or a title match.
-  const scanning = useValue(() => isScanBusy(mediaKey(item.id)));
+  const scanning = useValue(() => isScanBusy(mangaKey("anilist", item.id)));
   const downloads = useValue(() => mangaDownloads(item.id));
   const flags = useValue(() => downloadFlags(item.id, progress.read));
   const ahead = useValue(() => chaptersAheadOf(item.id, progress.read));

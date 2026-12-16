@@ -66,7 +66,7 @@ beforeEach(() => {
 
 describe("selectSource", () => {
   it("stores the exact match and skips the repeated english query", async () => {
-    const done = selectSource(1, A, {
+    const done = selectSource("1", A, {
       search: ["One Piece", "One Piece"],
       all: ["One Piece"],
     });
@@ -83,7 +83,7 @@ describe("selectSource", () => {
   });
 
   it("reuses the page stored with the source's chapters instead of searching", async () => {
-    await selectSource(9, A, { search: ["p"], all: ["p"] });
+    await selectSource("9", A, { search: ["p"], all: ["p"] });
     expect(search).not.toHaveBeenCalled();
     expect(source$[9].get()).toEqual({
       sourceId: "a",
@@ -93,8 +93,8 @@ describe("selectSource", () => {
   });
 
   it("uses the manual page without searching", async () => {
-    setManual(1003, "a", { url: "/m", title: "Mine", thumbnailUrl: null });
-    await selectSource(1003, A, { search: ["p"], all: ["p"] });
+    setManual("1003", "a", { url: "/m", title: "Mine", thumbnailUrl: null });
+    await selectSource("1003", A, { search: ["p"], all: ["p"] });
     expect(search).not.toHaveBeenCalled();
     expect(source$[1003].get()).toEqual({
       sourceId: "a",
@@ -107,8 +107,8 @@ describe("selectSource", () => {
       manga: { url: "/stored", title: "Stored" },
       chapters: [],
     };
-    setManual(1004, "a", { url: "/m", title: "Mine", thumbnailUrl: null });
-    await selectSource(1004, A, { search: ["p"], all: ["p"] });
+    setManual("1004", "a", { url: "/m", title: "Mine", thumbnailUrl: null });
+    await selectSource("1004", A, { search: ["p"], all: ["p"] });
     expect(source$[1004].get()).toEqual({
       sourceId: "a",
       manga: { url: "/m", title: "Mine" },
@@ -116,7 +116,7 @@ describe("selectSource", () => {
   });
 
   it("stores the pick before the search resolves", async () => {
-    const done = selectSource(5, A, { search: ["p"], all: ["p"] });
+    const done = selectSource("5", A, { search: ["p"], all: ["p"] });
     expect(source$[5].get()).toEqual({ sourceId: "a" });
     await flush();
     pending["a:p"]([]);
@@ -125,7 +125,7 @@ describe("selectSource", () => {
   });
 
   it("stores null when nothing matches", async () => {
-    const done = selectSource(2, A, { search: ["x", null], all: ["x"] });
+    const done = selectSource("2", A, { search: ["x", null], all: ["x"] });
     await flush();
     pending["a:x"]([{ ...hit, title: "x party" }]);
     // Null tells the caller the source was searched and has no match.
@@ -134,8 +134,8 @@ describe("selectSource", () => {
   });
 
   it("lets the last pick win", async () => {
-    const first = selectSource(3, A, { search: ["t"], all: ["t"] });
-    const second = selectSource(3, B, { search: ["t"], all: ["t"] });
+    const first = selectSource("3", A, { search: ["t"], all: ["t"] });
+    const second = selectSource("3", B, { search: ["t"], all: ["t"] });
     await flush();
     pending["b:t"]([{ ...hit, title: "t" }]);
     await second;
@@ -150,7 +150,7 @@ describe("selectSource", () => {
   it("toasts and keeps the pick without a manga when the search fails", async () => {
     source$[4].set({ sourceId: "b", manga: null });
     expect(
-      await selectSource(4, A, { search: ["boom"], all: ["boom"] }),
+      await selectSource("4", A, { search: ["boom"], all: ["boom"] }),
     ).toHaveProperty("error");
     expect(toastError).toHaveBeenCalledWith("Couldn't search Alpha");
     expect(source$[4].get()).toEqual({ sourceId: "a" });
@@ -161,22 +161,22 @@ describe("selectSource", () => {
 describe("deselectSource", () => {
   it("clears only the chosen source", () => {
     source$[6].set({ sourceId: "a", manga: null });
-    deselectSource(6, "b");
+    deselectSource("6", "b");
     expect(source$[6].get()).toEqual({ sourceId: "a", manga: null });
-    deselectSource(6, "a");
+    deselectSource("6", "a");
     expect(source$[6].get()).toBeUndefined();
   });
 
   it("marks a deselect by hand so opening the detail picks none", () => {
     source$[8].set({ sourceId: "a", manga: null });
-    deselectSource(8, "a", true);
+    deselectSource("8", "a", true);
     expect(source$[8].get()).toEqual({ deselected: true });
     expect(isDeselected(source$[8].get())).toBe(true);
   });
 
   it("drops the search still running for it", async () => {
-    const done = selectSource(7, A, { search: ["d"], all: ["d"] });
-    deselectSource(7, "a");
+    const done = selectSource("7", A, { search: ["d"], all: ["d"] });
+    deselectSource("7", "a");
     expect(matching$[7].get()).toBe(false);
     await flush();
     pending["a:d"]([{ ...hit, title: "d" }]);
@@ -187,11 +187,11 @@ describe("deselectSource", () => {
 
 describe("search timeout", () => {
   it("ends a hung search like a failed one so a retry can run", async () => {
-    await selectSource(10, A, { search: ["hang"], all: ["hang"] }, 10);
+    await selectSource("10", A, { search: ["hang"], all: ["hang"] }, 10);
     expect(toastError).toHaveBeenCalledWith("Couldn't search Alpha");
     expect(source$[10].get()).toEqual({ sourceId: "a" });
     expect(matching$[10].get()).toBe(false);
-    const retry = resumeSource(10, A, { search: ["ok"], all: ["ok"] });
+    const retry = resumeSource("10", A, { search: ["ok"], all: ["ok"] });
     expect(retry).toBeDefined();
     await flush();
     pending["a:ok"]([{ ...hit, title: "ok" }]);
@@ -208,7 +208,7 @@ describe("resumeSource", () => {
 
   it("searches a pick that has no manga yet", async () => {
     source$[6].set({ sourceId: "a" });
-    const done = resumeSource(6, A, titles);
+    const done = resumeSource("6", A, titles);
     await flush();
     pending["a:r"]([{ ...hit, title: "r" }]);
     await done;
@@ -220,7 +220,7 @@ describe("resumeSource", () => {
 
   it("keeps a scan's pick marked as automatic", async () => {
     source$[11].set({ sourceId: "a", auto: true });
-    const done = resumeSource(11, A, titles);
+    const done = resumeSource("11", A, titles);
     await flush();
     pending["a:r"]([{ ...hit, title: "r" }]);
     await done;
@@ -237,9 +237,9 @@ describe("resumeSource", () => {
     source$[8].set({ sourceId: "b" });
     source$[9].set({ sourceId: "a" });
     matching$[9].set(true);
-    await resumeSource(7, A, titles);
-    await resumeSource(8, A, titles);
-    await resumeSource(9, A, titles);
+    await resumeSource("7", A, titles);
+    await resumeSource("8", A, titles);
+    await resumeSource("9", A, titles);
     expect(search).not.toHaveBeenCalled();
     matching$[9].set(false);
   });

@@ -23,7 +23,7 @@ import {
   removeFromQueue,
   scanNext,
 } from "@/features/manga/state/reading-queue";
-import { mediaKey } from "@/features/manga/utils/msu";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 
 export {
   cancelAllDownloads,
@@ -42,15 +42,16 @@ export {
   scanNext,
 };
 
-export const stopManga = (mangaId: number) => stopScanAll(mediaKey(mangaId));
+export const stopManga = (mangaId: number) =>
+  stopScanAll(mangaKey("anilist", mangaId));
 
 export const stopSource = (mangaId: number, sourceId: string) =>
-  stopScan(mediaKey(mangaId), sourceId);
+  stopScan(mangaKey("anilist", mangaId), sourceId);
 
 /** The Reading scan and every rescan. */
 export function stopAll() {
   if (libraryScan$.peek()) stopReadingScan();
-  for (const key of Object.keys(activeScans$.peek())) stopScanAll(key);
+  for (const { key } of Object.values(activeScans$.peek())) stopScanAll(key);
 }
 
 export function startReadingScan() {

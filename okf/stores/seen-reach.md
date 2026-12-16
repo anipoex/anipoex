@@ -7,7 +7,7 @@ tags: [sources, probes, notifications, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
 ---
 
-Key `seen-reach`: `{ [anilistId]: { reach, source } }`. `reach` is the furthest chapter, in
+Key `seen-reach`: `{ [key]: { reach, source } }`. `reach` is the furthest chapter, in
 AniList's numbers, that a source the manga can be read from reached at a scan on this
 device, counting only chapters readable in order (it stops before a missing one); `source`
 is the source that reached it.
@@ -38,3 +38,6 @@ only.
 
 Kept on the device and never synced: each device notifies its own user, and a scan on a
 device that can't notify (the desktop app) must not move a phone's.
+
+`key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
+records stored before keys read unchanged.

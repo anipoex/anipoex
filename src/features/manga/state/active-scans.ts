@@ -1,4 +1,5 @@
 import { observable } from "@legendapp/state";
+import type { MangaKey } from "../utils/manga-key";
 import type { ScanActivity, ScanActivityArgs } from "../utils/scan-activity";
 import {
   marksById,
@@ -11,21 +12,21 @@ export interface ActiveMark extends Omit<SourceMark, "state"> {
 }
 
 export interface ActiveScan {
-  mangaId: number;
+  key: MangaKey;
   name: string;
   cover?: string;
   marks: Record<string, ActiveMark>;
 }
 
-/** Every manga with a scan running, by manga id, its scans' sources merged; not persisted. */
+/** Every manga with a scan running, by manga key, its scans' sources merged; not persisted. */
 export const activeScans$ = observable<Record<string, ActiveScan>>({});
 
 /** Scans running per manga: its row goes when the last one ends. */
-const live = new Map<number, number>();
+const live = new Map<MangaKey, number>();
 
 /** Shows the scan in `activeScans$` until it ends. */
 export function trackActiveScan({
-  mangaId,
+  key,
   name,
   cover,
   sources,
@@ -33,10 +34,9 @@ export function trackActiveScan({
   /** The source left the scan unread: stopped, or skipped as slow. */
   leave(id: string, state: "skipped" | "stopped"): void;
 } {
-  live.set(mangaId, (live.get(mangaId) ?? 0) + 1);
-  const scan$ = activeScans$[mangaId];
-  if (!scan$.peek())
-    scan$.set({ mangaId, name, cover, marks: marksById(sources) });
+  live.set(key, (live.get(key) ?? 0) + 1);
+  const scan$ = activeScans$[key];
+  if (!scan$.peek()) scan$.set({ key, name, cover, marks: marksById(sources) });
   else for (const mark of sources) scan$.marks[mark.id].set(mark);
   let ended = false;
   const write = (id: string, mark: Partial<ActiveMark>) => {
@@ -51,9 +51,9 @@ export function trackActiveScan({
     end() {
       if (ended) return;
       ended = true;
-      const left = (live.get(mangaId) ?? 1) - 1;
-      if (left > 0) return live.set(mangaId, left);
-      live.delete(mangaId);
+      const left = (live.get(key) ?? 1) - 1;
+      if (left > 0) return live.set(key, left);
+      live.delete(key);
       scan$.delete();
     },
   };

@@ -22,7 +22,6 @@ import {
   latestChapterOf,
 } from "@/features/manga/utils/latest-chapter";
 import { mangaKey } from "@/features/manga/utils/manga-key";
-import { mediaKey } from "@/features/manga/utils/msu";
 import { openSourcePage } from "@/features/manga/utils/open-source-page";
 import { sourceListHref } from "@/features/manga/utils/source-list-href";
 import { spoken } from "@/features/manga/utils/spoken";
@@ -40,7 +39,7 @@ export function useSourcePicker(manga: SourcePickerManga) {
   const ahead = useValue(() => chaptersAheadOf(manga.id, read));
   // A string: a scan's probes re-render the picker only when its rows change.
   const othersKey = useValue(() => {
-    const key = mediaKey(manga.id);
+    const key = mangaKey("anilist", manga.id);
     return JSON.stringify(
       match
         ? switchItems(
@@ -59,7 +58,7 @@ export function useSourcePicker(manga: SourcePickerManga) {
   const openOffset = useOpenOffsetSheet(manga.id);
   const webManga = source ? match?.manga : undefined;
   const offsetEditable = useValue(
-    () => !!source && canEditOffset(manga.id, source.id),
+    () => !!source && canEditOffset(mangaKey("anilist", manga.id), source.id),
   );
 
   const switchTo = (id: string, name: string) => {
@@ -68,7 +67,7 @@ export function useSourcePicker(manga: SourcePickerManga) {
     toast(`Switched to ${name}`, {
       action: {
         label: "Undo",
-        onAction: () => restoreMatch(manga.id, previous),
+        onAction: () => restoreMatch(mangaKey("anilist", manga.id), previous),
       },
     });
   };

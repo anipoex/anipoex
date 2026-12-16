@@ -10,7 +10,7 @@ import {
   onlyEarlier,
   setChapterOffset,
 } from "@/features/manga/state/season-offsets";
-import { mediaKey } from "@/features/manga/utils/msu";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import type { Source } from "@/features/manga/utils/source";
 
 type OffsetSource = Pick<Source, "id" | "name"> & {
@@ -60,6 +60,7 @@ const REASONS: Record<AutoOffset["reason"], (auto: AutoOffset) => string> = {
 /** The offset being edited: the source's own, else the automatic one. */
 export function useOffsetSheet(mangaId: number) {
   const { key } = useRoute();
+  const manga = mangaKey("anilist", mangaId);
   const stored = useValue(offsetSource$);
   const source =
     stored?.owner === key && stored.mangaId === mangaId ? stored : null;
@@ -80,15 +81,15 @@ export function useOffsetSheet(mangaId: number) {
   const sourceId = shown?.id;
   // A string, as useValue re-renders on every new object.
   const autoKey = useValue(() => {
-    const page = sourceId && chapters$[chaptersKey(mangaId, sourceId)].get();
+    const page = sourceId && chapters$[chaptersKey(manga, sourceId)].get();
     return JSON.stringify(
-      page ? autoOffset(mangaId, page.manga.title, page.chapters) : NO_PAGE,
+      page ? autoOffset(manga, page.manga.title, page.chapters) : NO_PAGE,
     );
   });
   const automatic = JSON.parse(autoKey) as AutoOffset;
   const auto = automatic.offset;
   const own = useValue(() =>
-    sourceId ? chapterOffsets$[mediaKey(mangaId)][sourceId].get() : undefined,
+    sourceId ? chapterOffsets$[manga][sourceId].get() : undefined,
   );
   if (source && draft.source !== source)
     setDraft({ source, value: own ?? auto, custom: own !== undefined });
@@ -99,7 +100,7 @@ export function useOffsetSheet(mangaId: number) {
 
   // Re-run on each render, with the value as it is being edited.
   const earlier = useValue(() => {
-    const page = sourceId && chapters$[chaptersKey(mangaId, sourceId)].get();
+    const page = sourceId && chapters$[chaptersKey(manga, sourceId)].get();
     return !!page && onlyEarlier(value, page.manga.title, page.chapters);
   });
 
@@ -134,7 +135,7 @@ export function useOffsetSheet(mangaId: number) {
     close,
     confirm: () => {
       if (sourceId)
-        setChapterOffset(mangaId, sourceId, custom ? value : undefined);
+        setChapterOffset(manga, sourceId, custom ? value : undefined);
       close();
     },
   };

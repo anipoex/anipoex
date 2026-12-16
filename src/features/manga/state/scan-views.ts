@@ -1,9 +1,10 @@
 import { observable } from "@legendapp/state";
+import type { MangaKey } from "../utils/manga-key";
 import type { SourceMark } from "../utils/scan-activity/utils/marks";
 
 /** What a running scan's progress toast shows (web). */
 export interface ScanView {
-  mangaId: number;
+  key: MangaKey;
   name: string;
   status: string;
   /** 0 to 1, a Scan all's; null loops, for rescans. */

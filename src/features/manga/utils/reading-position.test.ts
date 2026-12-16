@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import type { ReadingPosition } from "../state/reading-positions";
 import {
   deadPosition,
+  deadStoredPosition,
   livePosition,
   pageLabel,
   resolvePosition,
@@ -145,5 +146,18 @@ describe("deadPosition", () => {
       true,
     );
     expect(deadPosition({ ...position, page: 40 }, null)).toBe(false);
+  });
+});
+
+describe("deadStoredPosition", () => {
+  const read = () => 10;
+
+  it("drops an AniList manga's position its progress read", () => {
+    expect(deadStoredPosition("123", position, read)).toBe(true);
+  });
+
+  it("keeps any other manga's position and an unparseable key's", () => {
+    expect(deadStoredPosition("local:abc", position, read)).toBe(false);
+    expect(deadStoredPosition("NaN", position, read)).toBe(false);
   });
 });

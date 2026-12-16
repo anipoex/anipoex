@@ -93,7 +93,6 @@ function Piece({
 /** A skeleton while the first page loads, then the cards and a More card. */
 export function RailContent({
   mangaKey,
-  mangaId,
   source,
   actions,
   selected,
@@ -107,7 +106,6 @@ export function RailContent({
   );
   const { rail, items, notice, menu, loadMore, retry } = useRail(
     mangaKey,
-    mangaId,
     source.id,
     actions,
   );

@@ -7,10 +7,10 @@ import { ObservablePersist } from "@/state/observable-persist";
 import { settings$ } from "@/state/settings";
 import { bestSource, nextAutoPick } from "../utils/best-source";
 import { fetchChapters } from "../utils/fetch-chapters";
+import { type MangaKey, parseMangaKey } from "../utils/manga-key";
 import {
   AUTO_RECHECK_DAYS,
   FAR_BEHIND_GAP,
-  mediaKey,
   PARALLEL_BATCH,
   type ProbeMap,
   type ProviderProbe,
@@ -89,11 +89,11 @@ export const scanProgress$ = observable<
 >({});
 
 /** Whether a scan of the manga runs now; for call time, not render. */
-export const isScanning = (mangaId: number) =>
-  Object.keys(scanning$[mediaKey(mangaId)].peek() ?? {}).length > 0;
+export const isScanning = (key: MangaKey) =>
+  Object.keys(scanning$[key].peek() ?? {}).length > 0;
 
 /** Tracked: a `Computed` or `useValue` updates when a scan starts or ends. */
-export const isScanBusy = (key: string) =>
+export const isScanBusy = (key: MangaKey) =>
   Object.keys(scanning$[key].get() ?? {}).length > 0;
 
 /** Per `key/id`, what stops waiting on a source a scan holds; not persisted. */
@@ -130,9 +130,10 @@ function inTurn<T>(sourceId: string, read: () => Promise<T>): Promise<T> {
  * Stops waiting on one source of a running scan: the scan goes on without it,
  * keeping its last probe; the runtime's call runs out on its own.
  */
-export const stopScan = (key: string, id: string) => stops[`${key}/${id}`]?.();
+export const stopScan = (key: MangaKey, id: string) =>
+  stops[`${key}/${id}`]?.();
 
-export function stopScanAll(key: string) {
+export function stopScanAll(key: MangaKey) {
   for (const id of Object.keys(stops))
     if (id.startsWith(`${key}/`)) stops[id]();
 }
@@ -165,13 +166,12 @@ const picksAuto = (previous: unknown) => {
  * does with probes another device synced.
  */
 export function autoPick(
-  mangaId: number,
+  key: MangaKey,
   sources: Source[],
   titles: Titles,
   read: number,
 ) {
-  const key = mediaKey(mangaId);
-  const previous = source$[mangaId].peek();
+  const previous = source$[key].peek();
   const probes = countedProbes(key, probes$[key].peek() ?? {});
   const id = nextAutoPick(
     readMatch(previous),
@@ -186,7 +186,7 @@ export function autoPick(
   );
   const picked = sources.find((s) => s.id === id);
   if (!picked) return;
-  void selectSource(mangaId, picked, titles, undefined, picksAuto(previous));
+  void selectSource(key, picked, titles, undefined, picksAuto(previous));
   return { picked, previous };
 }
 
@@ -195,13 +195,13 @@ export function autoPick(
  * picked by hand since.
  */
 export function undoPick(
-  mangaId: number,
+  key: MangaKey,
   { id, previous }: NonNullable<ScanResult["picked"]>,
 ) {
-  const now = readMatch(source$[mangaId].peek());
+  const now = readMatch(source$[key].peek());
   // A hand pick of the same source since isn't the scan's pick.
   if (now?.sourceId === id && !!now.auto === picksAuto(previous))
-    restoreMatch(mangaId, previous);
+    restoreMatch(key, previous);
 }
 
 syncObservable(probes$, {
@@ -213,12 +213,11 @@ syncObservable(probes$, {
  * One the stored list didn't make (another device's) waits for a scan here,
  * only stopped at a finished manga's end.
  */
-export async function renumberProbes(mangaId: number, unmarked = false) {
-  const key = mediaKey(mangaId);
-  const end = seasonEnd(mangaId);
+export async function renumberProbes(key: MangaKey, unmarked = false) {
+  const end = seasonEnd(key);
   for (const [id, first] of Object.entries(probes$[key].peek() ?? {})) {
     if (!first.matched || (unmarked && first.offset !== undefined)) continue;
-    const stored = await readChapters(mangaId, id);
+    const stored = await readChapters(key, id);
     // Taken after the read: a scan may have written a newer probe meanwhile.
     const probe = probes$[key][id].peek();
     if (!probe?.matched) continue;
@@ -243,7 +242,7 @@ export async function renumberProbes(mangaId: number, unmarked = false) {
       a.latest === b.latest &&
       a.count === b.count &&
       String(a.gaps) === String(b.gaps);
-    const next = recount(countWith(mangaId, id, title, stored.chapters));
+    const next = recount(countWith(key, id, title, stored.chapters));
     // A probe from before probes kept their offset, if the list gives it back.
     const counted = probe.offset === undefined && same(next, probe);
     const own = recount({ offset: probe.offset ?? 0, end: probe.end });
@@ -263,24 +262,27 @@ export async function renumberProbes(mangaId: number, unmarked = false) {
 }
 
 // A new offset renumbers what the scans found, so +N and the picks follow it.
-onOffsetsChange((key) => void renumberProbes(Number(key)));
+onOffsetsChange((raw) => {
+  const key = parseMangaKey(raw);
+  if (key) void renumberProbes(key);
+});
 
 /**
  * A real read of one source for the manga, storing the chapters it finds.
  * Never rejects: a failure is an error probe.
  */
 export async function probeSource(
-  mangaId: number,
+  key: MangaKey,
   source: { id: string; name: string },
   titles: Titles,
   timeoutMs = SEARCH_TIMEOUT_MS,
   chaptersTimeoutMs = CHAPTERS_TIMEOUT_MS,
 ): Promise<ProviderProbe> {
   try {
-    const manual = readManual(mangaId, source.id);
+    const manual = readManual(key, source.id);
     const stored = manual
       ? undefined
-      : (await readChapters(mangaId, source.id))?.manga;
+      : (await readChapters(key, source.id))?.manga;
     // The page an earlier read matched skips the search; a hung read isn't
     // searched again: a search and a second read would only double the wait.
     let read =
@@ -303,18 +305,18 @@ export async function probeSource(
     const { chapters } = read;
     // A manual page undone while its chapters loaded keeps none: stored, they
     // would make it the source's match again.
-    if (manual && readManual(mangaId, source.id)?.url !== manual.url)
+    if (manual && readManual(key, source.id)?.url !== manual.url)
       return toProbe(source, "no-match", Date.now());
-    const count = countWith(mangaId, source.id, manga.title, chapters);
+    const count = countWith(key, source.id, manga.title, chapters);
     const rows = toChapters(chapters, manga.title, count.offset, count.end);
     // The prequel's page with nothing of this manga: kept, it would stay the
     // source's match for good. Only a take by title gets here as manual.
-    if (isPrequelPage(mangaId, source.id, manga.url, rows)) {
-      if (manual || stored?.url === manga.url) dropChapters(mangaId, source.id);
-      if (manual) clearManual(mangaId, source.id);
+    if (isPrequelPage(key, source.id, manga.url, rows)) {
+      if (manual || stored?.url === manga.url) dropChapters(key, source.id);
+      if (manual) clearManual(key, source.id);
       return toProbe(source, "no-match", Date.now());
     }
-    setChapters(mangaId, source.id, {
+    setChapters(key, source.id, {
       manga: {
         url: manga.url,
         title: manga.title,
@@ -330,8 +332,8 @@ export async function probeSource(
 }
 
 /** Whether the user picked the page, not the app by its title. */
-const pickedByHand = (mangaId: number, sourceId: string, url: string) => {
-  const manual = readManual(mangaId, sourceId);
+const pickedByHand = (key: MangaKey, sourceId: string, url: string) => {
+  const manual = readManual(key, sourceId);
   return manual?.url === url && manual.by !== "title";
 };
 
@@ -340,31 +342,30 @@ const pickedByHand = (mangaId: number, sourceId: string, url: string) => {
  * like the prequel's and hide the menu that undoes it.
  */
 const isPrequelPage = (
-  mangaId: number,
+  key: MangaKey,
   sourceId: string,
   url: string,
   rows: Chapter[],
 ) =>
-  !pickedByHand(mangaId, sourceId, url) &&
-  !hasOwnOffset(mangaId, sourceId) &&
+  !pickedByHand(key, sourceId, url) &&
+  !hasOwnOffset(key, sourceId) &&
   onlyPrequel(rows);
 
 /** Judges a read outside a scan as a scan would; true when it was rejected. */
 export function rejectPrequelPage(
-  mangaId: number,
+  key: MangaKey,
   source: { id: string; name: string },
   page: { url: string; title: string },
   chapters: SourceChapter[],
 ) {
-  const { offset, end } = countWith(mangaId, source.id, page.title, chapters);
+  const { offset, end } = countWith(key, source.id, page.title, chapters);
   const rows = toChapters(chapters, page.title, offset, end);
-  if (!isPrequelPage(mangaId, source.id, page.url, rows)) return false;
-  recordProbe(mangaId, source, "no-match");
-  if (chapters$[chaptersKey(mangaId, source.id)].peek()?.manga.url === page.url)
-    dropChapters(mangaId, source.id);
+  if (!isPrequelPage(key, source.id, page.url, rows)) return false;
+  recordProbe(key, source, "no-match");
+  if (chapters$[chaptersKey(key, source.id)].peek()?.manga.url === page.url)
+    dropChapters(key, source.id);
   // A take by title: the next read searches again.
-  if (readManual(mangaId, source.id)?.url === page.url)
-    clearManual(mangaId, source.id);
+  if (readManual(key, source.id)?.url === page.url) clearManual(key, source.id);
   return true;
 }
 
@@ -373,11 +374,11 @@ export function rejectPrequelPage(
  * probe too, so the source sheet shows what it found.
  */
 export function recordProbe(
-  mangaId: number,
+  key: MangaKey,
   source: { id: string; name: string },
   read: ProbeRead,
 ) {
-  probes$[mediaKey(mangaId)][source.id].set(toProbe(source, read, Date.now()));
+  probes$[key][source.id].set(toProbe(source, read, Date.now()));
 }
 
 /**
@@ -385,7 +386,7 @@ export function recordProbe(
  * probe is written as it lands.
  */
 export async function scanSources(args: {
-  mangaId: number;
+  key: MangaKey;
   sources: Source[];
   titles: Titles;
   /** Read as each source lands: the reader may raise progress meanwhile. */
@@ -413,8 +414,7 @@ export async function scanSources(args: {
     missed?: (sourceId: string) => void;
   };
 }): Promise<ScanResult> {
-  const { mangaId, sources, titles, read, keep, only, name } = args;
-  const key = mediaKey(mangaId);
+  const { key, sources, titles, read, keep, only, name } = args;
   // One Scan all at a time; a rescan waits only for its own source's.
   if (
     only
@@ -446,7 +446,7 @@ export async function scanSources(args: {
   // Raised as each source lands, so a rescan started meanwhile won't tell it too
   const raiseSeen = () => {
     const top = furthestReach(
-      mangaId,
+      key,
       read(),
       sources,
       countedProbes(key, probes$[key].peek() ?? {}),
@@ -454,7 +454,7 @@ export async function scanSources(args: {
     if (top && top.reach > (seenReach$[key].peek()?.reach ?? 0))
       seenReach$[key].set({ reach: top.reach, source: top.id });
   };
-  const version = offsetsVersion(mangaId);
+  const version = offsetsVersion(key);
   const within = (id: string, ms: number | undefined) =>
     ms !== undefined && (prev[id]?.updatedAt ?? 0) > Date.now() - ms;
   // Once per source: a target is never also left out here.
@@ -486,7 +486,7 @@ export async function scanSources(args: {
   }
   const result: ScanResult = { scanned: true };
   const activityArgs: ScanActivityArgs = {
-    mangaId,
+    key,
     name: name ?? titles.search[0] ?? "",
     total: targets.length,
     source: only && targets.length === 1 ? targets[0] : undefined,
@@ -510,14 +510,14 @@ export async function scanSources(args: {
               result.grew === undefined
                 ? undefined
                 : await readNewChapters(
-                    { mangaId, name, cover: args.cover, read: read() },
+                    { key, name, cover: args.cover, read: read() },
                     result.grew,
                     sources,
                     countedProbes(key, probes$[key].peek() ?? {}),
                   );
             return prepareNewChapterPosts(found ? [found] : [], {
               offScreen: true,
-              scanned: [{ mangaId, name }],
+              scanned: [{ key, name }],
             });
           },
   };
@@ -534,7 +534,7 @@ export async function scanSources(args: {
     const excludedNow = exclusions$[key].peek() ?? {};
     const pinnedNow = pins$[key].peek() ?? {};
     const progress = read();
-    const picked = readMatch(source$[mangaId].peek())?.sourceId ?? keep;
+    const picked = readMatch(source$[key].peek())?.sourceId ?? keep;
     // A source still excluded by itself is rechecked; any other judged anew.
     const next =
       isLive(excludedNow[id]) && !isLive(pinnedNow[id])
@@ -557,7 +557,7 @@ export async function scanSources(args: {
           );
     exclusions$[key].set(next);
     // An excluded source has nothing to read: the detail asks for another.
-    if (picked === id && isLive(next[id])) deselectSource(mangaId, id);
+    if (picked === id && isLive(next[id])) deselectSource(key, id);
   };
   const landed: ProbeMap = {};
   const stopped = new Set<string>();
@@ -635,7 +635,7 @@ export async function scanSources(args: {
           };
           arm();
           try {
-            return await probeSource(mangaId, source, titles);
+            return await probeSource(key, source, titles);
           } finally {
             clearTimeout(timer);
           }
@@ -669,7 +669,7 @@ export async function scanSources(args: {
     // news: its chapters were there before, the app just hadn't seen them.
     const progress = read();
     const furthest = (probes: ProbeMap) =>
-      furthestReach(mangaId, progress, sources, countedProbes(key, probes));
+      furthestReach(key, progress, sources, countedProbes(key, probes));
     const reach = (probes: ProbeMap) => furthest(probes)?.reach ?? 0;
     // A lowered offset raises every number without a new chapter: one set
     // meanwhile mutes the scan, one a page gets (AniList's count moved) its source.
@@ -698,11 +698,7 @@ export async function scanSources(args: {
     // and it can't notify.
     const before = holds(seenBefore) ? seenBefore.reach : reach(prev);
     const since = Math.max(progress, before);
-    if (
-      offsetsVersion(mangaId) === version &&
-      before > 0 &&
-      reach(after) > since
-    )
+    if (offsetsVersion(key) === version && before > 0 && reach(after) > since)
       result.grew = since;
     // Read now: a rescan that ended meanwhile, or a forget, counts
     const kept = seenReach$[key].peek();
@@ -715,7 +711,7 @@ export async function scanSources(args: {
     else seenReach$[key].delete();
     activity.end(Object.values(landed).filter((p) => p.matched).length);
     await recordChallenges(sources);
-    const pick = autoPick(mangaId, sources, titles, read());
+    const pick = autoPick(key, sources, titles, read());
     if (pick) {
       const { picked } = pick;
       const undo = { id: picked.id, previous: pick.previous };
@@ -730,7 +726,7 @@ export async function scanSources(args: {
           {
             action: {
               label: "Undo pick",
-              onAction: () => undoPick(mangaId, undo),
+              onAction: () => undoPick(key, undo),
             },
           },
         );

@@ -8,6 +8,7 @@ import {
   MediaType,
 } from "@/graphql/types.generated";
 import { memoryStorage } from "../utils/chapter-storage/chapter-storage.mock";
+import { mangaKey } from "../utils/manga-key";
 
 mock.module("@/features/extensions", () =>
   mockExtensions({
@@ -128,9 +129,10 @@ for (const id of [FIRST, SECOND, CACHED, CHAINED])
       beyond: 103,
     } as never,
   });
+const k = (id: number) => mangaKey("anilist", id);
 const manga = [
-  { mangaId: FIRST, name: "First" },
-  { mangaId: SECOND, name: "Second" },
+  { key: k(FIRST), name: "First" },
+  { key: k(SECOND), name: "Second" },
 ];
 
 describe("findSequelNotices", () => {
@@ -162,8 +164,8 @@ describe("findSequelNotices", () => {
     ]);
     expect(notices[0].body).toBe("New season of First · 22 chapters");
     expect([...ends]).toEqual([
-      [FIRST, 81],
-      [SECOND, 81],
+      [k(FIRST), 81],
+      [k(SECOND), 81],
     ]);
     await findSequelNotices(manga, { ask: true });
     expect(query).toHaveBeenCalledTimes(1);
@@ -173,15 +175,15 @@ describe("findSequelNotices", () => {
   it("trims a manga whose sequel was already announced", async () => {
     markNoticed(SEQUEL);
     const { notices, ends } = await findSequelNotices([
-      { mangaId: CACHED, name: "Cached" },
+      { key: k(CACHED), name: "Cached" },
     ]);
     expect(notices).toEqual([]);
-    expect(ends.get(CACHED)).toBe(81);
+    expect(ends.get(k(CACHED))).toBe(81);
   });
 
   it("follows a finished sequel to the next one", async () => {
     const { notices } = await findSequelNotices(
-      [{ mangaId: CHAINED, name: "Chained" }],
+      [{ key: k(CHAINED), name: "Chained" }],
       { ask: true },
     );
     // The detail, then the finished sequel's relations.
@@ -201,24 +203,24 @@ describe("findSequelNotices", () => {
         checkedAt: 0,
       } as never,
     });
-    expect(sourceLast(STALE)).toBe(81);
-    showLast(STALE, "a", 102);
-    showLast(STALE, "a", 90);
-    expect(sourceLast(STALE)).toBe(102);
+    expect(sourceLast(k(STALE))).toBe(81);
+    showLast(k(STALE), "a", 102);
+    showLast(k(STALE), "a", 90);
+    expect(sourceLast(k(STALE))).toBe(102);
   });
 
   it("leaves an excluded source's list out", () => {
-    showLast(STALE, "b", 110);
+    showLast(k(STALE), "b", 110);
     exclusions$[String(STALE)].b.set({ updatedAt: 1 } as never);
-    expect(sourceLast(STALE)).toBe(102);
+    expect(sourceLast(k(STALE))).toBe(102);
   });
 
   it("posts no notice for a list seen on screen", async () => {
     cached.set(STALE, sequelOf(NEXT, MediaStatus.Releasing, null));
     const { notices, ends } = await findSequelNotices([
-      { mangaId: STALE, name: "Stale" },
+      { key: k(STALE), name: "Stale" },
     ]);
     expect(notices).toEqual([]);
-    expect(ends.has(STALE)).toBe(false);
+    expect(ends.has(k(STALE))).toBe(false);
   });
 });

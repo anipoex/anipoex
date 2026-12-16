@@ -1,6 +1,7 @@
 import { type RefObject, useRef, useState } from "react";
 import type { LegendListRef } from "@/components/layout/legend-list";
 import { startAt } from "@/features/manga/state/reading-positions";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 
 type Start = ReturnType<typeof startAt>;
 
@@ -9,13 +10,13 @@ type Start = ReturnType<typeof startAt>;
  * is applied as its size arrives, until the user drags.
  */
 export function useStartPosition({
-  mangaId,
+  mangaKey,
   sourceId,
   chapterId,
   pages,
   listRef,
 }: {
-  mangaId: number;
+  mangaKey: MangaKey | null;
   sourceId: string | undefined;
   chapterId: string;
   pages: number;
@@ -25,8 +26,8 @@ export function useStartPosition({
   const [snapshot, setSnapshot] = useState<{ key: string; at: Start }>();
   const key = `${sourceId}/${chapterId}`;
   let start = snapshot?.at;
-  if (sourceId && snapshot?.key !== key) {
-    start = startAt(mangaId, sourceId, chapterId);
+  if (mangaKey && sourceId && snapshot?.key !== key) {
+    start = startAt(mangaKey, sourceId, chapterId);
     setSnapshot({ key, at: start });
   }
   const dragged = useRef<string>(undefined);

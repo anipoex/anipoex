@@ -42,7 +42,7 @@ import {
 } from "@/utils/widget-updates";
 import { scanStops } from "../../state/scan-views";
 import { type LibraryActivity, libraryStatus } from "../library-run";
-import { mangaKey, mangaLink } from "../manga-key";
+import { type MangaKey, mangaLink } from "../manga-key";
 import type {
   LibraryActivityArgs,
   ScanActivity,
@@ -314,7 +314,7 @@ interface Group {
   notifyNew?: ScanActivityArgs["notifyNew"];
 }
 
-const groups = new Map<number, Group>();
+const groups = new Map<MangaKey, Group>();
 
 const propsOf = (group: Group): Props => {
   const { key, name, scans, image } = group;
@@ -347,7 +347,7 @@ const render = (group: Group) => {
  * all that run together; a tap opens the manga.
  */
 export function startScanActivity({
-  mangaId,
+  key,
   name,
   total,
   source,
@@ -358,9 +358,9 @@ export function startScanActivity({
   notifyNew,
 }: ScanActivityArgs): ScanActivity {
   const scan: Scan = { done: 0, total, found: null, source: source?.name };
-  const { group, running } = joinGroup(groups, mangaId, scan, () => {
+  const { group, running } = joinGroup(groups, key, scan, () => {
     const next: Group = {
-      key: String(mangaId),
+      key,
       name,
       cover,
       scans: [],
@@ -382,10 +382,7 @@ export function startScanActivity({
   else {
     // An ended Live Activity can't take updates: a new one replaces it.
     void group.activity?.end("immediate").catch(() => {});
-    group.activity = start(
-      propsOf(group),
-      mangaLink(mangaKey("anilist", mangaId)),
-    );
+    group.activity = start(propsOf(group), mangaLink(key));
     group.updates = updates(group.activity);
   }
 

@@ -1,5 +1,6 @@
 import { readableSources } from "../utils/best-source";
-import { mediaKey, type ProbeMap } from "../utils/msu";
+import type { MangaKey } from "../utils/manga-key";
+import type { ProbeMap } from "../utils/msu";
 import { type NewChapters, newRange } from "../utils/new-chapters";
 import type { Source } from "../utils/source";
 import { reachOf } from "../utils/source-classify";
@@ -9,14 +10,14 @@ import { chapterOffset } from "./season-offsets";
 
 /** The readable source that reaches furthest past `read`, in order. */
 export function furthestReach(
-  mangaId: number,
+  key: MangaKey,
   read: number,
   sources: Source[],
   probes: ProbeMap,
 ): { id: string; reach: number } | undefined {
   const readable = readableSources(
     sources,
-    exclusions$[mediaKey(mangaId)].peek() ?? {},
+    exclusions$[key].peek() ?? {},
     probes,
   ).map((s) => ({ id: s.id, reach: reachOf(probes[s.id], read) }));
   return readable.reduce<(typeof readable)[number] | undefined>(
@@ -33,18 +34,18 @@ export async function readNewChapters(
   {
     read,
     ...manga
-  }: { mangaId: number; name: string; cover?: string; read: number },
+  }: { key: MangaKey; name: string; cover?: string; read: number },
   since: number,
   sources: Source[],
   probes: ProbeMap,
 ): Promise<NewChapters | undefined> {
   if (read === 0) return undefined;
-  const best = furthestReach(manga.mangaId, read, sources, probes);
+  const best = furthestReach(manga.key, read, sources, probes);
   if (!best || best.reach <= since) return undefined;
   // Only the furthest source's chapters are read: they date the notification.
-  const stored = await readChapters(manga.mangaId, best.id);
+  const stored = await readChapters(manga.key, best.id);
   const offset = stored
-    ? chapterOffset(manga.mangaId, best.id, stored.manga.title, stored.chapters)
+    ? chapterOffset(manga.key, best.id, stored.manga.title, stored.chapters)
     : 0;
   const range = newRange(since, best.reach, stored?.chapters, offset);
   return range && { ...manga, ...range };

@@ -4,6 +4,7 @@ import { manualTitles } from "../state/manual-matches";
 import { autoPick, recordProbe } from "../state/probes";
 import { prequelTitles } from "../state/season-offsets";
 import { resumeSource, selectSource, source$ } from "../state/source";
+import { mangaKey } from "../utils/manga-key";
 import { searchTitles } from "../utils/source-match";
 import type { MangaDetail } from "../utils/to-detail";
 
@@ -21,23 +22,26 @@ export function useSourceSearch(
     async (sourceId: string) => {
       const source = sources.find((entry) => entry.id === sourceId);
       if (!manga || !source) return;
+      const key = mangaKey("anilist", manga.id);
       const found = await action(
-        manga.id,
+        key,
         source,
-        searchTitles(manga, manualTitles(manga.id), prequelTitles(manga.id)),
+        searchTitles(manga, manualTitles(key), prequelTitles(key)),
       );
       // No match or a failure loads no chapters: its probe is recorded here.
-      if (found === null) recordProbe(manga.id, source, "no-match");
-      else if (found && "error" in found) recordProbe(manga.id, source, found);
+      if (found === null) recordProbe(key, source, "no-match");
+      else if (found && "error" in found) recordProbe(key, source, found);
     };
 
   // Another device's scan picks stay there, but its probes come along.
   const pick = () => {
-    if (!manga || source$[manga.id].peek() !== undefined) return;
+    if (!manga) return;
+    const key = mangaKey("anilist", manga.id);
+    if (source$[key].peek() !== undefined) return;
     autoPick(
-      manga.id,
+      key,
       sources,
-      searchTitles(manga, manualTitles(manga.id), prequelTitles(manga.id)),
+      searchTitles(manga, manualTitles(key), prequelTitles(key)),
       cachedProgress(manga.id) ?? 0,
     );
   };

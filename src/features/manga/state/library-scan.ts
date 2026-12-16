@@ -20,7 +20,8 @@ import {
   runLibrary,
   scanOrder,
 } from "../utils/library-run";
-import { AUTO_RECHECK_DAYS, mediaKey, RECENT_SCAN_MS } from "../utils/msu";
+import { type MangaKey, mangaKey } from "../utils/manga-key";
+import { AUTO_RECHECK_DAYS, RECENT_SCAN_MS } from "../utils/msu";
 import {
   askToNotifyNewChapters,
   prepareNewChapterPosts,
@@ -48,9 +49,9 @@ import { source$ } from "./source";
 const DAY_MS = 86_400_000;
 
 /** The installed sources a scan of the manga reads, its pick kept among them. */
-function sourcesOf(mangaId: number) {
+function sourcesOf(key: MangaKey) {
   const installed = installed$.peek();
-  const keep = readMatch(source$[mangaId].peek())?.sourceId;
+  const keep = readMatch(source$[key].peek())?.sourceId;
   return {
     keep,
     sources: withChosen(
@@ -80,15 +81,12 @@ export async function scanManga(
     toast("No sources installed");
     return;
   }
-  const { keep, sources } = sourcesOf(media.id);
+  const key = mangaKey("anilist", media.id);
+  const { keep, sources } = sourcesOf(key);
   const result = await scanSources({
-    mangaId: media.id,
+    key,
     sources,
-    titles: searchTitles(
-      media,
-      manualTitles(media.id),
-      prequelTitles(media.id),
-    ),
+    titles: searchTitles(media, manualTitles(key), prequelTitles(key)),
     read: () => read,
     keep,
     name: media.title?.userPreferred ?? undefined,
@@ -117,7 +115,7 @@ let grown = new Map<number, number>();
 export function stopReadingScan() {
   stopped = true;
   for (const m of Object.values(readingQueue$.peek()))
-    if (m.state === "running") stopScanAll(mediaKey(m.mangaId));
+    if (m.state === "running") stopScanAll(mangaKey("anilist", m.mangaId));
 }
 
 /**
@@ -224,16 +222,17 @@ export async function scanReading({
       queue: readingQueue,
       skipped,
       scan: (entry, activity) => {
-        const { keep, sources } = sourcesOf(entry.mangaId);
+        const key = mangaKey("anilist", entry.mangaId);
+        const { keep, sources } = sourcesOf(key);
         // A retry reads its sources whatever their last read or speed.
         const limits = !entry.only && !everything;
         return scanSources({
-          mangaId: entry.mangaId,
+          key,
           sources,
           titles: searchTitles(
             media.get(entry.mangaId) ?? {},
-            manualTitles(entry.mangaId),
-            prequelTitles(entry.mangaId),
+            manualTitles(key),
+            prequelTitles(key),
           ),
           read: () => entry.read,
           keep,
@@ -266,10 +265,10 @@ export async function scanReading({
       // Any source the manga can be read from counts, not only the one picked:
       // a manga with no pick, or a pick behind, still has new chapters.
       unread: (entry) => {
-        const key = mediaKey(entry.mangaId);
+        const key = mangaKey("anilist", entry.mangaId);
         const probes = countedProbes(key, probes$[key].peek() ?? {});
         const readable = readableSources(
-          sourcesOf(entry.mangaId).sources,
+          sourcesOf(key).sources,
           exclusions$[key].peek() ?? {},
           probes,
         );
@@ -290,22 +289,25 @@ export async function scanReading({
           const list = await Promise.all(
             [...grown].flatMap(([mangaId, since]) => {
               const e = entries.get(mangaId);
+              const key = mangaKey("anilist", mangaId);
               return e
                 ? readNewChapters(
-                    e,
+                    { key, name: e.name, cover: e.cover, read: e.read },
                     since,
-                    sourcesOf(mangaId).sources,
-                    countedProbes(
-                      mediaKey(mangaId),
-                      probes$[mediaKey(mangaId)].peek() ?? {},
-                    ),
+                    sourcesOf(key).sources,
+                    countedProbes(key, probes$[key].peek() ?? {}),
                   )
                 : [];
             }),
           );
           return prepareNewChapterPosts(
             list.filter((m) => m !== undefined),
-            { scanned: [...entries.values()] },
+            {
+              scanned: [...entries.values()].map((e) => ({
+                key: mangaKey("anilist", e.mangaId),
+                name: e.name,
+              })),
+            },
           );
         },
       }),
@@ -319,7 +321,8 @@ export async function scanReading({
             action: {
               label: "Undo picks",
               onAction: () => {
-                for (const p of picks) undoPick(p.mangaId, p);
+                for (const p of picks)
+                  undoPick(mangaKey("anilist", p.mangaId), p);
               },
             },
           }

@@ -107,7 +107,7 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
       ),
       actions,
     );
-  const title = useTitleMode(manga.id, key);
+  const title = useTitleMode(key);
   const reading = all.find((source) => source.id === selectedId);
   const m3 = useThemeM3Colors();
   const insets = useSafeAreaInsets();
@@ -223,7 +223,7 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
                           manga,
                           title.fieldText(),
                           title.pick,
-                          manualTitles(manga.id),
+                          manualTitles(key),
                         )}
                       >
                         <TitlesButton />

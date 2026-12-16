@@ -5,27 +5,28 @@ import {
   type ReadingPosition,
   savePosition,
 } from "@/features/manga/state/reading-positions";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import { pageAt } from "../utils/page-at";
 
 /** How long the page must stay put before it's saved. */
 const SETTLE_MS = 800;
 
-type Pending = { mangaId: number } & Omit<ReadingPosition, "readAt">;
+type Pending = { mangaKey: MangaKey } & Omit<ReadingPosition, "readAt">;
 
 /**
  * A finished chapter isn't saved again: that would bring back the position
  * reaching its end removed.
  */
 export function useSavePosition({
-  mangaId,
+  mangaKey,
   sourceId,
   chapter,
   pages,
   listRef,
   finished,
 }: {
-  mangaId: number;
+  mangaKey: MangaKey | null;
   sourceId: string | undefined;
   chapter: Chapter | undefined;
   pages: number;
@@ -42,9 +43,14 @@ export function useSavePosition({
   // A prequel's or sequel's chapter is no place in this manga: Continue
   // would keep it.
   const at = (place: { page: number; offset: number }): Pending | undefined =>
-    sourceId && chapter && !chapter.prequel && !chapter.sequel && pages > 0
+    mangaKey &&
+    sourceId &&
+    chapter &&
+    !chapter.prequel &&
+    !chapter.sequel &&
+    pages > 0
       ? {
-          mangaId,
+          mangaKey,
           sourceId,
           chapterId: chapter.id,
           number: chapter.number,
@@ -69,8 +75,8 @@ export function useSavePosition({
         ? scrolled
         : top.current;
     if (!position || isFinished.current(position.chapterId)) return;
-    const { mangaId: id, ...rest } = position;
-    savePosition(id, rest);
+    const { mangaKey: key, ...rest } = position;
+    savePosition(key, rest);
   }, []);
 
   const onScroll = () => {

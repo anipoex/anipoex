@@ -5,12 +5,13 @@ import {
   submitTitleQuery,
   titleQuery$,
 } from "@/features/manga/state/title-search";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 
 /**
  * While any source searches, the field holds the title instead of filtering
  * sources. A boolean, so the sheet re-renders only when the mode flips.
  */
-export function useTitleMode(mangaId: number, key: string) {
+export function useTitleMode(key: MangaKey) {
   const searching = useValue(() => isTitleSearching(key));
   // Tracked, not peeked: the Compiler would keep the first render's read.
   const query = useValue(titleQuery$[key]) ?? "";
@@ -23,7 +24,7 @@ export function useTitleMode(mangaId: number, key: string) {
   useObserve(titleQuery$[key], () => input$.set(null));
 
   const submit = (query: string) => {
-    if (query.trim()) void submitTitleQuery(mangaId, query.trim());
+    if (query.trim()) void submitTitleQuery(key, query.trim());
   };
   return {
     searching,

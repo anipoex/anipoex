@@ -4,7 +4,7 @@ import { desktop } from "@/utils/desktop";
 import { ScanCard } from "../../components/scan-card";
 import { scanStops, scanViews$, shownPath$ } from "../../state/scan-views";
 import { type LibraryActivity, libraryStatus } from "../library-run";
-import { mangaKey } from "../manga-key";
+import { type MangaKey, mangaKey } from "../manga-key";
 import type { NewChapterPosts } from "../new-chapter-notifications";
 import { sourceListKey } from "../source-list-href";
 import { marksById, orderMarks, type SourceMark, setMark } from "./utils/marks";
@@ -19,7 +19,7 @@ import {
 } from "./utils/status";
 
 export interface ScanActivityArgs {
-  mangaId: number;
+  key: MangaKey;
   name: string;
   total: number;
   /** A rescan of this one source: nothing to count, so its progress loops. */
@@ -82,7 +82,7 @@ const notify = (title: string, body: string) => {
 };
 
 const groups = new Map<
-  number,
+  MangaKey,
   { scans: Scan[]; marks: Record<string, SourceMark>; live?: ScanToast }
 >();
 
@@ -126,7 +126,7 @@ function scanToast(
  * desktop also shows it on the Dock icon and notifies its result out of sight.
  */
 export function startScanActivity({
-  mangaId,
+  key,
   name,
   total,
   source,
@@ -135,13 +135,13 @@ export function startScanActivity({
   onStop,
 }: ScanActivityArgs): ScanActivity {
   const scan: Scan = { done: 0, total, found: null, source: source?.name };
-  const { group } = joinGroup(groups, mangaId, scan, () => ({
+  const { group } = joinGroup(groups, key, scan, () => ({
     scans: [],
     marks: {},
   }));
   Object.assign(group.marks, marksById(sources));
-  if (onStop) scanStops.set(String(mangaId), onStop);
-  const view$ = scanViews$[mangaId];
+  if (onStop) scanStops.set(key, onStop);
+  const view$ = scanViews$[key];
   const show = () => {
     const { scans } = group;
     const all = counted(scans);
@@ -150,7 +150,7 @@ export function startScanActivity({
       desktop?.scanProgress(all ? all.done / all.total : -1);
     if (isRunning(scans)) {
       view$.set({
-        mangaId,
+        key,
         name,
         status: groupStatus(scans),
         progress: all ? all.done / all.total : null,
@@ -161,15 +161,13 @@ export function startScanActivity({
       if (!group.live && scans.some((s) => !s.source))
         group.live = scanToast(
           "Scanning sources",
-          String(mangaId),
-          (path) =>
-            path === ACTIVITY ||
-            sourceListKey(path) === mangaKey("anilist", mangaId),
+          key,
+          (path) => path === ACTIVITY || sourceListKey(path) === key,
         );
       return;
     }
     view$.delete();
-    scanStops.delete(String(mangaId));
+    scanStops.delete(key);
     const { live } = group;
     group.live = undefined;
     if (!live) return;
@@ -217,7 +215,7 @@ export function startLibraryActivity({
       desktop?.scanProgress((index - 1) / total);
       // Shown before its scan starts: a manga read recently never starts one.
       view$.set({
-        mangaId: entry.mangaId,
+        key: mangaKey("anilist", entry.mangaId),
         name: entry.name,
         status: "Checking sources",
         progress: null,
@@ -225,12 +223,12 @@ export function startLibraryActivity({
         marks: [],
         library: { ...library, finishing },
       });
-      return ({ mangaId, name, total: sources, cover, ...args }) => {
+      return ({ key, name, total: sources, cover, ...args }) => {
         const scan: Scan = { done: 0, total: sources, found: null };
         const marks = marksById(args.sources);
         const show = () =>
           view$.set({
-            mangaId,
+            key,
             name,
             status: scanStatus(scan),
             progress: scan.done / scan.total,

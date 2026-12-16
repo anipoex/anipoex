@@ -9,6 +9,7 @@ import { ContextMenu, Menu } from "@/components/ui/menu";
 import { SplitBadge } from "@/components/ui/split-badge";
 import { sourceDownloads } from "@/features/downloads";
 import { challenged$ } from "@/features/manga/state/challenged";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { FAR_BEHIND_GAP } from "@/features/manga/utils/msu";
 import type { Source } from "@/features/manga/utils/source";
 import { useMatchUrl } from "../../hooks/use-match-url";
@@ -34,7 +35,7 @@ export type ErrorRequest = { source: Source; error: string; excluded?: true };
 
 export interface AvailableItemProps {
   source: Source;
-  mangaKey: string;
+  mangaKey: MangaKey;
   /** Every installed source: this one's suspicion depends on the rest. */
   sources: Source[];
   read: number;

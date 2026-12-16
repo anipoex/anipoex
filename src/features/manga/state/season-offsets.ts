@@ -2,7 +2,8 @@ import { observable } from "@legendapp/state";
 import { syncObservable } from "@legendapp/state/sync";
 import type { SourceChapter } from "@/features/extensions";
 import { ObservablePersist } from "@/state/observable-persist";
-import { mediaKey, type ProbeMap, type ProviderProbe } from "../utils/msu";
+import type { MangaKey } from "../utils/manga-key";
+import type { ProbeMap, ProviderProbe } from "../utils/msu";
 import { onMangaChange } from "../utils/on-manga-change";
 import { pickMatch } from "../utils/source-match";
 import { toChapters } from "../utils/to-chapters";
@@ -53,19 +54,14 @@ onOffsetsChange((key) => versions.set(key, (versions.get(key) ?? 0) + 1));
  * Changes with the manga's offsets, so work that spans one (a scan) can tell
  * its numbers moved meanwhile.
  */
-export const offsetsVersion = (mangaId: number) =>
-  versions.get(mediaKey(mangaId)) ?? 0;
+export const offsetsVersion = (key: MangaKey) => versions.get(key) ?? 0;
 
 /**
  * `stoppedAt`: the prequel the chain stopped at for lacking a total; a stored
  * chain that knows it (another device's fresher detail) is kept.
  */
-export function setPrequels(
-  mangaId: number,
-  season: Season,
-  stoppedAt?: number,
-) {
-  const season$ = prequels$[mediaKey(mangaId)];
+export function setPrequels(key: MangaKey, season: Season, stoppedAt?: number) {
+  const season$ = prequels$[key];
   const stored = seasonOf(season$.peek());
   const { prequels } = season;
   const known =
@@ -84,8 +80,8 @@ export function setPrequels(
  * A finished manga's total when AniList lists its sequel, past which a page's
  * chapters are the sequel's. Only the detail sets it. Tracked.
  */
-export const seasonEnd = (mangaId: number): number | undefined => {
-  const record = prequels$[mediaKey(mangaId)].get();
+export const seasonEnd = (key: MangaKey): number | undefined => {
+  const record = prequels$[key].get();
   return Array.isArray(record) || !record?.sequel ? undefined : record.chapters;
 };
 
@@ -98,35 +94,34 @@ function seasonOf(record: Season | Prequel[] | undefined) {
 }
 
 /** The manga's prequels. Tracked. */
-const prequelsOf = (mangaId: number) =>
-  seasonOf(prequels$[mediaKey(mangaId)].get())?.prequels ?? [];
+const prequelsOf = (key: MangaKey) =>
+  seasonOf(prequels$[key].get())?.prequels ?? [];
 
 /** The prequels' titles to search by. Tracked. */
-export const prequelTitles = (mangaId: number) =>
-  prequelsOf(mangaId).flatMap(({ titles }) => titles);
+export const prequelTitles = (key: MangaKey) =>
+  prequelsOf(key).flatMap(({ titles }) => titles);
 
 /** Whether the manga has a prequel a page may number on from. Tracked. */
-export const hasPrequels = (mangaId: number) => prequelsOf(mangaId).length > 0;
+export const hasPrequels = (key: MangaKey) => prequelsOf(key).length > 0;
 
 /**
  * Whether the source's offset can be changed: the manga has a prequel, or the
  * source an offset of its own. Tracked.
  */
-export const offsetEditable = (mangaId: number, sourceId: string) =>
-  hasPrequels(mangaId) ||
-  chapterOffsets$[mediaKey(mangaId)][sourceId].get() !== undefined;
+export const offsetEditable = (key: MangaKey, sourceId: string) =>
+  hasPrequels(key) || chapterOffsets$[key][sourceId].get() !== undefined;
 
 /** Whether the user set the source's offset. */
-export const hasOwnOffset = (mangaId: number, sourceId: string) =>
-  chapterOffsets$[mediaKey(mangaId)][sourceId].peek() !== undefined;
+export const hasOwnOffset = (key: MangaKey, sourceId: string) =>
+  chapterOffsets$[key][sourceId].peek() !== undefined;
 
 /** The offset the user set for the source; undefined goes back to automatic. */
 export const setChapterOffset = (
-  mangaId: number,
+  key: MangaKey,
   sourceId: string,
   offset: number | undefined,
 ) => {
-  const manga$ = chapterOffsets$[mediaKey(mangaId)];
+  const manga$ = chapterOffsets$[key];
   const own = manga$.peek() ?? {};
   if (offset !== undefined) manga$[sourceId].set(offset);
   else if (!(sourceId in own)) return;
@@ -209,11 +204,11 @@ export interface AutoOffset {
  * `okf/stores/season-offsets.md`. Tracked.
  */
 export function autoOffset(
-  mangaId: number,
+  key: MangaKey,
   title: string,
   chapters: SourceChapter[],
 ): AutoOffset {
-  const season = seasonOf(prequels$[mediaKey(mangaId)].get());
+  const season = seasonOf(prequels$[key].get());
   const span = spanOf(title, chapters);
   if (!season) return { offset: 0, reason: "none" };
   if (!span) return { offset: 0, reason: "restarts" };
@@ -272,11 +267,11 @@ export function autoOffset(
 
 /** The user's offset for the source, else the automatic one. Tracked. */
 export const chapterOffset = (
-  mangaId: number,
+  key: MangaKey,
   sourceId: string,
   title: string,
   chapters: SourceChapter[],
-) => countWith(mangaId, sourceId, title, chapters).offset;
+) => countWith(key, sourceId, title, chapters).offset;
 
 /**
  * The offset a probe of the page counts with, whether it is automatic and
@@ -284,15 +279,15 @@ export const chapterOffset = (
  * Tracked.
  */
 export function countWith(
-  mangaId: number,
+  key: MangaKey,
   sourceId: string,
   title: string,
   chapters: SourceChapter[],
 ): { offset: number; unsure?: true; end?: number } {
-  const end = seasonEnd(mangaId);
-  const own = chapterOffsets$[mediaKey(mangaId)][sourceId].get();
+  const end = seasonEnd(key);
+  const own = chapterOffsets$[key][sourceId].get();
   if (own !== undefined) return { offset: own, end };
-  const { offset, reason } = autoOffset(mangaId, title, chapters);
+  const { offset, reason } = autoOffset(key, title, chapters);
   return reason === "unsure" ? { offset, unsure: true, end } : { offset, end };
 }
 
@@ -301,7 +296,7 @@ export function countWith(
  * the user's waits for a scan, as not checked yet. Tracked.
  */
 export function isCounted(
-  key: string,
+  key: MangaKey,
   sourceId: string,
   probe: ProviderProbe | undefined,
 ) {
@@ -311,7 +306,7 @@ export function isCounted(
 }
 
 /** The probes that count (`isCounted`); the same map when all do. Tracked. */
-export function countedProbes(key: string, probes: ProbeMap) {
+export function countedProbes(key: MangaKey, probes: ProbeMap) {
   const counted = Object.entries(probes).filter(([id, probe]) =>
     isCounted(key, id, probe),
   );

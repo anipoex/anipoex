@@ -18,7 +18,6 @@ import {
   CONTINUE_LABEL,
   chapterBadge,
 } from "@/features/manga/utils/continue-label";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import { sourceColor } from "@/features/manga/utils/source";
 import { readerHref } from "@/features/manga/utils/source-list-href";
 import { themeMode$ } from "@/state/theme";
@@ -36,11 +35,7 @@ export function ContinueAccessory() {
   return (
     <Host className="flex-1">
       <Button
-        onPress={() =>
-          router.push(
-            readerHref(mangaKey("anilist", next.mangaId), next.chapterId),
-          )
-        }
+        onPress={() => router.push(readerHref(next.key, next.chapterId))}
         modifiers={[buttonStyle("plain")]}
       >
         <HStack

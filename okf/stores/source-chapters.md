@@ -7,7 +7,7 @@ tags: [sources, chapters, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-21T00:00:00Z }
 ---
 
-One entry per manga and source, keyed `anilistId/sourceId`, `{ manga, chapters }`: the
+One entry per manga and source, keyed `key/sourceId` (its [manga key](../concepts/manga-key.md)), `{ manga, chapters }`: the
 source's page for the manga (`url`, `title` and `memo`, as [matched](source-matches.md), and its cover
 when a scan or a title search found it, kept across refreshes of the same page) and its own
 chapters there (url, name, number, scanlator, upload date, memo). Native keeps each entry
@@ -26,3 +26,6 @@ screen follows a scan of its source.
 Survives sign-out and doesn't sync.
 
 Meaning: [chapter](../concepts/chapter.md).
+
+`key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
+records stored before keys read unchanged.

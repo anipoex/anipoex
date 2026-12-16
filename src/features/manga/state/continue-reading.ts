@@ -1,8 +1,9 @@
 import { observable } from "@legendapp/state";
+import type { MangaKey } from "../utils/manga-key";
 import type { Source } from "../utils/source";
 
 export interface ContinueReading {
-  mangaId: number;
+  key: MangaKey;
   chapterId: string;
   number: number;
   title: string;

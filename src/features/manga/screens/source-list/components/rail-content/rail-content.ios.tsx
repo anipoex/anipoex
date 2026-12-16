@@ -78,7 +78,7 @@ function Placeholders({ tint }: { tint: string }) {
 }
 
 /** A skeleton while the first page loads, then the cards and a More card. */
-export function RailContent({ mangaKey, mangaId, source, actions }: RailProps) {
+export function RailContent({ mangaKey, source, actions }: RailProps) {
   const [muted, foreground, card] = useThemeColor([
     "muted",
     "foreground",
@@ -86,7 +86,6 @@ export function RailContent({ mangaKey, mangaId, source, actions }: RailProps) {
   ]);
   const { rail, items, notice, menu, loadMore, retry } = useRail(
     mangaKey,
-    mangaId,
     source.id,
     actions,
   );

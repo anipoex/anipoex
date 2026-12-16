@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { mangaKey } from "../manga-key";
 
 const opened: { label: string; dismiss: ReturnType<typeof mock> }[] = [];
 const success = mock((_label: string) => {});
@@ -27,9 +28,9 @@ afterAll(() => {
   shownPath$.set("");
 });
 
-const start = (mangaId: number, source?: { id: string; name: string }) =>
+const start = (id: number, source?: { id: string; name: string }) =>
   startScanActivity({
-    mangaId,
+    key: mangaKey("anilist", id),
     name: "Example",
     total: 1,
     source,

@@ -8,5 +8,5 @@ import { stopScanAll } from "./probes";
 observe(() => {
   if (network$.online.get()) return;
   if (libraryScan$.peek()) stopReadingScan();
-  for (const key of Object.keys(activeScans$.peek())) stopScanAll(key);
+  for (const { key } of Object.values(activeScans$.peek())) stopScanAll(key);
 });

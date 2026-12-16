@@ -13,6 +13,7 @@ import {
   type ReadingPosition,
   restorePosition,
 } from "@/features/manga/state/reading-positions";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import {
   type ReadingSave,
   readingSave,
@@ -60,6 +61,8 @@ export function useReadingProgress(
   },
   /** The chapter on screen: a notice from another chapter is not shown. */
   chapterId: string | undefined,
+  /** The route's manga, whose reading position this keeps. */
+  key: MangaKey | null,
 ) {
   const entryId = manga.mediaListEntry?.id;
   const entry = useTrackingEntry(entryId);
@@ -91,7 +94,7 @@ export function useReadingProgress(
     );
     // The chapter is read once its progress is saved, or when there's none to
     // save (a re-read, a manga not on the list): its position goes.
-    const finish = () => dropPosition(manga.id, chapter.id);
+    const finish = () => (key ? dropPosition(key, chapter.id) : undefined);
     if (!result?.changes.length) {
       finish();
       return;
@@ -161,7 +164,7 @@ export function useReadingProgress(
     const { position } = notice;
     if (notice.kept) {
       undoKept(manga.id, notice.kept);
-      if (position) restorePosition(manga.id, position);
+      if (position && key) restorePosition(key, position);
       settle(notice);
       return;
     }
@@ -173,7 +176,7 @@ export function useReadingProgress(
     )
       .then(
         () => {
-          if (position) restorePosition(manga.id, position);
+          if (position && key) restorePosition(key, position);
           settle(notice);
         },
         () => {},

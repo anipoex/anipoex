@@ -8,7 +8,8 @@ import {
 } from "@/features/manga/state/season-offsets";
 import { isDeselected, source$ } from "@/features/manga/state/source";
 import { bestLatest, chaptersAhead } from "@/features/manga/utils/best-source";
-import { mediaKey, type ProviderProbe } from "@/features/manga/utils/msu";
+import { mangaKey } from "@/features/manga/utils/manga-key";
+import type { ProviderProbe } from "@/features/manga/utils/msu";
 import { reachOf } from "@/features/manga/utils/source-classify";
 import { readMatch } from "@/features/manga/utils/source-match";
 import { listRun } from "@/features/manga/utils/to-chapters";
@@ -23,8 +24,8 @@ export function latestChapterOf(
 ): number | undefined {
   // Its probe first: in memory, it follows a source change at once; the
   // stored list only when no probe matched.
-  const key = mediaKey(mangaId);
-  const stored = source$[mangaId].get();
+  const key = mangaKey("anilist", mangaId);
+  const stored = source$[key].get();
   const match = readMatch(stored);
   if (isDeselected(stored)) return undefined;
   if (!match)
@@ -40,7 +41,7 @@ export function latestChapterOf(
   const inOrder = (p: Pick<ProviderProbe, "latest" | "gaps">) =>
     read === undefined ? p.latest : reachOf(p, read);
   if (probe?.matched) return inOrder(probe);
-  const entry = chapters$[chaptersKey(mangaId, match.sourceId)].get();
+  const entry = chapters$[chaptersKey(key, match.sourceId)].get();
   if (entry?.manga.url !== match.manga.url) return undefined;
   return inOrder(listRun(entry.chapters));
 }
@@ -54,10 +55,10 @@ export const aheadLabel = (ahead: number) =>
  * chosen. Tracks like `latestChapterOf`.
  */
 export function chaptersAheadOf(mangaId: number, read: number): number {
-  const match = readMatch(source$[mangaId].get());
+  const key = mangaKey("anilist", mangaId);
+  const match = readMatch(source$[key].get());
   const latest = latestChapterOf(mangaId, read);
   if (!match || latest === undefined) return 0;
-  const key = mediaKey(mangaId);
   const probes = countedProbes(key, probes$[key].get() ?? {});
   const installed = installed$.get();
   const sources = Object.keys(probes)

@@ -7,7 +7,7 @@ tags: [reader, chapters, sync, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-18T00:00:00Z }
 ---
 
-Key `reading-positions`: `{ [anilistId]: { sourceId, chapterId, number, scanlator, page,
+Key `reading-positions`: `{ [key]: { sourceId, chapterId, number, scanlator, page,
 pages, offset, readAt } }`. `chapterId` is the chapter's url in that source, `page` the
 first page on screen (from 1) of `pages`, `offset` how far down that page (0–1), `readAt`
 epoch ms.
@@ -50,3 +50,7 @@ that hasn't pulled a newer page read elsewhere can, by leaving a chapter at its 
 a newer top that replaces that page on every device.
 A removal's tombstone is dropped after a day, not 90: a device that comes back later can
 bring the record back, and the sync's progress check removes it again.
+
+`key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
+records stored before keys read unchanged. A sync drops a read position only for an AniList
+manga: any other one has no cached progress to read it by.

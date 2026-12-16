@@ -1,3 +1,4 @@
+import type { MangaKey } from "../../manga-key";
 import type { ScanActivity } from "../scan-activity";
 
 /** The line under the manga's name: the scan's progress, or what it found. */
@@ -40,12 +41,12 @@ export const counted = (scans: Scan[]) =>
  * ends. `running`: the group was already running, so it only needs an update.
  */
 export function joinGroup<G extends { scans: Scan[] }>(
-  groups: Map<number, G>,
-  mangaId: number,
+  groups: Map<MangaKey, G>,
+  key: MangaKey,
   scan: Scan,
   start: () => G,
 ) {
-  const current = groups.get(mangaId);
+  const current = groups.get(key);
   const running = current !== undefined && isRunning(current.scans);
   const lastEnd = Math.max(
     0,
@@ -55,7 +56,7 @@ export function joinGroup<G extends { scans: Scan[] }>(
     current && (running || Date.now() - lastEnd < JOIN_WINDOW)
       ? current
       : start();
-  groups.set(mangaId, group);
+  groups.set(key, group);
   group.scans.push(scan);
   return { group, running };
 }

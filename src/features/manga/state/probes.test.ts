@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, jest, mock } from "bun:test";
 import { mockExtensions } from "@/features/extensions/utils/extensions.mock";
 import { memoryStorage } from "../utils/chapter-storage/chapter-storage.mock";
+import { parseMangaKey } from "../utils/manga-key";
 
 const searchCalls: string[] = [];
 const searchPending: Record<string, (titles: string[]) => void> = {};
@@ -126,7 +127,7 @@ const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 const scan = (over: Record<string, unknown> = {}) =>
   scanSources({
-    mangaId: 201,
+    key: "201",
     sources: sources("a"),
     titles,
     read: () => 0,
@@ -165,14 +166,15 @@ beforeEach(() => {
   turns.clear();
   // A stored page skips the search, and most tests answer one.
   for (const key of Object.keys(memoryStorage.entries)) {
-    const [mangaId, sourceId] = key.split("/");
-    dropChapters(Number(mangaId), sourceId);
+    const [raw, sourceId] = key.split("/");
+    const manga = parseMangaKey(raw);
+    if (manga) dropChapters(manga, sourceId);
   }
 });
 
 describe("probeSource", () => {
   it("a matched source becomes a probe with its latest chapter", async () => {
-    const done = probeSource(201, { id: "a", name: "A" }, titles);
+    const done = probeSource("201", { id: "a", name: "A" }, titles);
     await flush();
     searchPending.a(["T"]);
     await flush();
@@ -194,8 +196,8 @@ describe("probeSource", () => {
   });
 
   it("reads the manual page instead of searching", async () => {
-    setManual(1005, "m", { url: "/mine", title: "Mine", thumbnailUrl: null });
-    const done = probeSource(1005, { id: "m", name: "M" }, titles);
+    setManual("1005", "m", { url: "/mine", title: "Mine", thumbnailUrl: null });
+    const done = probeSource("1005", { id: "m", name: "M" }, titles);
     await flush();
     expect(searchCalls).not.toContain("m");
     expect(chaptersCalls).toContain("m/mine");
@@ -204,7 +206,7 @@ describe("probeSource", () => {
   });
 
   it("no equal title is a no-match probe", async () => {
-    const done = probeSource(201, { id: "a", name: "A" }, titles);
+    const done = probeSource("201", { id: "a", name: "A" }, titles);
     await flush();
     searchPending.a(["Other"]);
     expect(await done).toMatchObject({
@@ -217,7 +219,7 @@ describe("probeSource", () => {
   });
 
   it("a thrown chapters read is an error probe", async () => {
-    const done = probeSource(201, { id: "a", name: "A" }, titles);
+    const done = probeSource("201", { id: "a", name: "A" }, titles);
     await flush();
     searchPending.a(["T"]);
     await flush();
@@ -226,7 +228,7 @@ describe("probeSource", () => {
   });
 
   it("a chapter read that never answers ends as an error probe", async () => {
-    const done = probeSource(201, { id: "h", name: "H" }, titles, 20, 20);
+    const done = probeSource("201", { id: "h", name: "H" }, titles, 20, 20);
     await flush();
     // its own source id, so the hung read never meets another test's load
     searchPending.h(["T"]);
@@ -238,14 +240,14 @@ describe("probeSource", () => {
       manga: { url: "/old", title: "T" },
       chapters: [],
     };
-    const done = probeSource(1006, { id: "s", name: "S" }, titles);
+    const done = probeSource("1006", { id: "s", name: "S" }, titles);
     await flush();
     await flush();
     expect(searchCalls).not.toContain("s");
     chaptersPending.s.resolve({ chapters: [ch("c4", 4)] });
     expect(await done).toMatchObject({ matched: true, latest: 4 });
 
-    const again = probeSource(1006, { id: "s", name: "S" }, titles);
+    const again = probeSource("1006", { id: "s", name: "S" }, titles);
     await flush();
     await flush();
     chaptersPending.s.reject(new Error("gone"));
@@ -264,7 +266,7 @@ describe("probeSource", () => {
       manga: { url: "/t", title: "T" },
       chapters: [],
     };
-    const done = probeSource(1007, { id: "t", name: "T" }, titles, 20, 20);
+    const done = probeSource("1007", { id: "t", name: "T" }, titles, 20, 20);
     expect(await done).toMatchObject({ errored: true });
     expect(searchCalls).not.toContain("t");
   });
@@ -274,7 +276,7 @@ describe("probeSource", () => {
       manga: { url: "/r", title: "T" },
       chapters: [],
     };
-    const done = probeSource(1009, { id: "r", name: "R" }, titles);
+    const done = probeSource("1009", { id: "r", name: "R" }, titles);
     await flush();
     await flush();
     chaptersPending.r.reject(new Error("java.io.IOException: timeout"));
@@ -287,7 +289,7 @@ describe("probeSource", () => {
       manga: { url: "/e", title: "T" },
       chapters: [],
     };
-    const done = probeSource(1008, { id: "e", name: "E" }, titles);
+    const done = probeSource("1008", { id: "e", name: "E" }, titles);
     await flush();
     await flush();
     chaptersPending.e.resolve({ chapters: [] });
@@ -299,7 +301,7 @@ describe("probeSource", () => {
 
   it("a probe shares the detail's chapter load", async () => {
     const detail = fetchChapters("a", { url: "/a", title: "T" });
-    const done = probeSource(201, { id: "a", name: "A" }, titles);
+    const done = probeSource("201", { id: "a", name: "A" }, titles);
     await flush();
     searchPending.a(["T"]);
     await flush();
@@ -367,8 +369,8 @@ describe("scanSources", () => {
   });
 
   it("two manga read one source in turn", async () => {
-    const first = scan({ mangaId: 301, sources: sources("q") });
-    const second = scan({ mangaId: 302, sources: sources("q") });
+    const first = scan({ key: "301", sources: sources("q") });
+    const second = scan({ key: "302", sources: sources("q") });
     await Bun.sleep(5);
     expect(searchCalls).toEqual(["q"]);
     searchPending.q([]);
@@ -390,7 +392,7 @@ describe("scanSources", () => {
     expect(probes$["201"].z.get()?.latest).toBe(7);
     expect(scanning$["201"].z.get()).toBeUndefined();
     searchCalls.length = 0;
-    const second = scan({ mangaId: 202, sources: sources("z", "y"), slow });
+    const second = scan({ key: "202", sources: sources("z", "y"), slow });
     await until(() => searchCalls.length > 0);
     expect(searchCalls).toEqual(["y"]);
     searchPending.y([]);
@@ -404,7 +406,7 @@ describe("scanSources", () => {
       skipped: new Map<string, string>(),
       missed: (id: string) => missed.push(id),
     };
-    const done = scan({ mangaId: 203, sources: sources("v", "u"), slow });
+    const done = scan({ key: "203", sources: sources("v", "u"), slow });
     await flush();
     searchPending.u([]);
     await done;
@@ -419,7 +421,7 @@ describe("scanSources", () => {
       missed: (id: string) => missed.push(id),
     };
     const done = scan({
-      mangaId: 204,
+      key: "204",
       sources: sources("source-1", "t"),
       slow,
     });
@@ -468,8 +470,8 @@ describe("scanSources", () => {
 
   it("a source skipped as slow frees the manga waiting for it", async () => {
     const slow = { after: 20, skipped: new Map<string, string>() };
-    const first = scan({ mangaId: 301, sources: sources("q"), slow });
-    const second = scan({ mangaId: 302, sources: sources("q"), slow });
+    const first = scan({ key: "301", sources: sources("q"), slow });
+    const second = scan({ key: "302", sources: sources("q"), slow });
     await Promise.all([first, second]);
     expect(searchCalls).toEqual(["q"]);
     expect(scanning$["302"].q.get()).toBeUndefined();
@@ -565,14 +567,14 @@ describe("scanSources", () => {
   });
 
   it("isScanning holds while the scan runs, read at call time", async () => {
-    expect(isScanning(201)).toBe(false);
+    expect(isScanning("201")).toBe(false);
     const done = scan({ sources: sources("a") });
     await flush();
-    expect(isScanning(201)).toBe(true);
-    expect(isScanning(2)).toBe(false);
+    expect(isScanning("201")).toBe(true);
+    expect(isScanning("2")).toBe(false);
     searchPending.a([]);
     await done;
-    expect(isScanning(201)).toBe(false);
+    expect(isScanning("201")).toBe(false);
   });
 
   it("a scan all flags the manga and counts landings until it ends", async () => {
@@ -596,7 +598,7 @@ describe("scanSources", () => {
     searchPending.b([]);
     await done;
     expect(startScanActivity).toHaveBeenCalledWith({
-      mangaId: 201,
+      key: "201",
       name: "T",
       total: 2,
       source: undefined,
@@ -897,7 +899,7 @@ describe("scanSources", () => {
     await flush();
     searchPending.a([]);
     await flush();
-    decideByHand(201, "a", false, "other");
+    decideByHand("201", "a", false, "other");
     await answer("b", [5]);
     await done;
     expect(exclusions$["201"].a.get().deletedAt).toBeDefined();
@@ -1004,20 +1006,20 @@ describe("scanSources", () => {
   });
 
   it("an offset changed during the scan is no news", async () => {
-    const reading = { mangaId: 205, read: () => 3, sources: sources("a") };
+    const reading = { key: "205", read: () => 3, sources: sources("a") };
     let done = scan(reading);
     await answer("a", upTo(5));
     await done;
     done = scan(reading);
-    setChapterOffset(205, "a", 0);
+    setChapterOffset("205", "a", 0);
     await answer("a", upTo(8));
     expect((await done).grew).toBeUndefined();
-    setChapterOffset(205, "a", undefined);
+    setChapterOffset("205", "a", undefined);
   });
 
   it("a page counted with another offset than its last probe is no news", async () => {
     // The page's title names a prequel of 2 and AniList has no count.
-    setPrequels(206, { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
+    setPrequels("206", { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
     probes$["206"].a.set({
       provider: "a",
       providerName: "A",
@@ -1029,7 +1031,7 @@ describe("scanSources", () => {
       updatedAt: 1,
     });
     seenReach$["206"].set({ reach: 9, source: "a" });
-    const done = scan({ mangaId: 206, read: () => 3, sources: sources("a") });
+    const done = scan({ key: "206", read: () => 3, sources: sources("a") });
     await answer("a", upTo(9));
     expect(await done).not.toHaveProperty("grew");
     expect(probes$["206"].a.peek()).toMatchObject({ latest: 7, offset: 2 });
@@ -1038,7 +1040,7 @@ describe("scanSources", () => {
   });
 
   it("still tells of a source that grew while another's offset moved", async () => {
-    setPrequels(208, { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
+    setPrequels("208", { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
     const probe = (id: string, latest: number, offset: number) => ({
       provider: id,
       providerName: id,
@@ -1051,7 +1053,7 @@ describe("scanSources", () => {
     });
     probes$["208"].set({ a: probe("a", 5, 0), b: probe("b", 3, 2) });
     const done = scan({
-      mangaId: 208,
+      key: "208",
       read: () => 3,
       sources: sources("a", "b"),
     });
@@ -1090,7 +1092,7 @@ describe("scanSources", () => {
       probes$["211"].set({ a: matched("a", 8), b: matched("b", 6) });
       seenReach$["211"].set(seen(8, "a"));
       const reading = {
-        mangaId: 211,
+        key: "211",
         read: () => 3,
         sources: sources("a", "b"),
       };
@@ -1109,7 +1111,7 @@ describe("scanSources", () => {
     it("a source that found no match at the last scan doesn't tell its chapters again", async () => {
       probes$["219"].a.set({ ...matched("a", 0), count: 0, matched: false });
       seenReach$["219"].set(seen(8, "a"));
-      const done = scan({ mangaId: 219, read: () => 3, sources: sources("a") });
+      const done = scan({ key: "219", read: () => 3, sources: sources("a") });
       await answer("a", upTo(8));
       expect(await done).not.toHaveProperty("grew");
     });
@@ -1117,14 +1119,14 @@ describe("scanSources", () => {
     it("a manga whose sources all failed last time still tells of new ones", async () => {
       probes$["212"].set({ a: failed("a") });
       seenReach$["212"].set(seen(5, "a"));
-      const done = scan({ mangaId: 212, read: () => 3, sources: sources("a") });
+      const done = scan({ key: "212", read: () => 3, sources: sources("a") });
       await answer("a", upTo(8));
       expect((await done).grew).toBe(5);
       expect(seenReach$["212"].peek()).toEqual(seen(8, "a"));
     });
 
     it("is kept from the first match on, and still no news then", async () => {
-      const done = scan({ mangaId: 213, read: () => 3, sources: sources("a") });
+      const done = scan({ key: "213", read: () => 3, sources: sources("a") });
       await answer("a", upTo(5));
       expect(await done).not.toHaveProperty("grew");
       expect(seenReach$["213"].peek()).toEqual(seen(5, "a"));
@@ -1134,7 +1136,7 @@ describe("scanSources", () => {
       probes$["218"].set({ a: matched("a", 10), b: matched("b", 9) });
       seenReach$["218"].set(seen(10, "a"));
       const reading = {
-        mangaId: 218,
+        key: "218",
         read: () => 3,
         sources: sources("a", "b"),
       };
@@ -1157,7 +1159,7 @@ describe("scanSources", () => {
       });
       seenReach$["222"].set(seen(150, "w"));
       const done = scan({
-        mangaId: 222,
+        key: "222",
         read: () => 30,
         sources: sources("w", "b", "c"),
       });
@@ -1175,7 +1177,7 @@ describe("scanSources", () => {
       });
       seenReach$["224"].set(seen(121, "u"));
       const done = scan({
-        mangaId: 224,
+        key: "224",
         read: () => 30,
         sources: sources("u", "p"),
         only: ["p"],
@@ -1187,11 +1189,11 @@ describe("scanSources", () => {
 
     it("keeps a failed source's reach while another's offset moves", async () => {
       // The pages' title names a prequel of 2: a was counted from 1 before.
-      setPrequels(221, { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
+      setPrequels("221", { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
       probes$["221"].set({ a: matched("a", 5), b: matched("b", 8, 2) });
       seenReach$["221"].set(seen(8, "b"));
       const reading = {
-        mangaId: 221,
+        key: "221",
         read: () => 3,
         sources: sources("a", "b"),
       };
@@ -1210,7 +1212,7 @@ describe("scanSources", () => {
     it("tells of chapters another device's scan found first", async () => {
       probes$["225"].a.set(matched("a", 10));
       seenReach$["225"].set(seen(8, "a"));
-      const done = scan({ mangaId: 225, read: () => 3, sources: sources("a") });
+      const done = scan({ key: "225", read: () => 3, sources: sources("a") });
       await answer("a", upTo(10));
       expect((await done).grew).toBe(8);
     });
@@ -1221,7 +1223,7 @@ describe("scanSources", () => {
       probes$["223"].a.set({ ...matched("a", 20), gaps: [11] });
       seenReach$["223"].set(seen(10, "a"));
       const done = scan({
-        mangaId: 223,
+        key: "223",
         read: () => 11,
         sources: sources("a"),
       });
@@ -1232,18 +1234,18 @@ describe("scanSources", () => {
     it("is forgotten when the numbers or sources that count change", () => {
       for (const key of ["214", "215", "216"])
         seenReach$[key].set(seen(9, "a"));
-      setChapterOffset(214, "a", 1);
-      decideByHand(215, "a", true, "other");
-      setManual(216, "a", { url: "/a", title: "T", thumbnailUrl: null });
+      setChapterOffset("214", "a", 1);
+      decideByHand("215", "a", true, "other");
+      setManual("216", "a", { url: "/a", title: "T", thumbnailUrl: null });
       expect(seenReach$.peek()).toEqual({});
-      setChapterOffset(214, "a", undefined);
-      clearManual(216, "a");
+      setChapterOffset("214", "a", undefined);
+      clearManual("216", "a");
     });
   });
 
   it("tells nothing of a source first counted with an offset now", async () => {
-    setPrequels(210, { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
-    setChapterOffset(210, "a", 0);
+    setPrequels("210", { prequels: [{ id: 1, titles: ["T"], chapters: 2 }] });
+    setChapterOffset("210", "a", 0);
     const probe = (id: string, latest: number, offset?: number) => ({
       provider: id,
       providerName: id,
@@ -1256,7 +1258,7 @@ describe("scanSources", () => {
     });
     probes$["210"].set({ a: probe("a", 7), b: probe("b", 3, 2) });
     const done = scan({
-      mangaId: 210,
+      key: "210",
       read: () => 3,
       sources: sources("a", "b"),
     });
@@ -1267,7 +1269,7 @@ describe("scanSources", () => {
   });
 
   it("picks no source by a probe counted before the season's offsets", async () => {
-    setPrequels(207, { prequels: [{ id: 1, titles: ["X"], chapters: 81 }] });
+    setPrequels("207", { prequels: [{ id: 1, titles: ["X"], chapters: 81 }] });
     const probe = (id: string, latest: number, offset?: number) => ({
       provider: id,
       providerName: id,
@@ -1279,13 +1281,13 @@ describe("scanSources", () => {
       updatedAt: 1,
     });
     probes$["207"].set({ a: probe("a", 102), b: probe("b", 21, 81) });
-    expect(autoPick(207, sources("a", "b"), titles, 0)?.picked.id).toBe("b");
+    expect(autoPick("207", sources("a", "b"), titles, 0)?.picked.id).toBe("b");
     probes$["207"].b.set(probe("b", 21));
-    expect(autoPick(207, sources("a", "b"), titles, 0)).toBeUndefined();
+    expect(autoPick("207", sources("a", "b"), titles, 0)).toBeUndefined();
   });
 
   it("never picks a page counted from 1 for want of a sign over a placed one", () => {
-    setPrequels(209, { prequels: [{ id: 1, titles: ["X"], chapters: 81 }] });
+    setPrequels("209", { prequels: [{ id: 1, titles: ["X"], chapters: 81 }] });
     const probe = (id: string, latest: number, offset: number) => ({
       provider: id,
       providerName: id,
@@ -1300,7 +1302,7 @@ describe("scanSources", () => {
       a: { ...probe("a", 30, 0), unsure: true },
       b: probe("b", 21, 81),
     });
-    expect(autoPick(209, sources("a", "b"), titles, 0)?.picked.id).toBe("b");
+    expect(autoPick("209", sources("a", "b"), titles, 0)?.picked.id).toBe("b");
     // Nor counts toward +N, reach or notifications.
     expect(Object.keys(countedProbes("209", probes$["209"].peek()))).toEqual([
       "b",
@@ -1333,7 +1335,7 @@ describe("scanSources", () => {
     const done = scan({ sources: sources("a", "b"), read: () => 5 });
     await flush();
     stopScanAll("201");
-    expect(isScanning(201)).toBe(false);
+    expect(isScanning("201")).toBe(false);
     await done;
     expect(probes$["201"].b.get()).toEqual(last);
     expect(probes$["201"].a.get()).toBeUndefined();
@@ -1355,10 +1357,10 @@ describe("scanSources", () => {
 
 describe("a manual page removed while it is read", () => {
   it("stores none of its chapters", async () => {
-    setManual(1301, "m", { url: "/gone", title: "Gone", thumbnailUrl: null });
-    const done = probeSource(1301, { id: "m", name: "M" }, titles);
+    setManual("1301", "m", { url: "/gone", title: "Gone", thumbnailUrl: null });
+    const done = probeSource("1301", { id: "m", name: "M" }, titles);
     await flush();
-    clearManual(1301, "m");
+    clearManual("1301", "m");
     chaptersPending.m.resolve({ chapters: [ch("Ch.3", 3)] });
     expect(await done).toMatchObject({ matched: false });
     await flush();
@@ -1388,7 +1390,7 @@ describe("title takes", () => {
       f: rail("Other"),
     });
     scanning$["1401"].b.set(true);
-    setManual(1401, "c", { url: "/mine", title: "Mine", thumbnailUrl: null });
+    setManual("1401", "c", { url: "/mine", title: "Mine", thumbnailUrl: null });
     probes$["1401"].d.set({
       provider: "d",
       providerName: "D",
@@ -1403,35 +1405,35 @@ describe("title takes", () => {
       g: { reason: "not-matched", updatedAt: 1 },
     });
     pins$["1401"].set({ e: { updatedAt: 1 } });
-    expect(takeByTitle(1401, known, named)).toEqual(["a", "g"]);
-    expect(readManual(1401, "a")).toMatchObject({
+    expect(takeByTitle("1401", known, named)).toEqual(["a", "g"]);
+    expect(readManual("1401", "a")).toMatchObject({
       url: "/Dark Lady",
       by: "title",
     });
-    expect(readManual(1401, "e")).toBeUndefined();
+    expect(readManual("1401", "e")).toBeUndefined();
   });
 
   it("forgets a take for good and leaves a match picked by hand alone", () => {
     titleSearch$["1402"].set({ a: rail("Dark Lady") });
-    expect(takeByTitle(1402, known, named)).toEqual(["a"]);
-    forgetByTitle(1402, "a", named);
-    expect(readManual(1402, "a")).toBeUndefined();
+    expect(takeByTitle("1402", known, named)).toEqual(["a"]);
+    forgetByTitle("1402", "a", named);
+    expect(readManual("1402", "a")).toBeUndefined();
     expect(probes$["1402"].a.peek()).toMatchObject({ matched: false });
-    expect(takeByTitle(1402, known, named)).toEqual([]);
-    setManual(1402, "c", { url: "/mine", title: "Mine", thumbnailUrl: null });
-    forgetByTitle(1402, "c", named);
-    expect(readManual(1402, "c")?.url).toBe("/mine");
+    expect(takeByTitle("1402", known, named)).toEqual([]);
+    setManual("1402", "c", { url: "/mine", title: "Mine", thumbnailUrl: null });
+    forgetByTitle("1402", "c", named);
+    expect(readManual("1402", "c")?.url).toBe("/mine");
   });
 
   it("keeps a scan's pick automatic when its take is forgotten", () => {
     titleSearch$["1403"].set({ a: rail("Dark Lady") });
-    takeByTitle(1403, known, named);
+    takeByTitle("1403", known, named);
     source$[1403].set({
       sourceId: "a",
       manga: { url: "/Dark Lady", title: "Dark Lady" },
       auto: true,
     });
-    forgetByTitle(1403, "a", named);
+    forgetByTitle("1403", "a", named);
     expect(source$[1403].peek()).toEqual({
       sourceId: "a",
       manga: null,
@@ -1442,7 +1444,7 @@ describe("title takes", () => {
 
 describe("auto pick", () => {
   it("picks the best source when a scan ends and none is chosen", async () => {
-    const done = scan({ mangaId: 1501, sources: sources("a", "b") });
+    const done = scan({ key: "1501", sources: sources("a", "b") });
     await answer("a", [1, 2]);
     await answer("b", [1, 2, 3]);
     await done;
@@ -1454,7 +1456,7 @@ describe("auto pick", () => {
   });
 
   it("leaves out +N when the pick has nothing new", async () => {
-    const done = scan({ mangaId: 1503, sources: sources("a"), read: () => 2 });
+    const done = scan({ key: "1503", sources: sources("a"), read: () => 2 });
     await answer("a", [1, 2]);
     await done;
     expect(shown.mock.calls.at(-1)?.[0]).toBe("Now reading from A");
@@ -1463,7 +1465,7 @@ describe("auto pick", () => {
   it("picks nothing when auto-pick is off", async () => {
     settings$.sources.autoPick.set(false);
     try {
-      const done = scan({ mangaId: 1504, sources: sources("a") });
+      const done = scan({ key: "1504", sources: sources("a") });
       await answer("a", [1]);
       await done;
       expect(source$[1504].peek()).toBeUndefined();
@@ -1475,7 +1477,7 @@ describe("auto pick", () => {
   it("picks even when the runtime never says which hosts challenged", async () => {
     hostsReply = () => new Promise(() => {});
     try {
-      const done = scan({ mangaId: 1505, sources: sources("a") });
+      const done = scan({ key: "1505", sources: sources("a") });
       await answer("a", [1]);
       jest.useFakeTimers();
       for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -1492,7 +1494,7 @@ describe("auto pick", () => {
 
   it("keeps a source the user chose over one that only wins a tie", async () => {
     source$[1502].set({ sourceId: "b", manga: { url: "/b", title: "T" } });
-    const done = scan({ mangaId: 1502, sources: sources("a", "b") });
+    const done = scan({ key: "1502", sources: sources("a", "b") });
     await answer("a", [1, 2, 3]);
     await answer("b", [1, 2, 3]);
     await done;
@@ -1513,33 +1515,33 @@ describe("title takes and the search", () => {
 
   it("ends the title search of the sources it takes", () => {
     titleSearch$["1601"].set({ a: rail("Dark Lady"), b: rail("Other") });
-    takeByTitle(1601, { search: [], all: ["Dark Lady"] }, named);
+    takeByTitle("1601", { search: [], all: ["Dark Lady"] }, named);
     expect(titleSearch$["1601"].a.peek()).toBeUndefined();
     expect(titleSearch$["1601"].b.peek()).toBeDefined();
   });
 
   it("leaves the chosen source picked, with no match, when its take is undone", () => {
     titleSearch$["1602"].set({ a: rail("Dark Lady") });
-    takeByTitle(1602, { search: [], all: ["Dark Lady"] }, named);
+    takeByTitle("1602", { search: [], all: ["Dark Lady"] }, named);
     source$[1602].set({
       sourceId: "a",
       manga: { url: "/Dark Lady", title: "Dark Lady" },
     });
-    forgetByTitle(1602, "a", named);
+    forgetByTitle("1602", "a", named);
     expect(source$[1602].peek()).toEqual({ sourceId: "a", manga: null });
   });
 });
 
 describe("a sequel's page that numbers on from its prequel", () => {
   it("probes it in the sequel's numbers", async () => {
-    setPrequels(1301, {
+    setPrequels("1301", {
       prequels: [{ id: 1, titles: ["Season One"], chapters: 81 }],
     });
     memoryStorage.entries["1301/so1"] = {
       manga: { url: "/s", title: "Season One" },
       chapters: [],
     };
-    const done = probeSource(1301, { id: "so1", name: "S" }, titles);
+    const done = probeSource("1301", { id: "so1", name: "S" }, titles);
     await until(() => !!chaptersPending.so1);
     chaptersPending.so1.resolve({
       chapters: [ch("c121", 121), ch("c81", 81)],
@@ -1563,7 +1565,7 @@ describe("a sequel's page that numbers on from its prequel", () => {
       updatedAt: 5,
     };
     probes$["1302"].so2.set(probe);
-    setChapterOffset(1302, "so2", 81);
+    setChapterOffset("1302", "so2", 81);
     await until(() => probes$["1302"].so2.peek()?.latest === 40);
     expect(probes$["1302"].so2.peek()).toMatchObject({
       latest: 40,
@@ -1573,18 +1575,18 @@ describe("a sequel's page that numbers on from its prequel", () => {
     expect(probes$["1302"].so2.peek()?.gaps).toHaveLength(20);
     // One counted from another list (another device's) keeps its numbers.
     probes$["1302"].so2.set({ ...probe, latest: 150, count: 40, offset: 0 });
-    setChapterOffset(1302, "so2", 82);
+    setChapterOffset("1302", "so2", 82);
     await flush();
     await flush();
     expect(probes$["1302"].so2.peek()).toMatchObject({
       latest: 150,
       offset: 0,
     });
-    setChapterOffset(1302, "so2", undefined);
+    setChapterOffset("1302", "so2", undefined);
   });
 
   it("marks only probes from before they kept their offset", async () => {
-    setPrequels(1307, {
+    setPrequels("1307", {
       prequels: [{ id: 1, titles: ["Season One"], chapters: 81 }],
     });
     memoryStorage.entries["1307/so7"] = {
@@ -1602,10 +1604,10 @@ describe("a sequel's page that numbers on from its prequel", () => {
       updatedAt: 5,
     };
     probes$["1307"].so7.set({ ...old, offset: 0 });
-    await renumberProbes(1307, true);
+    await renumberProbes("1307", true);
     expect(probes$["1307"].so7.peek()).toMatchObject({ latest: 121 });
     probes$["1307"].so7.set(old);
-    await renumberProbes(1307, true);
+    await renumberProbes("1307", true);
     expect(probes$["1307"].so7.peek()).toMatchObject({
       latest: 40,
       offset: 81,
@@ -1613,7 +1615,7 @@ describe("a sequel's page that numbers on from its prequel", () => {
     // Counted at 81 by a build that didn't keep the offset.
     const { offset: _, ...unmarked } = probes$["1307"].so7.peek() ?? old;
     probes$["1307"].so7.set(unmarked);
-    await renumberProbes(1307, true);
+    await renumberProbes("1307", true);
     expect(probes$["1307"].so7.peek()).toMatchObject({
       latest: 40,
       offset: 81,
@@ -1622,7 +1624,7 @@ describe("a sequel's page that numbers on from its prequel", () => {
 
   it("recounts a finished manga's probes as its end moves", async () => {
     const finished = (chapters: number) =>
-      setPrequels(1308, { chapters, sequel: true, prequels: [] });
+      setPrequels("1308", { chapters, sequel: true, prequels: [] });
     finished(81);
     await flush();
     memoryStorage.entries["1308/so8"] = {
@@ -1653,7 +1655,7 @@ describe("a sequel's page that numbers on from its prequel", () => {
       count: 89,
       gaps: [85, 70],
     });
-    await renumberProbes(1308);
+    await renumberProbes("1308");
     expect(probes$["1308"].so8.peek()).toMatchObject({ latest: 80, end: 81 });
     expect(probes$["1308"].so9.peek()).toMatchObject({
       latest: 81,
@@ -1663,18 +1665,18 @@ describe("a sequel's page that numbers on from its prequel", () => {
     });
     // AniList's total corrected up, then the manga running again.
     finished(83);
-    await renumberProbes(1308);
+    await renumberProbes("1308");
     expect(probes$["1308"].so8.peek()).toMatchObject({ latest: 82, end: 83 });
-    setPrequels(1308, { prequels: [] });
-    await renumberProbes(1308);
+    setPrequels("1308", { prequels: [] });
+    await renumberProbes("1308");
     expect(probes$["1308"].so8.peek()?.latest).toBe(84);
     expect(probes$["1308"].so8.peek()?.end).toBeUndefined();
   });
 
   it("takes the prequel's own page for no match and stores nothing", async () => {
     // The page found carries the prequel's title, "T".
-    setPrequels(1304, { prequels: [{ id: 1, titles: ["T"], chapters: 81 }] });
-    const done = probeSource(1304, { id: "so4", name: "S" }, titles);
+    setPrequels("1304", { prequels: [{ id: 1, titles: ["T"], chapters: 81 }] });
+    const done = probeSource("1304", { id: "so4", name: "S" }, titles);
     await until(() => !!searchPending.so4);
     searchPending.so4(["T"]);
     await until(() => !!chaptersPending.so4);
@@ -1688,34 +1690,34 @@ describe("a sequel's page that numbers on from its prequel", () => {
       manga: { url: "/s", title: "T" },
       chapters: [],
     };
-    setChapterOffset(1305, "so5", 200);
-    const done = probeSource(1305, { id: "so5", name: "S" }, titles);
+    setChapterOffset("1305", "so5", 200);
+    const done = probeSource("1305", { id: "so5", name: "S" }, titles);
     await until(() => !!chaptersPending.so5);
     chaptersPending.so5.resolve({ chapters: [ch("c121", 121)] });
     expect(await done).toMatchObject({ matched: true });
   });
 
   it("rejects a read of the prequel's page alone, stored or fetched", async () => {
-    setPrequels(1306, { prequels: [{ id: 1, titles: ["T"], chapters: 81 }] });
+    setPrequels("1306", { prequels: [{ id: 1, titles: ["T"], chapters: 81 }] });
     const page = {
       manga: { url: "/s", title: "T" },
       chapters: [ch("c81", 81)],
     };
     memoryStorage.entries["1306/so6"] = page;
-    const stored = await readChapters(1306, "so6");
+    const stored = await readChapters("1306", "so6");
     if (!stored) throw new Error("not stored");
     const source = { id: "so6", name: "S" };
-    expect(rejectPrequelPage(1306, source, page.manga, stored.chapters)).toBe(
+    expect(rejectPrequelPage("1306", source, page.manga, stored.chapters)).toBe(
       true,
     );
     expect(probes$["1306"].so6.peek()).toMatchObject({ matched: false });
     await until(() => memoryStorage.entries["1306/so6"] === undefined);
     // This manga's chapter on it, or an offset the user set, keeps it.
-    expect(rejectPrequelPage(1306, source, page.manga, [ch("c82", 82)])).toBe(
+    expect(rejectPrequelPage("1306", source, page.manga, [ch("c82", 82)])).toBe(
       false,
     );
-    setChapterOffset(1306, "so6", 81);
-    expect(rejectPrequelPage(1306, source, page.manga, page.chapters)).toBe(
+    setChapterOffset("1306", "so6", 81);
+    expect(rejectPrequelPage("1306", source, page.manga, page.chapters)).toBe(
       false,
     );
   });
@@ -1723,7 +1725,7 @@ describe("a sequel's page that numbers on from its prequel", () => {
   it("searches the prequel's titles last, matching only those", async () => {
     searchCalls.length = 0;
     const done = probeSource(
-      1303,
+      "1303",
       { id: "so3", name: "P" },
       {
         search: ["Season Three"],

@@ -10,6 +10,7 @@ import {
   TAIL_SOURCES,
   topNew,
 } from "./library-run";
+import { mangaKey } from "./manga-key";
 
 const entry = (mangaId: number): LibraryEntry => ({
   mangaId,
@@ -46,7 +47,7 @@ function heldScans(total: number) {
     new Promise<{ scanned: boolean }>((resolve) => {
       started.push(e.mangaId);
       const activity = start({
-        mangaId: e.mangaId,
+        key: mangaKey("anilist", e.mangaId),
         name: e.name,
         total,
         sources: [],
@@ -191,7 +192,7 @@ describe("runLibrary", () => {
     const progressed: number[] = [];
     a.manga = () => (args) => ({
       ...noop(),
-      progress: () => progressed.push(args.mangaId),
+      progress: () => progressed.push(Number(args.key)),
     });
     const { held, scan } = heldScans(3);
     const run = runLibrary({

@@ -8,7 +8,6 @@ import { PRESS } from "@/components/ui/press";
 import { Progress } from "@/components/ui/progress";
 import { MarkRail } from "@/features/manga/components/mark-rail";
 import { scanViews$ } from "../state/scan-views";
-import { mangaKey } from "../utils/manga-key";
 import { sourceListHref } from "../utils/source-list-href";
 
 /**
@@ -21,11 +20,7 @@ export function ScanCard({ viewKey }: { viewKey: string }) {
   const { library } = view;
   // The source list puts the detail under itself when it isn't there.
   const open = () =>
-    router.push(
-      library
-        ? "/activity?filter=scans"
-        : sourceListHref(mangaKey("anilist", view.mangaId)),
-    );
+    router.push(library ? "/activity?filter=scans" : sourceListHref(view.key));
 
   return (
     <Pressable

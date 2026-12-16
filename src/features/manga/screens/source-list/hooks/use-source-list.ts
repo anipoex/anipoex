@@ -28,7 +28,12 @@ export function useSourceList() {
   const read = useTrackingEntry(manga?.mediaListEntry?.id)?.progress ?? 0;
 
   // Title results live while the list is open, however it closes.
-  useEffect(() => () => stopTitleSearch(mangaId), [mangaId]);
+  useEffect(
+    () => () => {
+      if (key) stopTitleSearch(key);
+    },
+    [key],
+  );
 
   return {
     manga,

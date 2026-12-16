@@ -12,7 +12,7 @@ import {
   prequels$,
 } from "@/features/manga/state/season-offsets";
 import { source$ } from "@/features/manga/state/source";
-import { deadPosition } from "@/features/manga/utils/reading-position";
+import { deadStoredPosition } from "@/features/manga/utils/reading-position";
 import { settings$ } from "@/state/settings";
 import { normalizeSettings } from "@/state/settings/utils/migrate";
 import type { SyncTable } from "../utils/watch-table";
@@ -69,6 +69,6 @@ export const TABLES: SyncTable[] = [
   // One a late device brings back is removed again by the cache's progress.
   table("reading-positions", readingPositions$, 1, {
     purgeAfterMs: DAY_MS,
-    prune: (key, value) => deadPosition(value, cachedProgress(Number(key))),
+    prune: (key, value) => deadStoredPosition(key, value, cachedProgress),
   }),
 ];

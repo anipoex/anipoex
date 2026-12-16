@@ -1,4 +1,5 @@
 import type { ReadingPosition } from "../state/reading-positions";
+import { anilistIdOf, parseMangaKey } from "./manga-key";
 import { type Chapter, isRead } from "./to-chapters";
 
 /**
@@ -93,3 +94,17 @@ export const deadPosition = (
   progress !== undefined &&
   !!value &&
   !livePosition(value as ReadingPosition, progress);
+
+/**
+ * `deadPosition` for the position stored under `raw`: only AniList gives a
+ * progress, so any other manga's position, or a key that won't parse, stays.
+ */
+export function deadStoredPosition(
+  raw: string,
+  value: unknown,
+  progressOf: (anilistId: number) => number | null | undefined,
+) {
+  const key = parseMangaKey(raw);
+  const id = key && anilistIdOf(key);
+  return deadPosition(value, id ? progressOf(id) : undefined);
+}
