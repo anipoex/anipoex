@@ -4,7 +4,7 @@ import { sendPending } from "@/features/manga/state/send-pending";
 
 export { discardPending };
 
-export function retryUnsent(mediaId: string) {
+export function retryUnsent(mediaId: number) {
   pendingEntries$[mediaId].error.delete();
   void sendPending();
 }

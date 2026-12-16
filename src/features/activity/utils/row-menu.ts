@@ -12,19 +12,19 @@ export const DISCARD_DIALOG: MenuItemDialogConfig = {
 };
 
 /** `discard` opens the row's own dialog (an iOS swipe opens it too). */
-export function discardItem(mediaId: string, discard?: () => void): MenuAction {
+export function discardItem(mediaId: number, discard?: () => void): MenuAction {
   const row = { label: "Discard", icon: Icons.trash, destructive: true };
   return discard
     ? { ...row, onPress: discard }
     : {
         ...row,
-        onPress: () => discardPending(Number(mediaId)),
+        onPress: () => discardPending(mediaId),
         onPressMode: "dialog",
         dialogConfig: DISCARD_DIALOG,
       };
 }
 
-export function unsentMenu(mediaId: string, discard?: () => void): MenuItem[] {
+export function unsentMenu(mediaId: number, discard?: () => void): MenuItem[] {
   return [
     {
       label: "Retry",

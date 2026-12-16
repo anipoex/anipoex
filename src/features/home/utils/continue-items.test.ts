@@ -41,6 +41,17 @@ describe("continueItems", () => {
     readAt: 1,
   });
 
+  it("leaves out a manga that isn't AniList's, and junk keys", () => {
+    const items = continueItems({
+      matches: { "local:abc": match("/m1"), "1.5": match("/m2") },
+      stored: { "local:abc": stored("/m1", [1, 2]) },
+      statuses: { "local:abc": MediaListStatus.Current },
+      progress: { "local:abc": 1 },
+      lasts: { "local:abc": 2 },
+    });
+    expect(items).toEqual([]);
+  });
+
   it("continues from a saved position", () => {
     const items = continueItems({
       matches: { 1: match("/m1") },

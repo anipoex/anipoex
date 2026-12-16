@@ -24,6 +24,7 @@ const {
   keepPending,
   keepRemoval,
   pendingEntries$,
+  pendingMediaId,
   restorePending,
 } = await import("./pending-entries");
 
@@ -387,5 +388,14 @@ describe("flushPending", () => {
     expect(second).toBe(first);
     await first;
     expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("pendingMediaId", () => {
+  it("reads an AniList id and rejects anything else", () => {
+    expect(pendingMediaId("123")).toBe(123);
+    expect(pendingMediaId("local:abc")).toBeNull();
+    expect(pendingMediaId("1.5")).toBeNull();
+    expect(pendingMediaId("NaN")).toBeNull();
   });
 });

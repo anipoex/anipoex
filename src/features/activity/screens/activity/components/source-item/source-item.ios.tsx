@@ -29,13 +29,14 @@ export const SourceItem = memo(function SourceItem({
   sourceId,
 }: SourceItemProps) {
   const mark = useValue(activeScans$[mangaId].marks[sourceId]);
+  const key = useValue(activeScans$[mangaId].key);
   const mode = useValue(themeMode$);
   const [success, warning, destructive] = useThemeColor([
     "success",
     "warning",
     "destructive",
   ]);
-  if (!mark) return null;
+  if (!mark || !key) return null;
   const status = sourceStatus(mark);
   const tone = { success, warning, destructive, muted: "secondary" }[
     status.tone
@@ -59,15 +60,13 @@ export const SourceItem = memo(function SourceItem({
 
   return (
     <SwipeActions>
-      <ContextMenu items={sourceMenu(Number(mangaId), sourceId)}>
-        {row}
-      </ContextMenu>
+      <ContextMenu items={sourceMenu(key, sourceId)}>{row}</ContextMenu>
       <SwipeActions.Actions edge="trailing" allowsFullSwipe={false}>
         <Button
           label="Stop"
           systemImage={sfSymbol(Icons.stop)}
           modifiers={[tint(destructive)]}
-          onPress={() => stopSource(Number(mangaId), sourceId)}
+          onPress={() => stopSource(key, sourceId)}
         />
       </SwipeActions.Actions>
     </SwipeActions>

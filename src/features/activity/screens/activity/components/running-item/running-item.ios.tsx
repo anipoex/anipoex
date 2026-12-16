@@ -19,7 +19,7 @@ import { ContextMenu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import { MarkRail } from "@/features/manga/components/mark-rail";
 import { activeScans$ } from "@/features/manga/state/active-scans";
-import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
+import { mangaHref } from "@/features/manga/utils/manga-key";
 import { orderMarks } from "@/features/manga/utils/scan-activity/utils/marks";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { stopManga } from "../../utils/actions";
@@ -36,14 +36,15 @@ export const RunningItem = memo(function RunningItem({
   const cover = useValue(scan$.cover);
   const expanded = useValue(() => !!expanded$[mangaId].get());
   const destructive = useThemeColor("destructive");
-  const id = Number(mangaId);
-  const open = () => router.navigate(mangaHref(mangaKey("anilist", id)));
+  const key = useValue(scan$.key);
+  if (!key) return null;
+  const open = () => router.navigate(mangaHref(key));
 
   return (
     <SwipeActions>
-      <ContextMenu items={runningMenu(id, { expanded, open })}>
+      <ContextMenu items={runningMenu(key, { expanded, open })}>
         <Button
-          onPress={() => toggleExpanded(id)}
+          onPress={() => toggleExpanded(mangaId)}
           modifiers={[
             buttonStyle("plain"),
             accessibilityValue(expanded ? "Expanded" : "Collapsed"),
@@ -95,7 +96,7 @@ export const RunningItem = memo(function RunningItem({
           label="Stop"
           systemImage={sfSymbol(Icons.stop)}
           modifiers={[tint(destructive)]}
-          onPress={() => stopManga(id)}
+          onPress={() => stopManga(key)}
         />
       </SwipeActions.Actions>
     </SwipeActions>

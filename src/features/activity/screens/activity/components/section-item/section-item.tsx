@@ -1,5 +1,6 @@
 import { memo } from "react";
 import type { ActivitySection } from "@/features/activity/utils/filters";
+import { pendingMediaId } from "@/features/manga/state/pending-entries";
 import type { TargetKey } from "@/features/sync/state/engine";
 import { DownloadGroup } from "../download-group";
 import { EntryItem } from "../entry-item";
@@ -29,6 +30,7 @@ export const SectionItem = memo(function SectionItem({
   count,
 }: SectionItemProps) {
   const place = { index, count };
+  const mediaId = pendingMediaId(id);
   switch (section) {
     case "running":
       return <RunningItem mangaId={id} {...place} />;
@@ -39,9 +41,9 @@ export const SectionItem = memo(function SectionItem({
     case "skipped":
       return <SkippedItem sourceId={id} {...place} />;
     case "entries":
-      return <EntryItem id={id} {...place} />;
+      return mediaId == null ? null : <EntryItem id={mediaId} {...place} />;
     case "unsent":
-      return <UnsentItem id={id} {...place} />;
+      return mediaId == null ? null : <UnsentItem id={mediaId} {...place} />;
     case "sync":
       return <SyncItem id={id as TargetKey} {...place} />;
   }

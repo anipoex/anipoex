@@ -13,7 +13,6 @@ import { openExternal } from "@/utils/open-external";
 import { useDownloadMenu } from "./hooks/use-download-menu";
 
 interface DetailToolbarProps {
-  id: string;
   manga: MangaDetail;
   chapters: Chapter[];
   match: SourceMatch | undefined;
@@ -24,7 +23,6 @@ interface DetailToolbarProps {
 
 /** Its own component: a download finishing rebuilds only the header. */
 export function DetailToolbar({
-  id,
   manga,
   chapters,
   match,
@@ -38,7 +36,7 @@ export function DetailToolbar({
   const [confirming, setConfirming] = useState<MenuAction | null>(null);
   const config =
     confirming?.onPressMode === "dialog" ? confirming.dialogConfig : undefined;
-  const url = `https://anilist.co/manga/${id}`;
+  const url = `https://anilist.co/manga/${manga.id}`;
 
   return (
     <>
@@ -89,7 +87,7 @@ export function DetailToolbar({
               onPress={() =>
                 router.push({
                   pathname: "/manga/history",
-                  params: { mediaId: id },
+                  params: { mediaId: String(manga.id) },
                 })
               }
             >

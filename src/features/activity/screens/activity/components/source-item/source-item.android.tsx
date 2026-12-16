@@ -25,9 +25,10 @@ export const SourceItem = memo(function SourceItem({
   count = 1,
 }: SourceItemProps) {
   const mark = useValue(activeScans$[mangaId].marks[sourceId]);
+  const key = useValue(activeScans$[mangaId].key);
   const mode = useValue(themeMode$);
   const m3 = useThemeM3Colors();
-  if (!mark) return null;
+  if (!mark || !key) return null;
   const status = sourceStatus(mark);
   const tone = {
     success: m3.primary,
@@ -63,9 +64,7 @@ export const SourceItem = memo(function SourceItem({
   return (
     <Box modifiers={[padding(GUTTER + 16, SEGMENTED_GAP, GUTTER, 0)]}>
       {isBusy(mark) ? (
-        <ContextMenu items={sourceMenu(Number(mangaId), sourceId)}>
-          {row}
-        </ContextMenu>
+        <ContextMenu items={sourceMenu(key, sourceId)}>{row}</ContextMenu>
       ) : (
         row
       )}

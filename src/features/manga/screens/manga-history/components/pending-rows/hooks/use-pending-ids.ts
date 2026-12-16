@@ -1,5 +1,8 @@
 import { useValue } from "@legendapp/state/react";
-import { pendingEntries$ } from "@/features/manga/state/pending-entries";
+import {
+  pendingEntries$,
+  pendingMediaId,
+} from "@/features/manga/state/pending-entries";
 
 /** The media ids with changes waiting to sync; only `mediaId` when given. */
 export function usePendingIds(mediaId: number | undefined) {
@@ -9,5 +12,5 @@ export function usePendingIds(mediaId: number | undefined) {
       .filter((id) => mediaId == null || id === String(mediaId))
       .join(","),
   );
-  return ids ? ids.split(",") : [];
+  return ids ? ids.split(",").flatMap((id) => pendingMediaId(id) ?? []) : [];
 }

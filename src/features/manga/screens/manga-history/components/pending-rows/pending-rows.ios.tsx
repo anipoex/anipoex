@@ -33,12 +33,12 @@ export function PendingRows({ mediaId }: PendingRowsProps) {
   );
 }
 
-const PendingRow = memo(function PendingRow({ mediaId }: { mediaId: string }) {
+const PendingRow = memo(function PendingRow({ mediaId }: { mediaId: number }) {
   const { title, cover, action } = usePendingRow(mediaId);
 
   return (
     <Button
-      onPress={() => openManga(Number(mediaId))}
+      onPress={() => openManga(mediaId)}
       modifiers={[buttonStyle("plain")]}
     >
       <HStack spacing={12} modifiers={ROW_FILL}>

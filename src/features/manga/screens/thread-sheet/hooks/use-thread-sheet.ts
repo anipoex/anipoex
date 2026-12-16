@@ -24,11 +24,12 @@ import { useThreadWriting } from "./use-thread-writing";
 /** The route's thread: its row's cached post, then its comments. */
 export function useThreadSheet() {
   const { threadId } = useLocalSearchParams<{ threadId: string }>();
+  const id = Number(threadId);
   const navigation = useNavigation();
-  useSheetOverDetail((key) => threadHref(key, Number(threadId)));
+  useSheetOverDetail((key) => threadHref(key, id));
 
   const client = useApolloClient();
-  const variables = { id: Number(threadId) };
+  const variables = { id };
   // The cached row answers at once; one read checks AniList still has it.
   const { data, dataState, error } = useQuery(ThreadDocument, {
     variables,
@@ -54,25 +55,22 @@ export function useThreadSheet() {
       client.cache.evict({
         id: client.cache.identify({
           __typename: "Thread",
-          id: Number(threadId),
+          id,
         }),
       });
       client.cache.gc();
     };
-  }, [gone, deleted, client, navigation, threadId]);
+  }, [gone, deleted, client, navigation, id]);
   const thread = dataState === "complete" ? data.Thread : undefined;
-  const comments = useThreadComments(Number(threadId));
-  const writing = useThreadWriting(
-    Number(threadId),
-    thread ?? undefined,
-    comments,
-    () => setDeleted(true),
+  const comments = useThreadComments(id);
+  const writing = useThreadWriting(id, thread ?? undefined, comments, () =>
+    setDeleted(true),
   );
 
   // The post deletes by its negative id; a gone thread leaves without asking.
-  const deletingThread = useValue(() => !!deleting$[-Number(threadId)].get());
+  const deletingThread = useValue(() => !!deleting$[-id].get());
   const deletingComment = useValue(() =>
-    Object.keys(deleting$.get()).some((id) => Number(id) > 0),
+    Object.keys(deleting$.get()).some((commentId) => Number(commentId) > 0),
   );
   const leave = useConfirmLeave(
     gone

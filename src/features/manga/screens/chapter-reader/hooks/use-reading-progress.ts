@@ -54,25 +54,27 @@ function announceKept(error: unknown) {
  * once per chapter per reader session.
  */
 export function useReadingProgress(
-  manga: {
-    id: number;
-    chapters?: number | null;
-    mediaListEntry?: { id?: number } | null;
-  },
+  /** Undefined until it loads, or for a manga AniList doesn't hold. */
+  manga:
+    | {
+        id: number;
+        chapters?: number | null;
+        mediaListEntry?: { id?: number } | null;
+      }
+    | undefined,
   /** The chapter on screen: a notice from another chapter is not shown. */
   chapterId: string | undefined,
   /** The route's manga, whose reading position this keeps. */
   key: MangaKey | null,
 ) {
-  const entryId = manga.mediaListEntry?.id;
+  const entryId = manga?.mediaListEntry?.id;
   const entry = useTrackingEntry(entryId);
-  const { save, remove } = useSaveTracking(manga.id);
+  const { save, remove } = useSaveTracking(manga?.id);
   const [notice, setNotice] = useState<Notice>();
   const done = useRef(new Set<string>());
   const notNow = useRef(false);
   // A second tap lands before the re-render that hides or disables the button.
   const busy = useRef(false);
-  const ids = { mediaId: manga.id, entryId };
 
   // A write settles only the notice it started from: another chapter's may
   // have replaced it meanwhile.
@@ -82,8 +84,13 @@ export function useReadingProgress(
   const reached = (chapter: Chapter) => {
     // Every list entry has a status: without one it hasn't loaded, and saving
     // would blank its fields.
-    if (done.current.has(chapter.id) || (entryId != null && !entry?.status))
+    if (
+      !manga ||
+      done.current.has(chapter.id) ||
+      (entryId != null && !entry?.status)
+    )
       return;
+    const ids = { mediaId: manga.id, entryId };
     done.current.add(chapter.id);
 
     const result = readingSave(
@@ -130,7 +137,8 @@ export function useReadingProgress(
   };
 
   const add = () => {
-    if (notice?.state !== "confirm" || busy.current) return;
+    if (!manga || notice?.state !== "confirm" || busy.current) return;
+    const ids = { mediaId: manga.id, entryId };
     busy.current = true;
     const saving: Notice = { ...notice, state: "saving" };
     setNotice(saving);
@@ -160,7 +168,8 @@ export function useReadingProgress(
   };
 
   const undo = () => {
-    if (notice?.state !== "saved" || busy.current) return;
+    if (!manga || notice?.state !== "saved" || busy.current) return;
+    const ids = { mediaId: manga.id, entryId };
     const { position } = notice;
     if (notice.kept) {
       undoKept(manga.id, notice.kept);

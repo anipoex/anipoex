@@ -7,6 +7,7 @@ import {
 import { isTransient } from "@/graphql/utils";
 import { ObservablePersist } from "@/state/observable-persist";
 import { toFuzzyDate } from "../utils/fuzzy-date";
+import { anilistIdOf, parseMangaKey } from "../utils/manga-key";
 import type { SaveVariables } from "../utils/tracking-form";
 
 /** Fields edited by hand; dates as AniList takes them, so they persist. */
@@ -53,6 +54,12 @@ syncObservable(pendingEntries$, {
   // The table's old name, so the progress kept before the rename still loads
   persist: { name: "pending-progress", plugin: ObservablePersist },
 });
+
+/** The AniList id a table key names; null for junk read back from storage. */
+export function pendingMediaId(key: string) {
+  const parsed = parseMangaKey(key);
+  return parsed && anilistIdOf(parsed);
+}
 
 /** An add waiting to be sent: no entry yet, not a removal. Tracked. */
 export function queuedAdd(id: number) {
@@ -206,7 +213,8 @@ async function run(
   send: (mediaId: number, pending: PendingEntry) => Promise<void>,
 ) {
   for (const key of Object.keys(pendingEntries$.peek())) {
-    const mediaId = Number(key);
+    const mediaId = pendingMediaId(key);
+    if (mediaId == null) continue;
     // Read afresh: a sign-out during the run clears what's left of it
     const pending = pendingEntries$[mediaId].peek();
     if (!pending) continue;

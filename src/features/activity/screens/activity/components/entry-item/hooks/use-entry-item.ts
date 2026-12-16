@@ -6,19 +6,16 @@ import { remoteOf } from "@/features/manga/state/send-pending";
 import { pendingSummary, remoteProgress } from "../../../utils/summary";
 
 /** The manga's cached title and cover, and one line for what waits. */
-export function useEntryItem(mediaId: string) {
+export function useEntryItem(mediaId: number) {
   const summary = useValue(() => {
     const pending = pendingEntries$[mediaId].get();
     if (!pending) return "";
-    return pendingSummary(
-      pending,
-      remoteProgress(pending, remoteOf(Number(mediaId))),
-    );
+    return pendingSummary(pending, remoteProgress(pending, remoteOf(mediaId)));
   });
   const { data } = useFragment({
     fragment: MangaBaseFragmentDoc,
     fragmentName: "MangaBase",
-    from: { __typename: "Media", id: Number(mediaId) },
+    from: { __typename: "Media", id: mediaId },
   });
 
   return {

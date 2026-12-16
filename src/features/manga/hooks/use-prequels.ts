@@ -8,7 +8,7 @@ import type {
 } from "../graphql/manga-fragments.generated";
 import { renumberProbes } from "../state/probes";
 import { type Prequel, setPrequels } from "../state/season-offsets";
-import { mangaKey } from "../utils/manga-key";
+import type { MangaKey } from "../utils/manga-key";
 import {
   dayOf,
   hasSequel,
@@ -22,7 +22,7 @@ import {
  * for each one's own prequel: most manga have none and ask nothing.
  */
 export function usePrequels(
-  mangaId: number,
+  key: MangaKey | null,
   media:
     | (Pick<MangaPrequelsFragment, "relations"> &
         Pick<MangaDetailFragment, "startDate" | "status" | "chapters">)
@@ -31,8 +31,7 @@ export function usePrequels(
 ) {
   const client = useApolloClient();
   useEffect(() => {
-    if (!media) return;
-    const key = mangaKey("anilist", mangaId);
+    if (!key || !media) return;
     let live = true;
     (async () => {
       const prequels: Prequel[] = [];
@@ -75,5 +74,5 @@ export function usePrequels(
     return () => {
       live = false;
     };
-  }, [client, mangaId, media]);
+  }, [client, key, media]);
 }

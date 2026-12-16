@@ -38,9 +38,7 @@ export const EntryItem = memo(function EntryItem({
           index={index}
           count={count}
           colors={{ containerColor: m3.surfaceContainerHigh }}
-          onPress={() =>
-            router.navigate(mangaHref(mangaKey("anilist", Number(id))))
-          }
+          onPress={() => router.navigate(mangaHref(mangaKey("anilist", id)))}
         >
           <SegmentedListItem.Leading>
             {cover ? (

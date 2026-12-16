@@ -18,7 +18,7 @@ const destructive = (items: MenuItem[]) =>
 
 describe("unsent progress's menu", () => {
   test("Retry, and Discard confirmed in a dialog", () => {
-    const items = unsentMenu("9") as MenuAction[];
+    const items = unsentMenu(9) as MenuAction[];
     expect(labels(items)).toEqual(["Retry", "Discard"]);
     expect(destructive(items)).toEqual(["Discard"]);
     expect(items[1].dialogConfig).toEqual({
@@ -26,7 +26,7 @@ describe("unsent progress's menu", () => {
       confirmLabel: "Discard",
     });
     const discard = () => {};
-    const own = unsentMenu("9", discard) as MenuAction[];
+    const own = unsentMenu(9, discard) as MenuAction[];
     expect(own[1].onPress).toBe(discard);
     expect(own[1].dialogConfig).toBeUndefined();
   });

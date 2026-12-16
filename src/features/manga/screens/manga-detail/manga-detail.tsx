@@ -40,13 +40,13 @@ import { refreshReviews } from "./utils/reviews";
 
 export function MangaDetail() {
   const key = useRouteMangaKey();
-  // Not found until P3 opens other sources.
-  const id = String((key && anilistIdOf(key)) ?? Number.NaN);
+  // Not found, with no AniList request, until P3 opens other sources.
+  const anilistId = key && anilistIdOf(key);
   const maxHeaderHeight = useMaxHeaderHeight();
   const { manga, loading, fetching, refreshing, refresh, queued } =
-    useMangaEntry(id);
+    useMangaEntry(key);
   const sources = useAllInstalledSources();
-  const { match, matching } = useSourceMatch(Number(id));
+  const { match, matching } = useSourceMatch(key);
   // Web: the header shows the title once it scrolls away.
   const titleOut$ = useObservable(false);
   // Read by the rows and buttons, not by this screen.
@@ -73,8 +73,8 @@ export function MangaDetail() {
 
   // Seen here, its new chapters need no notification.
   useEffect(() => {
-    clearNewChapters(Number(id));
-  }, [id]);
+    if (key) clearNewChapters(key);
+  }, [key]);
 
   // A pick without a manga is searched once each time the detail opens;
   // Refresh retries it after that.
@@ -109,7 +109,7 @@ export function MangaDetail() {
       refreshChapters(),
       refreshInstalled(),
       // The list's footer shows a failure, with its retry.
-      refreshReviews(client, Number(id)).catch(noop),
+      anilistId != null && refreshReviews(client, anilistId).catch(noop),
       pendingId && resume(pendingId),
       // Picks up folders and files changed by hand.
       match && key && refreshDownloaded(key, match.sourceId).catch(noop),
@@ -226,7 +226,6 @@ export function MangaDetail() {
         }}
       />
       <DetailToolbar
-        id={id}
         manga={manga}
         chapters={rows}
         match={match}

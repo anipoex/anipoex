@@ -14,7 +14,7 @@ import { noop } from "@/utils/utils";
  * with their fields. No source in a plain browser, which can't download.
  */
 export function useDownloadTarget(manga: MangaDetail) {
-  const { match } = useSourceMatch(manga.id);
+  const { match } = useSourceMatch(mangaKey("anilist", manga.id));
   const sources = useAllInstalledSources();
   const found = isRuntimeAvailable
     ? sources.find((entry) => entry.id === match?.sourceId)

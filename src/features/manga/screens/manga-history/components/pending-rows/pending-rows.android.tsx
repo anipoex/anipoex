@@ -47,7 +47,7 @@ const PendingRow = memo(function PendingRow({
   index,
   count,
 }: {
-  mediaId: string;
+  mediaId: number;
   index: number;
   count: number;
 }) {
@@ -62,7 +62,7 @@ const PendingRow = memo(function PendingRow({
         index={index}
         count={count}
         colors={{ containerColor: m3.surfaceContainerHigh }}
-        onPress={() => openManga(Number(mediaId))}
+        onPress={() => openManga(mediaId)}
       >
         <SegmentedListItem.Leading>
           {cover?.medium ? (

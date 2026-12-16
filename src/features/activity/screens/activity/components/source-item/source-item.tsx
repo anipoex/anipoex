@@ -32,8 +32,9 @@ export const SourceItem = memo(function SourceItem({
   sourceId,
 }: SourceItemProps) {
   const mark = useValue(activeScans$[mangaId].marks[sourceId]);
+  const key = useValue(activeScans$[mangaId].key);
   const mode = useValue(themeMode$);
-  if (!mark) return null;
+  if (!mark || !key) return null;
   const busy = isBusy(mark);
   const status = sourceStatus(mark);
   const row = (
@@ -63,9 +64,7 @@ export const SourceItem = memo(function SourceItem({
   return (
     <View>
       {busy ? (
-        <ContextMenu items={sourceMenu(Number(mangaId), sourceId)}>
-          {row}
-        </ContextMenu>
+        <ContextMenu items={sourceMenu(key, sourceId)}>{row}</ContextMenu>
       ) : (
         row
       )}
@@ -74,7 +73,7 @@ export const SourceItem = memo(function SourceItem({
           <Button
             size="icon"
             variant="ghost"
-            onClick={() => stopSource(Number(mangaId), sourceId)}
+            onClick={() => stopSource(key, sourceId)}
             aria-label={`Stop ${mark.name}`}
           >
             <Icon name={Icons.stop} className="text-destructive" />

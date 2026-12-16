@@ -53,7 +53,7 @@ export const UnsentItem = memo(function UnsentItem({ id }: UnsentItemProps) {
             role="destructive"
             open={discarding}
             onOpenChange={setDiscarding}
-            onConfirm={() => discardPending(Number(id))}
+            onConfirm={() => discardPending(id)}
           />
           <Button
             label="Retry"

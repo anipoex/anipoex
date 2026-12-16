@@ -1,5 +1,10 @@
 import type { ReadingPosition } from "@/features/manga/state/reading-positions";
 import type { StoredChapters } from "@/features/manga/utils/chapter-storage/chapter-storage";
+import {
+  anilistIdOf,
+  type MangaKey,
+  parseMangaKey,
+} from "@/features/manga/utils/manga-key";
 import { continueChapter } from "@/features/manga/utils/next-chapter";
 import {
   livePosition,
@@ -35,46 +40,42 @@ export function continueItems({
   offsets = {},
   ends = {},
 }: {
-  matches: Record<number, SourceMatch | undefined>;
-  stored: Record<number, StoredChapters | undefined>;
-  statuses: Record<number, string | undefined>;
-  progress: Record<number, number | undefined>;
+  matches: Record<MangaKey, SourceMatch | undefined>;
+  stored: Record<MangaKey, StoredChapters | undefined>;
+  statuses: Record<MangaKey, string | undefined>;
+  progress: Record<MangaKey, number | undefined>;
   /** Per manga, the last chapter its source reads to in order past progress. */
-  lasts: Record<number, number | undefined>;
-  positions?: Record<number, ReadingPosition | undefined>;
+  lasts: Record<MangaKey, number | undefined>;
+  positions?: Record<MangaKey, ReadingPosition | undefined>;
   /** Per manga, the prequel chapters its page numbers on from. */
-  offsets?: Record<number, number>;
+  offsets?: Record<MangaKey, number>;
   /** Per finished manga, its total: chapters past it are its sequel's. */
-  ends?: Record<number, number | undefined>;
+  ends?: Record<MangaKey, number | undefined>;
 }): ContinueItem[] {
   const items: ContinueItem[] = [];
-  for (const [key, match] of Object.entries(matches)) {
-    const mangaId = Number(key);
-    const status = statuses[mangaId];
+  for (const [raw, match] of Object.entries(matches)) {
+    // Statuses are AniList's: another source's manga can't continue yet.
+    const key = parseMangaKey(raw);
+    const mangaId = key && anilistIdOf(key);
+    if (key == null || mangaId == null) continue;
+    const status = statuses[key];
     if (
       status !== MediaListStatus.Current &&
       status !== MediaListStatus.Repeating
     )
       continue;
     if (!match?.manga) continue;
-    const read = progress[mangaId] ?? 0;
-    const last = lasts[mangaId];
+    const read = progress[key] ?? 0;
+    const last = lasts[key];
     const unread = last === undefined ? 0 : unreadChapters(read, last);
     // A list stored for the page the match pointed to before is stale.
     const list =
-      stored[mangaId]?.manga.url === match.manga.url
-        ? stored[mangaId]
-        : undefined;
+      stored[key]?.manga.url === match.manga.url ? stored[key] : undefined;
     const chapters = list
-      ? toChapters(
-          list.chapters,
-          list.manga.title,
-          offsets[mangaId],
-          ends[mangaId],
-        )
+      ? toChapters(list.chapters, list.manga.title, offsets[key], ends[key])
       : [];
     const reading = resolvePosition(
-      livePosition(positions[mangaId], read),
+      livePosition(positions[key], read),
       match.sourceId,
       chapters,
     )?.chapter;

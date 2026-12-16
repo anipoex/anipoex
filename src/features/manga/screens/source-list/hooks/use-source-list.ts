@@ -6,7 +6,6 @@ import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
 import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
 import { stopTitleSearch } from "@/features/manga/state/title-search";
-import { anilistIdOf } from "@/features/manga/utils/manga-key";
 import { sourceListHref } from "@/features/manga/utils/source-list-href";
 
 /**
@@ -18,12 +17,10 @@ export function useSourceList() {
   const key = useSheetOverDetail((key) =>
     sourceListHref(key, expanded === "1"),
   );
-  // Not found until P3 opens other sources.
-  const mangaId = (key && anilistIdOf(key)) ?? Number.NaN;
   const navigation = useNavigation();
   // Read from the cache the detail filled; a cold link fetches it.
-  const { manga } = useMangaEntry(String(mangaId));
-  const { match } = useSourceMatch(mangaId);
+  const { manga } = useMangaEntry(key);
+  const { match } = useSourceMatch(key);
   const search = useSourceSearch(manga);
   const read = useTrackingEntry(manga?.mediaListEntry?.id)?.progress ?? 0;
 

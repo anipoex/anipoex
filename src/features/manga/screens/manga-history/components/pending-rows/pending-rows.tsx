@@ -32,13 +32,13 @@ export function PendingRows({ mediaId }: PendingRowsProps) {
   );
 }
 
-const PendingRow = memo(function PendingRow({ mediaId }: { mediaId: string }) {
+const PendingRow = memo(function PendingRow({ mediaId }: { mediaId: number }) {
   const { title, cover, action } = usePendingRow(mediaId);
 
   return (
     <Frame.Row
       aria-label={`${title}: ${action}, waiting to sync`}
-      onClick={() => openManga(Number(mediaId))}
+      onClick={() => openManga(mediaId)}
     >
       <Frame.Media>
         <Image

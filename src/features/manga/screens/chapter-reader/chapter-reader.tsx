@@ -20,7 +20,7 @@ import { useMangaEntry } from "@/features/manga/hooks/use-manga-entry";
 import { useRouteMangaKey } from "@/features/manga/hooks/use-route-manga-key";
 import { useSourceChapters } from "@/features/manga/hooks/use-source-chapters";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
-import { anilistIdOf, mangaHref } from "@/features/manga/utils/manga-key";
+import { mangaHref } from "@/features/manga/utils/manga-key";
 import { nextChapter } from "@/features/manga/utils/next-chapter";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import { useThemeM3Colors } from "@/hooks/use-theme";
@@ -58,10 +58,8 @@ export function ChapterReader() {
   }>();
   const router = useRouter();
   const key = useRouteMangaKey();
-  // Not found until P3 opens other sources.
-  const mediaId = String((key && anilistIdOf(key)) ?? Number.NaN);
-  const { manga, loading: mangaLoading } = useMangaEntry(mediaId);
-  const { match, matching } = useSourceMatch(Number(mediaId));
+  const { manga, loading: mangaLoading } = useMangaEntry(key);
+  const { match, matching } = useSourceMatch(key);
   // The list the detail stored; fetched when there is none or it's behind.
   const {
     chapters,
@@ -86,11 +84,7 @@ export function ChapterReader() {
   // Android only: iOS keeps the blur, which a color would cover.
   const headerStyle = { backgroundColor: m3?.surfaceContainer };
   const page$ = useObservable(1);
-  const progress = useReadingProgress(
-    manga ?? { id: Number(mediaId) },
-    chapterUrl,
-    key,
-  );
+  const progress = useReadingProgress(manga, chapterUrl, key);
 
   const savePositionOnScroll = useSavePosition({
     mangaKey: key,

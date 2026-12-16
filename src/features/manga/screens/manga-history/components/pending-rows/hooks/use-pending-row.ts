@@ -5,7 +5,7 @@ import { pendingEntries$ } from "@/features/manga/state/pending-entries";
 import { pendingAction } from "../../../utils/history-action";
 
 /** A kept change's manga, from the cache, and what it will send. */
-export function usePendingRow(mediaId: string) {
+export function usePendingRow(mediaId: number) {
   const action = useValue(() => {
     const entry = pendingEntries$[mediaId].get();
     return entry ? pendingAction(entry) : "";
@@ -13,7 +13,7 @@ export function usePendingRow(mediaId: string) {
   const { data } = useFragment({
     fragment: MangaBaseFragmentDoc,
     fragmentName: "MangaBase",
-    from: { __typename: "Media", id: Number(mediaId) },
+    from: { __typename: "Media", id: mediaId },
   });
 
   return {

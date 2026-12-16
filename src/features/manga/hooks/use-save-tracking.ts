@@ -12,15 +12,22 @@ import {
 } from "../utils/save-tracking";
 import type { SaveVariables } from "../utils/tracking-form";
 
-export function useSaveTracking(mediaId: number) {
+/** Without a `mediaId` (nothing loaded yet) the cache isn't updated. */
+export function useSaveTracking(mediaId: number | undefined) {
   const [saveEntry, { loading: saving }] = useMutation(
     SaveMangaTrackingDocument,
-    { context: { errorMessage: SAVE_ERROR }, update: onSaved(mediaId) },
+    {
+      context: { errorMessage: SAVE_ERROR },
+      update: mediaId == null ? undefined : onSaved(mediaId),
+    },
   );
 
   const [deleteEntry, { loading: removing }] = useMutation(
     DeleteMangaTrackingDocument,
-    { context: { errorMessage: REMOVE_ERROR }, update: onDeleted(mediaId) },
+    {
+      context: { errorMessage: REMOVE_ERROR },
+      update: mediaId == null ? undefined : onDeleted(mediaId),
+    },
   );
 
   return {

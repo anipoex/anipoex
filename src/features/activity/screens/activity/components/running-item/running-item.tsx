@@ -10,7 +10,7 @@ import { ContextMenu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import { MarkRail } from "@/features/manga/components/mark-rail";
 import { activeScans$ } from "@/features/manga/state/active-scans";
-import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
+import { mangaHref } from "@/features/manga/utils/manga-key";
 import { orderMarks } from "@/features/manga/utils/scan-activity/utils/marks";
 import { stopManga } from "../../utils/actions";
 import { scanProgress } from "../../utils/progress";
@@ -36,15 +36,16 @@ export const RunningItem = memo(function RunningItem({
   const name = useValue(scan$.name);
   const cover = useValue(scan$.cover);
   const expanded = useValue(() => !!expanded$[mangaId].get());
-  const id = Number(mangaId);
-  const open = () => router.navigate(mangaHref(mangaKey("anilist", id)));
+  const key = useValue(scan$.key);
+  if (!key) return null;
+  const open = () => router.navigate(mangaHref(key));
 
   return (
     <View>
       <View>
-        <ContextMenu items={runningMenu(id, { expanded, open })}>
+        <ContextMenu items={runningMenu(key, { expanded, open })}>
           <Frame.Row
-            onClick={() => toggleExpanded(id)}
+            onClick={() => toggleExpanded(mangaId)}
             aria-expanded={expanded}
             className="pe-27"
           >
@@ -90,7 +91,7 @@ export const RunningItem = memo(function RunningItem({
           <Button
             size="icon"
             variant="ghost"
-            onClick={() => stopManga(id)}
+            onClick={() => stopManga(key)}
             aria-label={`Stop scanning ${name}`}
           >
             <Icon name={Icons.stop} className="text-destructive" />

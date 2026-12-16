@@ -54,8 +54,8 @@ const postSummary = (coming: LocalNotification[]) =>
   });
 
 /** Clears a manga's notification, as its detail opens. */
-export function clearNewChapters(mangaId: number) {
-  const id = chaptersNotificationId(mangaId);
+export function clearNewChapters(key: MangaKey) {
+  const id = chaptersNotificationId(key);
   const showing = shownNotifications(GROUP).some((n) => n.id === id);
   cancelNotification(id);
   if (showing) void postSummary([]);

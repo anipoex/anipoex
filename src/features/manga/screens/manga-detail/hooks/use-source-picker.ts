@@ -32,7 +32,7 @@ import { switchItems } from "../utils/switch-items";
 export function useSourcePicker(manga: SourcePickerManga) {
   const router = useRouter();
   const sources = useAllInstalledSources();
-  const { match } = useSourceMatch(manga.id);
+  const { match } = useSourceMatch(mangaKey("anilist", manga.id));
   const search = useSourceSearch(manga);
   const read = useTrackingEntry(manga.mediaListEntry?.id)?.progress ?? 0;
   const source = sources.find((entry) => entry.id === match?.sourceId);

@@ -36,14 +36,14 @@ const open = () => {};
 
 describe("row menus", () => {
   test("a running manga's", () => {
-    const items = runningMenu(1, { expanded: false, open });
+    const items = runningMenu("1", { expanded: false, open });
     expect(labels(items)).toEqual([
       "Open manga",
       "Show sources",
       "Stop this manga",
     ]);
     expect(destructive(items)).toEqual(["Stop this manga"]);
-    expect(labels(runningMenu(1, { expanded: true, open }))[1]).toBe(
+    expect(labels(runningMenu("1", { expanded: true, open }))[1]).toBe(
       "Hide sources",
     );
   });
@@ -73,8 +73,10 @@ describe("row menus", () => {
   });
 
   test("a source's and a skipped source's", () => {
-    expect(labels(sourceMenu(1, "source-1"))).toEqual(["Stop this source"]);
-    expect(destructive(sourceMenu(1, "source-1"))).toEqual([
+    expect(labels(sourceMenu("local:a", "source-1"))).toEqual([
+      "Stop this source",
+    ]);
+    expect(destructive(sourceMenu("local:a", "source-1"))).toEqual([
       "Stop this source",
     ]);
     expect(labels(skippedMenu("source-1"))).toEqual(["Retry"]);

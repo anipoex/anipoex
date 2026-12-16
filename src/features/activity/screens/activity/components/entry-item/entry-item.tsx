@@ -17,7 +17,7 @@ import { useEntryItem } from "./hooks/use-entry-item";
 
 export interface EntryItemProps {
   /** The AniList media id the change is kept under. */
-  id: string;
+  id: number;
   /**
    * Its place in the section, for its corners.
    * @platform android
@@ -36,9 +36,7 @@ export const EntryItem = memo(function EntryItem({ id }: EntryItemProps) {
     <View>
       <ContextMenu items={[discardItem(id)]}>
         <Frame.Row
-          onClick={() =>
-            router.navigate(mangaHref(mangaKey("anilist", Number(id))))
-          }
+          onClick={() => router.navigate(mangaHref(mangaKey("anilist", id)))}
           className="pe-17"
         >
           <Frame.Media>
@@ -69,7 +67,7 @@ export const EntryItem = memo(function EntryItem({ id }: EntryItemProps) {
         role="destructive"
         open={discarding}
         onOpenChange={setDiscarding}
-        onConfirm={() => discardPending(Number(id))}
+        onConfirm={() => discardPending(id)}
       />
     </View>
   );

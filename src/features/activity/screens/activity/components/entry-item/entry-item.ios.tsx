@@ -36,9 +36,7 @@ export const EntryItem = memo(function EntryItem({ id }: EntryItemProps) {
     <SwipeActions>
       <ContextMenu items={[discardItem(id, discard)]}>
         <Button
-          onPress={() =>
-            router.navigate(mangaHref(mangaKey("anilist", Number(id))))
-          }
+          onPress={() => router.navigate(mangaHref(mangaKey("anilist", id)))}
           modifiers={[buttonStyle("plain")]}
         >
           <HStack spacing={12} modifiers={ROW_FILL}>
@@ -66,7 +64,7 @@ export const EntryItem = memo(function EntryItem({ id }: EntryItemProps) {
               role="destructive"
               open={discarding}
               onOpenChange={setDiscarding}
-              onConfirm={() => discardPending(Number(id))}
+              onConfirm={() => discardPending(id)}
             />
           </HStack>
         </Button>

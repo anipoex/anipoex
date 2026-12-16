@@ -2,6 +2,7 @@ import { Icons } from "@/components/ui/icon";
 import type { MenuItem } from "@/components/ui/menu";
 import type { QueuedDownload } from "@/features/downloads";
 import { cancelQueueItems } from "@/features/downloads/utils/cancel-items";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import {
   cancelAllDownloads,
   cancelDownload,
@@ -20,7 +21,7 @@ import { toggleExpanded } from "./state";
 
 /** A running manga's menu: the same on every platform. */
 export function runningMenu(
-  mangaId: number,
+  key: MangaKey,
   { expanded, open }: { expanded: boolean; open: () => void },
 ): MenuItem[] {
   return [
@@ -28,13 +29,13 @@ export function runningMenu(
     {
       label: expanded ? "Hide sources" : "Show sources",
       icon: Icons.list,
-      onPress: () => toggleExpanded(mangaId),
+      onPress: () => toggleExpanded(key),
     },
     {
       label: "Stop this manga",
       icon: Icons.stop,
       destructive: true,
-      onPress: () => stopManga(mangaId),
+      onPress: () => stopManga(key),
     },
   ];
 }
@@ -52,13 +53,13 @@ export function queuedMenu(id: string, open: () => void): MenuItem[] {
   ];
 }
 
-export function sourceMenu(mangaId: number, sourceId: string): MenuItem[] {
+export function sourceMenu(key: MangaKey, sourceId: string): MenuItem[] {
   return [
     {
       label: "Stop this source",
       icon: Icons.stop,
       destructive: true,
-      onPress: () => stopSource(mangaId, sourceId),
+      onPress: () => stopSource(key, sourceId),
     },
   ];
 }

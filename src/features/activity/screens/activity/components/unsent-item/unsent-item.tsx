@@ -11,7 +11,7 @@ import { useUnsentItem } from "./hooks/use-unsent-item";
 
 export interface UnsentItemProps {
   /** The AniList media id the progress is kept under. */
-  id: string;
+  id: number;
   /**
    * Its place in the section, for its corners.
    * @platform android
@@ -61,7 +61,7 @@ export const UnsentItem = memo(function UnsentItem({ id }: UnsentItemProps) {
         role="destructive"
         open={discarding}
         onOpenChange={setDiscarding}
-        onConfirm={() => discardPending(Number(id))}
+        onConfirm={() => discardPending(id)}
       />
     </View>
   );
