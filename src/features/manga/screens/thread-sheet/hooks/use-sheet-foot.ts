@@ -20,11 +20,10 @@ export function useSheetFoot() {
   const [measure] = useState(
     () => () =>
       sheet.current?.measureInWindow((_x, y, _width, height) => {
-        // Over the keyboard, the field's navigation bar padding goes under it.
+        // Full, the sheet stops at the navigation bar; at half it runs under it.
         const bottom =
-          keyboardTop.current === undefined
-            ? Dimensions.get("window").height
-            : keyboardTop.current + insetNow.current;
+          keyboardTop.current ??
+          Dimensions.get("window").height - insetNow.current;
         setHidden(Math.max(0, Math.round(y + height - bottom)));
       }),
   );

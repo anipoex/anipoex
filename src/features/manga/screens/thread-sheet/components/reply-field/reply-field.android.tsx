@@ -72,12 +72,7 @@ export function ReplyField({
           verticalAlignment="center"
           horizontalArrangement={{ spacedBy: 8 }}
           modifiers={[
-            padding(
-              GUTTER + insets.left,
-              12,
-              GUTTER + insets.right,
-              12 + insets.bottom,
-            ),
+            padding(GUTTER + insets.left, 12, GUTTER + insets.right, 12),
           ]}
         >
           <Icon name={Icons.lock} size={16} color={m3.onSurfaceVariant} />
@@ -140,7 +135,7 @@ export function ReplyField({
       ) : null}
       <Host matchContents={{ vertical: true }}>
         {/* The status row stays mounted, so its empty line is the bottom gap. */}
-        <Column modifiers={[padding(0, 0, 0, insets.bottom)]}>
+        <Column>
           <Row
             verticalAlignment="bottom"
             horizontalArrangement={{ spacedBy: 4 }}
