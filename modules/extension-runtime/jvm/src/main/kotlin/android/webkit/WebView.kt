@@ -322,6 +322,7 @@ class WebSettings internal constructor(private val defaultUserAgent: String) {
     var loadWithOverviewMode = false
     var useWideViewPort = false
     var blockNetworkImage = false
+    var mixedContentMode = 1 // MIXED_CONTENT_NEVER_ALLOW
 
     // Null keeps the browser's own, which a bot check trusts over any rewrite.
     internal var customUserAgent: String? = null
