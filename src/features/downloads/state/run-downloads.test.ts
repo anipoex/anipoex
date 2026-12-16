@@ -91,7 +91,7 @@ const item = (url: string, sourceId = "1234") => ({
   chapter: { url, name: url, number: 1, scanlator: null, memo: null },
 });
 const keyOf = (url: string, sourceId = "1234") =>
-  downloadKey(21, sourceId, chapterHash(url));
+  downloadKey("21", sourceId, chapterHash(url));
 const urlsAsked = () => pages.calls.map((c) => c.args[1]);
 
 afterEach(async () => {
@@ -187,7 +187,7 @@ describe("cancelAllDownloads", () => {
 describe("cancelGroupDownloads", () => {
   it("cancels one manga's chapters from one source", async () => {
     enqueue([item("a"), item("b"), item("c", "5678")]);
-    cancelGroupDownloads(21, "1234");
+    cancelGroupDownloads("21", "1234");
     expect(Object.keys(downloadQueue$.get())).toEqual([keyOf("c", "5678")]);
   });
 });

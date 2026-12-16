@@ -1,5 +1,6 @@
 import { batch } from "@legendapp/state";
 import { runtime } from "@/features/extensions/runtime";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { currentStore } from "../utils/current-store";
 import {
   type DownloadDeps,
@@ -17,6 +18,7 @@ import {
   downloadsPaused$,
   downloadsSuspended$,
   groupKeys,
+  queuedMangaKey,
   queuedOf,
 } from "./download-queue";
 
@@ -89,7 +91,7 @@ async function runSource(sourceId: string, run: number) {
       batch(() => {
         downloadQueue$[key].delete();
         downloadProgress$[key].delete();
-        downloaded$[`${item.manga.id}/${sourceId}`][
+        downloaded$[`${queuedMangaKey(item)}/${sourceId}`][
           chapterHash(item.chapter.url)
         ].set("local");
       });
@@ -191,8 +193,8 @@ export function cancelDownloads(keys: string[]) {
 export const cancelDownload = (key: string) => cancelDownloads([key]);
 
 /** One manga's chapters from one source. */
-export const cancelGroupDownloads = (mangaId: number, sourceId: string) =>
-  cancelDownloads(groupKeys(mangaId, sourceId));
+export const cancelGroupDownloads = (manga: MangaKey, sourceId: string) =>
+  cancelDownloads(groupKeys(manga, sourceId));
 
 export const cancelAllDownloads = () =>
   cancelDownloads(Object.keys(downloadQueue$.peek()));

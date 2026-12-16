@@ -1,5 +1,5 @@
 import type { RuntimeApi } from "@/features/extensions";
-import type { QueuedDownload } from "../state/download-queue";
+import { type QueuedDownload, queuedMangaKey } from "../state/download-queue";
 import { comicInfo } from "./comic-info";
 import type { DownloadStore } from "./download-store";
 import { chapterPath, pageName, stageId } from "./paths";
@@ -72,7 +72,14 @@ export async function downloadChapter(
     if (signal.aborted) throw abortError();
     const target = store();
     if (!target) throw new Error("Downloads need the app");
-    await target.put(chapterPath(manga, source, chapter), uri);
+    await target.put(
+      chapterPath(
+        { key: queuedMangaKey(item), title: manga.title },
+        source,
+        chapter,
+      ),
+      uri,
+    );
     stored = true;
   } finally {
     if (stored || signal.reason !== PAUSE)

@@ -1,3 +1,8 @@
+import {
+  type MangaKey,
+  parseMangaKey,
+  pathSafeKey,
+} from "@/features/manga/utils/manga-key";
 import { fnv1a } from "@/utils/fnv";
 
 const MAX_NAME = 120;
@@ -6,10 +11,11 @@ const FORBIDDEN = /[/\\:*?"<>|\u0000-\u001f\u007f]/g;
 
 export const chapterHash = (url: string) => fnv1a(url).padStart(8, "0");
 
-export const downloadKey = (mangaId: number, sourceId: string, hash: string) =>
-  `${mangaId}/${sourceId}/${hash}`;
+export const downloadKey = (key: MangaKey, sourceId: string, hash: string) =>
+  `${key}/${sourceId}/${hash}`;
 
-export const stageId = (key: string) => key.replaceAll("/", "-");
+// No ":" either: Windows refuses it in a folder name.
+export const stageId = (key: string) => key.replaceAll(/[/:]/g, "-");
 
 /** A file or folder name that every platform and cloud accepts. */
 export function safeName(name: string, fallback: string) {
@@ -28,7 +34,7 @@ export function safeName(name: string, fallback: string) {
 }
 
 export function chapterPath(
-  manga: { id: number; title: string },
+  manga: { key: MangaKey; title: string },
   source: { id: string; name: string },
   chapter: { url: string; name: string; number: number },
 ) {
@@ -36,7 +42,7 @@ export function chapterPath(
     chapter.number >= 0 ? `Chapter ${chapter.number}` : "Chapter";
   return [
     "downloads",
-    `${safeName(manga.title, "Manga")} [${manga.id}]`,
+    `${safeName(manga.title, "Manga")} [${pathSafeKey(manga.key)}]`,
     `${safeName(source.name, "Source")} [${source.id}]`,
     `${safeName(chapter.name, fallback)} [${chapterHash(chapter.url)}].cbz`,
   ].join("/");
@@ -46,6 +52,10 @@ export function chapterPath(
 export function idOf(name: string) {
   return [...name.matchAll(/\[([^\]]*)\]/g)].at(-1)?.[1];
 }
+
+/** The manga a folder's [id] names, which holds its key in path-safe form. */
+export const folderMangaKey = (name: string) =>
+  parseMangaKey(idOf(name)?.replace("_", ":") ?? "");
 
 /**
  * `downloads/<…[id]>/<…[id]>/<…[hash]>.cbz` and nothing else: on a case-insensitive

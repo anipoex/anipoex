@@ -126,7 +126,7 @@ describe("downloadMenu", () => {
     expect(item.destructive).toBe(true);
     item.onPress();
     expect(calls.removed[0]).toEqual([
-      314,
+      "314",
       "source-1",
       done.map((c) => chapterHash(c.id)),
     ]);

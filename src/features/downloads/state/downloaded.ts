@@ -1,21 +1,22 @@
 import { batch } from "@legendapp/state";
+import { type MangaKey, parseMangaKey } from "@/features/manga/utils/manga-key";
 import { noop } from "@/utils/utils";
 import { currentStore } from "../utils/current-store";
 import type { DownloadStore } from "../utils/download-store";
-import { idOf } from "../utils/paths";
+import { folderMangaKey, idOf } from "../utils/paths";
 import { downloaded$ } from "./download-queue";
 
 /** Lists the store for one manga's source into downloaded$. */
 export async function refreshDownloaded(
-  mangaId: number,
+  manga: MangaKey,
   sourceId: string,
   store: DownloadStore | undefined = currentStore(),
 ) {
   if (!store) return;
-  const key = `${mangaId}/${sourceId}`;
+  const key = `${manga}/${sourceId}`;
   // Keys, not the object: Legend edits that one in place.
   const before = new Set(Object.keys(downloaded$[key].peek() ?? {}));
-  const files = await store.list(mangaId, sourceId);
+  const files = await store.list(manga, sourceId);
   // A chapter that finished during the listing may be missing from it.
   const added = Object.entries(downloaded$[key].peek() ?? {}).filter(
     ([hash]) => !before.has(hash),
@@ -46,17 +47,15 @@ export async function loadDownloaded(
   const pairs = new Set([
     ...(await store.listAll()).map((path) => {
       const [, manga, source] = path.split("/");
-      return `${idOf(manga)}/${idOf(source)}`;
+      return `${folderMangaKey(manga)}/${idOf(source)}`;
     }),
     ...Object.keys(downloaded$.peek() ?? {}),
   ]);
   // One at a time: a picked iOS folder walks its whole tree per listing.
   for (const pair of pairs) {
     const at = pair.indexOf("/");
-    await refreshDownloaded(
-      Number(pair.slice(0, at)),
-      pair.slice(at + 1),
-      store,
-    ).catch(noop);
+    const manga = parseMangaKey(pair.slice(0, at));
+    if (manga)
+      await refreshDownloaded(manga, pair.slice(at + 1), store).catch(noop);
   }
 }

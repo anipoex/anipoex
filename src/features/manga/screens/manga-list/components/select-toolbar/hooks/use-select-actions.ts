@@ -27,6 +27,7 @@ import {
   withList,
 } from "@/features/manga/utils/batch-actions";
 import { downloadArgs } from "@/features/manga/utils/download-args";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import { network$ } from "@/state/network";
 import { session$ } from "@/state/session";
 import type { SelectActions } from "../utils/select-menus";
@@ -177,7 +178,11 @@ export function useSelectActions(confirm: Confirm): SelectActions {
           let settled = 0;
           const results = await Promise.allSettled(
             plan.groups.map(({ mangaId, sourceId, hashes }) =>
-              deleteDownloads(mangaId, sourceId, hashes).finally(() => {
+              deleteDownloads(
+                mangaKey("anilist", mangaId),
+                sourceId,
+                hashes,
+              ).finally(() => {
                 settled++;
                 live?.update(
                   `Deleting downloads · ${settled} of ${total}…`,

@@ -34,7 +34,8 @@ export interface DesktopBridge {
   downloads(
     method: "list",
     root: string,
-    mangaId: number,
+    /** The manga's key in path-safe form, as its folder's [id]. */
+    mangaId: string,
     sourceId: string,
   ): Promise<StoredDownload[]>;
   downloads(method: "listAll", root: string): Promise<string[]>;

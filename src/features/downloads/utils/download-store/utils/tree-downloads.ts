@@ -1,3 +1,4 @@
+import { type MangaKey, pathSafeKey } from "@/features/manga/utils/manga-key";
 import { groupDownloads, idOf, type StoredDownload } from "../../paths";
 
 export interface TreeFile {
@@ -8,14 +9,14 @@ export interface TreeFile {
 /** The downloads of one manga and source in a flat `downloads/<manga>/<source>/<file>` listing. */
 export function treeDownloads(
   tree: TreeFile[],
-  mangaId: number,
+  key: MangaKey,
   sourceId: string,
 ): StoredDownload[] {
+  const id = pathSafeKey(key);
   const rows = tree
     .map((file) => ({ file, parts: file.path.split("/") }))
     .filter(({ parts }) => parts.length === 4);
-  const manga = rows.find(({ parts }) => idOf(parts[1]) === String(mangaId))
-    ?.parts[1];
+  const manga = rows.find(({ parts }) => idOf(parts[1]) === id)?.parts[1];
   const source = rows.find(
     ({ parts }) => parts[1] === manga && idOf(parts[2]) === sourceId,
   )?.parts[2];

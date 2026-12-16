@@ -82,9 +82,7 @@ export const AvailableItem = memo(function AvailableItem({
   );
   const sourceOffset = useSourceOffset(mangaKey, source.id);
   const detail = statusDetail(status, probe && sourceOffset);
-  const downloads = useValue(() =>
-    sourceDownloads(Number(mangaKey), source.id),
-  );
+  const downloads = useValue(() => sourceDownloads(mangaKey, source.id));
   const badges = statusBadges(status, scanning, downloads);
   // The last read's failure, hidden while the source is read again.
   const error = scanning ? undefined : probe?.error;

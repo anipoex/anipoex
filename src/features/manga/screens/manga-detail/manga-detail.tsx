@@ -112,7 +112,7 @@ export function MangaDetail() {
       refreshReviews(client, Number(id)).catch(noop),
       pendingId && resume(pendingId),
       // Picks up folders and files changed by hand.
-      match && refreshDownloaded(Number(id), match.sourceId).catch(noop),
+      match && key && refreshDownloaded(key, match.sourceId).catch(noop),
     ]);
   const sourceName =
     sources.find((entry) => entry.id === match?.sourceId)?.name ??

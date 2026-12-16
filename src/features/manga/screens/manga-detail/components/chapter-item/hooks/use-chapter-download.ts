@@ -14,6 +14,7 @@ import {
   resumeDownload,
   retryDownload,
 } from "@/features/downloads";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import { type DownloadActions, downloadItems } from "../utils/download-items";
 
@@ -26,18 +27,19 @@ export function useChapterDownload(
   source: QueuedDownload["source"] | undefined,
   chapter: Chapter,
 ) {
+  const keyOfManga = mangaKey("anilist", manga.id);
   const state = useValue(() =>
-    source ? downloadStateOf(manga.id, source.id, chapter.id) : "none",
+    source ? downloadStateOf(keyOfManga, source.id, chapter.id) : "none",
   );
   const hash = chapterHash(chapter.id);
-  const key = source ? downloadKey(manga.id, source.id, hash) : "";
+  const key = source ? downloadKey(keyOfManga, source.id, hash) : "";
   const actions: DownloadActions = {
     download: () => {
       if (source) downloadOne(manga, source, chapter);
     },
     cancel: () => cancelDownload(key),
     cancelGroup: () => {
-      if (source) cancelGroupDownloads(manga.id, source.id);
+      if (source) cancelGroupDownloads(keyOfManga, source.id);
     },
     cancelAll: cancelAllDownloads,
     retry: () => retryDownload(key),
@@ -45,7 +47,7 @@ export function useChapterDownload(
     resume: () => resumeDownload(key),
     remove: () => {
       if (!source) return;
-      deleteDownloads(manga.id, source.id, [hash]).catch(() =>
+      deleteDownloads(keyOfManga, source.id, [hash]).catch(() =>
         toast.error("Couldn't delete the download"),
       );
     },

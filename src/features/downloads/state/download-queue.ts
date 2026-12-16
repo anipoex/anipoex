@@ -1,5 +1,6 @@
 import { batch, observable } from "@legendapp/state";
 import { syncObservable } from "@legendapp/state/sync";
+import { type MangaKey, mangaKey } from "@/features/manga/utils/manga-key";
 import { ObservablePersist } from "@/state/observable-persist";
 import { chapterHash, downloadKey } from "../utils/paths";
 
@@ -30,7 +31,11 @@ syncObservable(downloadQueue$, {
 /** 0..1 per key, only while a chapter runs. */
 export const downloadProgress$ = observable<Record<string, number>>({});
 
-/** Where each downloaded chapter lives: `mangaId/sourceId` → hash → place. */
+/** The stored manga's key: the queue keeps AniList ids, as it always has. */
+export const queuedMangaKey = ({ manga }: Pick<QueuedDownload, "manga">) =>
+  mangaKey("anilist", manga.id);
+
+/** Where each downloaded chapter lives: `mangaKey/sourceId` → hash → place. */
 export const downloaded$ = observable<
   Record<string, Record<string, "local" | "cloud">>
 >({});
@@ -71,10 +76,10 @@ export function enqueue(
   batch(() => {
     for (const item of items) {
       const hash = chapterHash(item.chapter.url);
-      const key = downloadKey(item.manga.id, item.source.id, hash);
+      const manga = queuedMangaKey(item);
+      const key = downloadKey(manga, item.source.id, hash);
       if (key in queue || seen.has(key)) continue;
-      if (downloaded$.peek()[`${item.manga.id}/${item.source.id}`]?.[hash])
-        continue;
+      if (downloaded$.peek()[`${manga}/${item.source.id}`]?.[hash]) continue;
       downloadQueue$[key].set({ ...item, key, order: next++, state: "queued" });
       seen.add(key);
       added++;
@@ -98,9 +103,9 @@ export function cancelMany(keys: string[]) {
 }
 
 /** One manga's entries from one source, in queue order. */
-export const groupKeys = (mangaId: number, sourceId: string) =>
+export const groupKeys = (manga: MangaKey, sourceId: string) =>
   sorted()
-    .filter((e) => e.manga.id === mangaId && e.source.id === sourceId)
+    .filter((e) => queuedMangaKey(e) === manga && e.source.id === sourceId)
     .map((e) => e.key);
 
 export function moveUp(key: string) {

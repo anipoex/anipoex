@@ -30,10 +30,10 @@ function folderStore(location: string): DownloadStore {
   const bookmark = bookmarkOf(location);
   let tree: TreeFile[] | undefined;
   return {
-    async list(mangaId, sourceId) {
+    async list(manga, sourceId) {
       return treeDownloads(
         await folder.listTree(bookmark, "downloads"),
-        mangaId,
+        manga,
         sourceId,
       );
     },

@@ -1,7 +1,10 @@
 import { Icons } from "@/components/ui/icon";
 import type { MenuAction, MenuSubmenu } from "@/components/ui/menu";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
-import { enqueue as enqueueDownloads } from "../state/download-queue";
+import {
+  enqueue as enqueueDownloads,
+  queuedMangaKey,
+} from "../state/download-queue";
 import {
   cancelAllDownloads,
   cancelGroupDownloads,
@@ -55,6 +58,7 @@ export function downloadMenu({
   start = startDownloads,
   remove: removeDownloads = deleteDownloads,
 }: DownloadMenuArgs): { menu: MenuSubmenu; remove: MenuAction } {
+  const key = queuedMangaKey({ manga });
   const scanlator = preferredScanlator(chapters, progress, downloadedHashes);
 
   const items: MenuAction[] = PICKS.map(({ label, pick }) => {
@@ -103,7 +107,7 @@ export function downloadMenu({
       confirmLabel: "Delete",
     },
     onPress: () => {
-      removeDownloads(manga.id, source.id, [...downloadedHashes]).catch(() =>
+      removeDownloads(key, source.id, [...downloadedHashes]).catch(() =>
         notify?.("Couldn't delete the downloads"),
       );
     },
@@ -111,7 +115,7 @@ export function downloadMenu({
 
   const cancel = queued
     ? cancelQueueItems(
-        () => cancelGroupDownloads(manga.id, source.id),
+        () => cancelGroupDownloads(key, source.id),
         cancelAllDownloads,
       )
     : [];

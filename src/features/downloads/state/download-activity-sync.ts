@@ -19,7 +19,7 @@ import {
 } from "./download-queue";
 import { pauseDownloads } from "./run-downloads";
 
-/** A key is `mangaId/sourceId/hash`; `downloaded$` is `mangaId/sourceId` → hash. */
+/** A key is `mangaKey/sourceId/hash`; `downloaded$` is `mangaKey/sourceId` → hash. */
 const isDownloaded = (key: string) => {
   const at = key.lastIndexOf("/");
   return !!downloaded$.peek()[key.slice(0, at)]?.[key.slice(at + 1)];

@@ -86,7 +86,11 @@ describe("downloadChapter", () => {
     ]);
     expect(s.pack).toHaveBeenCalledWith(stage, comicInfo(item));
     expect(s.put).toHaveBeenCalledWith(
-      chapterPath(item.manga, item.source, item.chapter),
+      chapterPath(
+        { key: "21", title: item.manga.title },
+        item.source,
+        item.chapter,
+      ),
       "file:///tmp/packed.cbz",
     );
     expect(s.dropStage).toHaveBeenCalledWith(stage);

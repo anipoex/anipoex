@@ -21,8 +21,9 @@ describe("chapterHash", () => {
 });
 
 test("key and stage id", () => {
-  expect(downloadKey(21, "1234", "a1b2c3d4")).toBe("21/1234/a1b2c3d4");
+  expect(downloadKey("21", "1234", "a1b2c3d4")).toBe("21/1234/a1b2c3d4");
   expect(stageId("21/1234/a1b2c3d4")).toBe("21-1234-a1b2c3d4");
+  expect(stageId("local:ab/1234/a1b2c3d4")).toBe("local-ab-1234-a1b2c3d4");
 });
 
 describe("safeName", () => {
@@ -39,7 +40,7 @@ describe("safeName", () => {
 });
 
 describe("chapterPath", () => {
-  const manga = { id: 21, title: "Title" };
+  const manga = { key: "21" as const, title: "Title" };
   const source = { id: "1234", name: "Source A" };
   const url = "https://example.com/c/12";
   test("builds the layout", () => {
@@ -59,11 +60,20 @@ describe("chapterPath", () => {
     );
     expect(
       chapterPath(
-        { id: 1, title: "?" },
+        { key: "1", title: "?" },
         { id: "s", name: "*" },
         { url, name: "x", number: 1 },
       ),
     ).toStartWith("downloads/Manga [1]/Source [s]/");
+  });
+  test("names a non-AniList manga's folder by its path-safe key", () => {
+    expect(
+      chapterPath({ key: "local:abc", title: "Title" }, source, {
+        url,
+        name: "x",
+        number: 1,
+      }),
+    ).toStartWith("downloads/Title [local_abc]/");
   });
 });
 

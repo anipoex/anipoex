@@ -12,6 +12,7 @@ import {
   refreshDownloaded,
   sameRoot,
 } from "@/features/downloads";
+import { parseMangaKey } from "@/features/manga/utils/manga-key";
 import { settings$ } from "@/state/settings";
 import { folderName } from "@/utils/picked-folder";
 
@@ -29,10 +30,9 @@ const plural = (n: number) => (n === 1 ? "" : "s");
 function refreshAll() {
   for (const key of Object.keys(downloaded$.peek())) {
     const at = key.indexOf("/");
+    const manga = parseMangaKey(key.slice(0, at));
     // A failed listing keeps what was shown.
-    void refreshDownloaded(Number(key.slice(0, at)), key.slice(at + 1)).catch(
-      () => {},
-    );
+    if (manga) void refreshDownloaded(manga, key.slice(at + 1)).catch(() => {});
   }
 }
 

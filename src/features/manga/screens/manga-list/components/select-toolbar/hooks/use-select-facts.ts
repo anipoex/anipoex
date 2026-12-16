@@ -9,6 +9,7 @@ import { pendingEntries$ } from "@/features/manga/state/pending-entries";
 import { select$, selectedEntries } from "@/features/manga/state/select-mode";
 import { queuedMembership } from "@/features/manga/utils/batch-actions";
 import { installedMatch } from "@/features/manga/utils/download-args";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import type { SelectFacts } from "../utils/select-menus";
 
 /** What the toolbar's menus need of the selection, redrawn when it changes. */
@@ -38,7 +39,9 @@ export function useSelectFacts(): SelectFacts {
         };
       }),
       withSource: picked.filter(({ id }) => installedMatch(id, true)).length,
-      withDownloads: picked.filter(({ id }) => mangaDownloads(id) > 0).length,
+      withDownloads: picked.filter(
+        ({ id }) => mangaDownloads(mangaKey("anilist", id)) > 0,
+      ).length,
       sources: isRuntimeAvailable,
     };
     return JSON.stringify(facts);

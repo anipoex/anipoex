@@ -36,7 +36,7 @@ const item = (url: string, sourceId = "1234") => ({
   chapter: { url, name: url, number: 1, scanlator: null, memo: null },
 });
 const keyOf = (url: string, sourceId = "1234") =>
-  downloadKey(21, sourceId, chapterHash(url));
+  downloadKey("21", sourceId, chapterHash(url));
 const urls = (sourceId: string) => queuedOf(sourceId).map((e) => e.chapter.url);
 
 afterEach(() => {
@@ -112,9 +112,9 @@ describe("groupKeys", () => {
     enqueue([item("a"), item("b", "5678"), item("c")]);
     moveUp(keyOf("c"));
     moveUp(keyOf("c"));
-    expect(groupKeys(21, "1234")).toEqual([keyOf("c"), keyOf("a")]);
-    expect(groupKeys(21, "5678")).toEqual([keyOf("b", "5678")]);
-    expect(groupKeys(22, "1234")).toEqual([]);
+    expect(groupKeys("21", "1234")).toEqual([keyOf("c"), keyOf("a")]);
+    expect(groupKeys("21", "5678")).toEqual([keyOf("b", "5678")]);
+    expect(groupKeys("22", "1234")).toEqual([]);
   });
 });
 

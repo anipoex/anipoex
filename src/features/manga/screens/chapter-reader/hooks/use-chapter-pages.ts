@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chapterPages } from "@/features/downloads/utils/open-download";
 import type { SourcePage } from "@/features/extensions";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 
 interface State {
   /** The chapter these pages belong to. */
@@ -18,7 +19,7 @@ const LOADING: State = { pages: [], loading: true, error: null };
  * changes, nothing is persisted.
  */
 export function useChapterPages(
-  mangaId: number,
+  mangaKey: MangaKey | null,
   sourceId: string | undefined,
   chapterUrl: string | undefined,
   memo: string | undefined,
@@ -33,7 +34,7 @@ export function useChapterPages(
   const load = useCallback(
     async (reset: boolean) => {
       const current = ++ticket.current;
-      if (!sourceId || !chapterUrl) {
+      if (!mangaKey || !sourceId || !chapterUrl) {
         setState(EMPTY);
         return false;
       }
@@ -44,7 +45,7 @@ export function useChapterPages(
         error: null,
       }));
       try {
-        const pages = await chapterPages(mangaId, sourceId, chapterUrl, memo);
+        const pages = await chapterPages(mangaKey, sourceId, chapterUrl, memo);
         if (current !== ticket.current) return false;
         setState({ chapterUrl, pages, loading: false, error: null });
         return true;
@@ -59,7 +60,7 @@ export function useChapterPages(
         return false;
       }
     },
-    [mangaId, sourceId, chapterUrl, memo],
+    [mangaKey, sourceId, chapterUrl, memo],
   );
 
   useEffect(() => {

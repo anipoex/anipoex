@@ -3,6 +3,7 @@
 ## 2026-12-16
 
 * **Per-manga stores keyed by manga key**: positions, picks, hand matches, probes, exclusions, pins, offsets, seen reach and stored chapter lists are keyed by a [manga key](concepts/manga-key.md), the AniList id for AniList manga, so nothing stored moves. A sync drops a read position only for an AniList manga. Updated those [stores](stores/index.md), [source](concepts/source.md) and [sync stamps](stores/sync-meta.md).
+* **Downloads keyed by manga key**: a manga's download folder and what is downloaded are named by its [manga key](concepts/manga-key.md), in path-safe form in a folder name (`local_…`); an AniList manga's stay its id, so existing downloads and the queue are found as before. Updated [Downloads](stores/downloads.md).
 
 ## 2026-12-15
 

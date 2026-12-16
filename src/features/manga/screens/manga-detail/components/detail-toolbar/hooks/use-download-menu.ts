@@ -4,6 +4,7 @@ import { downloaded$, inQueue } from "@/features/downloads";
 import { downloadMenu } from "@/features/downloads/utils/download-menu";
 import { isRuntimeAvailable } from "@/features/extensions";
 import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import type { SourceMatch } from "@/features/manga/utils/source-match";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
@@ -19,16 +20,15 @@ export function useDownloadMenu(
   sourceName: string,
 ) {
   const progress = useTrackingEntry(manga.mediaListEntry?.id)?.progress ?? 0;
+  const key = mangaKey("anilist", manga.id);
   const hashes = useValue(() =>
     match
-      ? Object.keys(downloaded$[`${manga.id}/${match.sourceId}`].get() ?? {})
+      ? Object.keys(downloaded$[`${key}/${match.sourceId}`].get() ?? {})
           .sort()
           .join(",")
       : "",
   );
-  const queued = useValue(() =>
-    match ? inQueue(manga.id, match.sourceId) : false,
-  );
+  const queued = useValue(() => (match ? inQueue(key, match.sourceId) : false));
 
   if (!match?.manga || !isRuntimeAvailable) return undefined;
 

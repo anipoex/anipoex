@@ -1,5 +1,6 @@
 import type { RuntimeApi } from "@/features/extensions";
 import { runtime } from "@/features/extensions/runtime";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { settings$ } from "@/state/settings";
 import { type DownloadRoot, downloadRoot } from "./download-root";
 import { type DownloadStore, downloadStore } from "./download-store";
@@ -28,16 +29,16 @@ function defaultStores() {
  * only when no store could open the chapter.
  */
 export async function openDownload(
-  mangaId: number,
+  manga: MangaKey,
   sourceId: string,
   chapterUrl: string,
   deps: OpenDeps = { runtime, stores: defaultStores },
 ): Promise<Pages | undefined> {
   const hash = chapterHash(chapterUrl);
-  const key = stageId(downloadKey(mangaId, sourceId, hash));
+  const key = stageId(downloadKey(manga, sourceId, hash));
   let cloud: NotDownloadedError | undefined;
   for (const store of deps.stores()) {
-    const entry = (await store.list(mangaId, sourceId)).find(
+    const entry = (await store.list(manga, sourceId)).find(
       (e) => e.hash === hash,
     );
     if (!entry) continue;
@@ -60,7 +61,7 @@ export async function openDownload(
 
 /** openDownload, else the source's pages. */
 export async function chapterPages(
-  mangaId: number,
+  manga: MangaKey,
   sourceId: string,
   chapterUrl: string,
   memo: string | undefined,
@@ -73,7 +74,7 @@ export async function chapterPages(
   const fromSource = () => deps.pages(sourceId, chapterUrl, memo);
   let opened: Pages | undefined;
   try {
-    opened = await openDownload(mangaId, sourceId, chapterUrl, deps);
+    opened = await openDownload(manga, sourceId, chapterUrl, deps);
   } catch (error) {
     if (!(error instanceof NotDownloadedError)) return fromSource();
     // An online device can still read it from the source.

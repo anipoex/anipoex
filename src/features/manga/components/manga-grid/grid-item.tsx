@@ -106,7 +106,9 @@ export const GridItem = memo(function GridItem({
   const progress = useProgress(item);
   // Any scan of the manga: a Scan all, a rescan or a title match.
   const scanning = useValue(() => isScanBusy(mangaKey("anilist", item.id)));
-  const downloads = useValue(() => mangaDownloads(item.id));
+  const downloads = useValue(() =>
+    mangaDownloads(mangaKey("anilist", item.id)),
+  );
   const flags = useValue(() => downloadFlags(item.id, progress.read));
   const ahead = useValue(() => chaptersAheadOf(item.id, progress.read));
   const selecting = useValue(() => selectable && select$.active.get());

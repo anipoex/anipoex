@@ -24,7 +24,7 @@ const { chapterPages, openDownload } = await import("./open-download");
 const url = "https://example.com/c/1";
 const hash = chapterHash(url);
 const path = `downloads/Manga [21]/Source A [1234]/Chapter 1 [${hash}].cbz`;
-const key = downloadKey(21, "1234", hash);
+const key = downloadKey("21", "1234", hash);
 const local: SourcePage[] = [
   { index: 0, imageUrl: "file:///p/001.jpg", headers: {}, local: true },
 ];
@@ -62,12 +62,12 @@ function setup(
 describe("openDownload", () => {
   it("is undefined when no store has it", async () => {
     const { deps } = setup([store([]), store([])]);
-    expect(await openDownload(21, "1234", url, deps)).toBeUndefined();
+    expect(await openDownload("21", "1234", url, deps)).toBeUndefined();
   });
 
   it("unpacks the downloaded file under its staging id", async () => {
     const { deps, runtime } = setup([store([path])]);
-    expect(await openDownload(21, "1234", url, deps)).toEqual(local);
+    expect(await openDownload("21", "1234", url, deps)).toEqual(local);
     expect(runtime.unpack).toHaveBeenCalledWith(
       `file:///${path}`,
       stageId(key),
@@ -77,7 +77,7 @@ describe("openDownload", () => {
   it("serves an unpacked chapter without getting its file", async () => {
     const listed = store([path]);
     const { deps, runtime } = setup([listed], undefined, local);
-    expect(await openDownload(21, "1234", url, deps)).toEqual(local);
+    expect(await openDownload("21", "1234", url, deps)).toEqual(local);
     expect(runtime.unpacked).toHaveBeenCalledWith(stageId(key));
     expect(listed.get).not.toHaveBeenCalled();
     expect(runtime.unpack).not.toHaveBeenCalled();
@@ -86,7 +86,7 @@ describe("openDownload", () => {
   it("gets and unpacks the file when it isn't unpacked", async () => {
     const listed = store([path]);
     const { deps, runtime } = setup([listed]);
-    expect(await openDownload(21, "1234", url, deps)).toEqual(local);
+    expect(await openDownload("21", "1234", url, deps)).toEqual(local);
     expect(runtime.unpacked).toHaveBeenCalledWith(stageId(key));
     expect(listed.get).toHaveBeenCalledWith(path);
     expect(runtime.unpack).toHaveBeenCalled();
@@ -94,7 +94,7 @@ describe("openDownload", () => {
 
   it("doesn't serve the unpacked pages of a deleted download", async () => {
     const { deps, runtime } = setup([store([])], undefined, local);
-    expect(await openDownload(21, "1234", url, deps)).toBeUndefined();
+    expect(await openDownload("21", "1234", url, deps)).toBeUndefined();
     expect(runtime.unpacked).not.toHaveBeenCalled();
   });
 
@@ -103,13 +103,13 @@ describe("openDownload", () => {
       throw new NotDownloadedError(path);
     });
     const { deps } = setup([cloud, store([path])]);
-    expect(await openDownload(21, "1234", url, deps)).toEqual(local);
+    expect(await openDownload("21", "1234", url, deps)).toEqual(local);
   });
 
   it("falls back to the device store", async () => {
     const device = store([path]);
     const { deps } = setup([store([]), device]);
-    expect(await openDownload(21, "1234", url, deps)).toEqual(local);
+    expect(await openDownload("21", "1234", url, deps)).toEqual(local);
     expect(device.get).toHaveBeenCalledWith(path);
   });
 });
@@ -117,7 +117,7 @@ describe("openDownload", () => {
 describe("chapterPages", () => {
   it("reads the source when it isn't downloaded", async () => {
     const { deps, pages } = setup([store([])]);
-    expect(await chapterPages(21, "1234", url, undefined, deps)).toEqual(
+    expect(await chapterPages("21", "1234", url, undefined, deps)).toEqual(
       remote,
     );
     expect(pages).toHaveBeenCalledWith("1234", url, undefined);
@@ -125,7 +125,9 @@ describe("chapterPages", () => {
 
   it("opens the download without asking the source", async () => {
     const { deps, pages } = setup([store([path])]);
-    expect(await chapterPages(21, "1234", url, undefined, deps)).toEqual(local);
+    expect(await chapterPages("21", "1234", url, undefined, deps)).toEqual(
+      local,
+    );
     expect(pages).not.toHaveBeenCalled();
   });
 
@@ -136,7 +138,7 @@ describe("chapterPages", () => {
 
   it("reads the source for a cloud chapter when online", async () => {
     const { deps } = setup([cloud()]);
-    expect(await chapterPages(21, "1234", url, undefined, deps)).toEqual(
+    expect(await chapterPages("21", "1234", url, undefined, deps)).toEqual(
       remote,
     );
   });
@@ -147,7 +149,7 @@ describe("chapterPages", () => {
       throw new Error("offline");
     });
     await expect(
-      chapterPages(21, "1234", url, undefined, deps),
+      chapterPages("21", "1234", url, undefined, deps),
     ).rejects.toThrow(
       "This chapter is still in the cloud. Connect to download it.",
     );
@@ -155,7 +157,7 @@ describe("chapterPages", () => {
 
   it("falls back to the source for a broken file", async () => {
     const { deps, pages } = setup([store([path])], new Error("bad zip"));
-    expect(await chapterPages(21, "1234", url, "m", deps)).toEqual(remote);
+    expect(await chapterPages("21", "1234", url, "m", deps)).toEqual(remote);
     expect(pages).toHaveBeenCalledWith("1234", url, "m");
   });
 });

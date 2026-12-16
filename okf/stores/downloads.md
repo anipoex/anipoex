@@ -7,8 +7,9 @@ tags: [downloads, offline, persistence]
 generated: { by: claude-code, at: 2026-11-16T00:00:00Z }
 ---
 
-Key `download-queue`: a record by `anilistId/sourceId/hash` of a chapter waiting to be
-downloaded: the manga (id, title, cover), the source (id, name), the chapter (url, name,
+Key `download-queue`: a record by `mangaKey/sourceId/hash` of a chapter waiting to be
+downloaded, where `mangaKey` is the [manga key](../concepts/manga-key.md) (only AniList
+manga download so far, so it is the AniList id): the manga (AniList id, title, cover), the source (id, name), the chapter (url, name,
 number, scanlator, memo), its place in the queue, its `state`, the last error and, while
 paused, the fraction it reached. Default empty. Stays on the device; it is not synced.
 
@@ -51,8 +52,12 @@ The root comes from [settings](settings.md) `device.downloadsIn`:
 | `device` | the app's own storage |
 
 ```
-downloads/<Title> [anilistId]/<Source> [sourceId]/<Chapter> [hash].cbz
+downloads/<Title> [mangaKey]/<Source> [sourceId]/<Chapter> [hash].cbz
 ```
+
+`mangaKey` is the manga key in a form every file system accepts: an AniList manga's is
+its id, as it always was, and any other's has `_` in place of the `:` (`local_…`), since
+some file systems refuse a colon. It can never match an AniList id.
 
 `hash` is the FNV-1a of the chapter's URL as 8 hex digits, so a renamed chapter is still
 the same file. Each name is stripped of characters a file system or cloud refuses and

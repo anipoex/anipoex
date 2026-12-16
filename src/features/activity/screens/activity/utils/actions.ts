@@ -1,7 +1,7 @@
 import {
   cancelAllDownloads,
   cancelDownload,
-  cancelGroupDownloads,
+  cancelGroupDownloads as cancelGroup,
   moveUp as moveDownloadUp,
   pauseDownload,
   pauseDownloads,
@@ -28,7 +28,6 @@ import { mangaKey } from "@/features/manga/utils/manga-key";
 export {
   cancelAllDownloads,
   cancelDownload,
-  cancelGroupDownloads,
   clearQueue,
   moveDownloadUp,
   pauseDownload,
@@ -41,6 +40,10 @@ export {
   retrySkipped,
   scanNext,
 };
+
+/** Download groups carry the AniList id their queue entries store. */
+export const cancelGroupDownloads = (mangaId: number, sourceId: string) =>
+  cancelGroup(mangaKey("anilist", mangaId), sourceId);
 
 export const stopManga = (mangaId: number) =>
   stopScanAll(mangaKey("anilist", mangaId));

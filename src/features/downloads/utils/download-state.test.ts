@@ -21,7 +21,7 @@ const { downloadStateOf } = await import("./download-state");
 
 const URL = "https://example.com/chapter-1";
 const hash = chapterHash(URL);
-const key = downloadKey(271, "1234", hash);
+const key = downloadKey("271", "1234", hash);
 
 const queue = (state: "queued" | "running" | "failed") =>
   downloadQueue$[key].set({
@@ -42,26 +42,26 @@ describe("downloadStateOf", () => {
   it("takes the queue entry's state", () => {
     for (const state of ["running", "queued", "failed"] as const) {
       queue(state);
-      expect(downloadStateOf(271, "1234", URL)).toBe(state);
+      expect(downloadStateOf("271", "1234", URL)).toBe(state);
     }
   });
 
   it("says where a downloaded chapter lives", () => {
     downloaded$["271/1234"][hash].set("local");
-    expect(downloadStateOf(271, "1234", URL)).toBe("local");
+    expect(downloadStateOf("271", "1234", URL)).toBe("local");
     downloaded$["271/1234"][hash].set("cloud");
-    expect(downloadStateOf(271, "1234", URL)).toBe("cloud");
+    expect(downloadStateOf("271", "1234", URL)).toBe("cloud");
   });
 
   it("puts the queue before a file already there", () => {
     downloaded$["271/1234"][hash].set("local");
     queue("running");
-    expect(downloadStateOf(271, "1234", URL)).toBe("running");
+    expect(downloadStateOf("271", "1234", URL)).toBe("running");
   });
 
   it("is none otherwise", () => {
     downloaded$["271/1234"].other.set("local");
-    expect(downloadStateOf(271, "1234", URL)).toBe("none");
-    expect(downloadStateOf(271, "9999", URL)).toBe("none");
+    expect(downloadStateOf("271", "1234", URL)).toBe("none");
+    expect(downloadStateOf("271", "9999", URL)).toBe("none");
   });
 });

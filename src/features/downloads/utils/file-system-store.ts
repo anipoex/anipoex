@@ -1,4 +1,5 @@
 import { Directory, File, type FileHandle, FileMode } from "expo-file-system";
+import { pathSafeKey } from "@/features/manga/utils/manga-key";
 import { type FolderEntry, saf } from "@/utils/saf";
 import type { DownloadStore } from "./download-store/download-store";
 import { NotDownloadedError } from "./download-store/utils/errors";
@@ -74,11 +75,11 @@ export function fileSystemStore(root: Directory): DownloadStore {
   };
 
   return {
-    async list(mangaId, sourceId) {
+    async list(key, sourceId) {
+      const id = pathSafeKey(key);
       const downloads = await subdir(root, named("downloads"));
       const manga =
-        downloads &&
-        (await child(downloads, (n) => idOf(n) === String(mangaId)));
+        downloads && (await child(downloads, (n) => idOf(n) === id));
       if (!manga?.dir) return [];
       const source = await child(
         new Directory(manga.uri),

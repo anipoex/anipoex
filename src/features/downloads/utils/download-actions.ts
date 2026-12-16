@@ -1,4 +1,5 @@
 import { batch } from "@legendapp/state";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import {
   downloaded$,
@@ -52,14 +53,14 @@ export function retryAllDownloads() {
 
 /** Removes every file of each hash, a cloud's conflict copies included. */
 export async function deleteDownloads(
-  mangaId: number,
+  manga: MangaKey,
   sourceId: string,
   hashes: string[],
   store: DownloadStore | undefined = currentStore(),
 ) {
   if (!store) return;
   const wanted = new Set(hashes);
-  const rows$ = downloaded$[`${mangaId}/${sourceId}`];
+  const rows$ = downloaded$[`${manga}/${sourceId}`];
   const shown = rows$.peek();
   const before = shown && { ...shown };
   // The rows change now; the files go after, and the refresh corrects a failure.
@@ -67,7 +68,7 @@ export async function deleteDownloads(
     for (const hash of hashes) rows$[hash].delete();
   });
   try {
-    const files = await store.list(mangaId, sourceId);
+    const files = await store.list(manga, sourceId);
     for (const file of files) {
       if (!wanted.has(file.hash)) continue;
       for (const path of file.paths) await store.remove(path);
@@ -75,7 +76,7 @@ export async function deleteDownloads(
   } finally {
     // A removal that failed partway still shows what is left; a folder that
     // can't be listed keeps the rows as they were.
-    await refreshDownloaded(mangaId, sourceId, store).catch((error) => {
+    await refreshDownloaded(manga, sourceId, store).catch((error) => {
       if (before) rows$.set(before);
       throw error;
     });

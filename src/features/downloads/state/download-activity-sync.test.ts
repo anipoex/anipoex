@@ -47,7 +47,7 @@ const item = (url: string, number: number) => ({
   source: { id: SOURCE, name: "Source A" },
   chapter: { url, name: url, number, scanlator: null, memo: null },
 });
-const keyOf = (url: string) => downloadKey(77, SOURCE, chapterHash(url));
+const keyOf = (url: string) => downloadKey("77", SOURCE, chapterHash(url));
 const finish = (url: string) =>
   batch(() => {
     downloadQueue$[keyOf(url)].delete();

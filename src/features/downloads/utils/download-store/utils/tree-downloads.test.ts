@@ -12,7 +12,7 @@ const tree = [
 ];
 
 test("picks the manga and source folders by id and groups by hash", () => {
-  const found = treeDownloads(tree, 7, "source-1");
+  const found = treeDownloads(tree, "7", "source-1");
   expect(found.map((d) => [d.hash, d.paths.length, d.local])).toEqual([
     ["aaaaaaaa", 1, true],
     ["bbbbbbbb", 2, false],
@@ -21,8 +21,21 @@ test("picks the manga and source folders by id and groups by hash", () => {
 });
 
 test("is empty for an unknown manga or source", () => {
-  expect(treeDownloads(tree, 9, "source-1")).toEqual([]);
-  expect(treeDownloads(tree, 7, "source-9")).toEqual([]);
+  expect(treeDownloads(tree, "9", "source-1")).toEqual([]);
+  expect(treeDownloads(tree, "7", "source-9")).toEqual([]);
+});
+
+test("finds a non-AniList manga by its path-safe key, apart from AniList's", () => {
+  const mixed = [
+    file("downloads/A [7]/Source A [source-1]/Ch 1 [aaaaaaaa].cbz"),
+    file("downloads/B [local_7]/Source A [source-1]/Ch 1 [bbbbbbbb].cbz"),
+  ];
+  expect(treeDownloads(mixed, "7", "source-1").map((d) => d.hash)).toEqual([
+    "aaaaaaaa",
+  ]);
+  expect(
+    treeDownloads(mixed, "local:7", "source-1").map((d) => d.hash),
+  ).toEqual(["bbbbbbbb"]);
 });
 
 test("puts a new chapter in the renamed folders of its ids", () => {

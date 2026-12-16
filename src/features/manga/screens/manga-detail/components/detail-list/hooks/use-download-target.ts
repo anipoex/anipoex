@@ -5,6 +5,7 @@ import {
   useAllInstalledSources,
 } from "@/features/extensions";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
+import { mangaKey } from "@/features/manga/utils/manga-key";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { noop } from "@/utils/utils";
 
@@ -25,7 +26,8 @@ export function useDownloadTarget(manga: MangaDetail) {
   const cover = manga.coverImage?.large ?? undefined;
 
   useEffect(() => {
-    if (sourceId) refreshDownloaded(id, sourceId).catch(noop);
+    if (sourceId)
+      refreshDownloaded(mangaKey("anilist", id), sourceId).catch(noop);
   }, [id, sourceId]);
 
   return {

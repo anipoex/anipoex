@@ -48,7 +48,7 @@ describe("deleteDownloads", () => {
     const { store, removed } = fakeStore();
     downloaded$["314/1234"].set({ aaaaaaaa: "local", bbbbbbbb: "local" });
 
-    await deleteDownloads(314, "1234", ["aaaaaaaa"], store as never);
+    await deleteDownloads("314", "1234", ["aaaaaaaa"], store as never);
 
     expect(removed).toEqual([
       `${DIR}/1 [aaaaaaaa].cbz`,
@@ -61,7 +61,7 @@ describe("deleteDownloads", () => {
     const { store } = fakeStore();
     downloaded$["314/1234"].set({ aaaaaaaa: "local", bbbbbbbb: "local" });
 
-    const done = deleteDownloads(314, "1234", ["aaaaaaaa"], store as never);
+    const done = deleteDownloads("314", "1234", ["aaaaaaaa"], store as never);
     expect(downloaded$.peek()["314/1234"]).toEqual({ bbbbbbbb: "local" });
     await done;
   });
@@ -76,7 +76,7 @@ describe("deleteDownloads", () => {
     downloaded$["314/1234"].set({ aaaaaaaa: "local" });
 
     await expect(
-      deleteDownloads(314, "1234", ["aaaaaaaa"], store as never),
+      deleteDownloads("314", "1234", ["aaaaaaaa"], store as never),
     ).rejects.toThrow("no access");
     expect(downloaded$.peek()["314/1234"]).toEqual({ aaaaaaaa: "local" });
   });
@@ -92,7 +92,7 @@ describe("deleteDownloads", () => {
     });
 
     await expect(
-      deleteDownloads(314, "1234", ["aaaaaaaa", "bbbbbbbb"], store as never),
+      deleteDownloads("314", "1234", ["aaaaaaaa", "bbbbbbbb"], store as never),
     ).rejects.toThrow("busy");
     // Both files of the first hash went before the second one failed.
     expect(downloaded$.peek()["314/1234"]).toEqual({ bbbbbbbb: "local" });

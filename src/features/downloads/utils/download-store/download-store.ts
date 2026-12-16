@@ -1,3 +1,4 @@
+import { type MangaKey, pathSafeKey } from "@/features/manga/utils/manga-key";
 import { desktop } from "@/utils/desktop";
 import type { DownloadRoot } from "../download-root";
 import type { StoredDownload } from "../paths";
@@ -7,7 +8,7 @@ export { NotDownloadedError };
 
 /** Where downloaded chapter files are kept. Paths are relative to the root and start with `downloads/`. */
 export interface DownloadStore {
-  list(mangaId: number, sourceId: string): Promise<StoredDownload[]>;
+  list(manga: MangaKey, sourceId: string): Promise<StoredDownload[]>;
   /** Every .cbz under downloads/, for a move. */
   listAll(): Promise<string[]>;
   /** Replaces the file at `path` with the one at `fileUri`. */
@@ -24,8 +25,8 @@ export function downloadStore(root: DownloadRoot): DownloadStore | undefined {
   if (!bridge) return undefined;
   const where = root.kind === "folder" ? root.location : "app";
   return {
-    list: (mangaId, sourceId) =>
-      bridge.downloads("list", where, mangaId, sourceId),
+    list: (manga, sourceId) =>
+      bridge.downloads("list", where, pathSafeKey(manga), sourceId),
     listAll: () => bridge.downloads("listAll", where),
     async put(path, fileUri) {
       await bridge.downloads("put", where, path, fileUri);
