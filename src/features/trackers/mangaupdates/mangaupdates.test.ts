@@ -62,6 +62,9 @@ describe("toSeries", () => {
 
   it("drops markup but keeps paragraphs", () => {
     expect(plainText("<b>A</b></p><p>B")).toBe("A\n\nB");
+    expect(plainText("**Warning:** see *Part 2 (A)*. 2 * 3 * 4")).toBe(
+      "Warning: see Part 2 (A). 2 * 3 * 4",
+    );
   });
 });
 

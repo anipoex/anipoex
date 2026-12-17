@@ -1,10 +1,12 @@
 import { useValue } from "@legendapp/state/react";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "@/components/ui/toast";
 import { localCatalog$ } from "@/features/local-catalog/state/local-catalog";
 import { useCustomLists } from "@/features/manga/hooks/use-manga-list-counts";
 import { useSaveTracking } from "@/features/manga/hooks/use-save-tracking";
 import type { MangaTracking } from "@/features/manga/hooks/use-tracking-entry";
 import { queueEdit, queueRemoval } from "@/features/manga/state/queue-entry";
+import { NO_CATALOG } from "@/features/manga/utils/catalog";
 import { accountName } from "@/features/manga/utils/custom-lists";
 import { enabledLists } from "@/features/manga/utils/enabled-lists";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
@@ -102,6 +104,8 @@ export function useTrackingSheet({
         );
       },
       (error) => {
+        if (error instanceof Error && error.message === NO_CATALOG)
+          toast.error(NO_CATALOG);
         if (!manga.local && isTransient(error)) {
           queueEdit(manga.id, entryId, form, next, shown.current);
           succeeded();

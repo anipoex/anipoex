@@ -1,6 +1,8 @@
 import { PUBLICATION_STATUSES } from "@/features/manga/constants";
+import { keyParts } from "@/features/manga/utils/manga-key";
 import { normalizeTitle } from "@/features/manga/utils/source-match";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
+import { TRACKERS } from "@/features/trackers/definitions";
 import { MediaFormat, MediaStatus } from "@/graphql/types.generated";
 
 const COUNTRIES: Partial<Record<string, { name: string; kind: string }>> = {
@@ -80,7 +82,13 @@ export function metaLines(manga: MangaDetail) {
     titles: titleRows(manga),
     state,
     // Said first: nothing else on the detail shows it isn't AniList's.
-    kind: [manga.local && "Local", kind].filter(Boolean).join(" · "),
+    kind: [manga.local && sourceName(manga), kind].filter(Boolean).join(" · "),
     country,
   };
+}
+
+/** Where a manga not from AniList comes from: a tracking site, or Local. */
+function sourceName(manga: MangaDetail) {
+  const source = manga.key && keyParts(manga.key).source;
+  return TRACKERS.find((t) => t.id === source)?.name ?? "Local";
 }

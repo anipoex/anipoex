@@ -63,6 +63,9 @@ export const anilistCatalog: Catalog = {
     removeTracking(anilistId(key), entryId, options),
 };
 
+export const NO_CATALOG =
+  "Set up the local catalog in Settings › Sync to keep this manga";
+
 export const UNDO_SKIPPED = "Not undone: it changed on another device since";
 
 /** The manga's key in the progress file: a catalog id, or the whole key. */
@@ -78,7 +81,7 @@ function changeLocal(
   quiet?: boolean,
 ) {
   const docs = localCatalog$.docs.peek();
-  if (!docs) throw new Error("The local catalog hasn't loaded yet");
+  if (!docs) throw new Error(NO_CATALOG);
   const progress = change(docs.progress);
   if (progress !== docs.progress)
     setLocalDocs({ catalog: docs.catalog, progress });

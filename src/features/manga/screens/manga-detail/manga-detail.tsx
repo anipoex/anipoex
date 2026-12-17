@@ -42,7 +42,7 @@ export function MangaDetail() {
   const key = useRouteMangaKey();
   const anilistId = key && anilistIdOf(key);
   const maxHeaderHeight = useMaxHeaderHeight();
-  const { manga, loading, fetching, refreshing, refresh, queued } =
+  const { manga, loading, fetching, refreshing, refresh, unreachable, queued } =
     useMangaEntry(key);
   const sources = useAllInstalledSources();
   const { match, matching } = useSourceMatch(key);
@@ -167,11 +167,20 @@ export function MangaDetail() {
             <LoadingState />
           ) : (
             <EmptyState
-              title="Manga not found"
+              title={
+                unreachable ? "Couldn't load this manga" : "Manga not found"
+              }
               description={
-                anilistId == null
-                  ? "It isn't in your local catalog."
-                  : "We couldn't find this manga on AniList."
+                unreachable
+                  ? "MangaUpdates didn't answer. Check your connection."
+                  : anilistId == null
+                    ? "It isn't in your local catalog."
+                    : "We couldn't find this manga on AniList."
+              }
+              actions={
+                unreachable
+                  ? [{ label: "Try again", onPress: () => void refresh() }]
+                  : undefined
               }
             />
           )}

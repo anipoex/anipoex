@@ -5,8 +5,17 @@ import {
   useQuery,
 } from "@apollo/client/react";
 import { useValue } from "@legendapp/state/react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { requestSync } from "@/features/sync/state/engine";
+import {
+  canReachMangaUpdates,
+  fetchSeries,
+  series$,
+} from "@/features/trackers/mangaupdates/state/series";
+import {
+  isStale,
+  seriesManga,
+} from "@/features/trackers/mangaupdates/utils/series-manga";
 import { session$ } from "@/state/session";
 import { MangaDetailDocument } from "../graphql/manga-detail.generated";
 import { MangaDetailFragmentDoc } from "../graphql/manga-fragments.generated";
@@ -20,16 +29,31 @@ import { usePrequels } from "./use-prequels";
 const CONTEXT = { errorMessage: "Couldn't load this manga" };
 
 /**
- * The manga's AniList detail, or a local one from the catalog gist's copy,
- * with no AniList request; none for any other key.
+ * The manga's AniList detail, or one from the catalog gist's copy (local or
+ * tracked elsewhere) with no AniList request; a MangaUpdates series not in
+ * your lists comes from the device's cache of it.
  */
 export function useMangaEntry(key: MangaKey | null) {
   const mediaId = key && anilistIdOf(key);
-  const isLocal = !!key && keyParts(key).source === "local";
-  // The same object while the gist's copy of it is unchanged.
-  const local = useValue(() =>
-    isLocal && key ? localCatalog.entry(key) : undefined,
+  const parts = key ? keyParts(key) : undefined;
+  const isLocal = !!parts && parts.source !== "anilist";
+  const seriesId = parts?.source === "mangaupdates" ? parts.id : undefined;
+  // The same object while the gist's or the cache's copy is unchanged.
+  const local = useValue(() => {
+    if (!isLocal || !key) return undefined;
+    const listed = localCatalog.entry(key);
+    if (listed || !seriesId) return listed;
+    const cached = series$.byId.get()?.[seriesId];
+    return cached && seriesManga(cached);
+  });
+  // True from the first render, or an uncached series flashes "not found".
+  const [fetchingSeries, setFetchingSeries] = useState(
+    () =>
+      !!seriesId &&
+      canReachMangaUpdates &&
+      isStale(series$.byId.peek()?.[seriesId], Date.now()),
   );
+  const [seriesFailed, setSeriesFailed] = useState(false);
   const client = useApolloClient();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -50,11 +74,31 @@ export function useMangaEntry(key: MangaKey | null) {
 
   usePrequels(key, data?.Media);
 
+  const loadSeries = useCallback(
+    (force: boolean) => {
+      if (!seriesId || !canReachMangaUpdates) return;
+      if (!force && !isStale(series$.byId.peek()?.[seriesId], Date.now()))
+        return;
+      setFetchingSeries(true);
+      setSeriesFailed(false);
+      // A failure keeps the cached copy; a missing series reads as not found.
+      return fetchSeries(seriesId)
+        .catch(() => setSeriesFailed(true))
+        .finally(() => setFetchingSeries(false));
+    },
+    [seriesId],
+  );
+
+  useEffect(() => {
+    loadSeries(false);
+  }, [loadSeries]);
+
   const priorId = cached.data?.mediaListEntry?.id;
   // The client hits the network and the fragment above picks the data up.
   const refresh = useCallback(() => {
     // A sync reads the gist; its own row in Settings shows a failure.
-    if (isLocal) return requestSync().catch(() => {});
+    if (isLocal)
+      return Promise.all([requestSync().catch(() => {}), loadSeries(true)]);
     if (mediaId == null) return;
 
     setRefreshing(true);
@@ -78,7 +122,7 @@ export function useMangaEntry(key: MangaKey | null) {
         .catch(() => {})
         .finally(() => setRefreshing(false))
     );
-  }, [client, mediaId, priorId, isLocal]);
+  }, [client, mediaId, priorId, isLocal, loadSeries]);
 
   // Partial while incomplete, so its half paints now. Once complete it wins:
   // the query's `@nonreactive` data never sees a later save.
@@ -95,11 +139,13 @@ export function useMangaEntry(key: MangaKey | null) {
       : mediaId == null
         ? undefined
         : toDetail(mediaId, media),
-    loading: loading && !cached.complete,
+    loading: (loading && !cached.complete) || (fetchingSeries && !local),
     /** The detail's request is in flight, a first load or a refresh. */
-    fetching: loading || refreshing,
+    fetching: loading || refreshing || fetchingSeries,
     refreshing,
     refresh,
+    /** MangaUpdates couldn't be reached and nothing of the series is cached. */
+    unreachable: seriesFailed && !local,
     /** A change to this entry waits to be sent. */
     queued,
   };

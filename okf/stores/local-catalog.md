@@ -41,5 +41,7 @@ adding it back keeps its progress, score and dates.
 The progress file keys a local manga by its catalog id and a manga tracked from another
 site by `<tracker>:<id>` (`mangaupdates:55808135203`). A tracker's entry is saved and
 removed like a local manga's; a new one also gets `trackers: { <tracker>: "<id>" }`.
+It is added from the series' detail ("Add to list"), and nothing goes into the catalog
+file: what the series is comes from the device's [MangaUpdates series](mangaupdates-series.md).
 The merge takes the newer of the two copies of each local or tracked key; a key of a
 tracker anipoex doesn't save (another app's) is kept only as the gist has it.

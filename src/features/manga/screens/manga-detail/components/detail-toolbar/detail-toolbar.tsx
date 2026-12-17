@@ -4,10 +4,11 @@ import { Toolbar } from "@/components/layout/toolbar";
 import { Dialog } from "@/components/ui/dialog";
 import { Icons } from "@/components/ui/icon";
 import type { MenuAction } from "@/components/ui/menu";
+import { keyParts } from "@/features/manga/utils/manga-key";
 import type { SourceMatch } from "@/features/manga/utils/source-match";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
-import { anilist } from "@/features/trackers/definitions";
+import { anilist, TRACKERS } from "@/features/trackers/definitions";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
@@ -39,6 +40,8 @@ export function DetailToolbar({
     confirming?.onPressMode === "dialog" ? confirming.dialogConfig : undefined;
   // A local manga's page is the catalog's own, if it keeps one.
   const url = manga.local ? manga.siteUrl : anilist.mangaUrl(manga.id);
+  const tracker =
+    manga.key && TRACKERS.find((t) => t.id === keyParts(manga.key).source);
 
   return (
     <>
@@ -104,7 +107,11 @@ export function DetailToolbar({
                 icon={Icons.openExternal}
                 onPress={() => openExternal(url)}
               >
-                {manga.local ? "Website" : "View on AniList"}
+                {manga.local
+                  ? tracker
+                    ? `View on ${tracker.name}`
+                    : "Website"
+                  : "View on AniList"}
               </Stack.Toolbar.MenuAction>
             )}
           </Stack.Toolbar.Menu>

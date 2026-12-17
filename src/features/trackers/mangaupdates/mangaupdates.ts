@@ -41,13 +41,15 @@ interface RawSeries {
 
 const text = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
 
-/** MangaUpdates writes its descriptions in HTML. */
+/** MangaUpdates writes its descriptions in HTML, with markdown's emphasis. */
 export function plainText(html: string | undefined) {
   if (!html) return null;
   const plain = html
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/p>\s*/gi, "\n\n")
     .replace(/<[^>]+>/g, "")
+    .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1")
+    .replace(/(^|[\s(])\*(\S(?:.*?\S)?)\*(?=[\s.,;:!?)]|$)/gm, "$1$2")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")

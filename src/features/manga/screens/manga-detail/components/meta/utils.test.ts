@@ -69,5 +69,8 @@ describe("metaLines", () => {
     } as MangaDetail;
     expect(metaLines(local).kind).toBe("Local · Manhwa");
     expect(metaLines({ ...local, local: false }).kind).toBe("Manhwa");
+    expect(metaLines({ ...local, key: "mangaupdates:55808135203" }).kind).toBe(
+      "MangaUpdates · Manhwa",
+    );
   });
 });

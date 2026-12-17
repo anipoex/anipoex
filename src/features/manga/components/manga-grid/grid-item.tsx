@@ -277,7 +277,7 @@ export const GridItem = memo(function GridItem({
         },
       ];
   const items: MenuItem[] = [
-    // A search result from another site has nothing to file yet.
+    // A search result from another site is added from its detail.
     ...(progress.listed || queued || (item.key && !localCatalog.entry(item.key))
       ? []
       : [

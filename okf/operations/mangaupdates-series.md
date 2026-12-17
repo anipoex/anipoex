@@ -11,7 +11,8 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T00:00:00Z }
 
 - **Read as** title, other titles, cover (full and thumbnail), type (Manga, Manhwa,
   Novel…), year, genres, description (sent as HTML, kept as plain text), whether it is
-  finished, its publishing status in MangaUpdates' own words, and its page's URL.
+  finished, its publishing status in MangaUpdates' own words, and its page's URL. The
+  description's markdown emphasis (`**bold**`, `*italic*`) is dropped with the HTML.
 - **Chapters** count only once the series is finished: a running series' latest chapter
   is not a total.
 

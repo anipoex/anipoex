@@ -17,3 +17,6 @@ just the ids (`mangaupdates:<id>` entries), and every device reads the series it
   skipped. A series MangaUpdates no longer answers for is tried once per session; being
   offline or MangaUpdates being busy waits for the next change or reconnect.
 - **Until it is read**, the manga shows as "MangaUpdates <id>" with no cover.
+- **Opening a series** (a search result or a tracked manga) reads it when the device has
+  none or its copy is over a week old, and the detail's Refresh reads it again. A failed
+  read keeps the old copy. A series that is not in your lists stays cached too.
