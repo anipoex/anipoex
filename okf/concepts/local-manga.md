@@ -36,6 +36,10 @@ gist. Its tracking row shows the progress file's entry and can't be edited yet. 
 chapters, downloads and reading positions work as for any manga, keyed by its own key;
 finishing a chapter saves no progress yet, to AniList or the gist.
 
+A local manga in Reading is scanned with AniList's Reading manga (Scan all and Activity's
+scan), notifies its new chapters, and shows in Home's Continue reading and the reading
+queue, each opening its own detail or reader.
+
 Progress keys that aren't a catalog id belong to other apps and are ignored. In this
 phase local manga are read-only: saving their status or progress comes next, and until
 then select mode and the card's menu leave them out.

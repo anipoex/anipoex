@@ -14,13 +14,14 @@ import { session$ } from "@/state/session";
 import { settings$ } from "@/state/settings";
 import { MangaListDocument } from "../graphql/manga-list.generated";
 import { readableSources } from "../utils/best-source";
+import { localCatalog } from "../utils/catalog";
 import {
   type LibraryEntry,
   libraryStatus,
   runLibrary,
   scanOrder,
 } from "../utils/library-run";
-import { type MangaKey, mangaKey } from "../utils/manga-key";
+import type { MangaKey } from "../utils/manga-key";
 import { AUTO_RECHECK_DAYS, RECENT_SCAN_MS } from "../utils/msu";
 import {
   askToNotifyNewChapters,
@@ -29,7 +30,7 @@ import {
 import { startLibraryActivity } from "../utils/scan-activity";
 import { unreadInOrder } from "../utils/source-classify";
 import { readMatch, searchTitles } from "../utils/source-match";
-import { type MangaEntry, toEntries } from "../utils/to-entries";
+import { entryKey, type MangaEntry, toEntries } from "../utils/to-entries";
 import { exclusions$ } from "./exclusions";
 import { manualTitles } from "./manual-matches";
 import { readNewChapters } from "./new-chapters";
@@ -81,7 +82,7 @@ export async function scanManga(
     toast("No sources installed");
     return;
   }
-  const key = mangaKey("anilist", media.id);
+  const key = entryKey(media);
   const { keep, sources } = sourcesOf(key);
   const result = await scanSources({
     key,
@@ -98,6 +99,13 @@ export async function scanManga(
   if (result.recent) toast("Checked recently");
 }
 
+/** The local catalog's manga in Reading, scanned beside AniList's. */
+const localReading = () =>
+  localCatalog
+    .list()
+    .filter((m) => m.media.mediaListEntry?.status === MediaListStatus.Current)
+    .map((m) => m.media);
+
 /** Whether the Reading scan runs, list loading included; not persisted. */
 export const libraryScan$ = observable(false);
 
@@ -107,15 +115,15 @@ let runId = 0;
 /** The run's sources skipped as slow, id to name; a retry takes one out. */
 let skipped = new Map<string, string>();
 /** The run's manga by id, for a retry to queue again. */
-let entries = new Map<number, LibraryEntry>();
+let entries = new Map<MangaKey, LibraryEntry>();
 /** Where each manga's news starts, for the run's manga whose scan found some. */
-let grown = new Map<number, number>();
+let grown = new Map<MangaKey, number>();
 
 /** Stops the Reading scan: the manga in progress at once, then the rest. */
 export function stopReadingScan() {
   stopped = true;
   for (const m of Object.values(readingQueue$.peek()))
-    if (m.state === "running") stopScanAll(mangaKey("anilist", m.mangaId));
+    if (m.state === "running") stopScanAll(m.key);
 }
 
 /**
@@ -127,8 +135,8 @@ export function retrySkipped(sourceId: string) {
   if (!missed || stopped) return;
   skipped.delete(sourceId);
   readingRun$.skipped[sourceId].delete();
-  for (const id of missed.mangaIds) {
-    const entry = entries.get(id);
+  for (const key of missed.keys) {
+    const entry = entries.get(key);
     if (entry) queueRetry(entry, sourceId);
   }
 }
@@ -139,15 +147,15 @@ export function retryAllSkipped() {
 }
 
 /** Adds the manga to the ones the slow source was left out of. */
-function missed(sourceId: string, mangaId: number) {
+function missed(sourceId: string, key: MangaKey) {
   const skipped$ = readingRun$.skipped[sourceId];
-  const ids = skipped$.mangaIds.peek();
-  if (ids?.includes(mangaId)) return;
-  if (ids) skipped$.mangaIds.push(mangaId);
+  const keys = skipped$.keys.peek();
+  if (keys?.includes(key)) return;
+  if (keys) skipped$.keys.push(key);
   else
     skipped$.set({
       name: skipped.get(sourceId) ?? sourceId,
-      mangaIds: [mangaId],
+      keys: [key],
     });
 }
 
@@ -187,7 +195,10 @@ export async function scanReading({
             .catch(() => null);
     if (!result) return;
     const media = new Map(
-      (given ?? toEntries(result.data)).map((m) => [m.id, m]),
+      (given ?? [...toEntries(result.data), ...localReading()]).map((m) => [
+        entryKey(m),
+        m,
+      ]),
     );
     if (!media.size) {
       toast("No manga in Reading");
@@ -195,7 +206,7 @@ export async function scanReading({
     }
     const ordered = scanOrder(
       [...media.values()].map((m) => ({
-        mangaId: m.id,
+        key: entryKey(m),
         name: m.title?.userPreferred ?? "",
         cover: m.coverImage?.medium ?? undefined,
         read: m.mediaListEntry?.progress ?? 0,
@@ -213,7 +224,7 @@ export async function scanReading({
     }
 
     skipped = new Map();
-    entries = new Map(ordered.map((e) => [e.mangaId, e]));
+    entries = new Map(ordered.map((e) => [e.key, e]));
     grown = new Map();
     fillQueue(ordered);
     // A read past this is stopped, and its source skipped for the rest of the run.
@@ -222,7 +233,7 @@ export async function scanReading({
       queue: readingQueue,
       skipped,
       scan: (entry, activity) => {
-        const key = mangaKey("anilist", entry.mangaId);
+        const { key } = entry;
         const { keep, sources } = sourcesOf(key);
         // A retry reads its sources whatever their last read or speed.
         const limits = !entry.only && !everything;
@@ -230,7 +241,7 @@ export async function scanReading({
           key,
           sources,
           titles: searchTitles(
-            media.get(entry.mangaId) ?? {},
+            media.get(key) ?? {},
             manualTitles(key),
             prequelTitles(key),
           ),
@@ -248,14 +259,14 @@ export async function scanReading({
                   after: slowAfter,
                   skipped,
                   missed: (id) => {
-                    if (run === runId) missed(id, entry.mangaId);
+                    if (run === runId) missed(id, key);
                   },
                 }
               : undefined,
         })
           .then((result) => {
             if (run === runId && result.grew !== undefined)
-              grown.set(entry.mangaId, result.grew);
+              grown.set(key, result.grew);
             return result;
           })
           .finally(() => {
@@ -265,7 +276,7 @@ export async function scanReading({
       // Any source the manga can be read from counts, not only the one picked:
       // a manga with no pick, or a pick behind, still has new chapters.
       unread: (entry) => {
-        const key = mangaKey("anilist", entry.mangaId);
+        const { key } = entry;
         const probes = countedProbes(key, probes$[key].peek() ?? {});
         const readable = readableSources(
           sourcesOf(key).sources,
@@ -276,8 +287,7 @@ export async function scanReading({
           0,
           ...readable.map((s) => unreadInOrder(probes[s.id], entry.read)),
         );
-        if (n > 0 && run === runId)
-          readingRun$.withNew[entry.mangaId].set(true);
+        if (n > 0 && run === runId) readingRun$.withNew[key].set(true);
         return n;
       },
       activity: startLibraryActivity({
@@ -287,9 +297,8 @@ export async function scanReading({
         // whose chapters an earlier scan found, posts nothing.
         notifyNew: async () => {
           const list = await Promise.all(
-            [...grown].flatMap(([mangaId, since]) => {
-              const e = entries.get(mangaId);
-              const key = mangaKey("anilist", mangaId);
+            [...grown].flatMap(([key, since]) => {
+              const e = entries.get(key);
               return e
                 ? readNewChapters(
                     { key, name: e.name, cover: e.cover, read: e.read },
@@ -304,7 +313,7 @@ export async function scanReading({
             list.filter((m) => m !== undefined),
             {
               scanned: [...entries.values()].map((e) => ({
-                key: mangaKey("anilist", e.mangaId),
+                key: e.key,
                 name: e.name,
               })),
             },
@@ -321,8 +330,7 @@ export async function scanReading({
             action: {
               label: "Undo picks",
               onAction: () => {
-                for (const p of picks)
-                  undoPick(mangaKey("anilist", p.mangaId), p);
+                for (const p of picks) undoPick(p.key, p);
               },
             },
           }

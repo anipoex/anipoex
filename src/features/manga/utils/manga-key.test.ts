@@ -99,6 +99,7 @@ test("mangaHref links a page under the detail", () => {
 
 test("mangaLink is the app's deep link to the detail", () => {
   expect(mangaLink(mangaKey("anilist", 12))).toBe("anipoex://manga/anilist/12");
+  expect(mangaLink(mangaKey("local", "12"))).toBe("anipoex://manga/local/12");
 });
 
 test("pathSafeKey leaves an AniList id as it is and drops the colon", () => {

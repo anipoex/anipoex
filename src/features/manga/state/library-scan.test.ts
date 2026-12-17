@@ -2,7 +2,25 @@ import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { observable } from "@legendapp/state";
 import { mockExtensions } from "@/features/extensions/utils/extensions.mock";
 import { mockClient } from "@/graphql/client.mock";
+import { mockReactNative } from "@/utils/react-native.mock";
 import { memoryStorage } from "../utils/chapter-storage/chapter-storage.mock";
+
+mock.module("expo-haptics", () => ({
+  NotificationFeedbackType: { Success: "success", Error: "error" },
+  notificationAsync: async () => {},
+  selectionAsync: async () => {},
+}));
+mock.module("react-native", () => mockReactNative({}));
+mock.module("@/state/observable-persist", () => ({
+  ObservablePersist: class {
+    getTable = () => undefined;
+    getMetadata = () => undefined;
+    set = () => {};
+    setMetadata = () => {};
+    deleteTable = () => {};
+    deleteMetadata = () => {};
+  },
+}));
 
 // Titles whose search never answers, so the scan stays on them.
 const held = new Set<string>();
@@ -86,6 +104,9 @@ const { source$ } = await import("./source");
 const { probes$, turns } = await import("./probes");
 const { toEntries } = await import("../utils/to-entries");
 const { settings$ } = await import("@/state/settings");
+const { resetLocalCatalog, setLocalDocs } = await import(
+  "@/features/local-catalog/state/local-catalog"
+);
 
 const media = (id: number, title: string) => ({
   id,
@@ -132,6 +153,37 @@ describe("scanReading", () => {
       ["No manga in Reading"],
     ]);
     expect(startLibraryActivity).not.toHaveBeenCalled();
+  });
+
+  it("scans local Reading manga beside AniList's, under their own keys", async () => {
+    reply = async () => list(media(430, "Thirty"));
+    setLocalDocs({
+      catalog: {
+        updatedAt: 1,
+        anime: [],
+        manga: [
+          { id: 430, title: { romaji: "Local Thirty" } },
+          { id: 431, title: { romaji: "Local Planned" } },
+        ],
+      },
+      progress: {
+        version: 1,
+        updatedAt: 1,
+        anime: {},
+        manga: {
+          430: { status: "CURRENT", progress: 0, updatedAt: 1 },
+          431: { status: "PLANNING", progress: 0, updatedAt: 1 },
+        },
+      },
+    });
+    await scanReading();
+    resetLocalCatalog();
+    const queries = search.mock.calls.map(([, q]) => q);
+    expect(queries).toContain("Thirty");
+    expect(queries).toContain("Local Thirty");
+    expect(queries).not.toContain("Local Planned");
+    expect(probes$["430"].peek()?.a).toBeDefined();
+    expect(probes$["local:430"].peek()?.a).toBeDefined();
   });
 
   it("no sources installed", async () => {
@@ -226,9 +278,9 @@ describe("the Reading scan's queue", () => {
     reply = async () => list(media(420, "Twenty"), media(421, "Twentyone"));
     const done = scanReading();
     await until(() => search.mock.calls.length > 0);
-    expect(Object.values(readingQueue$.peek()).map((m) => m.mangaId)).toContain(
-      420,
-    );
+    expect(
+      Object.values(readingQueue$.peek()).map((m) => Number(m.key)),
+    ).toContain(420);
     expect(readingRun$.peek()).not.toBeNull();
     stopReadingScan();
     await done;
@@ -247,7 +299,7 @@ describe("the Reading scan's queue", () => {
     await flush();
     expect(libraryScan$.get()).toBe(true);
     expect(
-      Object.values(readingQueue$.peek()).map((m) => [m.mangaId, m.state]),
+      Object.values(readingQueue$.peek()).map((m) => [Number(m.key), m.state]),
     ).toEqual([[423, "running"]]);
     stopReadingScan();
     await done;
@@ -309,10 +361,10 @@ describe("the Reading scan's queue", () => {
       reply = async () =>
         list(media(425, "Twentyfive"), media(426, "Twentysix"));
       const done = scanReading();
-      await until(() => readingRun$.skipped.b.mangaIds.peek()?.length === 2);
+      await until(() => readingRun$.skipped.b.keys.peek()?.length === 2);
       expect(readingRun$.skipped.b.peek()).toEqual({
         name: "Source B",
-        mangaIds: [425, 426],
+        keys: ["425", "426"],
       });
       search.mockClear();
       retrySkipped("b");

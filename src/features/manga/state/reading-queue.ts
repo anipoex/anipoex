@@ -1,5 +1,6 @@
 import { observable } from "@legendapp/state";
 import type { LibraryEntry, LibraryQueue } from "../utils/library-run";
+import type { MangaKey } from "../utils/manga-key";
 
 export interface QueuedManga extends LibraryEntry {
   id: string;
@@ -16,7 +17,7 @@ export interface ReadingRun {
   /** By manga id, so a retry counts once. */
   withNew: Record<string, true>;
   /** By source id, the manga each slow source was left out of. */
-  skipped: Record<string, { name: string; mangaIds: number[] }>;
+  skipped: Record<string, { name: string; keys: MangaKey[] }>;
 }
 
 /** The running Reading scan's tally; null when none runs. Not persisted. */
@@ -79,9 +80,7 @@ export function clearQueue() {
 /** Queues the manga last, to scan only `sourceId`, unless it's already queued for it. */
 export function queueRetry(entry: LibraryEntry, sourceId: string) {
   const all = Object.values(readingQueue$.peek());
-  const waiting = all.find(
-    (m) => m.state === "queued" && m.mangaId === entry.mangaId,
-  );
+  const waiting = all.find((m) => m.state === "queued" && m.key === entry.key);
   if (waiting) {
     // Queued for every source already, or for this one.
     if (!waiting.only || waiting.only.includes(sourceId)) return;

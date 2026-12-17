@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import type { LibraryEntry } from "../utils/library-run";
 import {
   clearQueue,
@@ -13,9 +14,9 @@ import {
   settle,
 } from "./reading-queue";
 
-const entry = (mangaId: number): LibraryEntry => ({
-  mangaId,
-  name: `Manga ${mangaId}`,
+const entry = (id: number): LibraryEntry => ({
+  key: String(id) as MangaKey,
+  name: `Manga ${id}`,
   read: 0,
 });
 const queued = () =>
@@ -30,17 +31,17 @@ describe("readingQueue", () => {
     fillQueue([entry(1), entry(2)]);
     expect(readingQueue.left()).toBe(2);
     const first = readingQueue.next();
-    expect(first?.mangaId).toBe(1);
+    expect(first?.key).toBe("1");
     expect(readingQueue$[first?.id ?? ""].state.peek()).toBe("running");
     expect(readingQueue.left()).toBe(1);
-    expect(readingQueue.next()?.mangaId).toBe(2);
+    expect(readingQueue.next()?.key).toBe("2");
     expect(readingQueue.next()).toBeUndefined();
   });
 
   test("scanNext moves a manga to the front", () => {
     fillQueue([entry(1), entry(2), entry(3)]);
     scanNext(queued()[2].id);
-    expect(readingQueue.next()?.mangaId).toBe(3);
+    expect(readingQueue.next()?.key).toBe("3");
   });
 
   test("ignores Remove and Scan next once a manga runs", () => {
@@ -58,7 +59,7 @@ describe("readingQueue", () => {
   test("removeFromQueue drops a queued manga", () => {
     fillQueue([entry(1), entry(2)]);
     removeFromQueue(queued()[0].id);
-    expect(readingQueue.next()?.mangaId).toBe(2);
+    expect(readingQueue.next()?.key).toBe("2");
   });
 
   test("clearQueue keeps the running ones", () => {
@@ -96,7 +97,7 @@ describe("queueRetry", () => {
     readingQueue.next();
     queueRetry(entry(1), "source-1");
     const last = queued().at(-1);
-    expect(last).toMatchObject({ mangaId: 1, only: ["source-1"] });
+    expect(last).toMatchObject({ key: "1", only: ["source-1"] });
     expect(queued()).toHaveLength(2);
   });
 

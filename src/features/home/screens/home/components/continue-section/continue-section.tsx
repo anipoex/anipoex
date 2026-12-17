@@ -1,4 +1,3 @@
-import { useFragment } from "@apollo/client/react";
 import { Image } from "expo-image";
 import { Typography } from "panelui-native/components/typography";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
@@ -12,10 +11,11 @@ import { Icon } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import type { ContinueItem } from "@/features/home/utils/continue-items";
-import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { useRailScroll } from "../../hooks/use-rail-scroll";
 import { SectionActions } from "../section-actions";
 import { useContinueActions } from "./hooks/use-continue-actions";
+import { useContinueMedia } from "./hooks/use-continue-media";
 
 export interface ContinueSectionProps {
   title: string;
@@ -41,7 +41,7 @@ export function ContinueSection({ title, items }: ContinueSectionProps) {
           ref={ref}
           horizontal
           data={items}
-          keyExtractor={(item) => String(item.mangaId)}
+          keyExtractor={(item) => item.key}
           estimatedItemSize={280}
           recycleItems
           columnWrapperStyle={{ gap: 12 }}
@@ -52,7 +52,7 @@ export function ContinueSection({ title, items }: ContinueSectionProps) {
             // Fixed, so every card in the row lines up: two title lines fit.
             <View className="h-24.5 w-70">
               <ContinueCard
-                mangaId={item.mangaId}
+                mangaKey={item.key}
                 unread={item.unread}
                 chapterId={item.next?.id}
                 chapterNumber={item.next?.number}
@@ -67,26 +67,22 @@ export function ContinueSection({ title, items }: ContinueSectionProps) {
 
 /** Title, cover and progress from the cache, so a save in the reader shows. */
 const ContinueCard = memo(function ContinueCard({
-  mangaId,
+  mangaKey,
   unread,
   chapterId,
   chapterNumber,
 }: {
-  mangaId: number;
+  mangaKey: MangaKey;
   unread: number;
   chapterId?: string;
   chapterNumber?: number;
 }) {
   const { open, icon, menu } = useContinueActions(
-    mangaId,
+    mangaKey,
     chapterId,
     chapterNumber,
   );
-  const { data } = useFragment({
-    fragment: MangaMediaFragmentDoc,
-    fragmentName: "MangaMedia",
-    from: { __typename: "Media", id: mangaId },
-  });
+  const data = useContinueMedia(mangaKey);
   const read = data.mediaListEntry?.progress ?? 0;
   const title = data.title?.userPreferred ?? "";
 

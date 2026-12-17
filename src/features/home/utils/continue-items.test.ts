@@ -41,15 +41,15 @@ describe("continueItems", () => {
     readAt: 1,
   });
 
-  it("leaves out a manga that isn't AniList's, and junk keys", () => {
+  it("continues a local manga under its key, and leaves out junk keys", () => {
     const items = continueItems({
-      matches: { "local:abc": match("/m1"), "1.5": match("/m2") },
-      stored: { "local:abc": stored("/m1", [1, 2]) },
-      statuses: { "local:abc": MediaListStatus.Current },
-      progress: { "local:abc": 1 },
-      lasts: { "local:abc": 2 },
+      matches: { "local:12": match("/m1"), "1.5": match("/m2") },
+      stored: { "local:12": stored("/m1", [1, 2]) },
+      statuses: { "local:12": MediaListStatus.Current },
+      progress: { "local:12": 1 },
+      lasts: { "local:12": 2 },
     });
-    expect(items).toEqual([]);
+    expect(items.map((item) => item.key)).toEqual(["local:12"]);
   });
 
   it("continues from a saved position", () => {
@@ -104,7 +104,7 @@ describe("continueItems", () => {
       lasts: { 1: 81, 2: 6 },
       ends: { 1: 81 },
     });
-    expect(items.map((item) => item.mangaId)).toEqual([2, 1]);
+    expect(items.map((item) => item.key)).toEqual(["2", "1"]);
   });
 
   it("ignores a position its progress already read", () => {
@@ -128,7 +128,7 @@ describe("continueItems", () => {
       lasts: { 1: 12 },
     });
     expect(items).toHaveLength(1);
-    expect(items[0].mangaId).toBe(1);
+    expect(items[0].key).toBe("1");
     expect(items[0].unread).toBe(2);
     expect(items[0].next?.number).toBe(11);
     expect(items[0].latest).toBe(12 * 86_400_000);
@@ -152,7 +152,7 @@ describe("continueItems", () => {
       lasts: Object.fromEntries(ids.map((id) => [id, 2])),
       positions: { 6: at(1), 7: at(1) },
     });
-    expect(items.map((item) => item.mangaId).sort()).toEqual([1, 2]);
+    expect(items.map((item) => item.key).sort()).toEqual(["1", "2"]);
   });
 
   it("excludes a manga without a found match", () => {
@@ -223,9 +223,9 @@ describe("continueItems", () => {
       progress: { 1: 10, 2: 1, 3: 10 },
       lasts: { 1: 12.5, 2: 2, 3: 11 },
     });
-    expect(items.map((item) => item.mangaId)).toEqual([3, 2, 1]);
+    expect(items.map((item) => item.key)).toEqual(["3", "2", "1"]);
     expect(items[0].next).toBeUndefined();
-    expect(items[2]).toEqual({ mangaId: 1, unread: 2, latest: 0 });
+    expect(items[2]).toEqual({ key: "1", unread: 2, latest: 0 });
   });
 
   it("excludes a manga with no last chapter known, or none past progress", () => {
@@ -236,8 +236,8 @@ describe("continueItems", () => {
         statuses: reading,
         progress: { 1: 1, 2: 2 },
         lasts: { 2: 5 },
-      }).map((item) => item.mangaId),
-    ).toEqual([2]);
+      }).map((item) => item.key),
+    ).toEqual(["2"]);
   });
 
   it("excludes a .5 past progress unless it's being read", () => {
@@ -262,6 +262,6 @@ describe("continueItems", () => {
       progress: { 1: 1, 2: 1 },
       lasts: { 1: 2, 2: 2 },
     });
-    expect(items.map((item) => item.mangaId)).toEqual([2, 1]);
+    expect(items.map((item) => item.key)).toEqual(["2", "1"]);
   });
 });

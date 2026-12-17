@@ -1,4 +1,3 @@
-import { useFragment } from "@apollo/client/react";
 import { Box, Column, FlowRow, LazyRow, Row } from "@expo/ui/jetpack-compose";
 import {
   align,
@@ -23,10 +22,11 @@ import { Badge } from "@/components/ui/badge";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
-import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { ContinueSectionProps } from "./continue-section";
 import { useContinueActions } from "./hooks/use-continue-actions";
+import { useContinueMedia } from "./hooks/use-continue-media";
 
 const CARD_WIDTH = 250;
 
@@ -41,12 +41,12 @@ export function ContinueSection({ title, items }: ContinueSectionProps) {
       >
         <LazyRow.Items
           data={items}
-          keyExtractor={(item) => String(item.mangaId)}
+          keyExtractor={(item) => item.key}
           estimatedItemSize={CARD_WIDTH}
         >
           {({ item }) => (
             <ContinueCard
-              mangaId={item.mangaId}
+              mangaKey={item.key}
               unread={item.unread}
               chapterId={item.next?.id}
               chapterNumber={item.next?.number}
@@ -61,7 +61,7 @@ export function ContinueSection({ title, items }: ContinueSectionProps) {
 // Values, not the item: the list's items are rebuilt whenever one changes.
 const ContinueCard = memo(function ContinueCard(props: CardValues) {
   const { open, icon, menu } = useContinueActions(
-    props.mangaId,
+    props.mangaKey,
     props.chapterId,
     props.chapterNumber,
   );
@@ -73,7 +73,7 @@ const ContinueCard = memo(function ContinueCard(props: CardValues) {
 });
 
 interface CardValues {
-  mangaId: number;
+  mangaKey: MangaKey;
   unread: number;
   chapterId?: string;
   chapterNumber?: number;
@@ -81,7 +81,7 @@ interface CardValues {
 
 /** The tonal card; `ContextMenu` hands it the long press. */
 function Card({
-  mangaId,
+  mangaKey,
   unread,
   chapterId,
   chapterNumber,
@@ -94,11 +94,7 @@ function Card({
   onLongPress?: () => void;
 }) {
   const m3 = useThemeM3Colors();
-  const { data } = useFragment({
-    fragment: MangaMediaFragmentDoc,
-    fragmentName: "MangaMedia",
-    from: { __typename: "Media", id: mangaId },
-  });
+  const data = useContinueMedia(mangaKey);
   const read = data.mediaListEntry?.progress ?? 0;
   const name = data.title?.userPreferred ?? "";
   const cover = data.coverImage?.medium;

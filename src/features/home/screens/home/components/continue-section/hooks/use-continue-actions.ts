@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { Icons } from "@/components/ui/icon";
 import type { MenuItem } from "@/components/ui/menu";
-import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
+import { type MangaKey, mangaHref } from "@/features/manga/utils/manga-key";
 import { readerHref } from "@/features/manga/utils/source-list-href";
 
 /**
@@ -9,12 +9,12 @@ import { readerHref } from "@/features/manga/utils/source-list-href";
  * fetched here yet); the menu offers both, and `icon` marks what a tap does.
  */
 export function useContinueActions(
-  mangaId: number,
+  key: MangaKey,
   chapterId: string | undefined,
   chapterNumber: number | undefined,
 ) {
   const router = useRouter();
-  const details = () => router.push(mangaHref(mangaKey("anilist", mangaId)));
+  const details = () => router.push(mangaHref(key));
   const detailsItem: MenuItem = {
     label: "Open details",
     icon: Icons.info,
@@ -22,8 +22,7 @@ export function useContinueActions(
   };
   if (chapterId === undefined)
     return { open: details, icon: Icons.info, menu: [detailsItem] };
-  const read = () =>
-    router.push(readerHref(mangaKey("anilist", mangaId), chapterId));
+  const read = () => router.push(readerHref(key, chapterId));
   const menu: MenuItem[] = [
     {
       label: `Continue chapter ${chapterNumber}`,

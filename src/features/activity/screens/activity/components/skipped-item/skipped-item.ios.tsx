@@ -17,7 +17,7 @@ export const SkippedItem = memo(function SkippedItem({
 }: SkippedItemProps) {
   const skipped$ = readingRun$.skipped[sourceId];
   const name = useValue(skipped$.name) ?? "";
-  const count = useValue(() => skipped$.mangaIds.get()?.length ?? 0);
+  const count = useValue(() => skipped$.keys.get()?.length ?? 0);
   const primary = useThemeColor("primary");
 
   return (

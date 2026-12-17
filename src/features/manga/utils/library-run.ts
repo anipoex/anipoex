@@ -1,10 +1,10 @@
 import type { ScanResult } from "../state/probes";
-import { mangaKey } from "./manga-key";
+import type { MangaKey } from "./manga-key";
 import type { ProbeMap } from "./msu";
 import type { ScanActivity, ScanActivityArgs } from "./scan-activity";
 
 export interface LibraryEntry {
-  mangaId: number;
+  key: MangaKey;
   name: string;
   cover?: string;
   read: number;
@@ -29,7 +29,7 @@ export interface LibrarySummary {
   skipped?: string[];
   /** How many manga were processed when the run was stopped. */
   stoppedAt?: number;
-  withNew: { mangaId: number; cover?: string; unread: number }[];
+  withNew: { key: MangaKey; cover?: string; unread: number }[];
 }
 
 /** Starts a manga's scan activity, as `startScanActivity` does. */
@@ -48,17 +48,17 @@ export interface LibraryActivity {
   end(summary: LibrarySummary): void;
 }
 
-type LibraryPick = { mangaId: number } & NonNullable<ScanResult["picked"]>;
+type LibraryPick = { key: MangaKey } & NonNullable<ScanResult["picked"]>;
 
 const newest = (probes: ProbeMap | undefined) =>
   Math.max(0, ...Object.values(probes ?? {}).map((p) => p.updatedAt));
 
 /** Never-probed manga first, then the stalest. */
-export function scanOrder<T extends { mangaId: number }>(
+export function scanOrder<T extends { key: MangaKey }>(
   entries: T[],
   probes: Record<string, ProbeMap>,
 ): T[] {
-  const at = (e: T) => newest(probes[mangaKey("anilist", e.mangaId)]);
+  const at = (e: T) => newest(probes[e.key]);
   return [...entries].sort((a, b) => at(a) - at(b));
 }
 
@@ -190,17 +190,15 @@ export async function runLibrary<E extends LibraryEntry>(args: {
           if (result.scanned) summary.scanned++;
           else if (result.recent) summary.recent++;
           if (result.picked) {
-            picks.push({ mangaId: entry.mangaId, ...result.picked });
+            picks.push({ key: entry.key, ...result.picked });
             summary.picked++;
           }
           const n = unread(entry);
           // A retry's count replaces the manga's first one.
-          summary.withNew = summary.withNew.filter(
-            (m) => m.mangaId !== entry.mangaId,
-          );
+          summary.withNew = summary.withNew.filter((m) => m.key !== entry.key);
           if (n > 0)
             summary.withNew.push({
-              mangaId: entry.mangaId,
+              key: entry.key,
               cover: entry.cover,
               unread: n,
             });

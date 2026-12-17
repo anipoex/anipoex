@@ -1,4 +1,3 @@
-import { useFragment } from "@apollo/client/react";
 import {
   HStack,
   LazyHStack,
@@ -32,10 +31,11 @@ import { Icon } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import type { ContinueItem } from "@/features/home/utils/continue-items";
-import { MangaMediaFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { ContinueSectionProps } from "./continue-section";
 import { useContinueActions } from "./hooks/use-continue-actions";
+import { useContinueMedia } from "./hooks/use-continue-media";
 
 const CARD_WIDTH = 240;
 // The cover and the card's padding.
@@ -44,7 +44,7 @@ const CARD_HEIGHT = 90;
 // Values, not the item: the list's items are rebuilt whenever one changes.
 const renderCard = ({ item }: { item: ContinueItem }) => (
   <ContinueCard
-    mangaId={item.mangaId}
+    mangaKey={item.key}
     unread={item.unread}
     chapterId={item.next?.id}
     chapterNumber={item.next?.number}
@@ -75,7 +75,7 @@ export function ContinueSection({ title, items }: ContinueSectionProps) {
         >
           <LazyHStack.ForEach
             data={items}
-            keyExtractor={(item) => String(item.mangaId)}
+            keyExtractor={(item) => item.key}
             estimatedItemSize={CARD_WIDTH}
           >
             {renderCard}
@@ -91,27 +91,23 @@ export function ContinueSection({ title, items }: ContinueSectionProps) {
  * menu also opens the manga. Title and progress from the cache.
  */
 const ContinueCard = memo(function ContinueCard({
-  mangaId,
+  mangaKey,
   unread,
   chapterId,
   chapterNumber,
 }: {
-  mangaId: number;
+  mangaKey: MangaKey;
   unread: number;
   chapterId?: string;
   chapterNumber?: number;
 }) {
   const { open, icon, menu } = useContinueActions(
-    mangaId,
+    mangaKey,
     chapterId,
     chapterNumber,
   );
   const overlay = useThemeColor("overlay");
-  const { data } = useFragment({
-    fragment: MangaMediaFragmentDoc,
-    fragmentName: "MangaMedia",
-    from: { __typename: "Media", id: mangaId },
-  });
+  const data = useContinueMedia(mangaKey);
   const title = data.title?.userPreferred ?? "";
   const cover = data.coverImage?.medium;
   const read = data.mediaListEntry?.progress ?? 0;

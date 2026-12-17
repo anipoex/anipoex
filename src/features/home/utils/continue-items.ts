@@ -1,10 +1,6 @@
 import type { ReadingPosition } from "@/features/manga/state/reading-positions";
 import type { StoredChapters } from "@/features/manga/utils/chapter-storage/chapter-storage";
-import {
-  anilistIdOf,
-  type MangaKey,
-  parseMangaKey,
-} from "@/features/manga/utils/manga-key";
+import { type MangaKey, parseMangaKey } from "@/features/manga/utils/manga-key";
 import { continueChapter } from "@/features/manga/utils/next-chapter";
 import {
   livePosition,
@@ -20,7 +16,7 @@ import { MediaListStatus } from "@/graphql/types.generated";
  * list (or none, a device that got the probe by sync) lacks what is unread.
  */
 export interface ContinueItem {
-  mangaId: number;
+  key: MangaKey;
   unread: number;
   next?: Chapter;
   latest: number;
@@ -54,10 +50,8 @@ export function continueItems({
 }): ContinueItem[] {
   const items: ContinueItem[] = [];
   for (const [raw, match] of Object.entries(matches)) {
-    // Statuses are AniList's: another source's manga can't continue yet.
     const key = parseMangaKey(raw);
-    const mangaId = key && anilistIdOf(key);
-    if (key == null || mangaId == null) continue;
+    if (key == null) continue;
     const status = statuses[key];
     if (
       status !== MediaListStatus.Current &&
@@ -89,7 +83,7 @@ export function continueItems({
       .filter((chapter) => own.has(chapter.url))
       .map((chapter) => chapter.dateUpload);
     items.push({
-      mangaId,
+      key,
       unread,
       next: reading ?? continueChapter(chapters, read),
       latest: Math.max(0, ...uploads),

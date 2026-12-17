@@ -10,11 +10,11 @@ import {
   TAIL_SOURCES,
   topNew,
 } from "./library-run";
-import { mangaKey } from "./manga-key";
+import type { MangaKey } from "./manga-key";
 
-const entry = (mangaId: number): LibraryEntry => ({
-  mangaId,
-  name: `Manga ${mangaId}`,
+const entry = (id: number): LibraryEntry => ({
+  key: String(id) as MangaKey,
+  name: `Manga ${id}`,
   read: 0,
 });
 /** A queue over a list the test can still reorder. */
@@ -45,14 +45,14 @@ function heldScans(total: number) {
   > = {};
   const scan = (e: LibraryEntry, start: StartActivity) =>
     new Promise<{ scanned: boolean }>((resolve) => {
-      started.push(e.mangaId);
+      started.push(Number(e.key));
       const activity = start({
-        key: mangaKey("anilist", e.mangaId),
+        key: e.key,
         name: e.name,
         total,
         sources: [],
       });
-      held[e.mangaId] = {
+      held[Number(e.key)] = {
         activity,
         end: () => {
           activity.end(0);
@@ -65,17 +65,23 @@ function heldScans(total: number) {
 
 describe("scanOrder", () => {
   test("puts unprobed manga first, then the stalest", () => {
-    const order = scanOrder([{ mangaId: 1 }, { mangaId: 2 }, { mangaId: 3 }], {
-      "1": probe(300),
-      "3": probe(100),
-    });
-    expect(order.map((e) => e.mangaId)).toEqual([2, 3, 1]);
+    const order = scanOrder(
+      [{ key: "1" }, { key: "2" }, { key: "3" }] as { key: MangaKey }[],
+      {
+        "1": probe(300),
+        "3": probe(100),
+      },
+    );
+    expect(order.map((e) => e.key)).toEqual(["2", "3", "1"]);
   });
 });
 
 describe("libraryStatus", () => {
   const some = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({ mangaId: i, unread: 1 }));
+    Array.from({ length: n }, (_, i) => ({
+      key: String(i) as MangaKey,
+      unread: 1,
+    }));
   const base = { total: 42, scanned: 30, recent: 0, picked: 0 };
   test("reports manga with new chapters, picks and recent checks", () => {
     expect(
@@ -103,8 +109,8 @@ describe("libraryStatus", () => {
 
 describe("topNew", () => {
   test("puts the most new chapters first and counts the rest", () => {
-    const withNew = [3, 12, 1, 5, 2].map((unread, mangaId) => ({
-      mangaId,
+    const withNew = [3, 12, 1, 5, 2].map((unread, i) => ({
+      key: String(i) as MangaKey,
       unread,
     }));
     const { top, more } = topNew(withNew);
@@ -222,7 +228,7 @@ describe("runLibrary", () => {
     const { summary } = await runLibrary({
       queue: queueOf([entry(1), entry(2)]),
       // Manga 2 had nothing to scan: every source excluded or skipped as slow.
-      scan: async (e) => ({ scanned: false, recent: e.mangaId === 1 }),
+      scan: async (e) => ({ scanned: false, recent: e.key === "1" }),
       unread: () => 0,
       activity: a,
       stopped: () => false,
@@ -237,17 +243,17 @@ describe("runLibrary", () => {
     const { summary, picks } = await runLibrary({
       queue: queueOf([entry(1), entry(2)]),
       scan: async (e) =>
-        e.mangaId === 1
+        e.key === "1"
           ? { scanned: true, picked: { id: "a", previous } }
           : { scanned: true },
-      unread: (e) => (e.mangaId === 2 ? 2 : 0),
+      unread: (e) => (e.key === "2" ? 2 : 0),
       activity: a,
       stopped: () => false,
     });
     expect(summary.withNew).toEqual([
-      { mangaId: 2, cover: undefined, unread: 2 },
+      { key: "2", cover: undefined, unread: 2 },
     ]);
-    expect(picks).toEqual([{ mangaId: 1, id: "a", previous }]);
+    expect(picks).toEqual([{ key: "1", id: "a", previous }]);
   });
 
   test("counts a retried manga once among those with new chapters", async () => {
@@ -260,7 +266,7 @@ describe("runLibrary", () => {
       stopped: () => false,
     });
     expect(summary.withNew).toEqual([
-      { mangaId: 1, cover: undefined, unread: 3 },
+      { key: "1", cover: undefined, unread: 3 },
     ]);
   });
 
@@ -272,7 +278,7 @@ describe("runLibrary", () => {
     const { summary, picks } = await runLibrary({
       queue: queueOf([entry(1), entry(2)]),
       scan: async (e) => {
-        scanned.push(e.mangaId);
+        scanned.push(Number(e.key));
         done++;
         return { scanned: true, picked: { id: "a", previous } };
       },

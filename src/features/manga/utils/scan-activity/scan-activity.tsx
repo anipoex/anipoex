@@ -4,7 +4,7 @@ import { desktop } from "@/utils/desktop";
 import { ScanCard } from "../../components/scan-card";
 import { scanStops, scanViews$, shownPath$ } from "../../state/scan-views";
 import { type LibraryActivity, libraryStatus } from "../library-run";
-import { type MangaKey, mangaKey } from "../manga-key";
+import type { MangaKey } from "../manga-key";
 import type { NewChapterPosts } from "../new-chapter-notifications";
 import { sourceListKey } from "../source-list-href";
 import { marksById, orderMarks, type SourceMark, setMark } from "./utils/marks";
@@ -215,7 +215,7 @@ export function startLibraryActivity({
       desktop?.scanProgress((index - 1) / total);
       // Shown before its scan starts: a manga read recently never starts one.
       view$.set({
-        key: mangaKey("anilist", entry.mangaId),
+        key: entry.key,
         name: entry.name,
         status: "Checking sources",
         progress: null,
