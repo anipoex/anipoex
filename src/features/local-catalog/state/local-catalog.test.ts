@@ -35,8 +35,14 @@ tables["local-catalog"] = {
   dirty: false,
 };
 
-const { localCatalog$, pull, push, resetLocalCatalog, setLocalDocs } =
-  await import("./local-catalog");
+const {
+  localCatalog$,
+  pull,
+  push,
+  resetLocalCatalog,
+  setLocalDocs,
+  syncCatalog,
+} = await import("./local-catalog");
 
 /** The gist's catalog file, what each request did, and a gate to hold them. */
 let gistFile = serializeCatalog(catalog(1));
@@ -174,6 +180,25 @@ describe("localCatalog$", () => {
       expect(localCatalog$.dirty.get()).toBe(true);
     });
 
+    it("reads the gist, never writes it, and keeps when it landed", async () => {
+      gistFile = serializeCatalog(catalog(1, 5));
+      await syncCatalog(access);
+      expect(ids()).toEqual([1, 5]);
+      expect(calls).toEqual(["GET"]);
+      expect(localCatalog$.lastSync.get()).toBeGreaterThan(0);
+      expect(localCatalog$.error.get()).toBeUndefined();
+    });
+
+    it("keeps a failed sync's reason until one lands", async () => {
+      offline = true;
+      await syncCatalog(access);
+      expect(localCatalog$.error.get()?.kind).toBe("offline");
+      expect(localCatalog$.lastSync.get()).toBeUndefined();
+      offline = false;
+      await syncCatalog(access);
+      expect(localCatalog$.error.get()).toBeUndefined();
+    });
+
     it("waits as long as GitHub asks", async () => {
       const ok = globalThis.fetch;
       globalThis.fetch = (async () =>
@@ -184,8 +209,10 @@ describe("localCatalog$", () => {
       await pull(access).catch(() => {});
       globalThis.fetch = ok;
       await pull(access);
+      await syncCatalog(access);
       expect(calls).toEqual([]);
       expect(localCatalog$.retryAt.get()).toBeGreaterThan(Date.now());
+      expect(localCatalog$.lastSync.get()).toBeUndefined();
     });
   });
 });

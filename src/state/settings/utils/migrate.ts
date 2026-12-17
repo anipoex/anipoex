@@ -42,6 +42,10 @@ export interface Settings {
     /** Seconds a source's read may take in a Reading scan; 0 never skips. */
     slowSkip: number;
   };
+  localCatalog: {
+    /** The catalog gist; undefined looks for one, null was turned off. */
+    gistId?: string | null;
+  };
   /** This device's own values, never synced. */
   device: {
     dns?: DnsId;
@@ -103,6 +107,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const repos = section(root?.extensions)?.repos;
   const sources = section(root?.sources);
   const device = section(root?.device);
+  const gistId = section(root?.localCatalog)?.gistId;
   const dns = device?.dns as DnsId | undefined;
   const id = typeof device?.id === "string" ? device.id : undefined;
   const folder = typeof device?.folder === "string" ? device.folder : undefined;
@@ -167,6 +172,9 @@ export function normalizeSettings(raw: unknown): Settings {
         ? sources.languages.filter((code) => typeof code === "string")
         : [],
       slowSkip: typeof sources?.slowSkip === "number" ? sources.slowSkip : 60,
+    },
+    localCatalog: {
+      ...((typeof gistId === "string" || gistId === null) && { gistId }),
     },
     device: {
       ...(dns && { dns }),

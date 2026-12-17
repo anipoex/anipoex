@@ -156,6 +156,14 @@ test("normalizeSettings keeps new chapter notifications off and drops a bad valu
   ).toEqual({});
 });
 
+test("normalizeSettings keeps a catalog gist or its turning off, and drops a bad value", () => {
+  const gist = (gistId: unknown) =>
+    normalizeSettings({ localCatalog: { gistId } }).localCatalog;
+  expect(gist("abc")).toEqual({ gistId: "abc" });
+  expect(gist(null)).toEqual({ gistId: null });
+  expect(gist(7)).toEqual({});
+});
+
 describe("Your reading on an older layout", () => {
   // As a build before "Your reading" saved a preset
   const before = (preset: "balanced" | "personal") => {

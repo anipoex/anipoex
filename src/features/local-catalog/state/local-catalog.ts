@@ -37,6 +37,10 @@ export const localCatalog$ = observable({
   dirty: false,
   /** When GitHub said to try again, in epoch ms. */
   retryAt: undefined as number | undefined,
+  /** When a sync last landed, for the status line. */
+  lastSync: undefined as number | undefined,
+  /** The last sync's failure; cleared by the next one that lands. */
+  error: undefined as { kind: SyncError["kind"]; message: string } | undefined,
 });
 
 syncObservable(localCatalog$, {
@@ -78,6 +82,8 @@ export function resetLocalCatalog() {
     etag: undefined,
     dirty: false,
     retryAt: undefined,
+    lastSync: undefined,
+    error: undefined,
   });
 }
 
@@ -142,4 +148,23 @@ export function push(access: GistAccess): Promise<void> {
   return locked("push", async () => {
     if (localCatalog$.dirty.peek()) await sync(access, true, run);
   });
+}
+
+/** Reads the gist and keeps how it went, for Settings. */
+export async function syncCatalog(access: GistAccess) {
+  const run = runId();
+  // While GitHub asks to wait, nothing is read: keep its reason as is.
+  if ((localCatalog$.retryAt.peek() ?? 0) > Date.now()) return;
+  try {
+    // shortcut: read only until P4 edits local manga; then push here too.
+    await pull(access);
+    if (run === runId())
+      localCatalog$.assign({ lastSync: Date.now(), error: undefined });
+  } catch (error) {
+    if (run !== runId()) return;
+    localCatalog$.error.set({
+      kind: error instanceof SyncError ? error.kind : "other",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
 }

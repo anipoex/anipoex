@@ -107,6 +107,13 @@ const targets = new Map<TargetKey, SyncTarget>();
 /** Targets that asked to wait, until when; asking again only adds refusals. */
 const paused = new Map<TargetKey, number>();
 
+/** Work another feature runs after the tables in each sync, in its lock. */
+const jobs = new Map<string, () => Promise<void>>();
+
+/** `run` keeps its own errors: one that throws is ignored, not retried. */
+export const addSyncJob = (name: string, run: () => Promise<void>) =>
+  void jobs.set(name, run);
+
 /** When the last sync started, so a burst of changes waits for the gap. */
 let lastRun = 0;
 
@@ -201,6 +208,7 @@ async function syncAll() {
   if (failed) seen.push(syncState$.devices.peek());
   const devices = mergeDevices(seen);
   if (devices.length) syncState$.devices.set(devices);
+  for (const run of jobs.values()) await run().catch(() => {});
 }
 
 /**
