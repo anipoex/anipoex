@@ -23,5 +23,11 @@ data comes from the progress file under the same id:
   account's [custom lists](custom-list.md) by name, case aside.
 - **Updated** and **added**: epoch milliseconds in the file.
 
+In the Manga tab a local manga shows in its status's list and in each of the account's
+custom lists it names, after AniList's manga, and adds to those lists' counts. A custom
+list name the account lacks stays in the file, unseen. Sorting by score converts its
+100-point score to the viewer's format. Its card carries the Local mark.
+
 Progress keys that aren't a catalog id belong to other apps and are ignored. In this
-phase local manga are read-only: saving their status or progress comes next.
+phase local manga are read-only: saving their status or progress comes next, and until
+then select mode and the card's menu leave them out.

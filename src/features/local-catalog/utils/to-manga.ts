@@ -57,6 +57,7 @@ export function toLocalManga(
     media: {
       __typename: "Media",
       id: entry.id,
+      key: mangaKey("local", String(entry.id)),
       title: {
         __typename: "MediaTitle",
         userPreferred: str(title.userPreferred),
@@ -87,7 +88,7 @@ export function toLocalManga(
       // The gist keeps epoch ms; AniList's list, sorted beside, seconds.
       ...(updatedAt && { updatedAt: Math.floor(updatedAt / 1000) }),
       ...(createdAt && { createdAt: Math.floor(createdAt / 1000) }),
-      // shortcut: the gist's 100-point scale; step 6 rescales it.
+      // Out of 100, as the gist keeps it; the list rescales it to sort.
       ...(score && { score }),
     },
     lists: listNames(progress?.customLists),

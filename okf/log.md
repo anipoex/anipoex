@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+* **Local manga in the Manga tab**: local manga join their status and custom lists, their counts, and score sorting in the viewer's format. Updated [Local manga](concepts/local-manga.md).
 * **Local catalog name**: the [Local catalog](stores/local-catalog.md) store keeps the gist's description as `name`, shown in Settings as the catalog's name.
 * **Local manga**: what a manga from the local catalog gist is and how its status, progress, score and custom lists read from the progress file. New [Local manga](concepts/local-manga.md).
 * **Local catalog gist in settings**: `settings` gains `localCatalog.gistId`, the gist of the shared local catalog, synced like any setting; each sync reads that gist (never writes it yet). Updated [Settings](stores/settings.md); new [Local catalog](stores/local-catalog.md) store page.

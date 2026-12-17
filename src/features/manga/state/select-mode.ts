@@ -74,8 +74,9 @@ export function selectedEntries() {
  * select mode ends if none is left; a filter alone never ends it.
  */
 export function showForSelect(list: MangaEntry[], filtered: MangaEntry[]) {
-  listed = list;
-  shown = filtered;
+  // shortcut: local manga join select mode once P4 can save them.
+  listed = list.filter((entry) => !entry.key);
+  shown = filtered.filter((entry) => !entry.key);
   const ids = select$.ids.peek();
   const picked = Object.keys(ids).length;
   if (!picked) return;

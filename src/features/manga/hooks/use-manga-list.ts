@@ -17,8 +17,10 @@ import {
   downloadedKeys,
   needsLatest,
 } from "../utils/apply-list-options";
+import { localCatalog } from "../utils/catalog";
 import { wholeCollection } from "../utils/file-entry";
 import { latestChapterOf } from "../utils/latest-chapter";
+import { withLocalEntries } from "../utils/local-entries";
 import type { MangaKey } from "../utils/manga-key";
 import { matchesQuery } from "../utils/matches-query";
 import { customName, type ListKey } from "../utils/parse-list";
@@ -58,6 +60,9 @@ export function useMangaList(
 ) {
   const userId = useValue(session$.user)?.id;
   const custom = customName(key) ?? undefined;
+  const format = useValue(() => session$.user.get()?.scoreFormat);
+  // Same array while the gist's copy is unchanged: no pull re-renders this.
+  const local = useValue(() => localCatalog.list());
 
   const context = { errorMessage: "Couldn't load this list" };
   const { data, loading, networkStatus, refetch } = useQuery(
@@ -74,11 +79,18 @@ export function useMangaList(
   );
 
   useEffect(() => {
+    const { entries, fields } = withLocalEntries(
+      toEntries(data, custom),
+      entryFields(data),
+      local,
+      key,
+      format,
+    );
     batch(() => {
-      list$.entries.set(toEntries(data, custom));
-      list$.fields.set(entryFields(data));
+      list$.entries.set(entries);
+      list$.fields.set(fields);
     });
-  }, [data, custom, list$]);
+  }, [data, custom, list$, local, key, format]);
 
   /**
    * Computeds under a plain root: `useObservable` deactivates only its root on

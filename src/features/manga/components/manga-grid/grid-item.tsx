@@ -16,6 +16,7 @@ import {
   MangaCard,
   type TitlePosition,
 } from "@/features/manga/components/manga-card";
+import type { CornerMark } from "@/features/manga/components/manga-card/utils/badges";
 import { PUBLICATION_STATUSES } from "@/features/manga/constants";
 import {
   MangaMediaFragmentDoc,
@@ -48,20 +49,29 @@ import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
 import { SelectMark } from "./select-mark";
 
+/** Not on AniList: its id can be another manga's there. */
+const LOCAL_MARK: CornerMark = { icon: Icons.device, color: "info" };
+
 /**
  * Progress from the cache, so it updates without a refetch: shown, spoken,
- * and the chapters left in the chosen source.
+ * and the chapters left in the chosen source. A local manga brings its own.
  */
 function useProgress({
   id,
   key,
   __typename,
-}: Pick<MangaEntry, "id" | "key" | "__typename">) {
-  const { data } = useFragment({
+  mediaListEntry,
+  chapters,
+}: Pick<
+  MangaEntry,
+  "id" | "key" | "__typename" | "mediaListEntry" | "chapters"
+>) {
+  const cached = useFragment({
     fragment: MangaMediaFragmentDoc,
     fragmentName: "MangaMedia",
-    from: { __typename, id },
-  });
+    from: key ? null : { __typename, id },
+  }).data;
+  const data = key ? { mediaListEntry, chapters } : cached;
   const read = data.mediaListEntry?.progress ?? 0;
   const unread = useUnreadCount(entryKey({ id, key }), read);
   if (!data.mediaListEntry) {
@@ -85,7 +95,7 @@ export const GridItem = memo(function GridItem({
   item,
   titlePosition,
   width,
-  selectable = false,
+  selectable: listSelectable = false,
   community = false,
   compact = false,
 }: {
@@ -104,6 +114,9 @@ export const GridItem = memo(function GridItem({
   compact?: boolean;
 }) {
   const router = useRouter();
+  const local = !!item.key;
+  // shortcut: local cards skip select mode and the menu until P4 tracks them.
+  const selectable = listSelectable && !local;
   const progress = useProgress(item);
   // Any scan of the manga: a Scan all, a rescan or a title match.
   const key = entryKey(item);
@@ -113,13 +126,13 @@ export const GridItem = memo(function GridItem({
   const ahead = useValue(() => chaptersAheadOf(key, progress.read));
   const selecting = useValue(() => selectable && select$.active.get());
   // One added offline has no entry until it's sent.
-  const queued = useValue(() => !!pendingEntries$[item.id].get());
+  const queued = useValue(() => !local && !!pendingEntries$[item.id].get());
   // A row's dialog is known only once pressed, so the menu can't arm it.
   const [confirming, setConfirming] = useState<MenuAction | null>(null);
   const stats = useFragment({
     fragment: MangaStatsFragmentDoc,
     fragmentName: "MangaStats",
-    from: { __typename: item.__typename, id: item.id },
+    from: local ? null : { __typename: item.__typename, id: item.id },
   });
   const badges = community
     ? communityCard(stats.complete ? stats.data : {}, compact)
@@ -137,6 +150,7 @@ export const GridItem = memo(function GridItem({
         progress.unread === 0 && ahead > 0 && aheadLabel(ahead),
         downloads > 0 && `${downloads} downloaded`,
         scanning && "scanning sources",
+        local && "Local",
       ];
   const spoken = [
     title,
@@ -147,7 +161,7 @@ export const GridItem = memo(function GridItem({
     .filter(Boolean)
     .join(", ");
   const toggle = () => toggleSelect(key);
-  const testID = `manga-card-${item.id}`;
+  const testID = `manga-card-${key}`;
 
   const card = (
     <MangaCard
@@ -156,6 +170,7 @@ export const GridItem = memo(function GridItem({
       coverColor={item.coverImage?.color}
       // Most of a list is still releasing: only the exceptions get a tag.
       status={item.status === MediaStatus.Releasing ? undefined : item.status}
+      mark={local ? LOCAL_MARK : undefined}
       selecting={selecting}
       overlay={
         selecting ? (
@@ -275,7 +290,7 @@ export const GridItem = memo(function GridItem({
       alert
     >
       <Dialog.Trigger>
-        <ContextMenu items={items} disabled={selecting}>
+        <ContextMenu items={items} disabled={selecting || local}>
           {card}
         </ContextMenu>
       </Dialog.Trigger>

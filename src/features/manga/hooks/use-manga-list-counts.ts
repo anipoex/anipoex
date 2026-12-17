@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import { session$ } from "@/state/session";
 import { MangaListCountsDocument } from "../graphql/manga-list.generated";
 import { launchSent$ } from "../state/send-pending";
+import { localCatalog } from "../utils/catalog";
+import { addLocalCounts, addLocalToLists } from "../utils/local-entries";
 import { toCounts, toCustomLists, toMembership } from "../utils/to-counts";
 
 /**
@@ -30,16 +32,21 @@ function useCountsQuery(cacheFirst = false) {
   ).data;
 }
 
-/** Totals for every list, in one light query (ids only). */
+/** Totals for every list, in one light query (ids only), local manga added. */
 export function useMangaListCounts() {
   const data = useCountsQuery();
-  return useMemo(() => toCounts(data), [data]);
+  const local = useValue(() => localCatalog.list());
+  return useMemo(() => addLocalCounts(toCounts(data), local), [data, local]);
 }
 
 /** The account's custom lists with their totals, null until loaded. */
 export function useCustomLists({ cacheFirst = false } = {}) {
   const data = useCountsQuery(cacheFirst);
-  return useMemo(() => toCustomLists(data), [data]);
+  const local = useValue(() => localCatalog.list());
+  return useMemo(
+    () => addLocalToLists(toCustomLists(data), local),
+    [data, local],
+  );
 }
 
 /** Each entry's status and custom lists, by list entry id. */
