@@ -77,4 +77,23 @@ describe("readingSave", () => {
       `Finish date → ${DAY}`,
     ]);
   });
+
+  it("asks before adding back an entry with no status, keeping its score", () => {
+    const save = readingSave(
+      { status: null, progress: 9, score: 7 },
+      10,
+      20,
+      TODAY,
+    );
+    expect(save?.listed).toBe(false);
+    expect(save?.after).toMatchObject({
+      status: MediaListStatus.Current,
+      progress: 10,
+      score: 7,
+    });
+  });
+
+  it("leaves an entry with no status alone below its kept progress", () => {
+    expect(readingSave({ status: null, progress: 9 }, 5, 20, TODAY)).toBeNull();
+  });
 });

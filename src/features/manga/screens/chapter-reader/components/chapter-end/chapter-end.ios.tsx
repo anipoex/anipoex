@@ -115,7 +115,9 @@ export function ChapterEnd({
             <VStack alignment="leading" spacing={4}>
               <Text weight="semibold">
                 {saving
-                  ? "Saving to AniList…"
+                  ? save.local
+                    ? "Saving…"
+                    : "Saving to AniList…"
                   : save.onDevice
                     ? "Saved on this device"
                     : "Saved to AniList"}
@@ -130,7 +132,11 @@ export function ChapterEnd({
                 buttonStyle("borderless"),
                 undoFont,
                 disabled(saving),
-                accessibilityLabel("Undo the AniList save"),
+                accessibilityLabel(
+                  save.onDevice
+                    ? "Undo the save on this device"
+                    : "Undo the AniList save",
+                ),
               ]}
             />
           </HStack>
@@ -150,7 +156,9 @@ export function ChapterEnd({
               }),
             ]}
           >
-            <Text weight="semibold">Not in your AniList list</Text>
+            <Text weight="semibold">
+              {save.local ? "Not in your lists" : "Not in your AniList list"}
+            </Text>
             <VStack alignment="leading" spacing={4}>
               <Text
                 textStyle="subheadline"

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { fromHundred } from "@/features/manga/utils/score-scale";
-import { toTrackingForm } from "@/features/manga/utils/tracking-form";
-import { ScoreFormat } from "@/graphql/types.generated";
+import {
+  toSaveVariables,
+  toTrackingForm,
+} from "@/features/manga/utils/tracking-form";
+import { MediaListStatus, ScoreFormat } from "@/graphql/types.generated";
 import { type ProgressDoc, parseProgress } from "./files";
-import { applyRemove } from "./save";
+import { applyRemove, applySave } from "./save";
 import { toLocalManga } from "./to-manga";
 
 const entry = { id: 7, title: { userPreferred: "Example 7" } };
@@ -57,5 +60,25 @@ describe("a local manga through the tracking sheet", () => {
     expect(form).toMatchObject({ status: undefined, progress: 12, score: 85 });
     expect(form.customLists).toEqual([]);
     expect(form.startedAt?.getFullYear()).toBe(2026);
+  });
+
+  it("undoes an add back to the removed entry: save back, then Remove", () => {
+    const removed = applyRemove(doc(), 7, 200);
+    const before = seed(removed, ScoreFormat.Point_100);
+    const after = { ...before, status: MediaListStatus.Current, progress: 13 };
+    const added = applySave(
+      removed,
+      7,
+      toSaveVariables(before, after, { mediaId: 7 }),
+      300,
+    );
+    const back = applyRemove(
+      applySave(added, 7, toSaveVariables(after, before, { mediaId: 7 }), 400),
+      7,
+      400,
+    );
+    expect(back.manga["7"]).toMatchObject({ progress: 12, score: 85 });
+    expect(back.manga["7"]).not.toHaveProperty("status");
+    expect(back.manga["7"]).not.toHaveProperty("customLists");
   });
 });

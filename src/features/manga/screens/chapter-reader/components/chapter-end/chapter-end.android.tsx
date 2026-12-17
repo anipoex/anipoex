@@ -94,7 +94,9 @@ export function ChapterEnd({
                 color={m3.onSecondaryContainer}
               >
                 {saving
-                  ? "Saving to AniList…"
+                  ? save.local
+                    ? "Saving…"
+                    : "Saving to AniList…"
                   : save.onDevice
                     ? "Saved on this device"
                     : "Saved to AniList"}
@@ -128,7 +130,7 @@ export function ChapterEnd({
             ]}
           >
             <Text style={{ typography: "titleMedium" }}>
-              Not in your AniList list
+              {save.local ? "Not in your lists" : "Not in your AniList list"}
             </Text>
             <Column verticalArrangement={{ spacedBy: 4 }}>
               <Text

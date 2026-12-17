@@ -27,7 +27,8 @@ export function readingSave(
   if (chapterNumber < 0 || n <= (entry?.progress ?? 0)) return null;
 
   const before = toTrackingForm(entry);
-  const listed = !!entry;
+  // An entry with no status (a local manga taken off its lists) isn't listed.
+  const listed = !!entry?.status;
   const base = listed
     ? before
     : setStatus(before, MediaListStatus.Current, total, today);

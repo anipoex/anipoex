@@ -16,6 +16,8 @@ export interface ChapterEndProps {
     changes: string[];
     /** Saved on the device, to be sent when online. */
     onDevice?: boolean;
+    /** A local manga's: saved to the device's catalog, not AniList. */
+    local?: boolean;
   };
   onUndo: () => void;
   onAdd: () => void;
@@ -57,7 +59,9 @@ export function ChapterEnd({
           <Alert.Icon />
           <Alert.Title>
             {saving
-              ? "Saving to AniList…"
+              ? save.local
+                ? "Saving…"
+                : "Saving to AniList…"
               : save.onDevice
                 ? "Saved on this device"
                 : "Saved to AniList"}
@@ -71,7 +75,11 @@ export function ChapterEnd({
               size="sm"
               onClick={onUndo}
               disabled={saving}
-              aria-label="Undo the AniList save"
+              aria-label={
+                save.onDevice
+                  ? "Undo the save on this device"
+                  : "Undo the AniList save"
+              }
             >
               Undo
             </Button>
@@ -82,7 +90,9 @@ export function ChapterEnd({
       {confirming && (
         <Alert tone="info">
           <Alert.Icon />
-          <Alert.Title>Not in your AniList list</Alert.Title>
+          <Alert.Title>
+            {save.local ? "Not in your lists" : "Not in your AniList list"}
+          </Alert.Title>
           <Alert.Description className="whitespace-pre-line">
             {["Add it to your list?", ...save.changes].join("\n")}
           </Alert.Description>

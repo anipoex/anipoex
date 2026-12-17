@@ -39,7 +39,9 @@ clears its status and lists. The sheet then says "Saved on this device" until a 
 sends it, and "Sent to your catalog" after. A manga with no status shows "Add to list",
 and adding it back keeps the progress, score and dates it had. Sources,
 chapters, downloads and reading positions work as for any manga, keyed by its own key;
-finishing a chapter saves no progress yet, to AniList or the gist.
+finishing a chapter saves its progress to the device's copy with the same rules as an
+AniList manga, and one taken off its lists asks first to add it back, keeping its score.
+Undoing that add puts the old progress back and takes it off its lists again.
 
 A local manga in Reading is scanned with AniList's Reading manga (Scan all and Activity's
 scan), notifies its new chapters, and shows in Home's Continue reading and the reading
