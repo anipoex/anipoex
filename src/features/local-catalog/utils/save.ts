@@ -20,6 +20,8 @@ export interface LocalChange {
   completedAt?: FuzzyDateInput;
   /** Left out when unchanged; replaces the whole set. */
   customLists?: string[];
+  /** Its ids on other sites the user confirmed (`{ anilist: "1" }`); null drops one. */
+  links?: Record<string, string | null>;
 }
 
 const DATES = ["startedAt", "completedAt"] as const;
@@ -75,8 +77,16 @@ export function applySave(
   }
   if (change.customLists) next.customLists = [...change.customLists];
   // A tracker's entry names its own id among the manga's tracker ids.
-  if (trackerId)
-    next.trackers = { ...asObject(prev?.trackers), [tracker]: trackerId };
+  if (trackerId || change.links) {
+    const trackers: Record<string, unknown> = {
+      ...asObject(prev?.trackers),
+      ...change.links,
+      ...(trackerId && { [tracker]: trackerId }),
+    };
+    for (const [site, id] of Object.entries(trackers))
+      if (id === null) delete trackers[site];
+    next.trackers = trackers;
+  }
   return withEntry(doc, key, next);
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { parseCatalog, parseProgress } from "./files";
 import catalogFile from "./fixtures/catalog.json";
 import progressFile from "./fixtures/progress.json";
-import { inLocalList, localMangas, toLocalManga } from "./to-manga";
+import { holderOf, inLocalList, localMangas, toLocalManga } from "./to-manga";
 
 const catalog = parseCatalog(JSON.stringify(catalogFile));
 const progress = parseProgress(JSON.stringify(progressFile));
@@ -132,5 +132,44 @@ describe("localMangas", () => {
     expect(next).not.toBe(first);
     const changed = next.filter((m, i) => m !== first[i]).map((m) => m.key);
     expect(changed).toEqual(["local:46986115"]);
+  });
+});
+
+describe("holderOf", () => {
+  const catalog = parseCatalog(
+    JSON.stringify({
+      manga: [
+        { id: 1, title: { english: "Example" }, trackers: { mangaupdates: 7 } },
+        { id: 2, title: { english: "Example Two" } },
+      ],
+    }),
+  );
+  const progress = parseProgress(
+    JSON.stringify({
+      manga: {
+        "2": {
+          status: "PLANNING",
+          progress: 0,
+          trackers: { mangaupdates: "8" },
+        },
+        "mangaupdates:9": { status: "PLANNING", progress: 0 },
+      },
+    }),
+  );
+  const list = localMangas(catalog, progress, {
+    source: {},
+    entry: (_tracker, id) => ({
+      id: Number(id),
+      title: { english: `Series ${id}` },
+    }),
+  });
+
+  it("finds a series' own entry, or the local manga naming it", () => {
+    expect(holderOf(list, progress, "mangaupdates:9")?.key).toBe(
+      "mangaupdates:9",
+    );
+    expect(holderOf(list, progress, "mangaupdates:7")?.key).toBe("local:1");
+    expect(holderOf(list, progress, "mangaupdates:8")?.key).toBe("local:2");
+    expect(holderOf(list, progress, "mangaupdates:10")).toBeUndefined();
   });
 });

@@ -11,6 +11,7 @@ import { Icon, Icons } from "@/components/ui/icon";
 import { Progress } from "@/components/ui/progress";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { TrackingSheet } from "../tracking-sheet";
+import { useAddCheck } from "./hooks/use-add-check";
 import { useTrackingSummary } from "./hooks/use-tracking-summary";
 
 /** A glass button summing the entry up, or inviting one; the sheet edits it. */
@@ -18,13 +19,14 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
   const [isPresented, setIsPresented] = useState(false);
   const { tracking, label, total, progress, percent } =
     useTrackingSummary(manga);
+  const { add, dialog } = useAddCheck(manga, () => setIsPresented(true));
   const fgPrimary = foregroundStyle("primary");
 
   return (
     // One slot in the header's stack: the sheet alone took a gap of its own.
     <VStack spacing={0}>
       <Button
-        onPress={() => setIsPresented(true)}
+        onPress={() => void add()}
         // The season card's corner under it, not a capsule.
         modifiers={[
           buttonStyle("glass"),
@@ -65,6 +67,7 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
         )}
       </Button>
 
+      {dialog}
       <TrackingSheet
         isPresented={isPresented}
         manga={manga}

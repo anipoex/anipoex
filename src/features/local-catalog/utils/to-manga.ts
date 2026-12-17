@@ -214,3 +214,26 @@ export function localMangas(
 /** Whether a local manga is in the custom list named like `name`. */
 export const inLocalList = (manga: LocalManga, name: string) =>
   manga.lists.some((list) => sameList(list, name));
+
+/**
+ * The manga in your lists that is `key`: its own entry, or a local manga that
+ * names it among its ids on other sites (`trackers`).
+ */
+export function holderOf(
+  list: LocalManga[],
+  progress: ProgressDoc | undefined,
+  key: string,
+) {
+  const own = list.find((manga) => manga.key === key);
+  if (own) return own;
+  const [tracker = "", id] = key.split(":");
+  if (!id) return undefined;
+  const names = (trackers: unknown) =>
+    String(asObject(trackers)?.[tracker] ?? "") === id;
+  return list.find(
+    (manga) =>
+      manga.key.startsWith("local:") &&
+      (names(manga.entry.trackers) ||
+        names(progress?.manga[String(manga.entry.id)]?.trackers)),
+  );
+}

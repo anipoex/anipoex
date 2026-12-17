@@ -120,6 +120,31 @@ describe("tracker entries", () => {
       updatedAt: 170,
     });
   });
+
+  it("adds a confirmed AniList id beside its own", () => {
+    const key = "mangaupdates:55808135203";
+    const linked = applySave(
+      doc(),
+      key,
+      { progress: 0, score: 0, links: { anilist: "30002" } },
+      150,
+    );
+    expect(linked.manga[key]?.trackers).toEqual({
+      anilist: "30002",
+      mangaupdates: "55808135203",
+    });
+    const later = applySave(linked, key, { progress: 1, score: 0 }, 160);
+    expect(later.manga[key]?.trackers).toEqual(linked.manga[key]?.trackers);
+    const unlinked = applySave(
+      later,
+      key,
+      { progress: 1, score: 0, links: { anilist: null } },
+      170,
+    );
+    expect(unlinked.manga[key]?.trackers).toEqual({
+      mangaupdates: "55808135203",
+    });
+  });
 });
 
 describe("applyRemove", () => {

@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { TrackingSheet } from "../tracking-sheet";
+import { useAddCheck } from "./hooks/use-add-check";
 import { useTrackingSummary } from "./hooks/use-tracking-summary";
 
 const CARD = Shape.RoundedCorner({
@@ -22,6 +23,7 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
   const [isPresented, setIsPresented] = useState(false);
   const { tracking, label, total, progress, percent } =
     useTrackingSummary(manga);
+  const { add, dialog } = useAddCheck(manga, () => setIsPresented(true));
   const m3 = useThemeM3Colors();
 
   return (
@@ -29,7 +31,7 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
       <Surface
         color={m3.surfaceContainerHigh}
         shape={CARD}
-        onClick={() => setIsPresented(true)}
+        onClick={() => void add()}
         modifiers={[fillMaxWidth()]}
       >
         {label ? (
@@ -72,6 +74,7 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
         )}
       </Surface>
 
+      {dialog}
       <TrackingSheet
         isPresented={isPresented}
         manga={manga}

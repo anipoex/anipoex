@@ -6,7 +6,7 @@ import { seriesEntry } from "@/features/trackers/mangaupdates/utils/to-entry";
 
 /**
  * MangaUpdates results as grid entries, each once, as pages can repeat a
- * series. One already tracked shows as its list entry, with its progress.
+ * series. One already in your lists shows as that entry, with its progress.
  */
 export function seriesResults(
   series: Series[],
@@ -15,8 +15,11 @@ export function seriesResults(
 ): MangaEntry[] {
   return series.flatMap((s) => {
     const key = mangaKey("mangaupdates", s.id);
-    if (seen.has(key)) return [];
-    seen.add(key);
-    return tracked(key) ?? toLocalManga(seriesEntry(s), undefined, key).media;
+    const held = tracked(key);
+    // A held one shows under its holder's key (a local manga's).
+    const shown = held?.key ?? key;
+    if (seen.has(shown)) return [];
+    seen.add(shown);
+    return held ?? toLocalManga(seriesEntry(s), undefined, key).media;
   });
 }

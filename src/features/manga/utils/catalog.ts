@@ -13,6 +13,7 @@ import {
   undoSave,
 } from "@/features/local-catalog/utils/save";
 import {
+  holderOf,
   type LocalManga,
   localMangas,
 } from "@/features/local-catalog/utils/to-manga";
@@ -89,6 +90,9 @@ function changeLocal(
   return progress.manga[fileKey(key)];
 }
 
+// Session only: a match confirmed and then never saved is simply dropped.
+const pendingLinks = new Map<MangaKey, Record<string, string | null>>();
+
 /**
  * Manga anipoex keeps in the catalog gist: its own (`local:`) and tracker
  * entries (`mangaupdates:`). AniList's lists still read through Apollo.
@@ -96,6 +100,13 @@ function changeLocal(
 export const localCatalog: Catalog & {
   list(): LocalManga[];
   entry(key: MangaKey): LocalManga | undefined;
+  /** The manga in your lists that is `key`, maybe a local one linked to it. */
+  holder(key: MangaKey): LocalManga | undefined;
+  /** Sets (null drops) its ids on other sites with its next save; undefined forgets. */
+  linkOnSave(
+    key: MangaKey,
+    links: Record<string, string | null> | undefined,
+  ): void;
   /** The manga's record in the progress file, for an Undo to put back. */
   saved(key: MangaKey): ProgressEntry | undefined;
   /** Undoes a save from `before` to `after`; false when it changed since. */
@@ -117,6 +128,10 @@ export const localCatalog: Catalog & {
     });
   },
   entry: (key) => localCatalog.list().find((manga) => manga.key === key),
+  holder: (key) =>
+    holderOf(localCatalog.list(), localCatalog$.docs.get()?.progress, key),
+  linkOnSave: (key, links) =>
+    links ? pendingLinks.set(key, links) : pendingLinks.delete(key),
   saved: (key) => localCatalog$.docs.peek()?.progress.manga[fileKey(key)],
   undo: (key, before, after) => {
     const now = localCatalog.saved(key);
@@ -142,12 +157,17 @@ export const localCatalog: Catalog & {
         return applySave(
           doc,
           file,
-          { ...change, score: same ? kept : toHundred(score, format) },
+          {
+            ...change,
+            score: same ? kept : toHundred(score, format),
+            links: pendingLinks.get(key),
+          },
           Date.now(),
         );
       },
       options?.quiet,
     );
+    pendingLinks.delete(key);
     return {
       id: Number(file) || 0,
       status: saved?.status as MediaListStatus | undefined,

@@ -36,7 +36,7 @@ export function useSeriesSearch(query: string | undefined, skip: boolean) {
       const before = page === 1 ? [] : manga$.peek();
       const found = seriesResults(
         result.series,
-        (key) => localCatalog.entry(key)?.media,
+        (key) => localCatalog.holder(key)?.media,
         new Set(before.flatMap((m) => m.key ?? [])),
       );
       manga$.set([...before, ...found]);

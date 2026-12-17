@@ -19,4 +19,12 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T00:00:00Z }
   can't reach it), and AniList's empty result offers MangaUpdates with the same text.
   Filters are AniList's only. A series a later page repeats shows once; a hit has no
   finished flag, so its status is unknown.
+- **Already yours**: a hit that is a tracked entry, or that a local manga names among its
+  ids on other sites (`trackers.mangaupdates`), shows as that entry, with its progress,
+  and opens it. Checked on the device, no request.
+- **On AniList**: adding a series runs one AniList title search, read only. When the top
+  hit's title or a synonym equals one of the series' titles (case and punctuation aside),
+  a hit already on your AniList list opens it instead; one that isn't offers Use AniList
+  first, then Keep MangaUpdates, which records the AniList id in the entry's `trackers`,
+  or "another manga". No match, or AniList out of reach, adds straight away.
 - Shared rules for MangaUpdates are on [MangaUpdates series](mangaupdates-series.md).

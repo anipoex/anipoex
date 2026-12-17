@@ -18,6 +18,8 @@ const series = (id: string): Series => ({
   url: `https://example.test/${id}`,
 });
 
+const keys = (r: MangaEntry[]) => r.map((m) => m.key);
+
 describe("seriesResults", () => {
   it("keys results by MangaUpdates id, and shows a tracked one as its entry", () => {
     const tracked = { id: 2, key: "mangaupdates:2" } as unknown as MangaEntry;
@@ -33,12 +35,21 @@ describe("seriesResults", () => {
   });
 
   it("lists a series once, across pages too", () => {
-    const keys = (r: MangaEntry[]) => r.map((m) => m.key);
     const seen = new Set(["mangaupdates:1"]);
     const page = [series("1"), series("2"), series("2"), series("3")];
     expect(keys(seriesResults(page, () => undefined, seen))).toEqual([
       "mangaupdates:2",
       "mangaupdates:3",
     ]);
+  });
+
+  it("lists a series a local manga holds once, under the local key", () => {
+    const local = { id: 9, key: "local:9" } as unknown as MangaEntry;
+    const seen = new Set(["local:9"]);
+    const held = seriesResults([series("4"), series("5")], (key) =>
+      key === "mangaupdates:4" ? local : undefined,
+    );
+    expect(held[0]).toBe(local);
+    expect(keys(seriesResults([series("4")], () => local, seen))).toEqual([]);
   });
 });
