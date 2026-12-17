@@ -7,6 +7,7 @@ import type { MenuAction } from "@/components/ui/menu";
 import type { SourceMatch } from "@/features/manga/utils/source-match";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
+import { anilist } from "@/features/trackers/definitions";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
@@ -37,9 +38,7 @@ export function DetailToolbar({
   const config =
     confirming?.onPressMode === "dialog" ? confirming.dialogConfig : undefined;
   // A local manga's page is the catalog's own, if it keeps one.
-  const url = manga.local
-    ? manga.siteUrl
-    : `https://anilist.co/manga/${manga.id}`;
+  const url = manga.local ? manga.siteUrl : anilist.mangaUrl(manga.id);
 
   return (
     <>

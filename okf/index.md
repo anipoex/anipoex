@@ -15,9 +15,9 @@ Start with the [product overview](overview.md); [README](README.md) explains the
 
 * [Concepts](concepts/) - Tracker and viewer, manga, list entry, statuses, tracking rules, score format, fuzzy dates, sources, source probes, source exclusions, extensions, chapters, continue reading.
 
-# AniList operations
+# Operations
 
-* [Operations](operations/) - Every GraphQL query and mutation the app sends, what it asks for and who calls it.
+* [Operations](operations/) - Every GraphQL query and mutation the app sends to AniList, and the MangaUpdates requests, what each asks for and who calls it.
 
 # On-device state
 

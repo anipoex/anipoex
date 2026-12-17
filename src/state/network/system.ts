@@ -5,6 +5,7 @@ import {
   type NetworkState,
 } from "expo-network";
 import { AppState, Platform } from "react-native";
+import { anilist } from "@/features/trackers/definitions";
 import { fetchOrNetworkError, isNetworkError } from "@/graphql/utils";
 import {
   answerCount,
@@ -25,7 +26,7 @@ const DROP_GRACE_MS = 5_000;
 
 /** Asks AniList for nothing: any HTTP answer proves the way is open. */
 async function check() {
-  const url = process.env.EXPO_PUBLIC_ANILIST_GRAPHQL_URL;
+  const url = anilist.api;
   if (!url) return;
   const seen = answerCount();
   try {

@@ -1,3 +1,4 @@
+import { anilist } from "@/features/trackers/definitions";
 import { timeAgo } from "@/utils/time-ago";
 
 /** A read on AniList: when (Unix seconds), chapters, the activity's id. */
@@ -131,4 +132,4 @@ export function updatedLabel(seconds: number, now = Date.now()) {
 }
 
 export const anilistStatsUrl = (name: string) =>
-  `https://anilist.co/user/${encodeURIComponent(name)}/stats/manga/overview`;
+  `${anilist.site}/user/${encodeURIComponent(name)}/stats/manga/overview`;

@@ -1,4 +1,5 @@
 import type { Href } from "expo-router";
+import { anilist } from "@/features/trackers/definitions";
 import { ThreadSort } from "@/graphql/types.generated";
 import { timeAgo } from "@/utils/time-ago";
 import type { MangaThreadsQuery } from "../graphql/manga-threads.generated";
@@ -130,7 +131,7 @@ export function mergeCommentPage(
 
 /** The manga's forum on AniList. */
 export const forumUrl = (id: number) =>
-  `https://anilist.co/forum/recent?media=${id}`;
+  `${anilist.site}/forum/recent?media=${id}`;
 
 /** A thread's sheet over its manga's detail. */
 export const threadHref = (key: MangaKey, threadId: number): Href => ({

@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+* **MangaUpdates requests**: series search and series details, read only, named, spaced and backing off as MangaUpdates asks; each tracking site has one definition of its addresses and limits. New [MangaUpdates series search](operations/mangaupdates-search.md) and [MangaUpdates series](operations/mangaupdates-series.md); updated [Tracker](concepts/tracker.md).
 * **Tracker entries in the progress file**: a manga tracked from MangaUpdates is kept under `mangaupdates:<id>` with its tracker id, saved, removed and merged per entry like a local manga. Updated [Local catalog](stores/local-catalog.md).
 * **Undo keeps a sync**: undoing a local manga's save takes back the fields it changed, together, keeping a sync's changes to other fields; if a sync changed one of them, nothing is undone. Updated [Local manga](concepts/local-manga.md).
 * **Select mode edits local manga**: a batch status, custom list or Remove reaches local manga, saved on the device; a local card's menu offers Add to Planning and Select. Updated [Local manga](concepts/local-manga.md).

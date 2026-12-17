@@ -12,6 +12,7 @@ import { CachePersistor } from "apollo3-cache-persist";
 import { OperationTypeNode } from "graphql";
 import { createMMKV } from "react-native-mmkv";
 import { toast } from "@/components/ui/toast";
+import { anilist } from "@/features/trackers/definitions";
 import { network$, networkAnswered } from "@/state/network";
 import { ping } from "@/state/network/system";
 import { session$ } from "@/state/session";
@@ -23,9 +24,7 @@ import {
   shouldToast,
 } from "./utils";
 
-const GRAPHQL_URL = process.env.EXPO_PUBLIC_ANILIST_GRAPHQL_URL;
-
-if (!GRAPHQL_URL) throw new Error("Missing AniList GraphQL URL");
+if (!anilist.api) throw new Error("Missing AniList GraphQL URL");
 
 const storage = createMMKV({ id: "apollo-cache" });
 
@@ -196,7 +195,7 @@ export const client = new ApolloClient({
     errorLink,
     answeredLink,
     retryLink,
-    new HttpLink({ uri: GRAPHQL_URL, fetch: reportingFetch }),
+    new HttpLink({ uri: anilist.api, fetch: reportingFetch }),
   ]),
   cache,
   devtools: { enabled: __DEV__, name: "anipoex" },

@@ -154,6 +154,10 @@ Legend State gotchas:
 - AniList charges each root field that runs (aliased or not, `GenreCollection` included) as one request against its 30-a-minute limit; nested connections, `perPage` and `@include(if: false)` blocks are free (measured 2026-12-03). Batching aliases saves no rate limit, so a query of N blocks is N requests: Home reads its sections `cache-only` (out of every `refetchQueries`) and asks for each stale one alone (`home/state/section-refresh.ts`).
 - `bun run codegen` introspects AniList's live schema, so it also rewrites `schema.graphql` and `src/graphql/types.generated.ts` with whatever AniList changed since the last run. Keep that drift and commit it with your change, never revert it: the repo follows AniList's live schema, and tsc and the tests must pass against it.
 
+# Trackers
+
+- A tracking site's API address, website, page links and request limits live only in its definition (`src/features/trackers/definitions.ts`): Apollo's endpoint, the network ping and every AniList link read it, so a new tracker is one more definition. A REST tracker's client calls `trackerRequest` (`utils/request.ts`), which names the app with the repo URL (never an email), spaces requests by the site's limit and holds them all through a 429 or 503's `Retry-After`, retrying once. A site that refuses browser origins (`noBrowser`) must not be offered in the web build, and goes through the desktop main process, whose allowlist a test keeps equal to the definitions (`desktop/main/requests/trackers.js`).
+
 # Persistence
 
 - Legend's MMKV and localStorage persist plugins load a whole table at startup and rewrite all of it on every change. Data that grows per item (chapter lists) goes in a lookup observable whose `synced` get/set reads and writes one entry (`src/features/manga/state/chapters.ts`).

@@ -1,5 +1,6 @@
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
+import { anilist } from "@/features/trackers/definitions";
 import { openExternal } from "@/utils/open-external";
 import type { CommunityState } from "../../community";
 
@@ -24,8 +25,7 @@ export function ReviewsState({
         actions={[
           {
             label: "Open reviews on AniList",
-            onPress: () =>
-              openExternal(`https://anilist.co/manga/${mangaId}/reviews`),
+            onPress: () => openExternal(`${anilist.mangaUrl(mangaId)}/reviews`),
           },
         ]}
       />

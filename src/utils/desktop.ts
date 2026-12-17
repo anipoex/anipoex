@@ -1,4 +1,5 @@
 import type { StoredDownload } from "@/features/downloads/utils/paths";
+import type { TrackerResponse } from "@/features/trackers/utils/request";
 
 /** What the desktop app's preload exposes as `window.anipoex`. */
 export interface DesktopBridge {
@@ -16,6 +17,11 @@ export interface DesktopBridge {
     url: string,
     body: Record<string, string>,
   ): Promise<Record<string, unknown>>;
+  /**
+   * A request to a tracker's API that refuses browser pages, sent by the main
+   * process; only the APIs it allows.
+   */
+  tracker(url: string, init: RequestInit): Promise<TrackerResponse>;
   /** The sync folder, through the main process: pick, list, read, write, remove, watch. */
   folder(method: "pick"): Promise<string | null>;
   folder(method: "list", dir: string): Promise<string[]>;

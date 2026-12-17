@@ -47,6 +47,7 @@ import {
 import { mangaHref } from "@/features/manga/utils/manga-key";
 import { toProgress } from "@/features/manga/utils/progress";
 import { entryKey, type MangaEntry } from "@/features/manga/utils/to-entries";
+import { anilist } from "@/features/trackers/definitions";
 import { MediaStatus } from "@/graphql/types.generated";
 import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
@@ -198,7 +199,7 @@ export const GridItem = memo(function GridItem({
     />
   );
 
-  const url = `https://anilist.co/manga/${item.id}`;
+  const url = anilist.mangaUrl(item.id);
   const config =
     confirming?.onPressMode === "dialog" ? confirming.dialogConfig : undefined;
   // manga-detail's More menu, after the Reading toolbar's scan for this manga

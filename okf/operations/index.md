@@ -39,3 +39,8 @@ all of them:
 * [DeleteThreadComment](delete-thread-comment.md) - Delete one of your own thread comments.
 * [ToggleLike](toggle-like.md) - Flip your like on a thread's post or a comment.
 * [ToggleThreadSubscription](toggle-thread-subscription.md) - Subscribe to a thread, or unsubscribe.
+
+# MangaUpdates requests
+
+* [MangaUpdates series search](mangaupdates-search.md) - Series by title, for manga AniList lacks.
+* [MangaUpdates series](mangaupdates-series.md) - One series' details, and the rules every MangaUpdates request follows.

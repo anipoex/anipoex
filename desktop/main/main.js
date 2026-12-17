@@ -25,7 +25,7 @@ import {
   wvStop,
 } from "../runtime/host/webview/webview.js";
 import { startSidecar } from "../runtime/sidecar.js";
-import { authRedirect } from "./auth.js";
+import { ANILIST_SITE, authRedirect } from "./auth.js";
 import { registerDownloads } from "./downloads.js";
 import { registerFolder } from "./folder.js";
 import { coverHeaders } from "./requests/covers.js";
@@ -38,6 +38,7 @@ import {
   unpackedArgs,
 } from "./requests/pages.js";
 import { resolveAsset } from "./requests/serve.js";
+import { sendTracker, trackerAllowed } from "./requests/trackers.js";
 import { installUpdate } from "./update.js";
 
 // Packaged, electron-builder puts them in Resources; in development they
@@ -65,7 +66,6 @@ const BUNDLED_JAVA = path.join(
   process.platform === "win32" ? "bin/java.exe" : "bin/java",
 );
 const JAVA = existsSync(BUNDLED_JAVA) ? BUNDLED_JAVA : "java";
-const AUTH_ORIGIN = "https://anilist.co";
 // The renderer may only reach RuntimeApi through these.
 const METHODS = new Set([
   "install",
@@ -262,11 +262,20 @@ app.whenReady().then(() => {
     }
   });
 
+  ipcMain.handle("tracker", (event, url, init) => {
+    if (
+      originOf(event.senderFrame?.url) !== APP_ORIGIN ||
+      !trackerAllowed(url, init?.method)
+    )
+      throw new Error("not_allowed");
+    return sendTracker(url, init);
+  });
+
   let signInWindow;
   ipcMain.handle("sign-in", (event, url) => {
     if (
       originOf(event.senderFrame?.url) !== APP_ORIGIN ||
-      originOf(url) !== AUTH_ORIGIN
+      originOf(url) !== ANILIST_SITE
     )
       return null;
     if (signInWindow) {

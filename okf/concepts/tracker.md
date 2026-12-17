@@ -10,6 +10,13 @@ A **tracker** is the service that owns the user's list. The `Tracker` contract h
 calls, `authorize()` and `fetchViewer()`, so a second provider could be added without
 touching callers; today `id` can only be `"anilist"`.
 
+# Tracking sites
+
+AniList holds the list. Other tracking sites are read for what AniList lacks:
+[MangaUpdates](../operations/mangaupdates-series.md) finds manga AniList doesn't have.
+Each site has one definition with its API address, website and request limits, which
+every request and link to it reads, so adding a site is one more definition.
+
 # Signing in
 
 - **Implicit grant, not code grant.** AniList's code grant needs `client_secret` at the

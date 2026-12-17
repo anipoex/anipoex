@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld("anipoex", {
   signIn: (url) => ipcRenderer.invoke("sign-in", url),
   scanProgress: (fraction) => ipcRenderer.send("scan-progress", fraction),
   github: (url, body) => invokeClean("github", url, body),
+  tracker: (url, init) => invokeClean("tracker", url, init),
   folder: (method, dir, arg) => invokeClean("folder", method, dir, arg),
   downloads: (method, root, ...args) =>
     invokeClean("downloads", method, root, ...args),
