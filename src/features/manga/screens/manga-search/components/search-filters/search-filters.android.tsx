@@ -94,7 +94,7 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
                   labelColor: m3.onSecondaryContainer,
                   leadingIconContentColor: m3.onSecondaryContainer,
                 }
-              : undefined
+              : {}
           }
           border={count ? { width: 0 } : undefined}
           modifiers={[

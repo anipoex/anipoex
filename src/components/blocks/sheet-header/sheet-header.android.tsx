@@ -111,7 +111,7 @@ function ActionButton({
     <IconButton
       enabled={!disabled && !loading}
       onClick={onPress}
-      colors={selected ? { contentColor: m3.primary } : undefined}
+      colors={selected ? { contentColor: m3.primary } : {}}
       modifiers={description}
     >
       {glyph}

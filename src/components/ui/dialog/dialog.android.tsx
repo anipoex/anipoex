@@ -59,7 +59,7 @@ function DialogRoot(props: DialogProps) {
                 colors={
                   action.role === "destructive"
                     ? { contentColor: m3.error }
-                    : undefined
+                    : {}
                 }
               >
                 <Text style={LABEL}>{action.label}</Text>
