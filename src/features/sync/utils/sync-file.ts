@@ -1,7 +1,10 @@
 import type { Records, SyncRecord } from "./records";
 
-/** Bumped when a file written now can't be read by an older build. */
-export const SYNC_FORMAT = 1;
+/**
+ * Bumped when a file written now can't be read by an older build. 2: keys may
+ * name a local manga (`local:…`), which builds before it read as a number.
+ */
+export const SYNC_FORMAT = 2;
 
 /** What a device is, for its icon in the Sync section. */
 export type DeviceKind = "phone" | "tablet" | "computer" | "browser";
@@ -56,7 +59,9 @@ export function parseSyncFile(
     string,
     unknown
   >;
-  if (format !== SYNC_FORMAT || typeof device !== "string") return undefined;
+  if (typeof format !== "number" || format < 1 || format > SYNC_FORMAT)
+    return undefined;
+  if (typeof device !== "string") return undefined;
   if ((raw as SyncFile).table !== table) return undefined;
   if (!records || typeof records !== "object") return undefined;
   return {

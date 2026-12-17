@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-17
+
+* **Sync format 2**: sync files are written in format 2, since their keys may name a local manga; a build reads formats 1 and 2 and skips newer ones, and the Devices list marks a device still writing format 1 as on an older version. Updated [GitHub account](stores/github-account.md).
+
 ## 2026-12-16
 
 * **Per-manga stores keyed by manga key**: positions, picks, hand matches, probes, exclusions, pins, offsets, seen reach and stored chapter lists are keyed by a [manga key](concepts/manga-key.md), the AniList id for AniList manga, so nothing stored moves. A sync drops a read position only for an AniList manga. Updated those [stores](stores/index.md), [source](concepts/source.md) and [sync stamps](stores/sync-meta.md).

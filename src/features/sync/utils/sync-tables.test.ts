@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { observable } from "@legendapp/state";
 import type { Stamp } from "./records";
-import { syncFileName } from "./sync-file";
+import { SYNC_FORMAT, syncFileName } from "./sync-file";
 import { retireDevice, type SyncTarget, syncTables } from "./sync-tables";
 import { type SyncTable, watchTable } from "./watch-table";
 
@@ -142,9 +142,40 @@ describe("syncTables", () => {
     const { devices } = await mac.sync();
 
     expect(devices).toEqual([
-      { id: "mac", name: "mac name", kind: "computer", lastChange: 1000 },
-      { id: "phone", name: "phone name", kind: "phone", lastChange: 1000 },
+      {
+        id: "mac",
+        name: "mac name",
+        kind: "computer",
+        lastChange: 1000,
+        format: SYNC_FORMAT,
+      },
+      {
+        id: "phone",
+        name: "phone name",
+        kind: "phone",
+        lastChange: 1000,
+        format: SYNC_FORMAT,
+      },
     ]);
+  });
+
+  it("reads an older build's files and lists it with their format", async () => {
+    const { target, files } = memoryTarget();
+    const mac = device("mac", target);
+    files.set(
+      syncFileName("exclusions", "old"),
+      JSON.stringify({
+        format: 1,
+        device: "old",
+        table: "exclusions",
+        records: { "21/source-1": { value: { reason: "x" }, updatedAt: 5 } },
+      }),
+    );
+
+    const { devices } = await mac.sync();
+
+    expect(mac.store$[21]["source-1"].peek()).toEqual({ reason: "x" });
+    expect(devices.find((d) => d.id === "old")?.format).toBe(1);
   });
 
   it("brings a removal across as a tombstone", async () => {

@@ -51,6 +51,8 @@ export interface SyncDevice {
   name?: string;
   kind?: DeviceKind;
   lastChange: number;
+  /** Its files' oldest format: below `SYNC_FORMAT`, an older build. */
+  format?: number;
 }
 
 type Node = ObservableParam & Record<string, ObservableParam>;
@@ -146,6 +148,7 @@ export async function syncTables({
         name: file.name,
         kind: file.kind,
         lastChange: latest,
+        format: Math.min(seen?.format ?? file.format, file.format),
       });
     }
 

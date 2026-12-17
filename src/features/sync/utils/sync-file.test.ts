@@ -34,6 +34,11 @@ describe("sync files", () => {
     expect(read("watch")).toBeUndefined();
   });
 
+  it("reads the formats before this one", () => {
+    const old = { ...file, format: 1 };
+    expect(parseSyncFile(serializeSyncFile(old), "exclusions")).toEqual(old);
+  });
+
   it("refuses broken text, another table and a newer format", () => {
     expect(parseSyncFile("{", "exclusions")).toBeUndefined();
     expect(parseSyncFile(serializeSyncFile(file), "pins")).toBeUndefined();
@@ -42,6 +47,9 @@ describe("sync files", () => {
         serializeSyncFile({ ...file, format: SYNC_FORMAT + 1 }),
         "exclusions",
       ),
+    ).toBeUndefined();
+    expect(
+      parseSyncFile(serializeSyncFile({ ...file, format: 0 }), "exclusions"),
     ).toBeUndefined();
   });
 

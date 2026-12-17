@@ -4,7 +4,7 @@ import type { MenuItem } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toast";
 import { forgetDevice, syncState$ } from "@/features/sync/state/engine";
 import { github$ } from "@/features/sync/state/github";
-import type { DeviceKind } from "@/features/sync/utils/sync-file";
+import { type DeviceKind, SYNC_FORMAT } from "@/features/sync/utils/sync-file";
 import { settings$ } from "@/state/settings";
 import { timeAgo } from "@/utils/time-ago";
 
@@ -65,9 +65,17 @@ export function useSyncDevices() {
         // A build from before kinds writes none: the generic icon until it updates.
         icon: device.kind ? KIND_ICONS[device.kind] : Icons.device,
         title,
-        detail: device.lastChange
-          ? `Changed ${ago(device.lastChange)}`
-          : undefined,
+        // It skips this build's files until it's updated. This device's own
+        // files read older until the sync that rewrites them.
+        detail:
+          [
+            device.id !== me &&
+              (device.format ?? SYNC_FORMAT) < SYNC_FORMAT &&
+              "On an older version",
+            device.lastChange && `Changed ${ago(device.lastChange)}`,
+          ]
+            .filter(Boolean)
+            .join(" · ") || undefined,
         /** Another device's actions; none on this one. */
         menu,
       };
