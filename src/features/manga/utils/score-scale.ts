@@ -28,3 +28,18 @@ export function scoreScale(format: ScoreFormat | null | undefined) {
           : String(Math.round(score)),
   };
 }
+
+/** A score in the viewer's format, out of 100 as the local catalog keeps it. */
+export const toHundred = (
+  score: number,
+  format: ScoreFormat | null | undefined,
+) => Math.round((score * 100) / scoreScale(format).max);
+
+/** A score out of 100 in the viewer's format, rounded to its step. */
+export function fromHundred(
+  score: number,
+  format: ScoreFormat | null | undefined,
+) {
+  const { max, step } = scoreScale(format);
+  return Math.round((score * max) / 100 / step) * step;
+}

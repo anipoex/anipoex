@@ -1,10 +1,19 @@
-import { localCatalog$ } from "@/features/local-catalog/state/local-catalog";
+import {
+  localCatalog$,
+  setLocalDocs,
+} from "@/features/local-catalog/state/local-catalog";
+import type { ProgressDoc } from "@/features/local-catalog/utils/files";
+import { applyRemove, applySave } from "@/features/local-catalog/utils/save";
 import {
   type LocalManga,
   localMangas,
 } from "@/features/local-catalog/utils/to-manga";
+import type { MediaListStatus } from "@/graphql/types.generated";
+import { session$ } from "@/state/session";
+import { succeeded } from "@/utils/haptics";
 import { anilistIdOf, keyParts, type MangaKey } from "./manga-key";
 import { removeTracking, saveTracking } from "./save-tracking";
+import { fromHundred, toHundred } from "./score-scale";
 import type { SaveVariables } from "./tracking-form";
 
 type SaveOptions = {
@@ -12,13 +21,16 @@ type SaveOptions = {
   queueOffline?: boolean;
 };
 
+/** What a save hands back: the entry's id, and the status it now has. */
+export type SavedEntry = { id: number; status?: MediaListStatus | null };
+
 /** Where a manga's list entry lives, by the source its key names. */
 export interface Catalog {
   saveProgress(
     key: MangaKey,
     change: SaveVariables,
     options?: SaveOptions,
-  ): ReturnType<typeof saveTracking>;
+  ): Promise<SavedEntry | null | undefined>;
   /** AniList removes by its entry id, which the key doesn't carry. */
   remove(key: MangaKey, entryId: number, options?: SaveOptions): Promise<void>;
 }
@@ -36,9 +48,16 @@ export const anilistCatalog: Catalog = {
     removeTracking(anilistId(key), entryId, options),
 };
 
-const notYet = async () => {
-  throw new Error("Tracking local manga comes next");
-};
+/** Changes the device's copy of the progress file; the next sync sends it. */
+function changeLocal(key: MangaKey, change: (doc: ProgressDoc) => ProgressDoc) {
+  const docs = localCatalog$.docs.peek();
+  if (!docs) throw new Error("The local catalog hasn't loaded yet");
+  const progress = change(docs.progress);
+  if (progress !== docs.progress)
+    setLocalDocs({ catalog: docs.catalog, progress });
+  succeeded();
+  return progress.manga[keyParts(key).id];
+}
 
 /** AniList's lists still read through Apollo; only local manga list here. */
 export const localCatalog: Catalog & {
@@ -50,9 +69,28 @@ export const localCatalog: Catalog & {
     return localMangas(docs?.catalog, docs?.progress);
   },
   entry: (key) => localCatalog.list().find((manga) => manga.key === key),
-  // shortcut: read-only until P4 writes the gist.
-  saveProgress: notYet,
-  remove: notYet,
+  saveProgress: async (key, { score, ...change }) => {
+    const id = Number(keyParts(key).id);
+    const format = session$.user.peek()?.scoreFormat;
+    const saved = changeLocal(key, (doc) => {
+      const kept = doc.manga[String(id)]?.score;
+      // A score as the viewer sees it keeps the finer one another app saved.
+      const same =
+        typeof kept === "number" && fromHundred(kept, format) === score;
+      return applySave(
+        doc,
+        id,
+        { ...change, score: same ? kept : toHundred(score, format) },
+        Date.now(),
+      );
+    });
+    return { id, status: saved?.status as MediaListStatus | undefined };
+  },
+  remove: async (key) => {
+    changeLocal(key, (doc) =>
+      applyRemove(doc, Number(keyParts(key).id), Date.now()),
+    );
+  },
 };
 
 /** The catalog that keeps this manga's entry. */

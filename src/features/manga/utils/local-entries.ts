@@ -3,7 +3,7 @@ import { inLocalList } from "@/features/local-catalog/utils/to-manga";
 import type { ScoreFormat } from "@/graphql/types.generated";
 import type { MangaKey } from "./manga-key";
 import { customName, type ListKey } from "./parse-list";
-import { scoreScale } from "./score-scale";
+import { fromHundred } from "./score-scale";
 import type { CustomList, ListCounts } from "./to-counts";
 import type { EntryFields, MangaEntry } from "./to-entries";
 
@@ -18,9 +18,7 @@ export function inList(manga: LocalManga, key: ListKey) {
 /** The gist scores out of 100; the list sorts in the viewer's own format. */
 function scaled(fields: EntryFields, format: ScoreFormat | null | undefined) {
   if (!fields.score) return fields;
-  const { max, step } = scoreScale(format);
-  const score = Math.round((fields.score * max) / 100 / step) * step;
-  return { ...fields, score };
+  return { ...fields, score: fromHundred(fields.score, format) };
 }
 
 /** AniList's list with the local manga it holds after it. */

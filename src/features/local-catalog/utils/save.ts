@@ -1,0 +1,92 @@
+import {
+  type FuzzyDateInput,
+  MediaListStatus,
+} from "@/graphql/types.generated";
+import {
+  type ProgressDoc,
+  type ProgressEntry,
+  parseProgress,
+  serializeProgress,
+} from "./files";
+
+/** A save of a local manga's list data; the score is out of 100. */
+export interface LocalChange {
+  status?: MediaListStatus;
+  progress: number;
+  score: number;
+  /** Left out when unchanged; a null date erases it. */
+  startedAt?: FuzzyDateInput;
+  completedAt?: FuzzyDateInput;
+  /** Left out when unchanged; replaces the whole set. */
+  customLists?: string[];
+}
+
+const DATES = ["startedAt", "completedAt"] as const;
+
+/** As the file writes it (sorted keys, no nulls), the time aside. */
+const written = (entry: ProgressEntry | undefined) =>
+  serializeProgress({
+    ...parseProgress(""),
+    manga: entry ? { e: { ...entry, updatedAt: 0 } } : {},
+  });
+
+const sameEntry = (a: ProgressEntry | undefined, b: ProgressEntry) =>
+  written(a) === written(b);
+
+function withEntry(doc: ProgressDoc, key: string, next: ProgressEntry) {
+  if (sameEntry(doc.manga[key], next)) return doc;
+  return { ...doc, manga: { ...doc.manga, [key]: next } };
+}
+
+/**
+ * The progress file with `change` saved to catalog id `id`; the same doc when
+ * nothing changed. Fields it doesn't set (another app's) are kept.
+ */
+export function applySave(
+  doc: ProgressDoc,
+  id: number,
+  change: LocalChange,
+  now: number,
+): ProgressDoc {
+  const key = String(id);
+  const prev = doc.manga[key];
+  const next: ProgressEntry = {
+    ...prev,
+    // As AniList does, a manga saved with no status starts as Reading.
+    status: change.status ?? prev?.status ?? MediaListStatus.Current,
+    progress: change.progress,
+    updatedAt: now,
+  };
+  if (change.score) next.score = change.score;
+  else delete next.score;
+  for (const field of DATES) {
+    const date = change[field];
+    if (date === undefined) continue;
+    if (date.year == null && date.month == null && date.day == null)
+      delete next[field];
+    else
+      next[field] = {
+        year: date.year ?? null,
+        month: date.month ?? null,
+        day: date.day ?? null,
+      };
+  }
+  if (change.customLists) next.customLists = [...change.customLists];
+  return withEntry(doc, key, next);
+}
+
+/**
+ * Takes catalog id `id` off every list: status and lists go, the progress,
+ * score and dates stay for when it's added back.
+ */
+export function applyRemove(
+  doc: ProgressDoc,
+  id: number,
+  now: number,
+): ProgressDoc {
+  const key = String(id);
+  const prev = doc.manga[key];
+  if (!prev) return doc;
+  const { status: _status, customLists: _lists, ...rest } = prev;
+  return withEntry(doc, key, { ...rest, updatedAt: now });
+}

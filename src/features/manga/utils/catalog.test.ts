@@ -37,7 +37,7 @@ mock.module("@/state/session", () => ({
 }));
 
 const { anilistCatalog, catalogFor, localCatalog } = await import("./catalog");
-const { resetLocalCatalog, setLocalDocs } = await import(
+const { localCatalog$, resetLocalCatalog, setLocalDocs } = await import(
   "@/features/local-catalog/state/local-catalog"
 );
 const { mangaKey } = await import("./manga-key");
@@ -56,7 +56,7 @@ describe("catalogFor", () => {
 describe("localCatalog", () => {
   afterAll(resetLocalCatalog);
 
-  it("lists the docs' manga and finds one by key, but saves nothing yet", async () => {
+  it("lists the docs' manga, finds one by key, and saves into the copy", async () => {
     setLocalDocs({
       catalog: {
         updatedAt: 1,
@@ -76,9 +76,49 @@ describe("localCatalog", () => {
       MediaListStatus.Planning,
     );
     expect(localCatalog.entry(mangaKey("local", "1"))).toBeUndefined();
-    await expect(
-      localCatalog.saveProgress(key, { mediaId: 4301, progress: 1, score: 0 }),
-    ).rejects.toThrow("Tracking local manga comes next");
+    localCatalog$.dirty.set(false);
+
+    // The viewer has no score format yet: 10 points, so 8 is 80 of 100.
+    const saved = await localCatalog.saveProgress(key, {
+      mediaId: 4301,
+      status: MediaListStatus.Current,
+      progress: 1,
+      score: 8,
+    });
+    expect(saved).toEqual({ id: 4301, status: MediaListStatus.Current });
+    expect(localCatalog$.dirty.peek()).toBe(true);
+    expect(localCatalog.entry(key)?.media.mediaListEntry?.progress).toBe(1);
+    expect(localCatalog$.docs.peek()?.progress.manga["4301"]).toMatchObject({
+      status: "CURRENT",
+      progress: 1,
+      score: 80,
+    });
+
+    // 83 reads as 8 here: saving 8 again keeps the 83 another app wrote.
+    const docs = localCatalog$.docs.peek();
+    if (!docs) throw new Error("no docs");
+    setLocalDocs({
+      ...docs,
+      progress: {
+        ...docs.progress,
+        manga: {
+          "4301": { status: "CURRENT", progress: 1, score: 83, updatedAt: 2 },
+        },
+      },
+    });
+    await localCatalog.saveProgress(key, {
+      mediaId: 4301,
+      progress: 2,
+      score: 8,
+    });
+    expect(localCatalog$.docs.peek()?.progress.manga["4301"]?.score).toBe(83);
+
+    await localCatalog.remove(key, 4301);
+    expect(localCatalog.entry(key)?.media.mediaListEntry).toBeFalsy();
+    expect(localCatalog$.docs.peek()?.progress.manga["4301"]).toMatchObject({
+      progress: 2,
+      score: 83,
+    });
   });
 });
 

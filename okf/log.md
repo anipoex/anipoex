@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+* **Saving local manga**: a tracking save or removal of a local manga changes the device's copy of the progress file (score out of 100, dates as AniList's, lists as names; removal keeps progress, score and dates). Updated [Local catalog](stores/local-catalog.md).
 * **Local manga outside the Manga tab**: a local manga in Reading is scanned, notified, and shown in Continue reading and the reading queue beside AniList's. Updated [Local manga](concepts/local-manga.md).
 * **Reading local manga**: a local manga's sources, downloads and reading positions are keyed by its own key; finishing a chapter saves no progress yet. Updated [Local manga](concepts/local-manga.md) and [Downloads](stores/downloads.md), whose queue entries carry a local manga's key.
 * **Local manga detail**: a local manga opens a detail read from the catalog, without AniList's parts, with a read-only tracking row. Updated [Local manga](concepts/local-manga.md).
