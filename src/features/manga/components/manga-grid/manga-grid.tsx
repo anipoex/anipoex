@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { LinearTransition } from "react-native-reanimated";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { LegendList } from "@/components/layout/legend-list";
-import type { MangaEntry } from "@/features/manga/utils/to-entries";
+import { entryKey, type MangaEntry } from "@/features/manga/utils/to-entries";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import type { useScrollSync } from "@/hooks/use-scroll-sync";
 import { GridItem } from "./grid-item";
@@ -96,7 +96,7 @@ export function MangaGrid({
       numColumns={numColumns}
       // Recycled cells redraw only on this; `renderItem` reads the title mode.
       extraData={titlePosition}
-      keyExtractor={(item) => String(item.id)}
+      keyExtractor={entryKey}
       columnWrapperStyle={{ gap: titlePosition !== "over" ? 16 : 8 }}
       // A hovered or picked cell rises unclipped so its lean shows; `isolate`
       // keeps that rise under the toolbar and header floating over the grid.

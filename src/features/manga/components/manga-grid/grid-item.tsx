@@ -40,9 +40,9 @@ import {
   aheadLabel,
   chaptersAheadOf,
 } from "@/features/manga/utils/latest-chapter";
-import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
+import { mangaHref } from "@/features/manga/utils/manga-key";
 import { toProgress } from "@/features/manga/utils/progress";
-import type { MangaEntry } from "@/features/manga/utils/to-entries";
+import { entryKey, type MangaEntry } from "@/features/manga/utils/to-entries";
 import { MediaStatus } from "@/graphql/types.generated";
 import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
@@ -54,15 +54,16 @@ import { SelectMark } from "./select-mark";
  */
 function useProgress({
   id,
+  key,
   __typename,
-}: Pick<MangaEntry, "id" | "__typename">) {
+}: Pick<MangaEntry, "id" | "key" | "__typename">) {
   const { data } = useFragment({
     fragment: MangaMediaFragmentDoc,
     fragmentName: "MangaMedia",
     from: { __typename, id },
   });
   const read = data.mediaListEntry?.progress ?? 0;
-  const unread = useUnreadCount(id, read);
+  const unread = useUnreadCount(entryKey({ id, key }), read);
   if (!data.mediaListEntry) {
     return {
       label: undefined,
@@ -105,12 +106,11 @@ export const GridItem = memo(function GridItem({
   const router = useRouter();
   const progress = useProgress(item);
   // Any scan of the manga: a Scan all, a rescan or a title match.
-  const scanning = useValue(() => isScanBusy(mangaKey("anilist", item.id)));
-  const downloads = useValue(() =>
-    mangaDownloads(mangaKey("anilist", item.id)),
-  );
-  const flags = useValue(() => downloadFlags(item.id, progress.read));
-  const ahead = useValue(() => chaptersAheadOf(item.id, progress.read));
+  const key = entryKey(item);
+  const scanning = useValue(() => isScanBusy(key));
+  const downloads = useValue(() => mangaDownloads(key));
+  const flags = useValue(() => downloadFlags(key, progress.read));
+  const ahead = useValue(() => chaptersAheadOf(key, progress.read));
   const selecting = useValue(() => selectable && select$.active.get());
   // One added offline has no entry until it's sent.
   const queued = useValue(() => !!pendingEntries$[item.id].get());
@@ -146,7 +146,7 @@ export const GridItem = memo(function GridItem({
   ]
     .filter(Boolean)
     .join(", ");
-  const toggle = () => toggleSelect(item.id);
+  const toggle = () => toggleSelect(key);
   const testID = `manga-card-${item.id}`;
 
   const card = (
@@ -159,7 +159,7 @@ export const GridItem = memo(function GridItem({
       selecting={selecting}
       overlay={
         selecting ? (
-          <SelectMark id={item.id} label={spoken} testID={testID} />
+          <SelectMark id={key} label={spoken} testID={testID} />
         ) : undefined
       }
       title={title}
@@ -177,11 +177,7 @@ export const GridItem = memo(function GridItem({
       tilt
       accessibilityLabel={spoken}
       testID={testID}
-      onPress={
-        selecting
-          ? toggle
-          : () => router.push(mangaHref(mangaKey("anilist", item.id)))
-      }
+      onPress={selecting ? toggle : () => router.push(mangaHref(key))}
     />
   );
 
@@ -207,7 +203,7 @@ export const GridItem = memo(function GridItem({
               {
                 label: "Select",
                 icon: Icons.select,
-                onPress: () => enterSelect(item.id),
+                onPress: () => enterSelect(key),
               },
             ],
           },

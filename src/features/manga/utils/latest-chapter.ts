@@ -8,7 +8,7 @@ import {
 } from "@/features/manga/state/season-offsets";
 import { isDeselected, source$ } from "@/features/manga/state/source";
 import { bestLatest, chaptersAhead } from "@/features/manga/utils/best-source";
-import { mangaKey } from "@/features/manga/utils/manga-key";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import type { ProviderProbe } from "@/features/manga/utils/msu";
 import { reachOf } from "@/features/manga/utils/source-classify";
 import { readMatch } from "@/features/manga/utils/source-match";
@@ -19,12 +19,11 @@ import { listRun } from "@/features/manga/utils/to-chapters";
  * device, its probes sync. Tracked.
  */
 export function latestChapterOf(
-  mangaId: number,
+  key: MangaKey,
   read?: number,
 ): number | undefined {
   // Its probe first: in memory, it follows a source change at once; the
   // stored list only when no probe matched.
-  const key = mangaKey("anilist", mangaId);
   const stored = source$[key].get();
   const match = readMatch(stored);
   if (isDeselected(stored)) return undefined;
@@ -54,10 +53,9 @@ export const aheadLabel = (ahead: number) =>
  * `chaptersAhead` for the chosen source, installed sources only; 0 with nothing
  * chosen. Tracks like `latestChapterOf`.
  */
-export function chaptersAheadOf(mangaId: number, read: number): number {
-  const key = mangaKey("anilist", mangaId);
+export function chaptersAheadOf(key: MangaKey, read: number): number {
   const match = readMatch(source$[key].get());
-  const latest = latestChapterOf(mangaId, read);
+  const latest = latestChapterOf(key, read);
   if (!match || latest === undefined) return 0;
   const probes = countedProbes(key, probes$[key].get() ?? {});
   const installed = installed$.get();

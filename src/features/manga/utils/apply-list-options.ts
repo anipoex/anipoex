@@ -1,13 +1,14 @@
 import { MediaStatus } from "@/graphql/types.generated";
 import type { ListOptions, TriState } from "./list-options";
+import { type MangaKey, parseMangaKey } from "./manga-key";
 import { unreadChapters } from "./source-classify";
-import type { EntryFields, MangaEntry } from "./to-entries";
+import { type EntryFields, entryKey, type MangaEntry } from "./to-entries";
 
 export interface ListLookups {
-  fields: Record<number, EntryFields>;
+  fields: Record<MangaKey, EntryFields>;
   /** With `read`, only as far as the source can be read in order from it. */
-  latest: (mangaId: number, read?: number) => number | undefined;
-  downloaded: ReadonlySet<number>;
+  latest: (key: MangaKey, read?: number) => number | undefined;
+  downloaded: ReadonlySet<MangaKey>;
 }
 
 /** Whether the options read the latest chapter, which costs a lookup per entry. */
@@ -17,15 +18,16 @@ export function needsLatest({ filters, sort }: ListOptions): boolean {
   );
 }
 
-/** Ids with at least one downloaded chapter, from "id/source" keys. */
-export function downloadedIds(
+/** Manga with at least one downloaded chapter, from "key/source" keys. */
+export function downloadedKeys(
   downloaded: Record<string, Record<string, unknown>>,
-): Set<number> {
-  const ids = new Set<number>();
+): Set<MangaKey> {
+  const keys = new Set<MangaKey>();
   for (const [key, chapters] of Object.entries(downloaded)) {
-    if (Object.keys(chapters).length > 0) ids.add(Number(key.split("/")[0]));
+    const manga = parseMangaKey(key.split("/")[0]);
+    if (manga && Object.keys(chapters).length > 0) keys.add(manga);
   }
-  return ids;
+  return keys;
 }
 
 const passes = (state: TriState, value: boolean) =>
@@ -45,9 +47,10 @@ export function applyListOptions(
   { fields, latest, downloaded }: ListLookups,
 ): MangaEntry[] {
   const needsUnread = filters.unread !== "any" || sort.by === "unread";
-  const progress = (entry: MangaEntry) => fields[entry.id]?.progress ?? 0;
+  const progress = (entry: MangaEntry) =>
+    fields[entryKey(entry)]?.progress ?? 0;
   const unreadOf = (entry: MangaEntry) => {
-    const last = latest(entry.id, progress(entry));
+    const last = latest(entryKey(entry), progress(entry));
     return last === undefined
       ? undefined
       : unreadChapters(progress(entry), last);
@@ -64,13 +67,13 @@ export function applyListOptions(
       case "unread":
         return unread;
       case "chapters":
-        return entry.chapters ?? latest(entry.id);
+        return entry.chapters ?? latest(entryKey(entry));
       case "updated":
-        return fields[entry.id]?.updatedAt;
+        return fields[entryKey(entry)]?.updatedAt;
       case "added":
-        return fields[entry.id]?.createdAt;
+        return fields[entryKey(entry)]?.createdAt;
       case "score":
-        return fields[entry.id]?.score;
+        return fields[entryKey(entry)]?.score;
     }
   };
 
@@ -80,7 +83,7 @@ export function applyListOptions(
     const kept =
       passes(filters.unread, (unread ?? 0) > 0) &&
       passes(filters.started, progress(entry) > 0) &&
-      passes(filters.downloaded, downloaded.has(entry.id)) &&
+      passes(filters.downloaded, downloaded.has(entryKey(entry))) &&
       passes(filters.completed, entry.status === MediaStatus.Finished);
     if (!kept) return [];
     const title = entry.title?.userPreferred || undefined;
@@ -105,7 +108,11 @@ export function applyListOptions(
           : Number(x) - Number(y);
       if (order !== 0) return sort.ascending ? order : -order;
     }
-    return compareTitles(a.title, b.title) || a.entry.id - b.entry.id;
+    return (
+      compareTitles(a.title, b.title) ||
+      a.entry.id - b.entry.id ||
+      collator.compare(entryKey(a.entry), entryKey(b.entry))
+    );
   };
 
   return rows.sort(compare).map((row) => row.entry);

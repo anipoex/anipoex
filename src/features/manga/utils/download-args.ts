@@ -6,19 +6,17 @@ import { installed$, toSources } from "@/features/extensions";
 import { chapters$, chaptersKey } from "../state/chapters";
 import { countWith } from "../state/season-offsets";
 import { source$ } from "../state/source";
-import { mangaKey } from "./manga-key";
+import type { MangaKey } from "./manga-key";
 import { readMatch } from "./source-match";
 import { toChapters } from "./to-chapters";
-import type { MangaEntry } from "./to-entries";
+import { entryKey, type MangaEntry } from "./to-entries";
 
 /**
  * The manga's matched source, if installed here: a match synced from another
  * device can name one this device lacks. `track` reads with `get()`.
  */
-export function installedMatch(mangaId: number, track = false) {
-  const match = readMatch(
-    track ? source$[mangaId].get() : source$[mangaId].peek(),
-  );
+export function installedMatch(key: MangaKey, track = false) {
+  const match = readMatch(track ? source$[key].get() : source$[key].peek());
   const installed = track ? installed$.get() : installed$.peek();
   return match?.manga &&
     installed.some(({ sources }) =>
@@ -32,10 +30,9 @@ export function installedMatch(mangaId: number, track = false) {
  * The Download rows with something to take, "unread" and "missing" (All); ""
  * with no installed source. A list not stored yet leaves both on.
  */
-export function downloadFlags(mangaId: number, progress: number) {
-  const match = installedMatch(mangaId, true);
+export function downloadFlags(manga: MangaKey, progress: number) {
+  const match = installedMatch(manga, true);
   if (!match?.manga) return "";
-  const manga = mangaKey("anilist", mangaId);
   const key = chaptersKey(manga, match.sourceId);
   const stored = chapters$[key].get();
   if (stored?.manga.url !== match.manga.url) return "unread missing";
@@ -61,9 +58,9 @@ export function downloadArgs(
   item: MangaEntry,
   progress: number,
 ): DownloadMenuArgs | undefined {
-  const match = installedMatch(item.id);
+  const manga = entryKey(item);
+  const match = installedMatch(manga);
   if (!match?.manga) return undefined;
-  const manga = mangaKey("anilist", item.id);
   const key = chaptersKey(manga, match.sourceId);
   const stored = chapters$[key].peek();
   const page = stored?.manga.url === match.manga.url ? stored : undefined;

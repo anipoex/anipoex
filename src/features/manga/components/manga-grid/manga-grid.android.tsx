@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { GUTTER } from "@/components/native/constants";
 import { Loader } from "@/components/ui/loader";
+import { entryKey } from "@/features/manga/utils/to-entries";
 import { OVERSCAN_ROWS } from "./constants";
 import { GridItem } from "./grid-item";
 import { useGridData } from "./hooks/use-grid-data";
@@ -74,7 +75,7 @@ export function MangaGrid({
         {header}
         <LazyColumn.Items
           data={rows}
-          keyExtractor={(row) => row.map((m) => m.id).join()}
+          keyExtractor={(row) => row.map(entryKey).join()}
           overscanCount={OVERSCAN_ROWS}
           // `below` puts two title lines and the caption under the cover.
           estimatedItemSize={cell * 1.5 + (below ? 68 : 0)}
@@ -87,7 +88,7 @@ export function MangaGrid({
             >
               {row.map((item) => (
                 <GridItem
-                  key={item.id}
+                  key={entryKey(item)}
                   item={item}
                   titlePosition={titlePosition}
                   width={cell}

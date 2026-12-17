@@ -3,9 +3,10 @@ import { cn } from "panelui-native/utils/cn";
 import { Checkbox } from "panelui-web/checkbox";
 import { View } from "react-native";
 import { select$ } from "@/features/manga/state/select-mode";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 
 export interface SelectMarkProps {
-  id: number;
+  id: MangaKey;
   /** What a screen reader calls the card's checkbox. */
   label?: string;
   /**

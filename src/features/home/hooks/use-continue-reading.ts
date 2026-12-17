@@ -96,7 +96,7 @@ export function useContinueReading(): ContinueItem[] {
     const offsets: Record<MangaKey, number> = {};
     const ends: Record<MangaKey, number | undefined> = {};
     const lasts: Record<MangaKey, number | undefined> = {};
-    for (const { key, id } of entries) {
+    for (const { key } of entries) {
       positions[key] = readingPositions$[key].get();
       ends[key] = seasonEnd(key);
       const match = readMatch(source$[key].get());
@@ -104,7 +104,7 @@ export function useContinueReading(): ContinueItem[] {
       if (!match) continue;
       const list = chapters$[chaptersKey(key, match.sourceId)].get();
       stored[key] = list;
-      lasts[key] = latestChapterOf(id, progress[key] ?? 0);
+      lasts[key] = latestChapterOf(key, progress[key] ?? 0);
       if (list)
         offsets[key] = chapterOffset(
           key,

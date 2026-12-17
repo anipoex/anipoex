@@ -2,11 +2,12 @@ import { describe, expect, it } from "bun:test";
 import { MediaStatus } from "@/graphql/types.generated";
 import {
   applyListOptions,
-  downloadedIds,
+  downloadedKeys,
   type ListLookups,
   needsLatest,
 } from "./apply-list-options";
 import { DEFAULT_LIST_OPTIONS, type ListOptions } from "./list-options";
+import type { MangaKey } from "./manga-key";
 import type { MangaEntry } from "./to-entries";
 
 const entry = (
@@ -44,6 +45,8 @@ const options = (patch: {
 });
 
 const ids = (list: MangaEntry[]) => list.map((item) => item.id);
+const byKey = (values: Record<number, number>) => (key: MangaKey) =>
+  values[Number(key)];
 
 describe("applyListOptions", () => {
   it("sorts by title and leaves the ones without a title last", () => {
@@ -62,7 +65,7 @@ describe("applyListOptions", () => {
     const list = [entry(1), entry(2), entry(3)];
     const l = lookups({
       fields: { 1: { progress: 5 }, 2: { progress: 3 } },
-      latest: (id) => ({ 1: 10, 2: 3 })[id],
+      latest: byKey({ 1: 10, 2: 3 }),
     });
     const include = options({ filters: { unread: "include" } });
     const exclude = options({ filters: { unread: "exclude" } });
@@ -87,7 +90,7 @@ describe("applyListOptions", () => {
       entry(2, { status: MediaStatus.Releasing }),
       entry(3),
     ];
-    const l = lookups({ downloaded: new Set([1]) });
+    const l = lookups({ downloaded: new Set<MangaKey>(["1"]) });
     const downloaded = options({ filters: { downloaded: "include" } });
     const notCompleted = options({ filters: { completed: "exclude" } });
     expect(ids(applyListOptions(list, downloaded, l))).toEqual([1]);
@@ -98,7 +101,7 @@ describe("applyListOptions", () => {
     const list = [entry(1), entry(2)];
     const l = lookups({
       fields: { 1: { progress: 1 }, 2: { progress: 1 } },
-      downloaded: new Set([2]),
+      downloaded: new Set<MangaKey>(["2"]),
     });
     const result = applyListOptions(
       list,
@@ -112,7 +115,7 @@ describe("applyListOptions", () => {
     const list = [entry(3), entry(2), entry(1)];
     const l = lookups({
       fields: { 1: { progress: 5 }, 2: { progress: 10 } },
-      latest: (id) => ({ 1: 10, 2: 10 })[id],
+      latest: byKey({ 1: 10, 2: 10 }),
     });
     const desc = options({ sort: { by: "unread", ascending: false } });
     const asc = options({ sort: { by: "unread", ascending: true } });
@@ -122,7 +125,7 @@ describe("applyListOptions", () => {
 
   it("sorts by chapters, falling back to latest", () => {
     const list = [entry(1, { chapters: 5 }), entry(2), entry(3)];
-    const l = lookups({ latest: (id) => ({ 2: 50 })[id] });
+    const l = lookups({ latest: byKey({ 2: 50 }) });
     const result = applyListOptions(
       list,
       options({ sort: { by: "chapters", ascending: false } }),
@@ -169,17 +172,30 @@ describe("applyListOptions", () => {
 
   it("reads the latest chapter only where the options need it", () => {
     const list = [entry(1, { chapters: 5 }), entry(2), entry(3)];
-    const asked: number[] = [];
-    const latest = (id: number) => {
-      asked.push(id);
+    const asked: MangaKey[] = [];
+    const latest = (key: MangaKey) => {
+      asked.push(key);
       return 10;
     };
     const chapters = options({ sort: { by: "chapters", ascending: false } });
     applyListOptions(list, chapters, lookups({ latest }));
-    expect(asked).toEqual([2, 3]);
+    expect(asked).toEqual(["2", "3"]);
     asked.length = 0;
     applyListOptions(list, DEFAULT_LIST_OPTIONS, lookups({ latest }));
     expect(asked).toEqual([]);
+  });
+
+  it("keeps an AniList manga and a local one of the same id apart", () => {
+    const local = { ...entry(1), key: "local:1" } as MangaEntry;
+    const list = [entry(1), local];
+    const l = lookups({
+      fields: { 1: { progress: 0 }, "local:1": { progress: 4 } },
+      downloaded: new Set<MangaKey>(["local:1"]),
+    });
+    const started = options({ filters: { started: "include" } });
+    expect(applyListOptions(list, started, l)).toEqual([local]);
+    const downloaded = options({ filters: { downloaded: "include" } });
+    expect(applyListOptions(list, downloaded, l)).toEqual([local]);
   });
 
   it("returns the same objects and leaves the input alone", () => {
@@ -211,14 +227,15 @@ describe("needsLatest", () => {
   });
 });
 
-describe("downloadedIds", () => {
+describe("downloadedKeys", () => {
   it("keeps the manga with at least one chapter", () => {
-    const result = downloadedIds({
+    const result = downloadedKeys({
       "1/s": { h: "local" },
+      "local:1/s": { h: "local" },
       "2/s": {},
       "3/a": {},
       "3/b": { h: "cloud" },
     });
-    expect(result).toEqual(new Set([1, 3]));
+    expect(result).toEqual(new Set<MangaKey>(["1", "local:1", "3"]));
   });
 });

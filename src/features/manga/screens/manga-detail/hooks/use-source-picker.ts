@@ -36,7 +36,9 @@ export function useSourcePicker(manga: SourcePickerManga) {
   const search = useSourceSearch(manga);
   const read = useTrackingEntry(manga.mediaListEntry?.id)?.progress ?? 0;
   const source = sources.find((entry) => entry.id === match?.sourceId);
-  const ahead = useValue(() => chaptersAheadOf(manga.id, read));
+  const ahead = useValue(() =>
+    chaptersAheadOf(mangaKey("anilist", manga.id), read),
+  );
   // A string: a scan's probes re-render the picker only when its rows change.
   const othersKey = useValue(() => {
     const key = mangaKey("anilist", manga.id);
@@ -45,7 +47,7 @@ export function useSourcePicker(manga: SourcePickerManga) {
         ? switchItems(
             sources,
             match.sourceId,
-            latestChapterOf(manga.id, read),
+            latestChapterOf(key, read),
             read,
             exclusions$[key].get() ?? {},
             countedProbes(key, probes$[key].get() ?? {}),

@@ -14,11 +14,12 @@ import { MangaListDocument } from "../graphql/manga-list.generated";
 import { listOptions$ } from "../state/list-options";
 import {
   applyListOptions,
-  downloadedIds,
+  downloadedKeys,
   needsLatest,
 } from "../utils/apply-list-options";
 import { wholeCollection } from "../utils/file-entry";
 import { latestChapterOf } from "../utils/latest-chapter";
+import type { MangaKey } from "../utils/manga-key";
 import { matchesQuery } from "../utils/matches-query";
 import { customName, type ListKey } from "../utils/parse-list";
 import {
@@ -28,7 +29,7 @@ import {
   toEntries,
 } from "../utils/to-entries";
 
-const EMPTY_SET: ReadonlySet<number> = new Set();
+const EMPTY_SET: ReadonlySet<MangaKey> = new Set();
 
 /** No genre filter; also its label, first in every genre menu. */
 export const ALL = "All genres";
@@ -40,7 +41,7 @@ export const REFRESH_QUERIES = ["MangaList", "MangaListCounts"];
 export interface MangaListStore {
   genre: string;
   entries: MangaEntry[];
-  fields: Record<number, EntryFields>;
+  fields: Record<MangaKey, EntryFields>;
 }
 
 export const emptyMangaList = (): MangaListStore => ({
@@ -107,7 +108,7 @@ export function useMangaList(
         downloaded:
           options.filters.downloaded === "any"
             ? EMPTY_SET
-            : downloadedIds(downloaded$.get()),
+            : downloadedKeys(downloaded$.get()),
       });
     },
   });

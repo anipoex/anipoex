@@ -9,7 +9,7 @@ import { pendingEntries$ } from "@/features/manga/state/pending-entries";
 import { select$, selectedEntries } from "@/features/manga/state/select-mode";
 import { queuedMembership } from "@/features/manga/utils/batch-actions";
 import { installedMatch } from "@/features/manga/utils/download-args";
-import { mangaKey } from "@/features/manga/utils/manga-key";
+import { entryKey } from "@/features/manga/utils/to-entries";
 import type { SelectFacts } from "../utils/select-menus";
 
 /** What the toolbar's menus need of the selection, redrawn when it changes. */
@@ -38,10 +38,10 @@ export function useSelectFacts(): SelectFacts {
           state: n === 0 ? "off" : n === picked.length ? "on" : "mixed",
         };
       }),
-      withSource: picked.filter(({ id }) => installedMatch(id, true)).length,
-      withDownloads: picked.filter(
-        ({ id }) => mangaDownloads(mangaKey("anilist", id)) > 0,
-      ).length,
+      withSource: picked.filter((m) => installedMatch(entryKey(m), true))
+        .length,
+      withDownloads: picked.filter((m) => mangaDownloads(entryKey(m)) > 0)
+        .length,
       sources: isRuntimeAvailable,
     };
     return JSON.stringify(facts);

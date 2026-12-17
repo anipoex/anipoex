@@ -1,5 +1,6 @@
 import { useValue } from "@legendapp/state/react";
 import { latestChapterOf } from "@/features/manga/utils/latest-chapter";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { unreadChapters } from "@/features/manga/utils/source-classify";
 
 /**
@@ -7,9 +8,9 @@ import { unreadChapters } from "@/features/manga/utils/source-classify";
  * source's. Undefined with no match or nothing read.
  */
 export function useUnreadCount(
-  mangaId: number,
+  key: MangaKey,
   progress: number,
 ): number | undefined {
-  const latest = useValue(() => latestChapterOf(mangaId, progress));
+  const latest = useValue(() => latestChapterOf(key, progress));
   return latest === undefined ? undefined : unreadChapters(progress, latest);
 }
