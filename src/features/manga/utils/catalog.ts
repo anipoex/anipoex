@@ -1,4 +1,9 @@
-import { anilistIdOf, type MangaKey } from "./manga-key";
+import { localCatalog$ } from "@/features/local-catalog/state/local-catalog";
+import {
+  type LocalManga,
+  localMangas,
+} from "@/features/local-catalog/utils/to-manga";
+import { anilistIdOf, keyParts, type MangaKey } from "./manga-key";
 import { removeTracking, saveTracking } from "./save-tracking";
 import type { SaveVariables } from "./tracking-form";
 
@@ -31,9 +36,28 @@ export const anilistCatalog: Catalog = {
     removeTracking(anilistId(key), entryId, options),
 };
 
+const notYet = async () => {
+  throw new Error("Tracking local manga comes next");
+};
+
+/** AniList's lists still read through Apollo; only local manga list here. */
+export const localCatalog: Catalog & {
+  list(): LocalManga[];
+  entry(key: MangaKey): LocalManga | undefined;
+} = {
+  list: () => {
+    const docs = localCatalog$.docs.get();
+    return localMangas(docs?.catalog, docs?.progress);
+  },
+  entry: (key) => localCatalog.list().find((manga) => manga.key === key),
+  // shortcut: read-only until P4 writes the gist.
+  saveProgress: notYet,
+  remove: notYet,
+};
+
 /** The catalog that keeps this manga's entry. */
 export function catalogFor(key: MangaKey): Catalog {
-  // shortcut: only AniList until the local catalog lands (P3).
-  if (anilistIdOf(key) == null) throw new Error(`No catalog for ${key} yet`);
-  return anilistCatalog;
+  if (anilistIdOf(key) != null) return anilistCatalog;
+  if (keyParts(key).source === "local") return localCatalog;
+  throw new Error(`No catalog for ${key} yet`);
 }

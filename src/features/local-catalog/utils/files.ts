@@ -42,7 +42,7 @@ export const PROGRESS_FILE = "local-catalog-progress.json";
 /** Whether a progress key is a catalog id rather than another app's key. */
 export const isLocalKey = (key: string) => Number.isFinite(Number(key));
 
-const asObject = (value: unknown) =>
+export const asObject = (value: unknown) =>
   value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : undefined;

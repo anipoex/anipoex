@@ -1,0 +1,27 @@
+---
+type: Domain Concept
+title: Local manga
+description: A manga from the shared local catalog gist, not on AniList, and how its list data reads.
+resource: ../../src/features/local-catalog/utils/to-manga.ts
+tags: [local-catalog, list]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T00:00:00Z }
+---
+
+A manga in the catalog file of the [local catalog](../stores/local-catalog.md) gist. Its
+[key](manga-key.md) is `local:` and its catalog id, so it never meets an AniList manga
+of the same number.
+
+The catalog keeps AniList's media shape (titles, synonyms, cover, genres, publication
+status, chapters), so a local manga reads like an AniList [manga](manga.md). Its list
+data comes from the progress file under the same id:
+
+- **Status**: one of AniList's six [list statuses](list-status.md); with none, the manga
+  is in no list.
+- **Progress** and **score**: the score is on a 100-point scale, whatever the viewer's
+  [score format](score-format.md).
+- **Custom lists**: AniList's `{ name: true }` (or a list of names), matched to the
+  account's [custom lists](custom-list.md) by name, case aside.
+- **Updated** and **added**: epoch milliseconds in the file.
+
+Progress keys that aren't a catalog id belong to other apps and are ignored. In this
+phase local manga are read-only: saving their status or progress comes next.

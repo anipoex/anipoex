@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+* **Local manga**: what a manga from the local catalog gist is and how its status, progress, score and custom lists read from the progress file. New [Local manga](concepts/local-manga.md).
 * **Local catalog gist in settings**: `settings` gains `localCatalog.gistId`, the gist of the shared local catalog, synced like any setting; each sync reads that gist (never writes it yet). Updated [Settings](stores/settings.md); new [Local catalog](stores/local-catalog.md) store page.
 * **Sync format 2**: sync files are written in format 2, since their keys may name a local manga; a build reads formats 1 and 2 and skips newer ones, and the Devices list marks a device still writing format 1 as on an older version. Updated [GitHub account](stores/github-account.md).
 
