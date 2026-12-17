@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
+import type { ProgressEntry } from "@/features/local-catalog/utils/files";
 import { useLocalTracking } from "@/features/manga/hooks/use-local-tracking";
 import { useSaveTracking } from "@/features/manga/hooks/use-save-tracking";
 import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
@@ -14,6 +15,7 @@ import {
   type ReadingPosition,
   restorePosition,
 } from "@/features/manga/state/reading-positions";
+import { localCatalog } from "@/features/manga/utils/catalog";
 import type { MangaKey } from "@/features/manga/utils/manga-key";
 import {
   type ReadingSave,
@@ -31,8 +33,8 @@ interface Notice {
   result: ReadingSave;
   /** The entry "Add to list" created, which Undo deletes. */
   createdId?: number;
-  /** A local manga "Add to list" listed: Undo saves it back and unlists it. */
-  listedLocal?: boolean;
+  /** A local manga's record before the save, which Undo puts back as it was. */
+  localBefore?: { entry: ProgressEntry | undefined };
   /** Set when the save was kept on the device: Undo restores that, not AniList. */
   kept?: Kept;
   /** The reading position the save removed, which Undo puts back. */
@@ -125,7 +127,12 @@ export function useReadingProgress(
       return;
     }
     // Shown before the write lands, so leaving early never hides it.
-    const saving: Notice = { chapterId: chapter.id, state: "saving", result };
+    const saving: Notice = {
+      chapterId: chapter.id,
+      state: "saving",
+      result,
+      ...(local && key && { localBefore: { entry: localCatalog.saved(key) } }),
+    };
     setNotice(saving);
     // Offline already: the network notice says so, so no request or toast.
     // A local save lands on the device either way.
@@ -154,7 +161,11 @@ export function useReadingProgress(
     if (!manga || notice?.state !== "confirm" || busy.current) return;
     const ids = { mediaId: manga.id, entryId };
     busy.current = true;
-    const saving: Notice = { ...notice, state: "saving" };
+    const saving: Notice = {
+      ...notice,
+      state: "saving",
+      ...(local && key && { localBefore: { entry: localCatalog.saved(key) } }),
+    };
     setNotice(saving);
     const { before, after } = notice.result;
     const queue = () => {
@@ -172,7 +183,7 @@ export function useReadingProgress(
           settle(saving, {
             ...saving,
             state: "saved",
-            ...(local ? { listedLocal: true } : { createdId: entry?.id }),
+            createdId: local ? undefined : entry?.id,
           }),
         (error) => {
           if (local || !isTransient(error)) return settle(saving, notice);
@@ -189,8 +200,10 @@ export function useReadingProgress(
     if (!manga || notice?.state !== "saved" || busy.current) return;
     const ids = { mediaId: manga.id, entryId };
     const { position } = notice;
-    if (notice.kept) {
-      undoKept(manga.id, notice.kept);
+    if (notice.kept || notice.localBefore) {
+      if (notice.kept) undoKept(manga.id, notice.kept);
+      else if (key && notice.localBefore)
+        localCatalog.restore(key, notice.localBefore.entry);
       if (position && key) restorePosition(key, position);
       settle(notice);
       return;
@@ -199,12 +212,7 @@ export function useReadingProgress(
     const { before, after } = notice.result;
     (notice.createdId != null
       ? remove(notice.createdId)
-      : save(toSaveVariables(after, before, ids)).then(
-          // A save can't take a status away: Remove does, keeping the rest.
-          async () => {
-            if (notice.listedLocal) await remove(manga.id);
-          },
-        )
+      : save(toSaveVariables(after, before, ids))
     )
       .then(
         () => {
