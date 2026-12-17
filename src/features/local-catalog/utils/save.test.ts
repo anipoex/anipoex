@@ -20,7 +20,7 @@ describe("applySave", () => {
   it("saves the fields and keeps the ones it doesn't set", () => {
     const next = applySave(
       doc(),
-      7,
+      "7",
       {
         status: MediaListStatus.Paused,
         progress: 4,
@@ -42,7 +42,7 @@ describe("applySave", () => {
   });
 
   it("adds a manga in no list as Reading, as AniList does", () => {
-    const next = applySave(doc(), 9, { progress: 1, score: 0 }, 200);
+    const next = applySave(doc(), "9", { progress: 1, score: 0 }, 200);
     expect(next.manga["9"]).toEqual({
       status: "CURRENT",
       progress: 1,
@@ -53,13 +53,13 @@ describe("applySave", () => {
   it("erases a date saved empty and a score of 0", () => {
     const before = applySave(
       doc(),
-      7,
+      "7",
       { progress: 3, score: 70, completedAt: { year: 2026, month: 1, day: 2 } },
       150,
     );
     const next = applySave(
       before,
-      7,
+      "7",
       {
         progress: 3,
         score: 0,
@@ -78,7 +78,7 @@ describe("applySave", () => {
     };
     const next = applySave(
       before,
-      7,
+      "7",
       {
         progress: 3,
         score: 70,
@@ -91,7 +91,34 @@ describe("applySave", () => {
 
   it("hands back the same doc when nothing changed", () => {
     const before = doc();
-    expect(applySave(before, 7, { progress: 3, score: 70 }, 200)).toBe(before);
+    expect(applySave(before, "7", { progress: 3, score: 70 }, 200)).toBe(
+      before,
+    );
+  });
+});
+
+describe("tracker entries", () => {
+  it("saves a new one with its tracker id, and keeps it on later saves", () => {
+    const key = "mangaupdates:55808135203";
+    const added = applySave(doc(), key, { progress: 0, score: 0 }, 150);
+    expect(added.manga[key]).toEqual({
+      status: MediaListStatus.Current,
+      progress: 0,
+      trackers: { mangaupdates: "55808135203" },
+      updatedAt: 150,
+    });
+    const read = applySave(added, key, { progress: 2, score: 0 }, 160);
+    expect(read.manga[key]?.trackers).toEqual({ mangaupdates: "55808135203" });
+    // An Undo of the first save leaves the record bare; the next brings it back.
+    const bare = { ...read, manga: { [key]: { updatedAt: 165 } } };
+    expect(
+      applySave(bare, key, { progress: 1, score: 0 }, 166).manga[key]?.trackers,
+    ).toEqual({ mangaupdates: "55808135203" });
+    expect(applyRemove(read, key, 170).manga[key]).toEqual({
+      progress: 2,
+      trackers: { mangaupdates: "55808135203" },
+      updatedAt: 170,
+    });
   });
 });
 
@@ -99,11 +126,11 @@ describe("applyRemove", () => {
   it("clears status and lists and keeps progress, score and dates", () => {
     const listed = applySave(
       doc(),
-      7,
+      "7",
       { progress: 3, score: 70, customLists: ["Favorites"] },
       150,
     );
-    expect(applyRemove(listed, 7, 200).manga["7"]).toEqual({
+    expect(applyRemove(listed, "7", 200).manga["7"]).toEqual({
       progress: 3,
       score: 70,
       notes: "from the other app",
@@ -113,7 +140,7 @@ describe("applyRemove", () => {
 
   it("leaves a manga that has no entry alone", () => {
     const before = doc();
-    expect(applyRemove(before, 9, 200)).toBe(before);
+    expect(applyRemove(before, "9", 200)).toBe(before);
   });
 });
 

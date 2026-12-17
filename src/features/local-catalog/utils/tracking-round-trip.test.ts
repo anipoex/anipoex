@@ -50,7 +50,7 @@ describe("a local manga through the tracking sheet", () => {
   });
 
   it("keeps progress, score and dates after Remove for adding back", () => {
-    const removed = applyRemove(doc(), 7, 200);
+    const removed = applyRemove(doc(), "7", 200);
     const { tracking } = toLocalManga(entry, removed.manga["7"]);
     expect(tracking.status).toBeNull();
     const form = seed(removed, ScoreFormat.Point_100);

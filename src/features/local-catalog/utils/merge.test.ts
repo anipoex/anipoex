@@ -151,6 +151,21 @@ describe("mergeProgress", () => {
     expect(merged.manga).toEqual({});
   });
 
+  it("merges tracked entries per key, as catalog ids", () => {
+    const merged = mergeProgress(
+      progress({
+        "mangaupdates:1": { progress: 3, updatedAt: 20 },
+        "mangaupdates:2": { progress: 1, updatedAt: 5 },
+        "mangaupdates:3": { progress: 1, updatedAt: 5 },
+      }),
+      progress({ "mangaupdates:2": { progress: 4, updatedAt: 10 } }),
+      ids,
+    );
+    expect(merged.manga["mangaupdates:1"]?.progress).toBe(3);
+    expect(merged.manga["mangaupdates:2"]?.progress).toBe(4);
+    expect(merged.manga["mangaupdates:3"]?.progress).toBe(1);
+  });
+
   it("keeps every key when the catalog is empty", () => {
     const merged = mergeProgress(
       progress({ "7": { progress: 1, updatedAt: 1 } }),

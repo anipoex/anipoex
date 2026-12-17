@@ -42,6 +42,13 @@ export const PROGRESS_FILE = "local-catalog-progress.json";
 /** Whether a progress key is a catalog id rather than another app's key. */
 export const isLocalKey = (key: string) => Number.isFinite(Number(key));
 
+/** Trackers whose `<source>:<id>` entries anipoex saves in the progress file. */
+export const TRACKED_SOURCES: readonly string[] = ["mangaupdates"];
+
+/** Whether anipoex writes this progress key: a catalog id or a tracked one. */
+export const isOwnKey = (key: string) =>
+  isLocalKey(key) || TRACKED_SOURCES.includes(key.split(":")[0] ?? "");
+
 export const asObject = (value: unknown) =>
   value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)

@@ -37,3 +37,9 @@ A save writes the entry's `status`, `progress`, `score` (out of 100, from the vi
 `updatedAt`, and keeps every other field, another app's included. A manga saved with no
 status starts as Reading. Removing it takes away `status` and `customLists` only, so
 adding it back keeps its progress, score and dates.
+
+The progress file keys a local manga by its catalog id and a manga tracked from another
+site by `<tracker>:<id>` (`mangaupdates:55808135203`). A tracker's entry is saved and
+removed like a local manga's; a new one also gets `trackers: { <tracker>: "<id>" }`.
+The merge takes the newer of the two copies of each local or tracked key; a key of a
+tracker anipoex doesn't save (another app's) is kept only as the gist has it.

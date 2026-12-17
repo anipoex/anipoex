@@ -50,9 +50,10 @@ describe("catalogFor", () => {
     expect(catalogFor(mangaKey("anilist", 4301))).toBe(anilistCatalog);
   });
 
-  it("picks the local catalog for a local key, and refuses trackers", () => {
+  it("picks the local catalog for local and tracked keys only", () => {
     expect(catalogFor(mangaKey("local", "4301"))).toBe(localCatalog);
-    expect(() => catalogFor(mangaKey("mangaupdates", "4301"))).toThrow();
+    expect(catalogFor(mangaKey("mangaupdates", "4301"))).toBe(localCatalog);
+    expect(() => catalogFor(mangaKey("myanimelist", "4301"))).toThrow();
   });
 });
 
@@ -115,6 +116,20 @@ describe("localCatalog", () => {
       score: 8,
     });
     expect(localCatalog$.docs.peek()?.progress.manga["4301"]?.score).toBe(83);
+
+    // A tracker's entry is kept under its whole key.
+    const tracked = mangaKey("mangaupdates", "55808135203");
+    await localCatalog.saveProgress(tracked, {
+      mediaId: 0,
+      progress: 3,
+      score: 0,
+    });
+    expect(localCatalog.saved(tracked)).toMatchObject({
+      progress: 3,
+      trackers: { mangaupdates: "55808135203" },
+    });
+    await localCatalog.remove(tracked, 0);
+    expect(localCatalog.saved(tracked)?.status).toBeUndefined();
 
     await localCatalog.remove(key, 4301);
     expect(localCatalog.entry(key)?.media.mediaListEntry).toBeFalsy();

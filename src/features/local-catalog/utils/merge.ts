@@ -2,6 +2,7 @@ import {
   type CatalogDoc,
   type CatalogEntry,
   isLocalKey,
+  isOwnKey,
   type ProgressDoc,
   type ProgressEntry,
   serializeCatalog,
@@ -51,7 +52,8 @@ export const seenOf = (remote: CatalogDoc): Seen =>
 
 /**
  * Newer `updatedAt` wins, then the higher progress, then this device. Catalog
- * ids must be in `catalog`; other apps' keys come only from the gist.
+ * ids must be in `catalog`; keys of apps anipoex doesn't track come only from
+ * the gist.
  */
 export function mergeProgress(
   local: ProgressDoc,
@@ -61,12 +63,13 @@ export function mergeProgress(
   const ids = new Set(catalog.manga.map((e) => String(e.id)));
   // shortcut: an empty catalog keeps every key, so a broken file can't wipe
   // progress; stale keys then wait for the next sync.
-  const keep = (key: string) => ids.size === 0 || ids.has(key);
+  const keep = (key: string) =>
+    !isLocalKey(key) || ids.size === 0 || ids.has(key);
   const manga: Record<string, ProgressEntry> = {};
   for (const [key, r] of Object.entries(remote.manga))
-    if (!isLocalKey(key) || keep(key)) manga[key] = r;
+    if (keep(key)) manga[key] = r;
   for (const [key, l] of Object.entries(local.manga)) {
-    if (!isLocalKey(key) || !keep(key)) continue;
+    if (!isOwnKey(key) || !keep(key)) continue;
     const r = manga[key];
     if (!r || newer(l, r)) manga[key] = l;
   }

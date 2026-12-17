@@ -3,6 +3,7 @@ import {
   MediaListStatus,
 } from "@/graphql/types.generated";
 import {
+  asObject,
   type ProgressDoc,
   type ProgressEntry,
   parseProgress,
@@ -39,17 +40,18 @@ function withEntry(doc: ProgressDoc, key: string, next: ProgressEntry) {
 }
 
 /**
- * The progress file with `change` saved to catalog id `id`; the same doc when
- * nothing changed. Fields it doesn't set (another app's) are kept.
+ * The progress file with `change` saved under `key` (a catalog id or a
+ * `<tracker>:<id>`); the same doc when nothing changed. Fields it doesn't set
+ * (another app's) are kept.
  */
 export function applySave(
   doc: ProgressDoc,
-  id: number,
+  key: string,
   change: LocalChange,
   now: number,
 ): ProgressDoc {
-  const key = String(id);
   const prev = doc.manga[key];
+  const [tracker = "", trackerId] = key.split(":");
   const next: ProgressEntry = {
     ...prev,
     // As AniList does, a manga saved with no status starts as Reading.
@@ -72,19 +74,21 @@ export function applySave(
       };
   }
   if (change.customLists) next.customLists = [...change.customLists];
+  // A tracker's entry names its own id among the manga's tracker ids.
+  if (trackerId)
+    next.trackers = { ...asObject(prev?.trackers), [tracker]: trackerId };
   return withEntry(doc, key, next);
 }
 
 /**
- * Takes catalog id `id` off every list: status and lists go, the progress,
+ * Takes `key`'s manga off every list: status and lists go, the progress,
  * score and dates stay for when it's added back.
  */
 export function applyRemove(
   doc: ProgressDoc,
-  id: number,
+  key: string,
   now: number,
 ): ProgressDoc {
-  const key = String(id);
   const prev = doc.manga[key];
   if (!prev) return doc;
   const { status: _status, customLists: _lists, ...rest } = prev;
