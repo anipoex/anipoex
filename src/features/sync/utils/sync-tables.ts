@@ -104,6 +104,24 @@ function apply(
 }
 
 /**
+ * What this device's file holds: where a record kept here won, the newest
+ * shared one instead, so a removal it outlived stays published.
+ */
+function published(
+  kept: Records,
+  shared: Records,
+  isLocal: (record: SyncRecord) => boolean,
+  stamps: Record<string, Stamp>,
+) {
+  return Object.fromEntries(
+    Object.entries(kept).flatMap(([key, record]) => {
+      if (!isLocal(record) && !stamps[key]?.local) return [[key, record]];
+      return key in shared ? [[key, shared[key]]] : [];
+    }),
+  );
+}
+
+/**
  * Resolves to how many records it changed in this device's stores, and the
  * devices whose files it read.
  */
@@ -159,7 +177,14 @@ export async function syncTables({
       stamps,
       table.synced,
     );
-    const elsewhere = new Set(remote.flatMap((f) => Object.keys(f.records)));
+    // Only a live record: a removal (a tombstone) leaves nothing to yield to.
+    const elsewhere = new Set(
+      remote.flatMap((f) =>
+        Object.entries(f.records)
+          .filter(([, record]) => record.deletedAt == null)
+          .map(([key]) => key),
+      ),
+    );
     const local = table.localYields
       ? without(mine, (record, key) => isLocal(record) && elsewhere.has(key))
       : mine;
@@ -171,6 +196,7 @@ export async function syncTables({
           merged[key] = { updatedAt: at, deletedAt: at };
     }
     const kept = purge(merged, now(), table.purgeAfterMs);
+    const shared = purge(mergeRecords({}, remote), now(), table.purgeAfterMs);
 
     applying.current = true;
     try {
@@ -191,10 +217,7 @@ export async function syncTables({
       ...(deviceName && { name: deviceName }),
       ...(deviceKind && { kind: deviceKind }),
       table: table.name,
-      records: without(
-        kept,
-        (record, key) => isLocal(record) || !!stampsNow[key]?.local,
-      ),
+      records: published(kept, shared, isLocal, stampsNow),
     });
     const h = fnv1a(text);
     const name = syncFileName(table.name, device);

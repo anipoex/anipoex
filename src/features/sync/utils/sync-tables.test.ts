@@ -381,6 +381,58 @@ describe("syncTables", () => {
     expect(phone.store$[21]["source-1"].peek()).toEqual({ reason: "by hand" });
   });
 
+  it("keeps a local record over its own device's older tombstone", async () => {
+    const { target } = memoryTarget();
+    const mac = device(
+      "mac",
+      target,
+      {},
+      {
+        local: (v: unknown) => (v as { reason: string }).reason === "auto",
+        localYields: true,
+      },
+    );
+    mac.store$[21]["source-1"].set({ reason: "by hand" });
+    await mac.sync();
+    mac.tick(2000);
+    mac.store$[21]["source-1"].delete();
+    await mac.sync();
+    mac.tick(3000);
+    mac.store$[21]["source-1"].set({ reason: "auto" });
+
+    await mac.sync();
+
+    expect(mac.store$[21]["source-1"].peek()).toEqual({ reason: "auto" });
+  });
+
+  it("keeps a local record over another device's copy of a removal, and the removal published", async () => {
+    const { target, files } = memoryTarget();
+    const auto = {
+      local: (v: unknown) => (v as { reason: string }).reason === "auto",
+      localYields: true,
+    };
+    const mac = device("mac", target, {}, auto);
+    const phone = device("phone", target, {}, auto);
+    mac.store$[21]["source-1"].set({ reason: "by hand" });
+    await mac.sync();
+    await phone.sync();
+    mac.tick(2000);
+    mac.store$[21]["source-1"].delete();
+    await mac.sync();
+    await phone.sync();
+    mac.tick(3000);
+    mac.store$[21]["source-1"].set({ reason: "auto" });
+
+    await mac.sync();
+
+    expect(mac.store$[21]["source-1"].peek()).toEqual({ reason: "auto" });
+    const file = JSON.parse(files.get("anipoex-exclusions.mac.json") ?? "{}");
+    expect(file.records["21/source-1"]).toEqual({
+      updatedAt: 2000,
+      deletedAt: 2000,
+    });
+  });
+
   it("the only device on the target takes its files when it leaves", async () => {
     const { target, files } = memoryTarget();
     const mac = device("mac", target);
