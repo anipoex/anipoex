@@ -5,7 +5,12 @@ import type { TrackingForm } from "@/features/manga/utils/tracking-form";
 /** The lists picked for the manga; a list made here starts picked. */
 export function useCustomLists(form: TrackingForm) {
   const { lists, create } = useManageCustomLists();
-  const names = lists?.map((list) => list.name) ?? [];
+  const account = lists?.map((list) => list.name) ?? [];
+  // A local manga can be in a list only another app keeps: still a choice.
+  const names = [
+    ...account,
+    ...form.customLists.filter((name) => !account.includes(name)),
+  ];
   const [selected, setSelected] = useState(form.customLists);
 
   // The account's order, whatever order they were picked in.

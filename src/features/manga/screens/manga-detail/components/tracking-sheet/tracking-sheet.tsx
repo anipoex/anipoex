@@ -116,6 +116,7 @@ export function TrackingSheet({
           canRemove={sheet.canRemove}
           removing={sheet.removing}
           canScore={sheet.canScore}
+          saved={sheet.saved}
         />
       )}
     </BottomSheet>

@@ -1,5 +1,4 @@
 import { useValue } from "@legendapp/state/react";
-import { toast } from "@/components/ui/toast";
 import { MANGA_STATUSES } from "@/features/manga/constants";
 import {
   type MangaTracking,
@@ -8,21 +7,28 @@ import {
 import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
 import { chapterOffset } from "@/features/manga/state/season-offsets";
 import { source$ } from "@/features/manga/state/source";
+import { localCatalog } from "@/features/manga/utils/catalog";
+import { fromHundred } from "@/features/manga/utils/score-scale";
 import { readMatch } from "@/features/manga/utils/source-match";
 import {
   lastChapterNumber,
   toChapters,
 } from "@/features/manga/utils/to-chapters";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
+import { session$ } from "@/state/session";
 
 /** The entry as the summary button reads it: status, progress and percent. */
 export function useTrackingSummary(manga: MangaDetail) {
   const cached = useTrackingEntry(
     manga.local ? null : manga.mediaListEntry?.id,
   );
-  // The gist's entry: no AniList list entry has its id.
-  const tracking = manga.local
-    ? ((manga.mediaListEntry ?? {}) as MangaTracking)
+  // The gist's entry, there with no status too: no AniList entry has its id.
+  const local = useValue(() =>
+    manga.local ? localCatalog.entry(manga.key)?.tracking : undefined,
+  );
+  const format = useValue(() => session$.user.get()?.scoreFormat);
+  const tracking: MangaTracking = local
+    ? { ...local, score: fromHundred(local.score ?? 0, format) }
     : cached;
 
   const status = tracking?.status;
@@ -50,10 +56,5 @@ export function useTrackingSummary(manga: MangaDetail) {
   const ratio = total ? Math.min(progress / total, 1) : 0;
   const percent = Math.round(ratio * 100);
 
-  /** Opens the editor; a local manga's entry can't be saved yet. */
-  const edit = (open: () => void) =>
-    // shortcut: read-only until P4 saves local manga to the gist.
-    manga.local ? toast("Tracking local manga comes next") : open();
-
-  return { tracking, label, total, progress, percent, edit };
+  return { tracking, label, total, progress, percent };
 }

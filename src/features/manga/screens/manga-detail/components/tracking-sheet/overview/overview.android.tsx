@@ -100,8 +100,10 @@ export function Overview({
   canRemove,
   removing,
   canScore,
+  saved,
 }: OverviewProps) {
   const { isLandscape } = useBreakpoint();
+  const m3 = useThemeM3Colors();
 
   return (
     <Column>
@@ -185,6 +187,15 @@ export function Overview({
             />
           </Row>
         </Column>
+        {saved && (
+          <Text
+            style={{ typography: "bodySmall" }}
+            color={m3.onSurfaceVariant}
+            modifiers={[padding(16, 0, 16, 16)]}
+          >
+            {saved}
+          </Text>
+        )}
       </Column>
     </Column>
   );

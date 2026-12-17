@@ -46,6 +46,7 @@ export function TrackingSheet({
         canRemove={sheet.canRemove}
         removing={sheet.removing}
         canScore={sheet.canScore}
+        saved={sheet.saved}
       />
       <Sheet.Next name="status" showClose={false}>
         <Status

@@ -3,6 +3,7 @@ import {
   buttonStyle,
   disabled,
   fixedSize,
+  font,
   foregroundStyle,
   frame,
   glassEffect,
@@ -60,6 +61,7 @@ export function Overview({
   canRemove,
   removing,
   canScore,
+  saved,
 }: OverviewProps) {
   const { isLandscape } = useBreakpoint();
   const muted = useThemeColor("muted");
@@ -135,6 +137,18 @@ export function Overview({
             onPress={() => onEdit("customLists")}
           />
         </VStack>
+        {saved && (
+          <Text
+            modifiers={[
+              font({ size: 13 }),
+              foregroundStyle("secondary"),
+              frame({ maxWidth: Infinity }),
+              padding({ horizontal: 16, bottom: 12 }),
+            ]}
+          >
+            {saved}
+          </Text>
+        )}
       </ScrollView>
     </VStack>
   );

@@ -32,7 +32,12 @@ Its detail reads the catalog alone, never AniList, offline included: titles, cov
 banner, description, format, origin, dates, status and chapters, with "Local" first in
 its meta line and the catalog's site as its website. AniList's parts (community figures,
 reviews, discussions, other seasons, history) don't show, and refreshing it reads the
-gist. Its tracking row shows the progress file's entry and can't be edited yet. Sources,
+gist. Its tracking row opens the same tracking sheet as an AniList manga: status,
+progress, score (shown in the viewer's [score format](score-format.md)), dates and custom
+lists save into the device's copy of the progress file, online or offline, and Remove
+clears its status and lists. The sheet then says "Saved on this device" until a sync
+sends it, and "Sent to your catalog" after. A manga with no status shows "Add to list",
+and adding it back keeps the progress, score and dates it had. Sources,
 chapters, downloads and reading positions work as for any manga, keyed by its own key;
 finishing a chapter saves no progress yet, to AniList or the gist.
 
@@ -40,6 +45,5 @@ A local manga in Reading is scanned with AniList's Reading manga (Scan all and A
 scan), notifies its new chapters, and shows in Home's Continue reading and the reading
 queue, each opening its own detail or reader.
 
-Progress keys that aren't a catalog id belong to other apps and are ignored. In this
-phase local manga are read-only: saving their status or progress comes next, and until
-then select mode and the card's menu leave them out.
+Progress keys that aren't a catalog id belong to other apps and are ignored. Select
+mode and the card's menu still leave local manga out.

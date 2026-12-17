@@ -16,7 +16,7 @@ import { useTrackingSummary } from "./hooks/use-tracking-summary";
 /** A glass button summing the entry up, or inviting one; the sheet edits it. */
 export function Tracking({ manga }: { manga: MangaDetail }) {
   const [isPresented, setIsPresented] = useState(false);
-  const { tracking, label, total, progress, percent, edit } =
+  const { tracking, label, total, progress, percent } =
     useTrackingSummary(manga);
   const fgPrimary = foregroundStyle("primary");
 
@@ -24,7 +24,7 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
     // One slot in the header's stack: the sheet alone took a gap of its own.
     <VStack spacing={0}>
       <Button
-        onPress={() => edit(() => setIsPresented(true))}
+        onPress={() => setIsPresented(true)}
         // The season card's corner under it, not a capsule.
         modifiers={[
           buttonStyle("glass"),

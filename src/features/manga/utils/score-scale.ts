@@ -41,5 +41,8 @@ export function fromHundred(
   format: ScoreFormat | null | undefined,
 ) {
   const { max, step } = scoreScale(format);
-  return Math.round((score * max) / 100 / step) * step;
+  // Rounded to the step's decimals: 87 is 8.7, never 8.700000000000001.
+  return Number(
+    (Math.round((score * max) / 100 / step) * step).toFixed(step < 1 ? 1 : 0),
+  );
 }

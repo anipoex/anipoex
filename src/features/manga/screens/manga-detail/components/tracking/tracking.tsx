@@ -11,14 +11,14 @@ import { useTrackingSummary } from "./hooks/use-tracking-summary";
 /** A card summing the entry up, or inviting to add one; the sheet edits it. */
 export function Tracking({ manga }: { manga: MangaDetail }) {
   const [isPresented, setIsPresented] = useState(false);
-  const { tracking, label, total, progress, percent, edit } =
+  const { tracking, label, total, progress, percent } =
     useTrackingSummary(manga);
 
   return (
     <>
       <Button
         variant="outline"
-        onClick={() => edit(() => setIsPresented(true))}
+        onClick={() => setIsPresented(true)}
         className="h-auto flex-col items-stretch rounded-2xl p-4"
       >
         {label ? (

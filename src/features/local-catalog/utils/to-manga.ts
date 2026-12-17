@@ -1,3 +1,4 @@
+import type { MangaTrackingFragment } from "@/features/manga/graphql/manga-fragments.generated";
 import { sameList } from "@/features/manga/utils/custom-lists";
 import { mangaKey, type SourceKey } from "@/features/manga/utils/manga-key";
 import type {
@@ -22,6 +23,11 @@ export interface LocalManga {
   lists: string[];
   /** The catalog's entry as read, for the detail's other fields. */
   entry: CatalogEntry;
+  /**
+   * Its list entry as the tracking sheet edits it, there with no status too
+   * (removed keeps progress, score and dates); the score is out of 100.
+   */
+  tracking: MangaTrackingFragment;
 }
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);
@@ -31,6 +37,16 @@ const num = (v: unknown) =>
   typeof v === "number" && Number.isFinite(v) ? v : null;
 const oneOf = <T extends string>(values: Record<string, T>, v: unknown) =>
   (Object.values(values) as unknown[]).includes(v) ? (v as T) : null;
+
+const fuzzy = (v: unknown) => {
+  const d = asObject(v) ?? {};
+  return {
+    __typename: "FuzzyDate" as const,
+    year: num(d.year),
+    month: num(d.month),
+    day: num(d.day),
+  };
+};
 
 /** AniList's `customLists` is `{ name: true }`; a list of names works too. */
 function listNames(value: unknown) {
@@ -95,6 +111,21 @@ export function toLocalManga(
     },
     lists: listNames(progress?.customLists),
     entry,
+    tracking: {
+      __typename: "MediaList",
+      status,
+      progress: read,
+      score: score ?? 0,
+      repeat: num(progress?.repeat) ?? 0,
+      notes: str(progress?.notes),
+      startedAt: fuzzy(progress?.startedAt),
+      completedAt: fuzzy(progress?.completedAt),
+      customLists: Object.fromEntries(
+        listNames(progress?.customLists).map((name) => [name, true]),
+      ),
+      updatedAt: updatedAt && Math.floor(updatedAt / 1000),
+      createdAt: createdAt && Math.floor(createdAt / 1000),
+    },
   };
 }
 

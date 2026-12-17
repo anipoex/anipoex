@@ -32,6 +32,8 @@ export interface OverviewProps {
    * save it wrong.
    */
   canScore: boolean;
+  /** Where a local manga's last save is; none for AniList's. */
+  saved?: string;
 }
 
 /** A cell that opens its field's Sheet.Next. */
@@ -63,6 +65,7 @@ export function Overview({
   canRemove,
   removing,
   canScore,
+  saved,
 }: OverviewProps) {
   const status = form.status && MANGA_STATUSES[form.status];
 
@@ -109,6 +112,11 @@ export function Overview({
             </Cell>
           </ButtonGroup>
         </ButtonGroup>
+        {saved && (
+          <Typography type="body-xs" muted className="mt-3 text-center">
+            {saved}
+          </Typography>
+        )}
       </Sheet.Body>
     </>
   );
