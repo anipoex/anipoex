@@ -41,6 +41,10 @@ describe("seriesEntry", () => {
     });
   });
 
+  it("leaves the status out when a search didn't say", () => {
+    expect(seriesEntry({ ...series, completed: null }).status).toBeNull();
+  });
+
   it("names a series not read yet by its site and id", () => {
     expect(placeholderEntry("12").title.userPreferred).toBe("MangaUpdates 12");
   });

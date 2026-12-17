@@ -13,6 +13,7 @@ import {
   toSetParams,
   withoutFilters,
   withRecommended,
+  withSource,
 } from "./search-params";
 
 describe("parseSearchParams", () => {
@@ -268,6 +269,35 @@ describe("recommended", () => {
   });
 });
 
+describe("source", () => {
+  test("reads only a known site, and round-trips", () => {
+    expect(parseSearchParams({ source: "mangaupdates", q: "x" })).toEqual({
+      source: "mangaupdates",
+      q: "x",
+    });
+    expect(parseSearchParams({ source: "elsewhere" })).toEqual({});
+    const p = { q: "x", source: "mangaupdates" } as const;
+    expect(parseSearchParams(toRouteParams(p))).toEqual(p);
+  });
+
+  test("switching keeps the text and drops AniList's filters", () => {
+    const anilist = {
+      q: "x",
+      genre: "Action",
+      sort: "score",
+      year: 2020,
+    } as const;
+    expect(withSource(anilist, "mangaupdates")).toEqual({
+      q: "x",
+      source: "mangaupdates",
+    });
+    expect(withSource({ q: "x", source: "mangaupdates" }, undefined)).toEqual({
+      q: "x",
+    });
+    expect(toSetParams({ q: "x" }).source).toBeUndefined();
+  });
+});
+
 describe("toSetParams", () => {
   test("clears every param it doesn't set", () => {
     expect(toSetParams({ q: "solo" })).toEqual({
@@ -282,6 +312,7 @@ describe("toSetParams", () => {
       chapters: undefined,
       volumes: undefined,
       recommended: undefined,
+      source: undefined,
     });
   });
 });

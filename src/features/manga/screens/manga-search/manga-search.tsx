@@ -1,20 +1,26 @@
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
 import { MangaGrid } from "@/features/manga/components/manga-grid";
-import { withRecommended } from "@/features/manga/utils/search-params";
+import {
+  placeholderOf,
+  withRecommended,
+  withSource,
+} from "@/features/manga/utils/search-params";
+import { canReachMangaUpdates } from "@/features/trackers/mangaupdates/state/series";
 import { SearchEmpty } from "./components/search-empty";
 import { SearchFilters } from "./components/search-filters";
 import { SearchHeader } from "./components/search-header";
+import { SearchSource } from "./components/search-source";
 import { useSearchRoute } from "./hooks/use-search-route";
 
 /** AniList's manga for the URL's search, filters above the grid. */
 export function MangaSearch() {
-  const { params, search, update, submit, clear } = useSearchRoute();
+  const { params, search, busy, update, submit, clear } = useSearchRoute();
 
   return (
     <>
       <SearchHeader
         title={params.recommended ? "For you" : undefined}
-        placeholder={params.recommended ? "Search recommendations" : undefined}
+        placeholder={placeholderOf(params)}
         query={params.q}
         onSubmit={submit}
         onClear={clear}
@@ -29,12 +35,22 @@ export function MangaSearch() {
             params={params}
             error={search.error}
             onRetry={search.refetch}
+            busy={busy}
             onSearchAll={() => update(withRecommended(params, false))}
+            onSearchOther={
+              canReachMangaUpdates
+                ? () => update(withSource(params, "mangaupdates"))
+                : undefined
+            }
           />
         }
         header={
           <HeaderInsetView>
-            <SearchFilters params={params} onChange={update} />
+            <SearchSource params={params} onChange={update}>
+              {!params.source && (
+                <SearchFilters params={params} onChange={update} />
+              )}
+            </SearchSource>
           </HeaderInsetView>
         }
         onEndReached={search.hasMore ? search.loadMore : undefined}

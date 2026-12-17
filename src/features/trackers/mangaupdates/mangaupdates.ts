@@ -10,7 +10,8 @@ export interface Series {
   cover: { large: string | null; medium: string | null };
   /** MangaUpdates' own type: Manga, Manhwa, Novel… */
   type: string | null;
-  completed: boolean;
+  /** Unknown in a search's results, which leave it out. */
+  completed: boolean | null;
   /** Its publishing status as MangaUpdates writes it, free text. */
   status: string | null;
   /** The latest chapter, as a total only once it's finished. */
@@ -71,7 +72,7 @@ export function toSeries(raw: RawSeries): Series | null {
       medium: text(raw.image?.url?.thumb),
     },
     type: text(raw.type),
-    completed: raw.completed === true,
+    completed: typeof raw.completed === "boolean" ? raw.completed : null,
     status: text(raw.status),
     chapters: raw.completed && raw.latest_chapter ? raw.latest_chapter : null,
     year: Number.isFinite(year) ? year : null,

@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+* **Search MangaUpdates**: the search screen switches between AniList and MangaUpdates, keeping the text; AniList's empty result offers MangaUpdates. Updated [MangaUpdates series search](operations/mangaupdates-search.md).
 * **MangaUpdates series**: manga tracked from MangaUpdates show in the lists, from a device-only cache filled in the background. New [MangaUpdates series](stores/mangaupdates-series.md).
 * **MangaUpdates requests**: series search and series details, read only, named, spaced and backing off as MangaUpdates asks; each tracking site has one definition of its addresses and limits. New [MangaUpdates series search](operations/mangaupdates-search.md) and [MangaUpdates series](operations/mangaupdates-series.md); updated [Tracker](concepts/tracker.md).
 * **Tracker entries in the progress file**: a manga tracked from MangaUpdates is kept under `mangaupdates:<id>` with its tracker id, saved, removed and merged per entry like a local manga. Updated [Local catalog](stores/local-catalog.md).

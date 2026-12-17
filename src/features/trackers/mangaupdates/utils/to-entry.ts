@@ -25,7 +25,12 @@ export function seriesEntry(series: Series): CatalogEntry {
     },
     format: series.type === "Novel" ? MediaFormat.Novel : MediaFormat.Manga,
     countryOfOrigin: series.type ? (COUNTRIES[series.type] ?? null) : null,
-    status: series.completed ? MediaStatus.Finished : MediaStatus.Releasing,
+    status:
+      series.completed == null
+        ? null
+        : series.completed
+          ? MediaStatus.Finished
+          : MediaStatus.Releasing,
     chapters: series.chapters,
     genres: series.genres,
     description: series.description,

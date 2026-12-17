@@ -6,18 +6,27 @@ import {
   type SearchParams,
   toSetParams,
 } from "@/features/manga/utils/search-params";
+import { canReachMangaUpdates } from "@/features/trackers/mangaupdates/state/series";
 import { useRecommended } from "./use-recommended";
+import { useSeriesSearch } from "./use-series-search";
 
 /** The search lives in the URL: every change replaces its params. */
 export function useSearchRoute() {
   const router = useRouter();
-  const params = parseSearchParams(useLocalSearchParams());
+  const { source, ...anilist } = parseSearchParams(useLocalSearchParams());
+  // A browser can't reach MangaUpdates: a link to it searches AniList.
+  const params: SearchParams =
+    source && canReachMangaUpdates ? { ...anilist, source } : anilist;
   const recommended = !!params.recommended;
-  const all = useMangaSearch(params, { skip: recommended });
+  const other = !!params.source;
+  const all = useMangaSearch(params, { skip: recommended || other });
   const suggested = useRecommended(params, recommended);
-  const search = recommended
-    ? { ...suggested, hasMore: false, loadMore: () => {} }
-    : { ...all, refetch: () => void all.refetch().catch(() => {}) };
+  const series = useSeriesSearch(params.q, !other);
+  const search = other
+    ? { ...series, error: !!series.error }
+    : recommended
+      ? { ...suggested, hasMore: false, loadMore: () => {} }
+      : { ...all, refetch: () => void all.refetch().catch(() => {}) };
 
   const update = (next: SearchParams) => router.setParams(toSetParams(next));
 
@@ -33,5 +42,12 @@ export function useSearchRoute() {
     ? () => update({ ...params, q: undefined })
     : undefined;
 
-  return { params, search, update, submit, clear };
+  return {
+    params,
+    search,
+    busy: series.error === "busy",
+    update,
+    submit,
+    clear,
+  };
 }

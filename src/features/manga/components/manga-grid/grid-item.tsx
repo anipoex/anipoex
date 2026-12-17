@@ -35,6 +35,7 @@ import {
   select$,
   toggleSelect,
 } from "@/features/manga/state/select-mode";
+import { localCatalog } from "@/features/manga/utils/catalog";
 import { communityCard } from "@/features/manga/utils/community-card";
 import {
   downloadArgs,
@@ -150,9 +151,11 @@ export const GridItem = memo(function GridItem({
     fragmentName: "MangaStats",
     from: local ? null : { __typename: item.__typename, id: item.id },
   });
-  const badges = community
-    ? communityCard(stats.complete ? stats.data : {}, compact)
-    : undefined;
+  // AniList's community figures; a card from elsewhere has none.
+  const badges =
+    community && !local
+      ? communityCard(stats.complete ? stats.data : {}, compact)
+      : undefined;
   const title = item.title?.userPreferred;
   // The badge is a letter and the label a fraction: say both in words.
   const own = badges
@@ -274,7 +277,8 @@ export const GridItem = memo(function GridItem({
         },
       ];
   const items: MenuItem[] = [
-    ...(progress.listed || queued
+    // A search result from another site has nothing to file yet.
+    ...(progress.listed || queued || (item.key && !localCatalog.entry(item.key))
       ? []
       : [
           {

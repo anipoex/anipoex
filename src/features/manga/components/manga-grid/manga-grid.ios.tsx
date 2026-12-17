@@ -77,8 +77,8 @@ export function MangaGrid({
             data={rows}
             keyExtractor={(row) => row.map(entryKey).join()}
             overscanCount={OVERSCAN_ROWS}
-            // `below` puts two title lines and the caption under the cover.
-            estimatedItemSize={cell * 1.5 + (titlePosition !== "over" ? 68 : 0)}
+            // No estimatedItemSize: with one (the row's or the cover's height),
+            // MangaUpdates results froze SwiftUI's layout on the first scroll.
           >
             {({ item: row }) => (
               <HStack

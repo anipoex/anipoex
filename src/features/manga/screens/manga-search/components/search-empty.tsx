@@ -3,19 +3,53 @@ import {
   narrowsRecommended,
   type SearchParams,
 } from "@/features/manga/utils/search-params";
+import { mangaupdates } from "@/features/trackers/definitions";
 
 export function SearchEmpty({
   params,
   error,
+  busy,
   onRetry,
   onSearchAll,
+  onSearchOther,
 }: {
   params: SearchParams;
   error: boolean;
+  /** The other site asked us to wait. */
+  busy?: boolean;
   onRetry: () => void;
   /** Leaves the recommendations, keeping the text and filters. */
   onSearchAll: () => void;
+  /** Searches the same text on MangaUpdates, where it can be reached. */
+  onSearchOther?: () => void;
 }) {
+  if (params.source) {
+    if (!params.q)
+      return (
+        <EmptyState
+          title={`Search ${mangaupdates.name}`}
+          description="Type a title to find manga AniList doesn't have."
+        />
+      );
+    if (error)
+      return (
+        <EmptyState
+          title={
+            busy
+              ? `${mangaupdates.name} is busy`
+              : `Couldn't search ${mangaupdates.name}`
+          }
+          description={busy ? "Try again in a minute." : undefined}
+          actions={[{ label: "Retry", onPress: onRetry }]}
+        />
+      );
+    return (
+      <EmptyState
+        title={`Nothing on ${mangaupdates.name}`}
+        description={`No series match “${params.q}”.`}
+      />
+    );
+  }
   if (params.recommended) {
     return narrowsRecommended(params) ? (
       <EmptyState
@@ -49,6 +83,11 @@ export function SearchEmpty({
         params.q
           ? `No manga match “${params.q}”.`
           : "No manga match these filters."
+      }
+      actions={
+        params.q && onSearchOther
+          ? [{ label: `Search ${mangaupdates.name}`, onPress: onSearchOther }]
+          : undefined
       }
     />
   );

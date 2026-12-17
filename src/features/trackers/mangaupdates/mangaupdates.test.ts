@@ -49,6 +49,7 @@ describe("toSeries", () => {
 
   it("counts chapters only once finished, and survives missing fields", () => {
     expect(toSeries({ ...raw, completed: true })?.chapters).toBe(45);
+    expect(toSeries({ ...raw, completed: undefined })?.completed).toBeNull();
     const bare = toSeries({ series_id: 1, title: "Example" });
     expect(bare).toMatchObject({
       cover: { large: null, medium: null },

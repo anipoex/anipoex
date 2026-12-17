@@ -2,7 +2,12 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { Platform } from "react-native";
 import { Host } from "@/components/ui/host";
 import { MangaGrid } from "@/features/manga/components/manga-grid";
-import { withRecommended } from "@/features/manga/utils/search-params";
+import {
+  placeholderOf,
+  withRecommended,
+  withSource,
+} from "@/features/manga/utils/search-params";
+import { canReachMangaUpdates } from "@/features/trackers/mangaupdates/state/series";
 import { SearchEmpty } from "./components/search-empty";
 import {
   FiltersPanel,
@@ -10,6 +15,7 @@ import {
   SearchFilters,
 } from "./components/search-filters";
 import { SearchHeader } from "./components/search-header";
+import { SearchSource } from "./components/search-source";
 import { useSearchRoute } from "./hooks/use-search-route";
 
 /**
@@ -17,9 +23,12 @@ import { useSearchRoute } from "./hooks/use-search-route";
  * sheet sits beside it.
  */
 export function MangaSearch() {
-  const { params, search, update, submit, clear } = useSearchRoute();
+  const { params, search, busy, update, submit, clear } = useSearchRoute();
   const headerHeight = useHeaderHeight();
-  const filters = <SearchFilters params={params} onChange={update} />;
+  const anilist = !params.source;
+  const filters = anilist && (
+    <SearchFilters params={params} onChange={update} />
+  );
   // iOS puts them in the toolbar, as the manga list does.
   const ios = Platform.OS === "ios";
 
@@ -27,7 +36,7 @@ export function MangaSearch() {
     <>
       <SearchHeader
         title={params.recommended ? "For you" : undefined}
-        placeholder={params.recommended ? "Search recommendations" : undefined}
+        placeholder={placeholderOf(params)}
         query={params.q}
         onSubmit={submit}
         onClear={clear}
@@ -49,16 +58,28 @@ export function MangaSearch() {
               params={params}
               error={search.error}
               onRetry={search.refetch}
+              busy={busy}
               onSearchAll={() => update(withRecommended(params, false))}
+              onSearchOther={
+                canReachMangaUpdates
+                  ? () => update(withSource(params, "mangaupdates"))
+                  : undefined
+              }
             />
           }
           header={
-            ios ? <FiltersSummary params={params} onChange={update} /> : filters
+            <SearchSource params={params} onChange={update}>
+              {ios
+                ? anilist && (
+                    <FiltersSummary params={params} onChange={update} />
+                  )
+                : filters}
+            </SearchSource>
           }
           onEndReached={search.hasMore ? search.loadMore : undefined}
         />
       </Host>
-      <FiltersPanel params={params} onChange={update} />
+      {anilist && <FiltersPanel params={params} onChange={update} />}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { mangaupdates } from "@/features/trackers/definitions";
 import { MediaFormat, MediaSort, MediaStatus } from "@/graphql/types.generated";
 import type { MangaSearchQueryVariables } from "../graphql/manga-search.generated";
 
@@ -20,12 +21,15 @@ const STATUSES = [
   "cancelled",
 ] as const;
 const COUNTRIES = ["JP", "KR", "CN", "TW"] as const;
+/** Sites searched besides AniList, which a missing `source` means. */
+const SOURCES = ["mangaupdates"] as const;
 export const RANGE_KEYS = ["years", "chapters", "volumes"] as const;
 
 export type SearchFormat = (typeof FORMATS)[number];
 export type SearchSort = (typeof SORTS)[number];
 export type SearchStatus = (typeof STATUSES)[number];
 export type SearchCountry = (typeof COUNTRIES)[number];
+export type SearchSource = (typeof SOURCES)[number];
 export type RangeKey = (typeof RANGE_KEYS)[number];
 /** Inclusive; a side left out is open. */
 export type Range = { min?: number; max?: number };
@@ -44,6 +48,8 @@ export type SearchParams = {
   volumes?: Range;
   /** Read next's suggestions, the other params narrowing them. */
   recommended?: true;
+  /** Searched on another site, by title only. */
+  source?: SearchSource;
 };
 
 /** The ends of each range control, as AniList's: a value at one is open. */
@@ -135,6 +141,7 @@ export function parseSearchParams(raw: RawParams): SearchParams {
     chapters: parseRange("chapters", first(raw.chapters)),
     volumes: parseRange("volumes", first(raw.volumes)),
     recommended: first(raw.recommended) === "true" || undefined,
+    source: oneOf(SOURCES, first(raw.source)),
   };
   return Object.fromEntries(
     Object.entries(params).filter(([, v]) => v !== undefined),
@@ -221,6 +228,7 @@ export const toSetParams = (
   chapters: undefined,
   volumes: undefined,
   recommended: undefined,
+  source: undefined,
   ...toRouteParams(p),
 });
 
@@ -232,6 +240,20 @@ export const withRecommended = (
   ...p,
   recommended: on || undefined,
 });
+
+/** The search field's prompt; none keeps the header's own. */
+export const placeholderOf = (p: SearchParams) =>
+  p.recommended
+    ? "Search recommendations"
+    : p.source
+      ? `Search ${mangaupdates.name}`
+      : undefined;
+
+/** Another site keeps only the text: AniList's filters mean nothing there. */
+export const withSource = (
+  { q }: SearchParams,
+  source: SearchSource | undefined,
+): SearchParams => (source ? { q, source } : { q });
 
 /** The Filters panel's values cleared; text, format, genre and sort stay. */
 export const withoutFilters = ({
