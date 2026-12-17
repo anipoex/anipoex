@@ -40,7 +40,7 @@ import { type SheetItem, sheetItemKey, sheetItems } from "./utils/sheet-items";
 import { titleMenuItems } from "./utils/title-menu";
 
 export interface ListBodyProps {
-  manga: Pick<MangaDetail, "id" | "title" | "synonyms" | "coverImage">;
+  manga: Pick<MangaDetail, "id" | "key" | "title" | "synonyms" | "coverImage">;
   read: number;
   selectedId: string | undefined;
   onSelect: (id: string) => void;
@@ -313,7 +313,7 @@ function ListBody({
           />
         </View>
       </View>
-      <OffsetSheet mangaId={manga.id} />
+      <OffsetSheet mangaKey={manga.key} />
     </BottomSheet>
   );
 }

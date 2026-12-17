@@ -6,20 +6,30 @@ import {
 } from "@apollo/client/react";
 import { useValue } from "@legendapp/state/react";
 import { useCallback, useState } from "react";
+import { requestSync } from "@/features/sync/state/engine";
 import { session$ } from "@/state/session";
 import { MangaDetailDocument } from "../graphql/manga-detail.generated";
 import { MangaDetailFragmentDoc } from "../graphql/manga-fragments.generated";
 import { pendingEntries$ } from "../state/pending-entries";
+import { localCatalog } from "../utils/catalog";
 import { refileEntry } from "../utils/file-entry";
-import { anilistIdOf, type MangaKey } from "../utils/manga-key";
-import { toDetail } from "../utils/to-detail";
+import { anilistIdOf, keyParts, type MangaKey } from "../utils/manga-key";
+import { toDetail, toLocalDetail } from "../utils/to-detail";
 import { usePrequels } from "./use-prequels";
 
 const CONTEXT = { errorMessage: "Couldn't load this manga" };
 
-/** The manga's AniList detail; none, and no request, for any other key. */
+/**
+ * The manga's AniList detail, or a local one from the catalog gist's copy,
+ * with no AniList request; none for any other key.
+ */
 export function useMangaEntry(key: MangaKey | null) {
   const mediaId = key && anilistIdOf(key);
+  const isLocal = !!key && keyParts(key).source === "local";
+  // The same object while the gist's copy of it is unchanged.
+  const local = useValue(() =>
+    isLocal && key ? localCatalog.entry(key) : undefined,
+  );
   const client = useApolloClient();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -43,6 +53,8 @@ export function useMangaEntry(key: MangaKey | null) {
   const priorId = cached.data?.mediaListEntry?.id;
   // The client hits the network and the fragment above picks the data up.
   const refresh = useCallback(() => {
+    // A sync reads the gist; its own row in Settings shows a failure.
+    if (isLocal) return requestSync().catch(() => {});
     if (mediaId == null) return;
 
     setRefreshing(true);
@@ -66,7 +78,7 @@ export function useMangaEntry(key: MangaKey | null) {
         .catch(() => {})
         .finally(() => setRefreshing(false))
     );
-  }, [client, mediaId, priorId]);
+  }, [client, mediaId, priorId, isLocal]);
 
   // Partial while incomplete, so its half paints now. Once complete it wins:
   // the query's `@nonreactive` data never sees a later save.
@@ -78,7 +90,11 @@ export function useMangaEntry(key: MangaKey | null) {
   );
 
   return {
-    manga: mediaId == null ? undefined : toDetail(mediaId, media),
+    manga: local
+      ? toLocalDetail(local)
+      : mediaId == null
+        ? undefined
+        : toDetail(mediaId, media),
     loading: loading && !cached.complete,
     /** The detail's request is in flight, a first load or a refresh. */
     fetching: loading || refreshing,

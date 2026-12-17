@@ -20,7 +20,7 @@ const CARD = Shape.RoundedCorner({
 /** A tonal card summing the entry up, or inviting one; the sheet edits it. */
 export function Tracking({ manga }: { manga: MangaDetail }) {
   const [isPresented, setIsPresented] = useState(false);
-  const { tracking, label, total, progress, percent } =
+  const { tracking, label, total, progress, percent, edit } =
     useTrackingSummary(manga);
   const m3 = useThemeM3Colors();
 
@@ -29,7 +29,7 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
       <Surface
         color={m3.surfaceContainerHigh}
         shape={CARD}
-        onClick={() => setIsPresented(true)}
+        onClick={() => edit(() => setIsPresented(true))}
         modifiers={[fillMaxWidth()]}
       >
         {label ? (

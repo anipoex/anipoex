@@ -4,7 +4,7 @@ import { SplitButton } from "../split-button";
 
 export type SourcePickerManga = Pick<
   MangaDetail,
-  "id" | "title" | "synonyms" | "mediaListEntry"
+  "id" | "key" | "local" | "title" | "synonyms" | "mediaListEntry"
 >;
 
 export interface SourcePickerProps {

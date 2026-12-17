@@ -60,7 +60,10 @@ export function Community({
     destructive: m3.error,
   };
   const rows = chunk(stats, statColumns(useWindowDimensions().fontScale));
-  if (complete && stats.length === 0 && distribution.length === 0)
+  if (
+    mangaId == null ||
+    (complete && stats.length === 0 && distribution.length === 0)
+  )
     return children({});
 
   return (

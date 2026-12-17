@@ -327,7 +327,7 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
           )}
         </Column>
       </Host>
-      <OffsetSheet mangaId={manga.id} />
+      <OffsetSheet mangaKey={manga.key} />
     </>
   );
 }

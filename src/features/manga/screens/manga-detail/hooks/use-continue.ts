@@ -11,7 +11,6 @@ import {
 } from "@/features/manga/state/continue-reading";
 import { effectiveProgress } from "@/features/manga/state/pending-entries";
 import type { ContinueKind } from "@/features/manga/utils/continue-label";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import { continueChapter } from "@/features/manga/utils/next-chapter";
 import { resolvePosition } from "@/features/manga/utils/reading-position";
 import type { SourceMatch } from "@/features/manga/utils/source-match";
@@ -34,11 +33,15 @@ export function useContinue(
   continue$: Continue$,
 ) {
   const entryId = manga.mediaListEntry?.id;
-  const entry = useTrackingEntry(entryId);
+  const cached = useTrackingEntry(manga.local ? null : entryId);
+  // The gist's entry: no AniList list entry has its id.
+  const entry = manga.local ? manga.mediaListEntry : cached;
   const remote = entry?.progress;
-  const progress = useValue(() => effectiveProgress(remote, manga.id));
+  const progress = useValue(() =>
+    manga.local ? (remote ?? 0) : effectiveProgress(remote, manga.id),
+  );
   const live = useLivePosition(
-    manga.id,
+    manga.key,
     // An entry without a status hasn't loaded.
     entryId == null ? null : entry?.status ? progress : undefined,
   );
@@ -67,7 +70,7 @@ export function useContinue(
     useCallback(() => {
       if (!chapter) return;
       const value: ContinueReading = {
-        key: mangaKey("anilist", manga.id),
+        key: manga.key,
         chapterId: chapter.id,
         number: chapter.number,
         title: chapter.title,
@@ -79,6 +82,6 @@ export function useContinue(
       return () => {
         if (continueReading$.peek() === value) continueReading$.set(null);
       };
-    }, [manga.id, chapter, started, source]),
+    }, [chapter, started, source, manga.key]),
   );
 }

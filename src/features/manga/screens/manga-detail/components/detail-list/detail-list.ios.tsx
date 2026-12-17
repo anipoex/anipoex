@@ -19,6 +19,7 @@ import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useDetailTab } from "../../hooks/use-detail-tab";
 import { ChapterItem } from "../chapter-item";
+import { readFrom } from "../chapter-item/utils/read-from";
 import { DetailHeader } from "../detail-header";
 import { ART_HEIGHT, Hero } from "../hero";
 import { ReviewItem } from "../review-item";
@@ -58,8 +59,10 @@ export function DetailList({
   className,
 }: DetailListProps) {
   const rowBackground = listRowBackground(useThemeColor("surface-secondary"));
-  const [tab, setTab] = useDetailTab();
-  const reviews = useReviews(manga.id, tab === "reviews");
+  const [routeTab, setTab] = useDetailTab();
+  // A local manga has no AniList discussions or reviews.
+  const tab = manga.local ? "chapters" : routeTab;
+  const reviews = useReviews(manga.local ? null : manga.id, tab === "reviews");
   const threads = useThreads(manga.id, tab === "discussions");
   const discussionsHeader = (
     <DiscussionsAction
@@ -78,7 +81,7 @@ export function DetailList({
   const item = {
     manga: downloadManga,
     source: downloadSource,
-    entryId: manga.mediaListEntry?.id,
+    ...readFrom(manga),
     continue$,
   };
   // The switch above names the section and counts it.
@@ -142,9 +145,11 @@ export function DetailList({
 
         {/* Rows of this List, as the chapters are: another scroll view would
             stop the large title collapsing. */}
-        <Section>
-          <TabSwitch total={total} tab={tab} onTab={setTab} />
-        </Section>
+        {!manga.local && (
+          <Section>
+            <TabSwitch total={total} tab={tab} onTab={setTab} />
+          </Section>
+        )}
 
         {tab === "discussions" ? (
           !threads.complete && threads.busy ? (

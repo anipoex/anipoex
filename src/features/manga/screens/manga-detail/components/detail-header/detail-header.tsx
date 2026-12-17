@@ -73,7 +73,7 @@ export function DetailHeader({
     <View className="gutters pt-gt">
       <View className="gutters px-gx flex-row items-end gap-4">
         <View className="w-36">
-          <Community mangaId={manga.id} {...community}>
+          <Community mangaId={manga.local ? null : manga.id} {...community}>
             {(trigger) => (
               <MangaCard
                 cover={manga.coverImage?.large}

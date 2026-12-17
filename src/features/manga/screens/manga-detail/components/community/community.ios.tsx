@@ -57,7 +57,10 @@ export function Community({
   ] as const);
   const palette: Palette = { primary, success, info, warning, destructive };
   const rows = chunk(stats, statColumns(useWindowDimensions().fontScale));
-  if (complete && stats.length === 0 && distribution.length === 0)
+  if (
+    mangaId == null ||
+    (complete && stats.length === 0 && distribution.length === 0)
+  )
     return children({});
 
   return (

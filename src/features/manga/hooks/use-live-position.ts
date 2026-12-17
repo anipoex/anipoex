@@ -4,7 +4,7 @@ import {
   dropPosition,
   readingPositions$,
 } from "@/features/manga/state/reading-positions";
-import { mangaKey } from "@/features/manga/utils/manga-key";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { livePosition } from "@/features/manga/utils/reading-position";
 
 /**
@@ -12,10 +12,9 @@ import { livePosition } from "@/features/manga/utils/reading-position";
  * while the entry loads (nothing is removed), null off the list.
  */
 export function useLivePosition(
-  mangaId: number,
+  key: MangaKey,
   progress: number | null | undefined,
 ) {
-  const key = mangaKey("anilist", mangaId);
   const entry$ = readingPositions$[key];
   const live = useValue(() => livePosition(entry$.get(), progress ?? 0));
   const dead = useValue(() => {

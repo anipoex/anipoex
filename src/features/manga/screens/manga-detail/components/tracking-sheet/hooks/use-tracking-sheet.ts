@@ -4,7 +4,6 @@ import { useCustomLists } from "@/features/manga/hooks/use-manga-list-counts";
 import { useSaveTracking } from "@/features/manga/hooks/use-save-tracking";
 import type { MangaTracking } from "@/features/manga/hooks/use-tracking-entry";
 import { queueEdit, queueRemoval } from "@/features/manga/state/queue-entry";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
 import {
@@ -29,9 +28,7 @@ export function useTrackingSheet({
   const entryId = manga.mediaListEntry?.id;
   const names = useCustomLists({ cacheFirst: true })?.map((list) => list.name);
   const [form, setForm] = useState(() => toTrackingForm(tracking, names));
-  const { save, remove, removing } = useSaveTracking(
-    mangaKey("anilist", manga.id),
-  );
+  const { save, remove, removing } = useSaveTracking(manga.key);
   const canScore = useValue(session$.user)?.scoreFormat != null;
   // What a save that fails late is compared with
   const shown = useRef(form);

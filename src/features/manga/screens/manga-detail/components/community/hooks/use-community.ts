@@ -4,11 +4,11 @@ import { MangaCommunityFragmentDoc } from "@/features/manga/graphql/manga-fragme
 import { toCommunity } from "../utils";
 
 /** The detail query's community fields, watched apart from the screen. */
-export function useCommunity(id: number) {
+export function useCommunity(id: number | null) {
   const media = useFragment({
     fragment: MangaCommunityFragmentDoc,
     fragmentName: "MangaCommunity",
-    from: { __typename: "Media", id },
+    from: id == null ? null : { __typename: "Media", id },
   });
 
   const community = useMemo(() => toCommunity(media.data), [media.data]);

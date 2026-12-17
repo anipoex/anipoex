@@ -1,10 +1,13 @@
 import { useValue } from "@legendapp/state/react";
+import { toast } from "@/components/ui/toast";
 import { MANGA_STATUSES } from "@/features/manga/constants";
-import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
+import {
+  type MangaTracking,
+  useTrackingEntry,
+} from "@/features/manga/hooks/use-tracking-entry";
 import { chapters$, chaptersKey } from "@/features/manga/state/chapters";
 import { chapterOffset } from "@/features/manga/state/season-offsets";
 import { source$ } from "@/features/manga/state/source";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import { readMatch } from "@/features/manga/utils/source-match";
 import {
   lastChapterNumber,
@@ -14,14 +17,20 @@ import type { MangaDetail } from "@/features/manga/utils/to-detail";
 
 /** The entry as the summary button reads it: status, progress and percent. */
 export function useTrackingSummary(manga: MangaDetail) {
-  const tracking = useTrackingEntry(manga.mediaListEntry?.id);
+  const cached = useTrackingEntry(
+    manga.local ? null : manga.mediaListEntry?.id,
+  );
+  // The gist's entry: no AniList list entry has its id.
+  const tracking = manga.local
+    ? ((manga.mediaListEntry ?? {}) as MangaTracking)
+    : cached;
 
   const status = tracking?.status;
   const label = status && MANGA_STATUSES[status];
 
   // AniList has no total while a manga runs: the selected source's last one.
   const sourceLast = useValue(() => {
-    const key = mangaKey("anilist", manga.id);
+    const key = manga.key;
     const match = readMatch(source$[key].get());
     if (!match?.manga) return 0;
     const list = chapters$[chaptersKey(key, match.sourceId)].get();
@@ -41,5 +50,10 @@ export function useTrackingSummary(manga: MangaDetail) {
   const ratio = total ? Math.min(progress / total, 1) : 0;
   const percent = Math.round(ratio * 100);
 
-  return { tracking, label, total, progress, percent };
+  /** Opens the editor; a local manga's entry can't be saved yet. */
+  const edit = (open: () => void) =>
+    // shortcut: read-only until P4 saves local manga to the gist.
+    manga.local ? toast("Tracking local manga comes next") : open();
+
+  return { tracking, label, total, progress, percent, edit };
 }

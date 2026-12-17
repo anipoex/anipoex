@@ -12,8 +12,8 @@ import {
 } from "./hooks/use-offset-sheet";
 import type { OffsetSheetProps } from "./offset-sheet";
 
-export function OffsetSheet({ mangaId }: OffsetSheetProps) {
-  const sheet = useOffsetSheet(mangaId);
+export function OffsetSheet({ mangaKey }: OffsetSheetProps) {
+  const sheet = useOffsetSheet(mangaKey);
 
   return (
     // Half-open, M3 cut the footer off once the reset button showed. Over the

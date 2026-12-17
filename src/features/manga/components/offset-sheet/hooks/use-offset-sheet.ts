@@ -10,25 +10,25 @@ import {
   onlyEarlier,
   setChapterOffset,
 } from "@/features/manga/state/season-offsets";
-import { mangaKey } from "@/features/manga/utils/manga-key";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import type { Source } from "@/features/manga/utils/source";
 
 type OffsetSource = Pick<Source, "id" | "name"> & {
   /** The route that opened it: the detail and the source list both hold a sheet. */
   owner: string;
-  mangaId: number;
+  manga: MangaKey;
 };
 
 /** The source whose offset the sheet edits; beside the list, not in a row. */
 const offsetSource$ = observable<OffsetSource | null>(null);
 
 /** Opens the sheet on this screen, for its manga. */
-export function useOpenOffsetSheet(mangaId: number) {
+export function useOpenOffsetSheet(manga: MangaKey) {
   const { key } = useRoute();
   return (source: Pick<Source, "id" | "name">) =>
     offsetSource$.set({
       owner: key,
-      mangaId,
+      manga,
       id: source.id,
       name: source.name,
     });
@@ -58,12 +58,11 @@ const REASONS: Record<AutoOffset["reason"], (auto: AutoOffset) => string> = {
 };
 
 /** The offset being edited: the source's own, else the automatic one. */
-export function useOffsetSheet(mangaId: number) {
+export function useOffsetSheet(manga: MangaKey) {
   const { key } = useRoute();
-  const manga = mangaKey("anilist", mangaId);
   const stored = useValue(offsetSource$);
   const source =
-    stored?.owner === key && stored.mangaId === mangaId ? stored : null;
+    stored?.owner === key && stored.manga === manga ? stored : null;
   const focused = useIsFocused();
   // A close from code (a blur) never calls onDismiss, so a screen left with
   // its sheet open would reopen it on return.

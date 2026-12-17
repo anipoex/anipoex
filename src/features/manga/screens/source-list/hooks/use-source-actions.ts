@@ -32,7 +32,6 @@ import {
   titleSearch$,
 } from "@/features/manga/state/title-search";
 import { forgetByTitle, takeByTitle } from "@/features/manga/state/title-takes";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import type { ExcludeReason } from "@/features/manga/utils/msu";
 import { openSourcePage } from "@/features/manga/utils/open-source-page";
 import type { Source } from "@/features/manga/utils/source";
@@ -51,13 +50,13 @@ export function useSourceActions({
   read,
   selectedId,
 }: {
-  manga: Pick<MangaDetail, "id" | "title" | "synonyms" | "coverImage">;
+  manga: Pick<MangaDetail, "id" | "key" | "title" | "synonyms" | "coverImage">;
   read: number;
   selectedId: string | undefined;
 }) {
   const sources = useInstalledSources(selectedId);
-  const openOffset = useOpenOffsetSheet(manga.id);
-  const key = mangaKey("anilist", manga.id);
+  const openOffset = useOpenOffsetSheet(manga.key);
+  const key = manga.key;
   // A scan outlives the sheet; it reads the latest progress when it ends.
   // Synced in an effect: a render-time write makes the Compiler skip the hook.
   const readRef = useRef(read);

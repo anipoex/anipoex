@@ -13,11 +13,12 @@ const PREVIEW = 3;
  * The Reviews tab, most helpful first: the detail's 3, then a page of 10 each
  * time `loadMore` runs, which the list calls when its end shows.
  */
-export function useReviews(mangaId: number, shown: boolean) {
+/** No AniList id (a local manga): no reviews to read. */
+export function useReviews(mangaId: number | null, shown: boolean) {
   const preview = useFragment({
     fragment: MangaCommunityFragmentDoc,
     fragmentName: "MangaCommunity",
-    from: { __typename: "Media", id: mangaId },
+    from: mangaId == null ? null : { __typename: "Media", id: mangaId },
   });
   const first = preview.data?.reviews?.nodes;
   const [asked, setAsked] = useState(false);
@@ -27,7 +28,7 @@ export function useReviews(mangaId: number, shown: boolean) {
   const [failed, setFailed] = useState(false);
   const { data, loading, error, networkStatus, fetchMore, refetch } = useQuery(
     MangaReviewsDocument,
-    asked
+    asked && mangaId != null
       ? {
           variables: { mediaId: mangaId, page: 1 },
           fetchPolicy: "cache-first",

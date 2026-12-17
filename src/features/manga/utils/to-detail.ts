@@ -1,5 +1,11 @@
 import type { DeepPartial } from "@apollo/client/utilities";
-import type { MangaDetailFragment } from "../graphql/manga-fragments.generated";
+import type { LocalManga } from "@/features/local-catalog/utils/to-manga";
+import { MediaFormat } from "@/graphql/types.generated";
+import type {
+  MangaDetailFragment,
+  MangaTrackingFragment,
+} from "../graphql/manga-fragments.generated";
+import { type MangaKey, mangaKey } from "./manga-key";
 
 const ENTITIES: Record<string, string> = {
   amp: "&",
@@ -45,9 +51,47 @@ export function toDetail(
   return {
     ...rest,
     id,
+    key: mangaKey("anilist", id) as MangaKey,
+    /** From the local catalog gist: AniList's parts don't apply. */
+    local: false,
+    /** The catalog's own page; AniList's is built from the id. */
+    siteUrl: undefined as string | undefined,
     description: toPlainText(description),
     author: toAuthor(staff),
   };
 }
 
 export type MangaDetail = NonNullable<ReturnType<typeof toDetail>>;
+
+const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+const num = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) ? v : undefined;
+const date = (v: unknown) => {
+  const d = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  return { year: num(d.year), month: num(d.month), day: num(d.day) };
+};
+
+/** A local manga's detail, from the catalog: the gist keeps AniList's shape. */
+export function toLocalDetail(manga: LocalManga): MangaDetail {
+  const { entry, media } = manga;
+  const tracking = media.mediaListEntry && {
+    ...media.mediaListEntry,
+    score: manga.fields.score ?? 0,
+    customLists: Object.fromEntries(manga.lists.map((name) => [name, true])),
+  };
+  return {
+    ...media,
+    key: manga.key,
+    local: true,
+    siteUrl: str(entry.siteUrl),
+    description: toPlainText(str(entry.description)),
+    format: Object.values(MediaFormat).find((f) => f === entry.format),
+    countryOfOrigin: str(entry.countryOfOrigin),
+    bannerImage: str(entry.bannerImage),
+    startDate: date(entry.startDate),
+    endDate: date(entry.endDate),
+    mediaListEntry: tracking as MangaDetail["mediaListEntry"] &
+      Partial<MangaTrackingFragment>,
+    author: undefined,
+  } as MangaDetail;
+}

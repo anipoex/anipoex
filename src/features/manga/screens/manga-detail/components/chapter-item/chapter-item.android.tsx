@@ -26,12 +26,13 @@ export const ChapterItem = memo(function ChapterItem({
   manga,
   source,
   entryId,
+  localProgress,
   continue$,
   index = 0,
   count = 1,
 }: ChapterItemProps) {
   const router = useRouter();
-  const read = useChapterRead(manga.id, entryId, chapter);
+  const read = useChapterRead(manga.id, entryId, chapter, localProgress);
   const page = useChapterPage(manga.id, source?.id, chapter.id);
   const supporting = chapterMeta(chapter, page);
   const next = useIsNext(continue$, chapter.id);

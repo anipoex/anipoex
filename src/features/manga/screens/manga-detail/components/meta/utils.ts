@@ -75,5 +75,12 @@ export function metaLines(manga: MangaDetail) {
     .filter(Boolean)
     .join(" · ");
 
-  return { titles: titleRows(manga), state, ...origin(manga) };
+  const { kind, country } = origin(manga);
+  return {
+    titles: titleRows(manga),
+    state,
+    // Said first: nothing else on the detail shows it isn't AniList's.
+    kind: [manga.local && "Local", kind].filter(Boolean).join(" · "),
+    country,
+  };
 }

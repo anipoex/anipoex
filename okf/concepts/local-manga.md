@@ -28,6 +28,13 @@ custom lists it names, after AniList's manga, and adds to those lists' counts. A
 list name the account lacks stays in the file, unseen. Sorting by score converts its
 100-point score to the viewer's format. Its card carries the Local mark.
 
+Its detail reads the catalog alone, never AniList, offline included: titles, cover,
+banner, description, format, origin, dates, status and chapters, with "Local" first in
+its meta line and the catalog's site as its website. AniList's parts (community figures,
+reviews, discussions, other seasons, history) don't show, and refreshing it reads the
+gist. Its tracking row shows the progress file's entry and can't be edited yet. Sources,
+chapters and reading positions work as for any manga, keyed by its own key.
+
 Progress keys that aren't a catalog id belong to other apps and are ignored. In this
 phase local manga are read-only: saving their status or progress comes next, and until
 then select mode and the card's menu leave them out.

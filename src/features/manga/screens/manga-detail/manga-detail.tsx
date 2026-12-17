@@ -22,7 +22,7 @@ import { useSourceChapters } from "@/features/manga/hooks/use-source-chapters";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
 import { startTitleSearch } from "@/features/manga/state/title-search";
-import { anilistIdOf, mangaKey } from "@/features/manga/utils/manga-key";
+import { anilistIdOf } from "@/features/manga/utils/manga-key";
 import { clearNewChapters } from "@/features/manga/utils/new-chapter-notifications";
 import {
   readerHref,
@@ -40,7 +40,6 @@ import { refreshReviews } from "./utils/reviews";
 
 export function MangaDetail() {
   const key = useRouteMangaKey();
-  // Not found, with no AniList request, until P3 opens other sources.
   const anilistId = key && anilistIdOf(key);
   const maxHeaderHeight = useMaxHeaderHeight();
   const { manga, loading, fetching, refreshing, refresh, queued } =
@@ -140,7 +139,7 @@ export function MangaDetail() {
                 onPress: () => {
                   if (manga)
                     void startTitleSearch(
-                      mangaKey("anilist", manga.id),
+                      manga.key,
                       [match.sourceId],
                       searchTitles(manga).search[0] ?? "",
                     );
@@ -169,7 +168,11 @@ export function MangaDetail() {
           ) : (
             <EmptyState
               title="Manga not found"
-              description="We couldn't find this manga on AniList."
+              description={
+                anilistId == null
+                  ? "It isn't in your local catalog."
+                  : "We couldn't find this manga on AniList."
+              }
             />
           )}
         </Host>
@@ -239,7 +242,7 @@ export function MangaDetail() {
         match={match}
         continue$={continue$}
       />
-      <OffsetSheet mangaId={manga.id} />
+      <OffsetSheet mangaKey={manga.key} />
     </>
   );
 }

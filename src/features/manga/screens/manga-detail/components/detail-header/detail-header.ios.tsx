@@ -42,7 +42,7 @@ export function DetailHeader({
         spacing={16}
         modifiers={[padding({ horizontal: GUTTER })]}
       >
-        <Community mangaId={manga.id} {...community}>
+        <Community mangaId={manga.local ? null : manga.id} {...community}>
           {(trigger) => (
             <MangaCard
               cover={manga.coverImage?.large}

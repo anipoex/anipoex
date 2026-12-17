@@ -17,8 +17,8 @@ import {
 } from "./hooks/use-offset-sheet";
 import type { OffsetSheetProps } from "./offset-sheet";
 
-export function OffsetSheet({ mangaId }: OffsetSheetProps) {
-  const sheet = useOffsetSheet(mangaId);
+export function OffsetSheet({ mangaKey }: OffsetSheetProps) {
+  const sheet = useOffsetSheet(mangaKey);
 
   return (
     <BottomSheet isPresented={sheet.open} onDismiss={sheet.close}>

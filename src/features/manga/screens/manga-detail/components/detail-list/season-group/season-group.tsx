@@ -4,7 +4,7 @@ import type { ChapterItemProps } from "../../chapter-item";
 
 export type SeasonGroupProps = Pick<
   ChapterItemProps,
-  "manga" | "source" | "entryId" | "continue$"
+  "manga" | "source" | "entryId" | "localProgress" | "continue$"
 > & {
   title: string;
   chapters: Chapter[];

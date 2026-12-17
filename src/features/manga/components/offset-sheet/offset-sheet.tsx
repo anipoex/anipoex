@@ -6,6 +6,7 @@ import { SheetHeader } from "@/components/blocks/sheet-header";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { NumberInput } from "@/components/ui/number-input";
 import { Footer } from "@/features/manga/components/field-footer";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import {
   OFFSET_LABEL,
   OFFSET_TITLE,
@@ -13,15 +14,15 @@ import {
 } from "./hooks/use-offset-sheet";
 
 export interface OffsetSheetProps {
-  mangaId: number;
+  mangaKey: MangaKey;
 }
 
 /**
  * The chapters a source's page counts before this manga's: a sequel's
  * chapters carried on from its prequel's numbers.
  */
-export function OffsetSheet({ mangaId }: OffsetSheetProps) {
-  const sheet = useOffsetSheet(mangaId);
+export function OffsetSheet({ mangaKey }: OffsetSheetProps) {
+  const sheet = useOffsetSheet(mangaKey);
   const input = useRef<HTMLInputElement>(null);
 
   return (

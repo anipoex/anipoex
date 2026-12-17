@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { MediaFormat } from "@/graphql/types.generated";
-import { origin, titleRows } from "./utils";
+import { metaLines, origin, titleRows } from "./utils";
 
 describe("origin", () => {
   test("names the kind by country", () => {
@@ -56,5 +57,17 @@ describe("titleRows", () => {
 
   test("no titles, no rows", () => {
     expect(titleRows({ title: null, synonyms: null })).toEqual([]);
+  });
+});
+
+describe("metaLines", () => {
+  test("a local manga says so before its kind", () => {
+    const local = {
+      local: true,
+      format: MediaFormat.Manga,
+      countryOfOrigin: "KR",
+    } as MangaDetail;
+    expect(metaLines(local).kind).toBe("Local · Manhwa");
+    expect(metaLines({ ...local, local: false }).kind).toBe("Manhwa");
   });
 });

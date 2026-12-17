@@ -30,6 +30,7 @@ import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useDetailTab } from "../../hooks/use-detail-tab";
 import { ChapterItem } from "../chapter-item";
+import { readFrom } from "../chapter-item/utils/read-from";
 import { ContinueButton } from "../continue-button";
 import { DetailHeader } from "../detail-header";
 import { Hero } from "../hero";
@@ -80,9 +81,11 @@ export function DetailList({
   const end = GUTTER + insets.right;
   const sheet = m3.surfaceContainerLowest;
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
-  const [tab, setTab] = useDetailTab();
+  const [routeTab, setTab] = useDetailTab();
+  // A local manga has no AniList discussions or reviews.
+  const tab = manga.local ? "chapters" : routeTab;
   const onChapters = tab === "chapters";
-  const reviews = useReviews(manga.id, tab === "reviews");
+  const reviews = useReviews(manga.local ? null : manga.id, tab === "reviews");
   const onDiscussions = tab === "discussions";
   const threads = useThreads(manga.id, onDiscussions);
   const noThreads = threads.complete && threads.items.length === 0;
@@ -122,7 +125,9 @@ export function DetailList({
                   />
                 </Column>
               </Box>
-              <TabSwitch total={total} tab={tab} onTab={setTab} />
+              {!manga.local && (
+                <TabSwitch total={total} tab={tab} onTab={setTab} />
+              )}
               {onDiscussions && (
                 <Surface
                   color={sheet}
@@ -284,7 +289,7 @@ export function DetailList({
                   above
                   manga={downloadManga}
                   source={downloadSource}
-                  entryId={manga.mediaListEntry?.id}
+                  {...readFrom(manga)}
                   continue$={continue$}
                 >
                   <HiddenSequels manga={manga} />
@@ -314,7 +319,7 @@ export function DetailList({
                         chapter={item}
                         manga={downloadManga}
                         source={downloadSource}
-                        entryId={manga.mediaListEntry?.id}
+                        {...readFrom(manga)}
                         continue$={continue$}
                         index={index}
                         count={chapters.length}
@@ -329,7 +334,7 @@ export function DetailList({
                   chapters={earlier}
                   manga={downloadManga}
                   source={downloadSource}
-                  entryId={manga.mediaListEntry?.id}
+                  {...readFrom(manga)}
                   continue$={continue$}
                 />
               )}

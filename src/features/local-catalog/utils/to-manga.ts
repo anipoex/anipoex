@@ -20,6 +20,8 @@ export interface LocalManga {
   fields: EntryFields;
   /** Its custom lists' names as the progress file spells them. */
   lists: string[];
+  /** The catalog's entry as read, for the detail's other fields. */
+  entry: CatalogEntry;
 }
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);
@@ -92,6 +94,7 @@ export function toLocalManga(
       ...(score && { score }),
     },
     lists: listNames(progress?.customLists),
+    entry,
   };
 }
 

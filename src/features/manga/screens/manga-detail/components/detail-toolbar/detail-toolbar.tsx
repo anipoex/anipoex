@@ -36,7 +36,10 @@ export function DetailToolbar({
   const [confirming, setConfirming] = useState<MenuAction | null>(null);
   const config =
     confirming?.onPressMode === "dialog" ? confirming.dialogConfig : undefined;
-  const url = `https://anilist.co/manga/${manga.id}`;
+  // A local manga's page is the catalog's own, if it keeps one.
+  const url = manga.local
+    ? manga.siteUrl
+    : `https://anilist.co/manga/${manga.id}`;
 
   return (
     <>
@@ -53,12 +56,14 @@ export function DetailToolbar({
             icon={Icons.more}
             accessibilityLabel="More options"
           >
-            <Stack.Toolbar.MenuAction
-              icon={Icons.share}
-              onPress={() => shareUrl(url)}
-            >
-              Share
-            </Stack.Toolbar.MenuAction>
+            {url && (
+              <Stack.Toolbar.MenuAction
+                icon={Icons.share}
+                onPress={() => shareUrl(url)}
+              >
+                Share
+              </Stack.Toolbar.MenuAction>
+            )}
             {download && (
               <Stack.Toolbar.Menu
                 title={download.menu.label}
@@ -82,24 +87,27 @@ export function DetailToolbar({
                 ))}
               </Stack.Toolbar.Menu>
             )}
-            <Stack.Toolbar.MenuAction
-              icon={Icons.history}
-              onPress={() =>
-                router.push({
-                  pathname: "/manga/history",
-                  params: { mediaId: String(manga.id) },
-                })
-              }
-            >
-              History
-            </Stack.Toolbar.MenuAction>
-            <Stack.Toolbar.MenuAction
-              icon={Icons.openExternal}
-              onPress={() => openExternal(url)}
-            >
-              {/* The destination names itself better than "Website" did. */}
-              View on AniList
-            </Stack.Toolbar.MenuAction>
+            {!manga.local && (
+              <Stack.Toolbar.MenuAction
+                icon={Icons.history}
+                onPress={() =>
+                  router.push({
+                    pathname: "/manga/history",
+                    params: { mediaId: String(manga.id) },
+                  })
+                }
+              >
+                History
+              </Stack.Toolbar.MenuAction>
+            )}
+            {url && (
+              <Stack.Toolbar.MenuAction
+                icon={Icons.openExternal}
+                onPress={() => openExternal(url)}
+              >
+                {manga.local ? "Website" : "View on AniList"}
+              </Stack.Toolbar.MenuAction>
+            )}
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
       </Toolbar>

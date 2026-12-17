@@ -7,12 +7,15 @@ export interface TabsHeaderProps extends Required<TabSwitchProps> {
   action?: React.ReactElement;
   /** Joins it to the chapter rows below. */
   attached: boolean;
+  /** Chapters alone, titled, for a manga with no AniList tabs. */
+  chaptersOnly?: boolean;
 }
 
 /** The tabs in a card that pins under the header, with the tab's action. */
 export function TabsHeader({
   action,
   attached,
+  chaptersOnly,
   tab,
   ...tabs
 }: TabsHeaderProps) {
@@ -28,7 +31,13 @@ export function TabsHeader({
       {/* On a phone the action gets its own row; one padding for every
           tab, so switching doesn't move them. */}
       <Frame.Header className="flex! flex-wrap items-center justify-between gap-y-2 py-0.75!">
-        <TabSwitch tab={tab} {...tabs} />
+        {chaptersOnly ? (
+          <Frame.Title>
+            {tabs.total > 0 ? `Chapters (${tabs.total})` : "Chapters"}
+          </Frame.Title>
+        ) : (
+          <TabSwitch tab={tab} {...tabs} />
+        )}
         {action && (
           <Frame.Action className="flex min-w-0 grow basis-20 items-center justify-end max-sm:basis-full">
             {action}

@@ -26,7 +26,6 @@ import {
 } from "@/components/layout/legend-list";
 import { ListFooter } from "@/features/manga/components/list-footer";
 import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import { isSheetOverDetail } from "@/features/manga/utils/source-list-href";
 import type { ThreadSummary } from "@/features/manga/utils/threads";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
@@ -37,6 +36,7 @@ import type { Continue$ } from "../../hooks/use-continue";
 import { useDetailTab } from "../../hooks/use-detail-tab";
 import type { DetailTab } from "../../utils/detail-tab";
 import { ChapterItem } from "../chapter-item";
+import { readFrom } from "../chapter-item/utils/read-from";
 import type { CommunityState } from "../community";
 import { ContinueButton } from "../continue-button";
 import { DetailHeader } from "../detail-header";
@@ -135,13 +135,15 @@ export function DetailList({
   const entryId = manga.mediaListEntry?.id;
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
   const covered = useNavigationState((state) =>
-    isSheetOverDetail(state, mangaKey("anilist", manga.id)),
+    isSheetOverDetail(state, manga.key),
   );
   const [earlierOpen, setEarlierOpen] = useState(false);
   const [nextOpen, setNextOpen] = useState(false);
   const hero = <Hero manga={manga} maxHeaderHeight={maxHeaderHeight} />;
-  const [tab, setTab] = useDetailTab();
-  const reviews = useReviews(manga.id, tab === "reviews");
+  const [routeTab, setTab] = useDetailTab();
+  // A local manga has no AniList discussions or reviews.
+  const tab = manga.local ? "chapters" : routeTab;
+  const reviews = useReviews(manga.local ? null : manga.id, tab === "reviews");
   const threads = useThreads(manga.id, tab === "discussions");
   const threadsLoading =
     tab === "discussions" && !threads.complete && threads.busy;
@@ -215,6 +217,7 @@ export function DetailList({
         ) : undefined
       }
       attached={attached}
+      chaptersOnly={manga.local}
       tab={tab}
       onTab={switchTab}
       tabId={tabId}
@@ -455,7 +458,7 @@ export function DetailList({
                         chapter={item}
                         manga={downloadManga}
                         source={downloadSource}
-                        entryId={entryId}
+                        {...readFrom(manga)}
                         continue$={continue$}
                       />
                     )}

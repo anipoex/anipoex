@@ -18,6 +18,8 @@ export function useChapterRead(
   mediaId: number,
   entryId: number | null | undefined,
   { number: chapter, prequel }: Pick<Chapter, "number" | "prequel">,
+  /** A local manga's progress, from the gist: it has no AniList entry. */
+  localProgress?: number,
 ) {
   const { cache } = useApolloClient();
   const id = entryId == null ? undefined : `MediaList:${entryId}`;
@@ -45,5 +47,7 @@ export function useChapterRead(
     return isRead(pending?.progress ?? 0, chapter) ? "read" : "";
   });
 
+  if (localProgress !== undefined)
+    return !!prequel || isRead(localProgress, chapter);
   return !!prequel || (pendingRead ? pendingRead === "read" : remoteRead);
 }

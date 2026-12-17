@@ -361,7 +361,7 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
           )}
         </VStack>
       </Host>
-      <OffsetSheet mangaId={manga.id} />
+      <OffsetSheet mangaKey={manga.key} />
       <SheetToastHost />
     </>
   );

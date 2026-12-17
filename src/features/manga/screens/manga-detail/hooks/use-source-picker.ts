@@ -6,9 +6,9 @@ import { toast } from "@/components/ui/toast";
 import { useAllInstalledSources } from "@/features/extensions";
 import { useOpenOffsetSheet } from "@/features/manga/components/offset-sheet/hooks/use-offset-sheet";
 import { offsetItems } from "@/features/manga/components/offset-sheet/utils";
+import { useEntryProgress } from "@/features/manga/hooks/use-entry-progress";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
-import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
 import { exclusions$ } from "@/features/manga/state/exclusions";
 import { probes$ } from "@/features/manga/state/probes";
 import {
@@ -21,7 +21,6 @@ import {
   chaptersAheadOf,
   latestChapterOf,
 } from "@/features/manga/utils/latest-chapter";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import { openSourcePage } from "@/features/manga/utils/open-source-page";
 import { sourceListHref } from "@/features/manga/utils/source-list-href";
 import { spoken } from "@/features/manga/utils/spoken";
@@ -32,16 +31,14 @@ import { switchItems } from "../utils/switch-items";
 export function useSourcePicker(manga: SourcePickerManga) {
   const router = useRouter();
   const sources = useAllInstalledSources();
-  const { match } = useSourceMatch(mangaKey("anilist", manga.id));
+  const { match } = useSourceMatch(manga.key);
   const search = useSourceSearch(manga);
-  const read = useTrackingEntry(manga.mediaListEntry?.id)?.progress ?? 0;
+  const read = useEntryProgress(manga);
   const source = sources.find((entry) => entry.id === match?.sourceId);
-  const ahead = useValue(() =>
-    chaptersAheadOf(mangaKey("anilist", manga.id), read),
-  );
+  const ahead = useValue(() => chaptersAheadOf(manga.key, read));
   // A string: a scan's probes re-render the picker only when its rows change.
   const othersKey = useValue(() => {
-    const key = mangaKey("anilist", manga.id);
+    const key = manga.key;
     return JSON.stringify(
       match
         ? switchItems(
@@ -57,24 +54,24 @@ export function useSourcePicker(manga: SourcePickerManga) {
   });
   const others = JSON.parse(othersKey) as ReturnType<typeof switchItems>;
 
-  const openOffset = useOpenOffsetSheet(manga.id);
+  const openOffset = useOpenOffsetSheet(manga.key);
   const webManga = source ? match?.manga : undefined;
   const offsetEditable = useValue(
-    () => !!source && canEditOffset(mangaKey("anilist", manga.id), source.id),
+    () => !!source && canEditOffset(manga.key, source.id),
   );
 
   const switchTo = (id: string, name: string) => {
-    const previous = source$[manga.id].peek();
+    const previous = source$[manga.key].peek();
     void search.select(id);
     toast(`Switched to ${name}`, {
       action: {
         label: "Undo",
-        onAction: () => restoreMatch(mangaKey("anilist", manga.id), previous),
+        onAction: () => restoreMatch(manga.key, previous),
       },
     });
   };
 
-  const open = () => router.push(sourceListHref(mangaKey("anilist", manga.id)));
+  const open = () => router.push(sourceListHref(manga.key));
 
   const menu: MenuItem[] = [
     // Only a matched manga on an installed source has a page to open.

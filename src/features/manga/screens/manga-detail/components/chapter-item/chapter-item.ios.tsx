@@ -48,10 +48,11 @@ export const ChapterItem = memo(function ChapterItem({
   manga,
   source,
   entryId,
+  localProgress,
   continue$,
 }: ChapterItemProps) {
   const router = useRouter();
-  const read = useChapterRead(manga.id, entryId, chapter);
+  const read = useChapterRead(manga.id, entryId, chapter, localProgress);
   const page = useChapterPage(manga.id, source?.id, chapter.id);
   const next = useIsNext(continue$, chapter.id);
   const [primary, destructive] = useThemeColor(["primary", "destructive"]);

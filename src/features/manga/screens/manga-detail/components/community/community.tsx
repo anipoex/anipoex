@@ -12,7 +12,8 @@ import { UNLOADED } from "./constants";
 import { useCommunity } from "./hooks/use-community";
 
 export interface CommunityProps {
-  mangaId: number;
+  /** None for a manga not on AniList: the cover stays a plain cover. */
+  mangaId: number | null;
   /** The detail's request is in flight. */
   loading: boolean;
   /** Asks AniList again; none while a change to this manga waits to be sent. */
@@ -36,7 +37,10 @@ export function Community({
 }: CommunityProps) {
   const { stats, distribution, distributionLabel, complete } =
     useCommunity(mangaId);
-  if (complete && stats.length === 0 && distribution.length === 0)
+  if (
+    mangaId == null ||
+    (complete && stats.length === 0 && distribution.length === 0)
+  )
     return children({});
 
   return (

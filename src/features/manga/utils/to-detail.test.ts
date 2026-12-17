@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
+import { toLocalManga } from "@/features/local-catalog/utils/to-manga";
 import { MediaStatus } from "@/graphql/types.generated";
 import type { MangaDetailFragment } from "../graphql/manga-fragments.generated";
-import { toDetail } from "./to-detail";
+import { toDetail, toLocalDetail } from "./to-detail";
 
 const media = (over: Partial<MangaDetailFragment> = {}) =>
   ({
@@ -45,6 +46,9 @@ describe("toDetail", () => {
 
     expect(toDetail(30002, partial)).toEqual({
       id: 30002,
+      key: "30002",
+      local: false,
+      siteUrl: undefined,
       title: { userPreferred: "Berserk" },
       coverImage: { large: "https://img/berserk.jpg" },
       genres: ["Action"],
@@ -139,5 +143,58 @@ describe("toDetail", () => {
 
       expect(detail?.author).toBeUndefined();
     });
+  });
+});
+
+describe("toLocalDetail", () => {
+  it("maps a catalog entry and its progress, as a local detail", () => {
+    const detail = toLocalDetail(
+      toLocalManga(
+        {
+          id: 46986115,
+          title: { userPreferred: "Example local" },
+          description: "Line one<br>Line &amp; two",
+          format: "MANGA",
+          countryOfOrigin: "KR",
+          bannerImage: "https://example.com/banner.jpg",
+          siteUrl: "https://example.com/series/1",
+          startDate: { year: 2020, month: 3 },
+          status: "RELEASING",
+        },
+        {
+          updatedAt: 0,
+          status: "CURRENT",
+          progress: 12,
+          score: 70,
+          customLists: { Favorites: true },
+        },
+      ),
+    );
+    expect(detail).toMatchObject({
+      id: 46986115,
+      key: "local:46986115",
+      local: true,
+      title: { userPreferred: "Example local" },
+      description: "Line one\nLine & two",
+      format: "MANGA",
+      countryOfOrigin: "KR",
+      bannerImage: "https://example.com/banner.jpg",
+      siteUrl: "https://example.com/series/1",
+      startDate: { year: 2020, month: 3 },
+      mediaListEntry: {
+        status: "CURRENT",
+        progress: 12,
+        score: 70,
+        customLists: { Favorites: true },
+      },
+    });
+  });
+
+  it("leaves an entry with no status out of every list", () => {
+    const detail = toLocalDetail(
+      toLocalManga({ id: 1, title: { userPreferred: "Example" }, format: 3 }),
+    );
+    expect(detail.mediaListEntry).toBeNull();
+    expect(detail.format).toBeUndefined();
   });
 });

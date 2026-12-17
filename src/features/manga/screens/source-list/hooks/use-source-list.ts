@@ -1,10 +1,10 @@
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect } from "react";
+import { useEntryProgress } from "@/features/manga/hooks/use-entry-progress";
 import { useMangaEntry } from "@/features/manga/hooks/use-manga-entry";
 import { useSheetOverDetail } from "@/features/manga/hooks/use-sheet-over";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
-import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
 import { stopTitleSearch } from "@/features/manga/state/title-search";
 import { sourceListHref } from "@/features/manga/utils/source-list-href";
 
@@ -22,7 +22,7 @@ export function useSourceList() {
   const { manga } = useMangaEntry(key);
   const { match } = useSourceMatch(key);
   const search = useSourceSearch(manga);
-  const read = useTrackingEntry(manga?.mediaListEntry?.id)?.progress ?? 0;
+  const read = useEntryProgress(manga);
 
   // Title results live while the list is open, however it closes.
   useEffect(

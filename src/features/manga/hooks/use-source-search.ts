@@ -4,7 +4,6 @@ import { manualTitles } from "../state/manual-matches";
 import { autoPick, recordProbe } from "../state/probes";
 import { prequelTitles } from "../state/season-offsets";
 import { resumeSource, selectSource, source$ } from "../state/source";
-import { mangaKey } from "../utils/manga-key";
 import { searchTitles } from "../utils/source-match";
 import type { MangaDetail } from "../utils/to-detail";
 
@@ -13,7 +12,12 @@ import type { MangaDetail } from "../utils/to-detail";
  * `pick` takes the best source by its stored probes when nothing is chosen.
  */
 export function useSourceSearch(
-  manga: Pick<MangaDetail, "id" | "title" | "synonyms"> | undefined,
+  manga:
+    | Pick<
+        MangaDetail,
+        "id" | "key" | "local" | "title" | "synonyms" | "mediaListEntry"
+      >
+    | undefined,
 ) {
   const sources = useAllInstalledSources();
 
@@ -22,7 +26,7 @@ export function useSourceSearch(
     async (sourceId: string) => {
       const source = sources.find((entry) => entry.id === sourceId);
       if (!manga || !source) return;
-      const key = mangaKey("anilist", manga.id);
+      const key = manga.key;
       const found = await action(
         key,
         source,
@@ -36,13 +40,15 @@ export function useSourceSearch(
   // Another device's scan picks stay there, but its probes come along.
   const pick = () => {
     if (!manga) return;
-    const key = mangaKey("anilist", manga.id);
+    const key = manga.key;
     if (source$[key].peek() !== undefined) return;
     autoPick(
       key,
       sources,
       searchTitles(manga, manualTitles(key), prequelTitles(key)),
-      cachedProgress(manga.id) ?? 0,
+      (manga.local
+        ? manga.mediaListEntry?.progress
+        : cachedProgress(manga.id)) ?? 0,
     );
   };
 

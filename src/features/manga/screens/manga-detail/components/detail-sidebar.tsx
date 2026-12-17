@@ -30,7 +30,7 @@ export function DetailSidebar({
 
   return (
     <View className="gap-6">
-      <Community mangaId={manga.id} {...community}>
+      <Community mangaId={manga.local ? null : manga.id} {...community}>
         {(trigger) => (
           <MangaCard
             cover={manga.coverImage?.extraLarge ?? manga.coverImage?.large}

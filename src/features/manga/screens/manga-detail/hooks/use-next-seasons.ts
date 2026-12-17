@@ -14,7 +14,6 @@ import {
 } from "@/features/manga/state/next-seasons";
 import { isAdding } from "@/features/manga/state/planning-adds";
 import { seasonEnd } from "@/features/manga/state/season-offsets";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import {
   type NextSeason,
   nextSeasons,
@@ -38,14 +37,14 @@ export interface NextSeasonsState {
  * finished sequel's total too asks for that sequel's (cache first).
  */
 export function useNextSeasons(manga: MangaDetail): NextSeasonsState {
-  const { id } = manga;
-  const key = mangaKey("anilist", id);
+  const { id, key } = manga;
   const end = useValue(() => seasonEnd(key));
   const last = useValue(() => sourceLast(key));
   const relations = useFragment({
     fragment: MangaPrequelsFragmentDoc,
     fragmentName: "MangaPrequels",
-    from: { __typename: "Media", id },
+    // A local manga's id isn't AniList's: no relations to read.
+    from: manga.local ? null : { __typename: "Media", id },
   });
   // Older details lack a sequel's run and cover: read as unknown.
   const cached = relations.data as MangaPrequelsFragment;
