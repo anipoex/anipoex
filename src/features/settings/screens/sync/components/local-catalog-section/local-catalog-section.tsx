@@ -1,6 +1,7 @@
 import { Button } from "panelui-web/button";
 import { Frame } from "panelui-web/frame";
 import { Icon, Icons } from "@/components/ui/icon";
+import { Loader } from "@/components/ui/loader";
 import { Menu } from "@/components/ui/menu";
 import { CATALOG_FOOTER } from "./constants";
 import { useLocalCatalogSection } from "./hooks/use-local-catalog-section";
@@ -21,7 +22,7 @@ export function LocalCatalogSection() {
             <Icon name={Icons.device} size={18} muted />
           </Frame.Media>
           <Frame.Content>
-            <Frame.Title as="p">Catalog gist</Frame.Title>
+            <Frame.Title as="p">{section.title}</Frame.Title>
             <Frame.Description
               className={section.failed ? "text-destructive" : undefined}
             >
@@ -29,6 +30,7 @@ export function LocalCatalogSection() {
             </Frame.Description>
           </Frame.Content>
           <Frame.Actions>
+            {section.busy ? <Loader size="sm" /> : null}
             {section.menu ? (
               <Menu items={section.menu} align="end">
                 <Button size="icon" variant="ghost" aria-label="More">

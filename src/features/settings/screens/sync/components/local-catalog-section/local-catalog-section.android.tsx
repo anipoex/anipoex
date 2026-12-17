@@ -25,7 +25,7 @@ export function LocalCatalogSection() {
       <SegmentedListItem.Leading>
         <LeadingIcon name={Icons.device} />
       </SegmentedListItem.Leading>
-      <Text>Catalog gist</Text>
+      <Text>{section.title}</Text>
       <SegmentedListItem.Supporting>
         <Text
           style={{ typography: "bodyMedium" }}
@@ -45,7 +45,9 @@ export function LocalCatalogSection() {
     <>
       <Label>Local catalog</Label>
       {section.menu ? (
-        <ContextMenu items={section.menu}>{item(null)}</ContextMenu>
+        <ContextMenu items={section.menu}>
+          {item(section.busy ? <Loader size="sm" /> : null)}
+        </ContextMenu>
       ) : section.picks ? (
         <Menu items={section.picks}>
           {item(<Icon name={Icons.chevronDown} color="inherit" />)}
@@ -60,7 +62,7 @@ export function LocalCatalogSection() {
           section.action.onPress,
         )
       ) : (
-        item(section.looking ? <Loader size="sm" /> : null)
+        item(section.busy ? <Loader size="sm" /> : null)
       )}
       <Row modifiers={[fillMaxWidth(), padding(16, 0, 0, 0)]}>
         <Text style={{ typography: "bodySmall" }} color={m3.onSurfaceVariant}>

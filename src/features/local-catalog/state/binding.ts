@@ -4,7 +4,7 @@ import { github$ } from "@/features/sync/state/github";
 import { network$ } from "@/state/network";
 import { settings$ } from "@/state/settings";
 import { type CatalogGist, findCatalogGists } from "../utils/gist";
-import { resetLocalCatalog } from "./local-catalog";
+import { localCatalog$, resetLocalCatalog } from "./local-catalog";
 
 const gistId$ = settings$.localCatalog.gistId;
 
@@ -17,9 +17,10 @@ export const catalogSearch$ = observable({
   error: undefined as string | undefined,
 });
 
-/** Reads and syncs `id` from now on, on every device. */
-export function bindCatalog(id: string) {
-  gistId$.set(id);
+/** Reads and syncs `gist` from now on, on every device. */
+export function bindCatalog(gist: CatalogGist) {
+  gistId$.set(gist.id);
+  localCatalog$.name.set(gist.description);
   void requestSync();
 }
 
@@ -43,7 +44,7 @@ export async function findCatalog(asked = false) {
     if (github$.token.peek() !== token) return;
     catalogSearch$.found.set(found);
     if (found.length === 1 && gistId$.peek() === undefined)
-      bindCatalog(found[0].id);
+      bindCatalog(found[0]);
   } catch (error) {
     catalogSearch$.error.set(
       error instanceof Error ? error.message : String(error),

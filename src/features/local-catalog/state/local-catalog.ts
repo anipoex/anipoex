@@ -33,6 +33,8 @@ export interface GistAccess {
 export const localCatalog$ = observable({
   docs: undefined as OpaqueObject<CatalogDocs> | undefined,
   etag: undefined as string | undefined,
+  /** The gist's description, as last read. */
+  name: undefined as string | undefined,
   /** The device has changes the gist doesn't. */
   dirty: false,
   /** When GitHub said to try again, in epoch ms. */
@@ -80,6 +82,7 @@ export function resetLocalCatalog() {
   localCatalog$.set({
     docs: undefined,
     etag: undefined,
+    name: undefined,
     dirty: false,
     retryAt: undefined,
     lastSync: undefined,
@@ -106,16 +109,21 @@ async function sync(access: GistAccess, write: boolean, run: number) {
     const synced = await syncCatalogGist({
       ...access,
       local: before ?? emptyDocs(),
-      etag: localCatalog$.etag.peek(),
+      // A copy from before the name was kept reads it once, whole.
+      etag:
+        localCatalog$.name.peek() === undefined
+          ? undefined
+          : localCatalog$.etag.peek(),
       write,
     });
     // A reset or a change here meanwhile wins; the next push merges again.
     if (!synced || run !== runId() || localCatalog$.docs.peek() !== before)
       return;
-    const { etag, dirty, ...docs } = synced;
+    const { etag, dirty, name, ...docs } = synced;
     localCatalog$.assign({
       docs: ObservableHint.opaque(docs),
       etag: etag ?? undefined,
+      name,
       dirty,
     });
   } catch (error) {
@@ -150,11 +158,15 @@ export function push(access: GistAccess): Promise<void> {
   });
 }
 
+/** Whether a read of the gist is running, for Settings; not persisted. */
+export const catalogReading$ = observable(false);
+
 /** Reads the gist and keeps how it went, for Settings. */
 export async function syncCatalog(access: GistAccess) {
   const run = runId();
   // While GitHub asks to wait, nothing is read: keep its reason as is.
   if ((localCatalog$.retryAt.peek() ?? 0) > Date.now()) return;
+  catalogReading$.set(true);
   try {
     // shortcut: read only until P4 edits local manga; then push here too.
     await pull(access);
@@ -166,5 +178,7 @@ export async function syncCatalog(access: GistAccess) {
       kind: error instanceof SyncError ? error.kind : "other",
       message: error instanceof Error ? error.message : String(error),
     });
+  } finally {
+    catalogReading$.set(false);
   }
 }

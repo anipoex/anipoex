@@ -30,6 +30,7 @@ export interface GistFile {
 
 export interface Gist {
   id: string;
+  description?: string | null;
   files: Record<string, GistFile | null>;
 }
 

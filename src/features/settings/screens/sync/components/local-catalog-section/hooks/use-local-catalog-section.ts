@@ -7,14 +7,20 @@ import {
   findCatalog,
   stopCatalog,
 } from "@/features/local-catalog/state/binding";
-import { localCatalog$ } from "@/features/local-catalog/state/local-catalog";
+import {
+  catalogReading$,
+  localCatalog$,
+} from "@/features/local-catalog/state/local-catalog";
+import { syncState$ } from "@/features/sync/state/engine";
 import { github$ } from "@/features/sync/state/github";
+import { network$ } from "@/state/network";
 import { settings$ } from "@/state/settings";
 import { openExternal } from "@/utils/open-external";
 import { timeAgo } from "@/utils/time-ago";
 
 const ago = (ms: number) => timeAgo(ms / 1000).spoken;
 const lookAgain = () => void findCatalog(true);
+const UNTITLED = "Untitled gist";
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
@@ -32,22 +38,46 @@ export function useLocalCatalogSection() {
   const looking = useValue(catalogSearch$.looking);
   const found = useValue(catalogSearch$.found);
   const searchError = useValue(catalogSearch$.error);
+  const reading = useValue(catalogReading$);
+  const name = useValue(localCatalog$.name);
+  const online = useValue(network$.online);
+  // Without a token nothing reads: a revoked sign-in shows in Sync above.
+  // While GitHub asks to wait, no read runs either.
+  const canRead =
+    useValue(
+      () =>
+        !!github$.token.get() &&
+        (localCatalog$.retryAt.get() ?? 0) <= Date.now(),
+    ) && online;
+  // The look waits for GitHub's first sync; one that failed shows above.
+  const syncFailed = useValue(() => {
+    const error = syncState$.targets.gist.error.get();
+    return !!error && error.kind !== "offline";
+  });
 
   const look = { label: "Look again", onPress: lookAgain };
+  let title = "Catalog gist";
   let status: string;
   let failed = false;
+  let busy = false;
   let menu: MenuItem[] | undefined;
   let picks: MenuItem[] | undefined;
   let action: typeof look | undefined;
 
   if (typeof gistId === "string") {
+    // Unknown until the first read lands when another device chose it.
+    if (name !== undefined) title = name || UNTITLED;
     // Offline isn't a failure to show: the next sync catches up.
     failed = !!syncError && syncError.kind !== "offline";
+    // From the choice to the first read, the read is on its way.
+    busy = reading || (!lastSync && !syncError && canRead);
     status = failed
       ? (syncError?.message ?? "")
       : lastSync
         ? `${count} manga · synced ${ago(lastSync)}`
-        : "Not synced yet";
+        : busy
+          ? "Reading the catalog…"
+          : "Not synced yet";
     menu = [
       {
         label: "Open gist on GitHub",
@@ -70,6 +100,7 @@ export function useLocalCatalogSection() {
     ];
   } else if (looking) {
     status = "Looking through your gists…";
+    busy = true;
   } else if (searchError) {
     status = searchError;
     failed = true;
@@ -80,13 +111,30 @@ export function useLocalCatalogSection() {
   } else if (found && found.length > 1) {
     status = `${plural(found.length, "gist")} found · pick one`;
     picks = found.map((gist) => ({
-      label: `${gist.description || "Untitled gist"}${gist.updatedAt ? ` · ${ago(gist.updatedAt)}` : ""}`,
-      onPress: () => bindCatalog(gist.id),
+      label: `${gist.description || UNTITLED}${gist.updatedAt ? ` · ${ago(gist.updatedAt)}` : ""}`,
+      onPress: () => bindCatalog(gist),
     }));
-  } else {
+  } else if (found) {
     status = "No catalog gist found";
     action = look;
+  } else if (!canRead) {
+    status = online ? "Not looked yet" : "Waiting for connection";
+  } else if (syncFailed) {
+    status = "Looks once GitHub syncs";
+  } else {
+    // Connected, before the first look: it starts after GitHub's first sync.
+    status = "Looking through your gists…";
+    busy = true;
   }
 
-  return { visible: connected, status, failed, looking, menu, picks, action };
+  return {
+    visible: connected,
+    title,
+    status,
+    failed,
+    busy,
+    menu,
+    picks,
+    action,
+  };
 }

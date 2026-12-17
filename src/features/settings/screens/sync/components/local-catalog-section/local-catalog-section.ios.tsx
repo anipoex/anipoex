@@ -32,7 +32,7 @@ export function LocalCatalogSection() {
       />
       <VStack alignment="leading" spacing={2}>
         {/* Inside a Button the title would take the tint. */}
-        <Text modifiers={[foregroundStyle("primary")]}>Catalog gist</Text>
+        <Text modifiers={[foregroundStyle("primary")]}>{section.title}</Text>
         <Text
           textStyle="subheadline"
           modifiers={[
@@ -56,7 +56,11 @@ export function LocalCatalogSection() {
         <ContextMenu items={section.menu}>
           <HStack spacing={12} modifiers={ROW_FILL}>
             {lines}
-            <Icon name={Icons.check} size={15} muted />
+            {section.busy ? (
+              <Loader size="sm" />
+            ) : (
+              <Icon name={Icons.check} size={15} muted />
+            )}
           </HStack>
         </ContextMenu>
       ) : section.picks ? (
@@ -78,7 +82,7 @@ export function LocalCatalogSection() {
       ) : (
         <HStack spacing={12} modifiers={ROW_FILL}>
           {lines}
-          {section.looking ? <Loader size="sm" /> : null}
+          {section.busy ? <Loader size="sm" /> : null}
         </HStack>
       )}
     </Section>

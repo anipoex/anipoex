@@ -44,6 +44,8 @@ export interface CatalogDocs {
 
 export interface SyncedDocs extends CatalogDocs {
   etag: string | null;
+  /** The gist's description, as GitHub lists it. */
+  name: string;
   /** The device has changes the gist doesn't. */
   dirty: boolean;
 }
@@ -60,9 +62,12 @@ export interface CatalogGist {
 export async function findCatalogGists(token: string, fetchFn?: Fetch) {
   const found: CatalogGist[] = [];
   for (let page = 1; ; page++) {
-    const gists = await github<
-      (Gist & { description?: string | null; updated_at?: string })[]
-    >(`/gists?per_page=100&page=${page}`, token, {}, fetchFn);
+    const gists = await github<(Gist & { updated_at?: string })[]>(
+      `/gists?per_page=100&page=${page}`,
+      token,
+      {},
+      fetchFn,
+    );
     for (const gist of gists) {
       if (CATALOG_FILE in gist.files)
         found.push({
@@ -125,6 +130,7 @@ export async function syncCatalogGist({
       progress,
       seen: seenOf(remote.catalog),
       etag: read.etag,
+      name: read.gist.description ?? "",
       dirty,
     };
   const sent = {

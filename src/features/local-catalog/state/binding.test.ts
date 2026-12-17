@@ -60,6 +60,8 @@ describe("binding the catalog gist", () => {
     syncState$.targets.gist.lastSync.set(1);
     await Bun.sleep(0);
     expect(gistId()).toBe("a");
+    // Its name shows before the first read lands.
+    expect(localCatalog$.name.peek()).toBe("Catalog a");
     expect(syncs).toBe(1);
   });
 

@@ -36,6 +36,7 @@ tables["local-catalog"] = {
 };
 
 const {
+  catalogReading$,
   localCatalog$,
   pull,
   push,
@@ -47,12 +48,16 @@ const {
 /** The gist's catalog file, what each request did, and a gate to hold them. */
 let gistFile = serializeCatalog(catalog(1));
 let calls: string[] = [];
+let sentEtags: (string | undefined)[] = [];
 let offline = false;
 let gate: Promise<void> | undefined;
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (_url: string, init: RequestInit = {}) => {
   const method = init.method ?? "GET";
   calls.push(method);
+  sentEtags.push(
+    (init.headers as Record<string, string> | undefined)?.["If-None-Match"],
+  );
   await gate;
   if (offline) throw new TypeError("Network request failed");
   if (method === "PATCH") {
@@ -61,7 +66,11 @@ globalThis.fetch = (async (_url: string, init: RequestInit = {}) => {
     return Response.json({});
   }
   return Response.json(
-    { id: "g", files: { [CATALOG_FILE]: { content: gistFile } } },
+    {
+      id: "g",
+      description: "Example catalog",
+      files: { [CATALOG_FILE]: { content: gistFile } },
+    },
     { headers: { etag: `"${gistFile.length}"` } },
   );
 }) as typeof fetch;
@@ -79,6 +88,15 @@ describe("localCatalog$", () => {
     // Opaque: Legend keeps no node per entry field.
     const marks = Object.getOwnPropertySymbols(localCatalog$.docs.peek());
     expect(marks.map((mark) => mark.description)).toContain("opaque");
+  });
+
+  it("reads a stored copy with no name whole once, then by ETag", async () => {
+    sentEtags = [];
+    await pull(access);
+    expect(localCatalog$.name.get()).toBe("Example catalog");
+    await pull(access);
+    expect(sentEtags[0]).toBeUndefined();
+    expect(sentEtags[1]).toBe(localCatalog$.etag.get());
   });
 
   describe("syncing", () => {
@@ -182,8 +200,12 @@ describe("localCatalog$", () => {
 
     it("reads the gist, never writes it, and keeps when it landed", async () => {
       gistFile = serializeCatalog(catalog(1, 5));
-      await syncCatalog(access);
+      const read = syncCatalog(access);
+      expect(catalogReading$.get()).toBe(true);
+      await read;
+      expect(catalogReading$.get()).toBe(false);
       expect(ids()).toEqual([1, 5]);
+      expect(localCatalog$.name.get()).toBe("Example catalog");
       expect(calls).toEqual(["GET"]);
       expect(localCatalog$.lastSync.get()).toBeGreaterThan(0);
       expect(localCatalog$.error.get()).toBeUndefined();
