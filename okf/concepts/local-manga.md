@@ -41,7 +41,9 @@ and adding it back keeps the progress, score and dates it had. Sources,
 chapters, downloads and reading positions work as for any manga, keyed by its own key;
 finishing a chapter saves its progress to the device's copy with the same rules as an
 AniList manga, and one taken off its lists asks first to add it back, keeping its score.
-Undo, there and after the card's Add to Planning, puts the manga's record back exactly as it was.
+Undo, there and after the card's Add to Planning, takes back the fields that save changed,
+all together, and keeps a sync's changes to any other field. If a sync changed one of those
+fields meanwhile, nothing is undone and the app says so.
 
 A local manga in Reading is scanned with AniList's Reading manga (Scan all and Activity's
 scan), notifies its new chapters, and shows in Home's Continue reading and the reading

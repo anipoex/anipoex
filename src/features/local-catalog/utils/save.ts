@@ -90,3 +90,37 @@ export function applyRemove(
   const { status: _status, customLists: _lists, ...rest } = prev;
   return withEntry(doc, key, { ...rest, updatedAt: now });
 }
+
+/** One field as the file writes it: a pulled copy sorts keys and drops nulls. */
+const same = (field: string, a: unknown, b: unknown) =>
+  written({ updatedAt: 0, [field]: a }) ===
+  written({ updatedAt: 0, [field]: b });
+
+/**
+ * Undoes a save that turned `before` into `after`, on the record as it is
+ * `now`. The fields it changed go back together, so a status never loses its
+ * dates; undefined when one changed since (a sync) and nothing is undone.
+ */
+export function undoSave(
+  now: ProgressEntry | undefined,
+  before: ProgressEntry | undefined,
+  after: ProgressEntry,
+  time: number,
+): ProgressEntry | undefined {
+  if (!now) return undefined;
+  const fields = new Set([...Object.keys(before ?? {}), ...Object.keys(after)]);
+  fields.delete("updatedAt");
+  const changed = [...fields].filter(
+    (field) => !same(field, before?.[field], after[field]),
+  );
+  if (!changed.length) return now;
+  if (changed.some((field) => !same(field, now[field], after[field])))
+    return undefined;
+  const next: ProgressEntry = { ...now, updatedAt: time };
+  // A record the save made stays, emptied: a missing one is merged back in.
+  for (const field of changed) {
+    if (before?.[field] === undefined) delete next[field];
+    else next[field] = before[field];
+  }
+  return next;
+}

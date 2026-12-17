@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { MediaListStatus } from "@/graphql/types.generated";
 import { parseProgress } from "./files";
-import { applyRemove, applySave } from "./save";
+import { applyRemove, applySave, undoSave } from "./save";
 
 const doc = () => ({
   ...parseProgress(""),
@@ -114,5 +114,58 @@ describe("applyRemove", () => {
   it("leaves a manga that has no entry alone", () => {
     const before = doc();
     expect(applyRemove(before, 9, 200)).toBe(before);
+  });
+});
+
+describe("undoSave", () => {
+  const before = { status: "PLANNING", progress: 4, score: 70, updatedAt: 1 };
+  const after = {
+    status: "CURRENT",
+    progress: 5,
+    startedAt: { year: 2026, month: null, day: null },
+    updatedAt: 2,
+  };
+
+  it("puts back every field the save changed, a deleted score included", () => {
+    expect(undoSave(after, before, after, 3)).toEqual({
+      ...before,
+      updatedAt: 3,
+    });
+  });
+
+  it("keeps a sync's change to a field the save left alone", () => {
+    const synced = { ...after, customLists: ["A"], other: 1, updatedAt: 5 };
+    expect(undoSave(synced, before, after, 6)).toEqual({
+      ...before,
+      customLists: ["A"],
+      other: 1,
+      updatedAt: 6,
+    });
+  });
+
+  it("undoes nothing when a sync changed a field the save wrote", () => {
+    const synced = { ...after, progress: 6, updatedAt: 5 };
+    expect(undoSave(synced, before, after, 6)).toBeUndefined();
+  });
+
+  it("matches a field a sync brought back in the file's form", () => {
+    const pulled = { ...after, startedAt: { year: 2026 }, updatedAt: 5 };
+    expect(undoSave(pulled, before, after, 6)).toEqual({
+      ...before,
+      updatedAt: 6,
+    });
+  });
+
+  it("empties a record the save made, so a merge can't bring it back", () => {
+    expect(undoSave(after, undefined, after, 3)).toEqual({ updatedAt: 3 });
+  });
+
+  it("leaves the record as it is when nothing is left to undo", () => {
+    const now = { ...before, updatedAt: 5 };
+    expect(undoSave(now, before, { ...before, updatedAt: 2 }, 6)).toBe(now);
+  });
+
+  it("undoes nothing when a sync removed the record", () => {
+    expect(undoSave(undefined, before, after, 3)).toBeUndefined();
   });
 });

@@ -180,40 +180,52 @@ describe("editLocal", () => {
   });
 });
 
-describe("localCatalog restore", () => {
+describe("localCatalog undo", () => {
   afterAll(resetLocalCatalog);
 
-  it("puts back a record as it was, lists with no status included", async () => {
-    const record = { progress: 4, customLists: ["Favorites"], updatedAt: 1 };
+  it("takes back a save but keeps what a sync changed since", async () => {
     setLocalDocs({
       catalog: {
         updatedAt: 1,
         manga: [
-          { id: 4304, title: { userPreferred: "Example" } },
-          { id: 4305, title: { userPreferred: "Example 2" } },
+          { id: 4304, chapters: 10, title: { userPreferred: "Example" } },
         ],
         anime: [],
       },
       progress: {
         version: 1,
         updatedAt: 1,
-        manga: { "4304": record },
+        manga: {
+          "4304": { progress: 4, customLists: ["Favorites"], updatedAt: 1 },
+        },
         anime: {},
       },
     });
-    const kept = mangaKey("local", "4304");
-    const fresh = mangaKey("local", "4305");
-    const before = [localCatalog.saved(kept), localCatalog.saved(fresh)];
-    const planning = (form: TrackingForm, total?: number | null) =>
-      setStatus(form, MediaListStatus.Planning, total, new Date(2026, 0, 1));
-    await editLocal(kept, planning);
-    await editLocal(fresh, planning);
+    const key = mangaKey("local", "4304");
+    const before = localCatalog.saved(key);
+    await editLocal(key, (form, total) =>
+      setStatus(form, MediaListStatus.Planning, total, new Date(2026, 0, 1)),
+    );
+    const after = localCatalog.saved(key);
+    if (!after) throw new Error("not saved");
 
-    localCatalog.restore(kept, before[0]);
-    localCatalog.restore(fresh, before[1]);
-    expect(localCatalog$.docs.peek()?.progress.manga).toEqual({
-      "4304": record,
+    // A sync pulls another device's progress while the Undo is offered.
+    const docs = localCatalog$.docs.peek();
+    if (!docs) throw new Error("no docs");
+    setLocalDocs({
+      ...docs,
+      progress: {
+        ...docs.progress,
+        manga: {
+          "4304": { ...after, progress: 6, updatedAt: after.updatedAt + 1 },
+        },
+      },
     });
+
+    localCatalog.undo(key, before, after);
+    const undone = localCatalog$.docs.peek()?.progress.manga["4304"];
+    expect(undone).toMatchObject({ progress: 6, customLists: ["Favorites"] });
+    expect(undone).not.toHaveProperty("status");
   });
 });
 

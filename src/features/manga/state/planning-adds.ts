@@ -6,7 +6,7 @@ import { isTransient } from "@/graphql/utils";
 import { network$ } from "@/state/network";
 import { succeeded } from "@/utils/haptics";
 import { MangaMediaFragmentDoc } from "../graphql/manga-fragments.generated";
-import { localCatalog } from "../utils/catalog";
+import { localCatalog, UNDO_SKIPPED } from "../utils/catalog";
 import { editLocal } from "../utils/local-edit";
 import type { MangaKey } from "../utils/manga-key";
 import { removeTracking, saveTracking } from "../utils/save-tracking";
@@ -85,18 +85,21 @@ export async function addToPlanning(mediaId: number) {
   });
 }
 
-/** The card's Add to Planning; Undo puts the entry back as it was. */
+/** The card's Add to Planning; Undo takes back only what it changed. */
 export async function addLocalToPlanning(key: MangaKey) {
   try {
     const before = localCatalog.saved(key);
     const added = await editLocal(key, (form, total) =>
       setStatus(form, MediaListStatus.Planning, total, new Date()),
     );
-    if (!added) return;
+    const after = localCatalog.saved(key);
+    if (!added || !after) return;
     toast("Added to Planning", {
       action: {
         label: "Undo",
-        onAction: () => localCatalog.restore(key, before),
+        onAction: () => {
+          if (!localCatalog.undo(key, before, after)) toast(UNDO_SKIPPED);
+        },
       },
     });
   } catch {

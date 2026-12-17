@@ -6,7 +6,11 @@ import type {
   ProgressDoc,
   ProgressEntry,
 } from "@/features/local-catalog/utils/files";
-import { applyRemove, applySave } from "@/features/local-catalog/utils/save";
+import {
+  applyRemove,
+  applySave,
+  undoSave,
+} from "@/features/local-catalog/utils/save";
 import {
   type LocalManga,
   localMangas,
@@ -53,6 +57,8 @@ export const anilistCatalog: Catalog = {
     removeTracking(anilistId(key), entryId, options),
 };
 
+export const UNDO_SKIPPED = "Not undone: it changed on another device since";
+
 /** Changes the device's copy of the progress file; the next sync sends it. */
 function changeLocal(
   key: MangaKey,
@@ -74,8 +80,12 @@ export const localCatalog: Catalog & {
   entry(key: MangaKey): LocalManga | undefined;
   /** The manga's record in the progress file, for an Undo to put back. */
   saved(key: MangaKey): ProgressEntry | undefined;
-  /** Puts back what `saved` gave, or drops a record that wasn't there. */
-  restore(key: MangaKey, entry: ProgressEntry | undefined): void;
+  /** Undoes a save from `before` to `after`; false when it changed since. */
+  undo(
+    key: MangaKey,
+    before: ProgressEntry | undefined,
+    after: ProgressEntry,
+  ): boolean;
 } = {
   list: () => {
     const docs = localCatalog$.docs.get();
@@ -83,15 +93,16 @@ export const localCatalog: Catalog & {
   },
   entry: (key) => localCatalog.list().find((manga) => manga.key === key),
   saved: (key) => localCatalog$.docs.peek()?.progress.manga[keyParts(key).id],
-  restore: (key, entry) => {
-    changeLocal(key, (doc) => {
-      const { [keyParts(key).id]: _now, ...rest } = doc.manga;
-      const id = keyParts(key).id;
-      return {
+  undo: (key, before, after) => {
+    const now = localCatalog.saved(key);
+    const next = undoSave(now, before, after, Date.now());
+    if (!next) return false;
+    if (next !== now)
+      changeLocal(key, (doc) => ({
         ...doc,
-        manga: entry ? { ...rest, [id]: entry } : rest,
-      };
-    });
+        manga: { ...doc.manga, [keyParts(key).id]: next },
+      }));
+    return true;
   },
   saveProgress: async (key, { score, ...change }, options) => {
     const id = Number(keyParts(key).id);

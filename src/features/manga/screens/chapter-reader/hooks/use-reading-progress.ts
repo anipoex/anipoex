@@ -15,7 +15,7 @@ import {
   type ReadingPosition,
   restorePosition,
 } from "@/features/manga/state/reading-positions";
-import { localCatalog } from "@/features/manga/utils/catalog";
+import { localCatalog, UNDO_SKIPPED } from "@/features/manga/utils/catalog";
 import type { MangaKey } from "@/features/manga/utils/manga-key";
 import {
   type ReadingSave,
@@ -33,8 +33,8 @@ interface Notice {
   result: ReadingSave;
   /** The entry "Add to list" created, which Undo deletes. */
   createdId?: number;
-  /** A local manga's record before the save, which Undo puts back as it was. */
-  localBefore?: { entry: ProgressEntry | undefined };
+  /** A local manga's record before and after the save, for Undo. */
+  local?: { before: ProgressEntry | undefined; after?: ProgressEntry };
   /** Set when the save was kept on the device: Undo restores that, not AniList. */
   kept?: Kept;
   /** The reading position the save removed, which Undo puts back. */
@@ -90,6 +90,17 @@ export function useReadingProgress(
 
   // A write settles only the notice it started from: another chapter's may
   // have replaced it meanwhile.
+  // A local save's record before and after it, so Undo keeps later changes.
+  const snapshot = () =>
+    local && key ? { local: { before: localCatalog.saved(key) } } : {};
+  const wrote = (notice: Notice): Notice =>
+    notice.local && key
+      ? {
+          ...notice,
+          local: { ...notice.local, after: localCatalog.saved(key) },
+        }
+      : notice;
+
   const settle = (from: Notice, to?: Notice) =>
     setNotice((shown) => (shown === from ? to : shown));
 
@@ -131,7 +142,7 @@ export function useReadingProgress(
       chapterId: chapter.id,
       state: "saving",
       result,
-      ...(local && key && { localBefore: { entry: localCatalog.saved(key) } }),
+      ...snapshot(),
     };
     setNotice(saving);
     // Offline already: the network notice says so, so no request or toast.
@@ -144,7 +155,12 @@ export function useReadingProgress(
     save(toSaveVariables(result.before, result.after, ids), {
       queueOffline: true,
     }).then(
-      () => settle(saving, { ...saving, state: "saved", position: finish() }),
+      () =>
+        settle(saving, {
+          ...wrote(saving),
+          state: "saved",
+          position: finish(),
+        }),
       (error) => {
         // Only a catalog not loaded yet fails one: there's no queue for it.
         if (local) return settle(saving);
@@ -164,7 +180,7 @@ export function useReadingProgress(
     const saving: Notice = {
       ...notice,
       state: "saving",
-      ...(local && key && { localBefore: { entry: localCatalog.saved(key) } }),
+      ...snapshot(),
     };
     setNotice(saving);
     const { before, after } = notice.result;
@@ -181,7 +197,7 @@ export function useReadingProgress(
       .then(
         (entry) =>
           settle(saving, {
-            ...saving,
+            ...wrote(saving),
             state: "saved",
             createdId: local ? undefined : entry?.id,
           }),
@@ -200,10 +216,14 @@ export function useReadingProgress(
     if (!manga || notice?.state !== "saved" || busy.current) return;
     const ids = { mediaId: manga.id, entryId };
     const { position } = notice;
-    if (notice.kept || notice.localBefore) {
+    if (notice.kept || notice.local) {
       if (notice.kept) undoKept(manga.id, notice.kept);
-      else if (key && notice.localBefore)
-        localCatalog.restore(key, notice.localBefore.entry);
+      else if (
+        key &&
+        notice.local?.after &&
+        !localCatalog.undo(key, notice.local.before, notice.local.after)
+      )
+        toast(UNDO_SKIPPED);
       if (position && key) restorePosition(key, position);
       settle(notice);
       return;
