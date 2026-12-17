@@ -191,10 +191,21 @@ describe("findCatalogGists", () => {
   it("finds every gist with a catalog file", async () => {
     const fn = (async () =>
       Response.json([
-        { id: "a", files: { [CATALOG_FILE]: {} } },
+        {
+          id: "a",
+          description: "Catalog",
+          updated_at: "2026-12-01T00:00:00Z",
+          files: { [CATALOG_FILE]: {} },
+        },
         { id: "b", files: { "notes.md": {} } },
         { id: "d", files: { [PROGRESS_FILE]: {} } },
       ])) as unknown as typeof fetch;
-    expect(await findCatalogGists("t", fn)).toEqual(["a"]);
+    expect(await findCatalogGists("t", fn)).toEqual([
+      {
+        id: "a",
+        description: "Catalog",
+        updatedAt: Date.parse("2026-12-01T00:00:00Z"),
+      },
+    ]);
   });
 });

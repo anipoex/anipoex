@@ -48,18 +48,28 @@ export interface SyncedDocs extends CatalogDocs {
   dirty: boolean;
 }
 
+/** A gist with a catalog file, as the user's list of gists names it. */
+export interface CatalogGist {
+  id: string;
+  description: string;
+  /** In epoch ms. */
+  updatedAt: number;
+}
+
 /** The user's gists that hold a catalog file. */
 export async function findCatalogGists(token: string, fetchFn?: Fetch) {
-  const found: string[] = [];
+  const found: CatalogGist[] = [];
   for (let page = 1; ; page++) {
-    const gists = await github<Gist[]>(
-      `/gists?per_page=100&page=${page}`,
-      token,
-      {},
-      fetchFn,
-    );
+    const gists = await github<
+      (Gist & { description?: string | null; updated_at?: string })[]
+    >(`/gists?per_page=100&page=${page}`, token, {}, fetchFn);
     for (const gist of gists) {
-      if (CATALOG_FILE in gist.files) found.push(gist.id);
+      if (CATALOG_FILE in gist.files)
+        found.push({
+          id: gist.id,
+          description: gist.description ?? "",
+          updatedAt: Date.parse(gist.updated_at ?? "") || 0,
+        });
     }
     if (gists.length < 100) return found;
   }

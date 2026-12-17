@@ -7,7 +7,8 @@ import "@/features/activity/state/network-notices";
 import "@/state/network/system";
 // Stamps synced stores from launch, and syncs once GitHub is connected.
 import "@/features/sync/state/connection";
-// Reads the local catalog gist with every sync.
+// Finds the local catalog gist and reads it with every sync.
+import "@/features/local-catalog/state/binding";
 import "@/features/local-catalog/state/schedule";
 // Looks for an app update once a day (Android).
 import "@/features/updates/state/updates";
