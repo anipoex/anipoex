@@ -1,6 +1,10 @@
 import type { MangaTrackingFragment } from "@/features/manga/graphql/manga-fragments.generated";
 import { sameList } from "@/features/manga/utils/custom-lists";
-import { mangaKey, type SourceKey } from "@/features/manga/utils/manga-key";
+import {
+  mangaKey,
+  parseMangaKey,
+  type SourceKey,
+} from "@/features/manga/utils/manga-key";
 import type {
   EntryFields,
   MangaEntry,
@@ -10,6 +14,8 @@ import {
   asObject,
   type CatalogDoc,
   type CatalogEntry,
+  isLocalKey,
+  isOwnKey,
   type ProgressDoc,
   type ProgressEntry,
 } from "./files";
@@ -62,6 +68,7 @@ function listNames(value: unknown) {
 export function toLocalManga(
   entry: CatalogEntry,
   progress?: ProgressEntry,
+  key: SourceKey = mangaKey("local", String(entry.id)),
 ): LocalManga {
   const title = asObject(entry.title) ?? {};
   const cover = asObject(entry.coverImage) ?? {};
@@ -71,11 +78,11 @@ export function toLocalManga(
   const updatedAt = num(progress?.updatedAt);
   const createdAt = num(progress?.createdAt);
   return {
-    key: mangaKey("local", String(entry.id)),
+    key,
     media: {
       __typename: "Media",
       id: entry.id,
-      key: mangaKey("local", String(entry.id)),
+      key,
       title: {
         __typename: "MediaTitle",
         userPreferred: str(title.userPreferred),
@@ -129,25 +136,78 @@ export function toLocalManga(
   };
 }
 
-let last: { catalog?: CatalogDoc; progress?: ProgressDoc; list: LocalManga[] } =
-  { list: [] };
+/** Tracker entries' metadata: `source` changes whenever an entry does. */
+export interface TrackedEntries {
+  source: unknown;
+  /** The entry of `id` on `tracker`, or a stand-in until it's read. */
+  entry(tracker: string, id: string): CatalogEntry;
+}
+
+const UNTRACKED = Symbol("untracked");
+
+let last: {
+  catalog?: CatalogDoc;
+  progress?: ProgressDoc;
+  tracked?: unknown;
+  list: LocalManga[];
+} = { list: [] };
+
+/** The progress file's entries of trackers anipoex saves to, as keys. */
+function trackedKeys(progress?: ProgressDoc) {
+  return Object.keys(progress?.manga ?? {}).flatMap((file) => {
+    if (isLocalKey(file) || !isOwnKey(file)) return [];
+    const key = parseMangaKey(file);
+    return key ? [{ file, key }] : [];
+  });
+}
 
 /**
- * Every local manga. The same docs return the same array, and a manga whose
- * data didn't change keeps its object, so a pull with no change renders nothing.
+ * Every manga kept in the catalog gist: its own, then those tracked from
+ * another site. The same docs return the same array, and a manga whose data
+ * didn't change keeps its object, so a pull with no change renders nothing.
  */
-export function localMangas(catalog?: CatalogDoc, progress?: ProgressDoc) {
-  if (catalog === last.catalog && progress === last.progress) return last.list;
+export function localMangas(
+  catalog?: CatalogDoc,
+  progress?: ProgressDoc,
+  tracked?: TrackedEntries,
+) {
+  if (
+    catalog === last.catalog &&
+    progress === last.progress &&
+    (tracked ? tracked.source : UNTRACKED) === last.tracked
+  )
+    return last.list;
   const before = new Map(last.list.map((m) => [m.key, m]));
-  const list = (catalog?.manga ?? []).map((entry) => {
-    const next = toLocalManga(entry, progress?.manga[String(entry.id)]);
+  const keep = (next: LocalManga) => {
     const old = before.get(next.key);
     return old && JSON.stringify(old) === JSON.stringify(next) ? old : next;
-  });
+  };
+  const list = [
+    ...(catalog?.manga ?? []).map((entry) =>
+      keep(toLocalManga(entry, progress?.manga[String(entry.id)])),
+    ),
+    ...(tracked
+      ? trackedKeys(progress).map(({ file, key }) => {
+          const [tracker = "", id = ""] = file.split(":");
+          return keep(
+            toLocalManga(
+              tracked.entry(tracker, id),
+              progress?.manga[file],
+              key as SourceKey,
+            ),
+          );
+        })
+      : []),
+  ];
   const same =
     list.length === last.list.length &&
     list.every((m, i) => m === last.list[i]);
-  last = { catalog, progress, list: same ? last.list : list };
+  last = {
+    catalog,
+    progress,
+    tracked: tracked ? tracked.source : UNTRACKED,
+    list: same ? last.list : list,
+  };
   return last.list;
 }
 

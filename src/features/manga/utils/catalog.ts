@@ -16,6 +16,11 @@ import {
   type LocalManga,
   localMangas,
 } from "@/features/local-catalog/utils/to-manga";
+import { series$ } from "@/features/trackers/mangaupdates/state/series";
+import {
+  placeholderEntry,
+  seriesEntry,
+} from "@/features/trackers/mangaupdates/utils/to-entry";
 import type { MediaListStatus } from "@/graphql/types.generated";
 import { session$ } from "@/state/session";
 import { succeeded } from "@/utils/haptics";
@@ -99,7 +104,14 @@ export const localCatalog: Catalog & {
 } = {
   list: () => {
     const docs = localCatalog$.docs.get();
-    return localMangas(docs?.catalog, docs?.progress);
+    const series = series$.byId.get();
+    return localMangas(docs?.catalog, docs?.progress, {
+      source: series,
+      entry: (_tracker, id) => {
+        const cached = series?.[id];
+        return cached ? seriesEntry(cached) : placeholderEntry(id);
+      },
+    });
   },
   entry: (key) => localCatalog.list().find((manga) => manga.key === key),
   saved: (key) => localCatalog$.docs.peek()?.progress.manga[fileKey(key)],

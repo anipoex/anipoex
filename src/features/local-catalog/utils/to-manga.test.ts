@@ -68,6 +68,57 @@ describe("localMangas", () => {
     expect(list.every((m) => m.key.startsWith("local:"))).toBe(true);
   });
 
+  it("adds tracked manga after the catalog's, from their entries", () => {
+    const withTracked = {
+      ...progress,
+      manga: {
+        ...progress.manga,
+        "mangaupdates:55808135203": { status: "PLANNING", updatedAt: 1 },
+        "myanimelist:7": { status: "PLANNING", updatedAt: 1 },
+      },
+    };
+    const named = { "55808135203": "Example Tracked" };
+    const list = localMangas(catalog, withTracked, {
+      source: named,
+      entry: (tracker, id) => ({
+        id: Number(id),
+        title: { userPreferred: `${tracker} ${named[id as "55808135203"]}` },
+      }),
+    });
+    expect(list.length).toBe(catalog.manga.length + 1);
+    expect(list.at(-1)?.key).toBe("mangaupdates:55808135203");
+    expect(list.at(-1)?.media).toMatchObject({
+      id: 55808135203,
+      title: { userPreferred: "mangaupdates Example Tracked" },
+      mediaListEntry: { status: "PLANNING" },
+    });
+  });
+
+  it("re-lists when the tracked entries change, keeping the rest", () => {
+    const withTracked = {
+      ...progress,
+      manga: {
+        ...progress.manga,
+        "mangaupdates:9": { status: "PLANNING", updatedAt: 1 },
+      },
+    };
+    const named = (title: string) => ({
+      source: { title },
+      entry: (_: string, id: string) => ({
+        id: Number(id),
+        title: { userPreferred: title },
+      }),
+    });
+    const before = localMangas(catalog, withTracked, named("Old"));
+    const after = localMangas(catalog, withTracked, named("New"));
+    expect(after.at(-1)?.media.title?.userPreferred).toBe("New");
+    expect(after.slice(0, -1)).toEqual(before.slice(0, -1));
+    expect(after.slice(0, -1).every((m, i) => m === before[i])).toBe(true);
+    expect(localMangas(catalog, withTracked)).toHaveLength(
+      catalog.manga.length,
+    );
+  });
+
   it("returns the same objects when a pull changed nothing", () => {
     const first = localMangas(catalog, progress);
     const again = localMangas(

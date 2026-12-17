@@ -44,17 +44,29 @@ import {
   aheadLabel,
   chaptersAheadOf,
 } from "@/features/manga/utils/latest-chapter";
-import { mangaHref } from "@/features/manga/utils/manga-key";
+import {
+  keyParts,
+  type MangaSource,
+  mangaHref,
+} from "@/features/manga/utils/manga-key";
 import { toProgress } from "@/features/manga/utils/progress";
 import { entryKey, type MangaEntry } from "@/features/manga/utils/to-entries";
-import { anilist } from "@/features/trackers/definitions";
+import { anilist, mangaupdates } from "@/features/trackers/definitions";
 import { MediaStatus } from "@/graphql/types.generated";
 import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
 import { SelectMark } from "./select-mark";
 
-/** Not on AniList: its id can be another manga's there. */
-const LOCAL_MARK: CornerMark = { icon: Icons.device, color: "info" };
+/** Cards not on AniList say where they come from. */
+const SOURCE_MARKS: Partial<
+  Record<MangaSource, { mark: CornerMark; label: string }>
+> = {
+  local: { mark: { icon: Icons.device, color: "info" }, label: "Local" },
+  mangaupdates: {
+    mark: { icon: Icons.website, color: "info" },
+    label: mangaupdates.name,
+  },
+};
 
 /**
  * Progress from the cache, so it updates without a refetch: shown, spoken,
@@ -119,6 +131,7 @@ export const GridItem = memo(function GridItem({
 }) {
   const router = useRouter();
   const local = !!item.key;
+  const origin = item.key && SOURCE_MARKS[keyParts(item.key).source];
   const selectable = listSelectable;
   const progress = useProgress(item);
   // Any scan of the manga: a Scan all, a rescan or a title match.
@@ -153,7 +166,7 @@ export const GridItem = memo(function GridItem({
         progress.unread === 0 && ahead > 0 && aheadLabel(ahead),
         downloads > 0 && `${downloads} downloaded`,
         scanning && "scanning sources",
-        local && "Local",
+        origin?.label,
       ];
   const spoken = [
     title,
@@ -173,7 +186,7 @@ export const GridItem = memo(function GridItem({
       coverColor={item.coverImage?.color}
       // Most of a list is still releasing: only the exceptions get a tag.
       status={item.status === MediaStatus.Releasing ? undefined : item.status}
-      mark={local ? LOCAL_MARK : undefined}
+      mark={origin?.mark}
       selecting={selecting}
       overlay={
         selecting ? (
