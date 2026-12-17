@@ -1,5 +1,5 @@
 import { Computed, useObservable, useValue } from "@legendapp/state/react";
-import { Stack, useRouter } from "expo-router";
+import { Stack, useIsFocused, useRouter } from "expo-router";
 import { Typography } from "panelui-native/components/typography";
 import { cn } from "panelui-native/utils/cn";
 import { useEffect, useState } from "react";
@@ -22,7 +22,8 @@ import { useSourceChapters } from "@/features/manga/hooks/use-source-chapters";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
 import { startTitleSearch } from "@/features/manga/state/title-search";
-import { anilistIdOf } from "@/features/manga/utils/manga-key";
+import { localCatalog } from "@/features/manga/utils/catalog";
+import { anilistIdOf, mangaHref } from "@/features/manga/utils/manga-key";
 import { clearNewChapters } from "@/features/manga/utils/new-chapter-notifications";
 import {
   readerHref,
@@ -36,6 +37,7 @@ import { ContinueSync } from "./components/continue-sync";
 import { DetailList } from "./components/detail-list";
 import { DetailToolbar } from "./components/detail-toolbar";
 import type { ContinueAction } from "./hooks/use-continue";
+import { heldBy } from "./utils/held-by";
 import { refreshReviews } from "./utils/reviews";
 
 export function MangaDetail() {
@@ -70,6 +72,16 @@ export function MangaDetail() {
   const loaded = useValue(installedLoaded$);
   const pendingId = match?.manga === undefined ? match?.sourceId : undefined;
 
+  // A series a local manga holds opens as that manga, as search shows it.
+  const held = useValue(() =>
+    key ? heldBy(key, localCatalog.holder(key)) : undefined,
+  );
+  // Focused only: a replace hits the top route, a sheet over it otherwise.
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (held && focused) router.replace(mangaHref(held));
+  }, [held, focused, router]);
+
   // Seen here, its new chapters need no notification.
   useEffect(() => {
     if (key) clearNewChapters(key);
@@ -78,18 +90,18 @@ export function MangaDetail() {
   // A pick without a manga is searched once each time the detail opens;
   // Refresh retries it after that.
   useEffect(() => {
-    if (!pendingId || !manga || resumed) return;
+    if (!pendingId || !manga || held || resumed) return;
     setResumed(true);
     resume(pendingId);
-  }, [pendingId, manga, resume, resumed]);
+  }, [pendingId, manga, held, resume, resumed]);
 
   // With no pick at all, the best source by its probes is picked once when
   // the detail opens, as a scan would; its chapters then load.
   useEffect(() => {
-    if (picked || !manga || !loaded) return;
+    if (picked || !manga || held || !loaded) return;
     setPicked(true);
     pick();
-  }, [picked, manga, loaded, pick]);
+  }, [picked, manga, held, loaded, pick]);
 
   // A new pick hides the previous source's rows so the loading state shows.
   const [rows, seasonRows, earlierRows, nextRows] = matching
@@ -158,12 +170,12 @@ export function MangaDetail() {
           ? { title: "Couldn't load chapters", description: error }
           : { title: "No chapters available" };
 
-  if (loading || !manga) {
+  if (loading || held || !manga) {
     return (
       <>
         <Stack.Title large>{manga?.title?.userPreferred}</Stack.Title>
         <Host className="flex-1">
-          {loading ? (
+          {loading || held ? (
             <LoadingState />
           ) : (
             <EmptyState

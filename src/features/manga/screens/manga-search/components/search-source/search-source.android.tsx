@@ -26,6 +26,8 @@ export function SearchSource({
       >
         <ButtonGroup
           options={SOURCES.map((s) => s.label)}
+          // No group label in M3's ButtonGroup: each button says what it picks.
+          descriptions={SOURCES.map((s) => `Search on ${s.label}`)}
           selected={[selected]}
           // A tap on the chosen one reports an uncheck: keep its filters.
           onChange={(index, checked) =>
