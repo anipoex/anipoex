@@ -108,30 +108,42 @@ describe("syncCatalogGist", () => {
     expect((await sync(fn))?.catalog.manga[0]?.id).toBe(4);
   });
 
-  it("sends both files in one PATCH", async () => {
+  it("never writes the catalog file, even with an entry only it has", async () => {
     const gist = fakeGist({
       [CATALOG_FILE]: serializeCatalog(catalog(1)),
       [PROGRESS_FILE]: serializeProgress(progress()),
     });
     const local = {
       catalog: catalog(1, 2),
-      progress: progress({ "2": { progress: 1, updatedAt: 5 } }),
+      progress: progress({ "1": { progress: 2, updatedAt: 5 } }),
+      seen: { 1: 1 },
+    };
+    await sync(gist.fn, { local, write: true });
+    const patches = gist.calls.filter((c) => c.method === "PATCH");
+    expect(patches).toHaveLength(1);
+    const sent = patches[0]?.body as { files: object } | undefined;
+    expect(Object.keys(sent?.files ?? {})).toEqual([PROGRESS_FILE]);
+    expect(gist.files[CATALOG_FILE]).toBe(serializeCatalog(catalog(1)));
+    expect(JSON.parse(gist.files[PROGRESS_FILE] ?? "").updatedAt).toBe(9);
+  });
+
+  it("sends only the progress file when only progress changed", async () => {
+    const gist = fakeGist({
+      [CATALOG_FILE]: serializeCatalog(catalog(1)),
+      [PROGRESS_FILE]: serializeProgress(progress()),
+    });
+    const local = {
+      catalog: catalog(1),
+      progress: progress({ "1": { progress: 4, updatedAt: 5 } }),
       seen: { 1: 1 },
     };
     const synced = await sync(gist.fn, { local, write: true });
     const patches = gist.calls.filter((c) => c.method === "PATCH");
-    expect(patches).toHaveLength(1);
     const sent = patches[0]?.body as { files: object } | undefined;
-    expect(Object.keys(sent?.files ?? {})).toEqual([
-      CATALOG_FILE,
-      PROGRESS_FILE,
-    ]);
-    expect(Object.keys(gist.files)).toHaveLength(2);
-    expect(JSON.parse(gist.files[CATALOG_FILE] ?? "").updatedAt).toBe(9);
-    // Read again after the write: nothing left to send.
-    expect(gist.calls.at(-1)?.method).toBe("GET");
+    expect(Object.keys(sent?.files ?? {})).toEqual([PROGRESS_FILE]);
+    expect(JSON.parse(gist.files[CATALOG_FILE] ?? "").updatedAt).toBe(1);
+    expect(synced?.progress.manga["1"]?.progress).toBe(4);
     expect(synced?.dirty).toBe(false);
-    expect(synced?.seen).toEqual({ 1: 1, 2: 1 });
   });
 
   it("never writes over a file it can't read", async () => {
@@ -152,9 +164,15 @@ describe("syncCatalogGist", () => {
         gist.files[CATALOG_FILE] = serializeCatalog(catalog(1, 3));
       return res;
     }) as typeof fetch;
-    const local = { ...empty, catalog: catalog(1, 2), seen: { 1: 1 } };
+    const local = {
+      catalog: catalog(1, 2),
+      progress: progress({ "1": { progress: 2, updatedAt: 5 } }),
+      seen: { 1: 1, 2: 1 },
+    };
+    gist.files[CATALOG_FILE] = serializeCatalog(catalog(1, 2));
     const synced = await sync(fn, { local, write: true });
     expect(synced?.catalog.manga.map((e) => e.id)).toEqual([1, 3]);
+    expect(synced?.progress.manga["1"]?.progress).toBe(2);
     expect(synced?.dirty).toBe(false);
   });
 
@@ -171,7 +189,11 @@ describe("syncCatalogGist", () => {
 
   it("marks a read that leaves changes to send as dirty", async () => {
     const gist = fakeGist({ [CATALOG_FILE]: serializeCatalog(catalog(1)) });
-    const local = { ...empty, catalog: catalog(1, 2) };
+    const local = {
+      ...empty,
+      catalog: catalog(1),
+      progress: progress({ "1": { progress: 2, updatedAt: 5 } }),
+    };
     expect((await sync(gist.fn, { local }))?.dirty).toBe(true);
     expect(gist.calls.map((c) => c.method)).toEqual(["GET"]);
   });

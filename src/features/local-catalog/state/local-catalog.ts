@@ -65,6 +65,14 @@ const emptyDocs = (): CatalogDocs => ({
   seen: {},
 });
 
+const editListeners = new Set<() => void>();
+
+/** Calls `listener` after each change made on this device. */
+export function onLocalEdit(listener: () => void) {
+  editListeners.add(listener);
+  return () => void editListeners.delete(listener);
+}
+
 /** Keeps a change made on this device; the next push sends it. */
 export function setLocalDocs(docs: Pick<CatalogDocs, "catalog" | "progress">) {
   const seen = localCatalog$.docs.peek()?.seen ?? {};
@@ -72,6 +80,7 @@ export function setLocalDocs(docs: Pick<CatalogDocs, "catalog" | "progress">) {
     docs: ObservableHint.opaque({ ...docs, seen }),
     dirty: true,
   });
+  for (const listener of editListeners) listener();
 }
 
 /** Forgets the device's copy, as when the gist is unbound. */
@@ -124,7 +133,9 @@ async function sync(access: GistAccess, write: boolean, run: number) {
       docs: ObservableHint.opaque(docs),
       etag: etag ?? undefined,
       name,
-      dirty,
+      // A read keeps the device's edits unsent but adds none: what the merge
+      // differs in (a removal elsewhere the file can't mark) isn't sent back.
+      dirty: write ? dirty : before !== undefined && localCatalog$.dirty.peek(),
     });
   } catch (error) {
     if (error instanceof SyncError && error.retryAt && run === runId())
@@ -161,15 +172,15 @@ export function push(access: GistAccess): Promise<void> {
 /** Whether a read of the gist is running, for Settings; not persisted. */
 export const catalogReading$ = observable(false);
 
-/** Reads the gist and keeps how it went, for Settings. */
+/** Reads the gist, sends what changed here, and keeps how it went. */
 export async function syncCatalog(access: GistAccess) {
   const run = runId();
   // While GitHub asks to wait, nothing is read: keep its reason as is.
   if ((localCatalog$.retryAt.peek() ?? 0) > Date.now()) return;
   catalogReading$.set(true);
   try {
-    // shortcut: read only until P4 edits local manga; then push here too.
-    await pull(access);
+    // A push reads the gist fresh too.
+    await (localCatalog$.dirty.peek() ? push : pull)(access);
     if (run === runId())
       localCatalog$.assign({ lastSync: Date.now(), error: undefined });
   } catch (error) {

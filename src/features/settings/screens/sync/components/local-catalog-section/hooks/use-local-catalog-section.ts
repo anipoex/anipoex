@@ -34,6 +34,7 @@ export function useLocalCatalogSection() {
     () => localCatalog$.docs.get()?.catalog.manga.length ?? 0,
   );
   const lastSync = useValue(localCatalog$.lastSync);
+  const unsent = useValue(localCatalog$.dirty);
   const syncError = useValue(localCatalog$.error);
   const looking = useValue(catalogSearch$.looking);
   const found = useValue(catalogSearch$.found);
@@ -73,11 +74,13 @@ export function useLocalCatalogSection() {
     busy = reading || (!lastSync && !syncError && canRead);
     status = failed
       ? (syncError?.message ?? "")
-      : lastSync
-        ? `${count} manga · synced ${ago(lastSync)}`
-        : busy
-          ? "Reading the catalog…"
-          : "Not synced yet";
+      : unsent
+        ? `${count} manga · changes not sent yet`
+        : lastSync
+          ? `${count} manga · synced ${ago(lastSync)}`
+          : busy
+            ? "Reading the catalog…"
+            : "Not synced yet";
     menu = [
       {
         label: "Open gist on GitHub",

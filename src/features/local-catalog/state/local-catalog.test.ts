@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
 import {
   CATALOG_FILE,
   type CatalogDoc,
+  PROGRESS_FILE,
   serializeCatalog,
 } from "../utils/files";
 
@@ -27,6 +28,14 @@ const catalog = (...ids: number[]): CatalogDoc => ({
   anime: [],
 });
 const progress = { version: 1, updatedAt: 1, manga: {}, anime: {} };
+/** Catalog id 1 read to chapter `chapter`: an edit made on this device. */
+const read = (chapter: number) => ({
+  catalog: catalog(1),
+  progress: {
+    ...progress,
+    manga: { "1": { progress: chapter, updatedAt: 1000 + chapter } },
+  },
+});
 
 // What the device stored before this launch.
 tables["local-catalog"] = {
@@ -47,6 +56,10 @@ const {
 
 /** The gist's catalog file, what each request did, and a gate to hold them. */
 let gistFile = serializeCatalog(catalog(1));
+let progressFile: string | undefined;
+/** The chapter the gist's progress file has for catalog id 1. */
+const sentChapter = () =>
+  progressFile && JSON.parse(progressFile).manga["1"]?.progress;
 let calls: string[] = [];
 let sentEtags: (string | undefined)[] = [];
 let offline = false;
@@ -63,15 +76,19 @@ globalThis.fetch = (async (_url: string, init: RequestInit = {}) => {
   if (method === "PATCH") {
     const body = JSON.parse(String(init.body));
     gistFile = body.files[CATALOG_FILE]?.content ?? gistFile;
+    progressFile = body.files[PROGRESS_FILE]?.content ?? progressFile;
     return Response.json({});
   }
   return Response.json(
     {
       id: "g",
       description: "Example catalog",
-      files: { [CATALOG_FILE]: { content: gistFile } },
+      files: {
+        [CATALOG_FILE]: { content: gistFile },
+        ...(progressFile && { [PROGRESS_FILE]: { content: progressFile } }),
+      },
     },
-    { headers: { etag: `"${gistFile.length}"` } },
+    { headers: { etag: `"${gistFile.length}-${progressFile?.length}"` } },
   );
 }) as typeof fetch;
 afterAll(() => {
@@ -103,6 +120,7 @@ describe("localCatalog$", () => {
     beforeEach(() => {
       resetLocalCatalog();
       gistFile = serializeCatalog(catalog(1));
+      progressFile = undefined;
       calls = [];
       offline = false;
       gate = undefined;
@@ -119,7 +137,7 @@ describe("localCatalog$", () => {
 
     it("keeps an offline change dirty and sends it on the next push", async () => {
       await pull(access);
-      setLocalDocs({ catalog: catalog(1, 3), progress });
+      setLocalDocs(read(3));
       offline = true;
       await expect(push(access)).rejects.toThrow();
       expect(localCatalog$.dirty.get()).toBe(true);
@@ -127,9 +145,7 @@ describe("localCatalog$", () => {
       await push(access);
       expect(calls).toContain("PATCH");
       expect(localCatalog$.dirty.get()).toBe(false);
-      expect(
-        JSON.parse(gistFile).manga.map((e: { id: number }) => e.id),
-      ).toEqual([1, 3]);
+      expect(sentChapter()).toBe(3);
     });
 
     it("runs two pulls at once only once", async () => {
@@ -155,7 +171,7 @@ describe("localCatalog$", () => {
 
     it("drops a pull that waited behind a push through a reset", async () => {
       await pull(access);
-      setLocalDocs({ catalog: catalog(1, 2), progress });
+      setLocalDocs(read(2));
       let open = () => {};
       gate = new Promise((resolve) => (open = resolve));
       const pushing = push(access);
@@ -170,20 +186,18 @@ describe("localCatalog$", () => {
 
     it("sends a change made while a push runs", async () => {
       await pull(access);
-      setLocalDocs({ catalog: catalog(1, 2), progress });
+      setLocalDocs(read(2));
       let open = () => {};
       gate = new Promise((resolve) => (open = resolve));
       const first = push(access);
       await Bun.sleep(0);
-      setLocalDocs({ catalog: catalog(1, 2, 3), progress });
+      setLocalDocs(read(3));
       const second = push(access);
       expect(push(access)).toBe(second);
       open();
       await Promise.all([first, second]);
       expect(localCatalog$.dirty.get()).toBe(false);
-      expect(
-        JSON.parse(gistFile).manga.map((e: { id: number }) => e.id),
-      ).toEqual([1, 2, 3]);
+      expect(sentChapter()).toBe(3);
     });
 
     it("keeps a change made while a pull runs", async () => {
@@ -198,7 +212,7 @@ describe("localCatalog$", () => {
       expect(localCatalog$.dirty.get()).toBe(true);
     });
 
-    it("reads the gist, never writes it, and keeps when it landed", async () => {
+    it("reads the gist, writes nothing unchanged, and keeps when it landed", async () => {
       gistFile = serializeCatalog(catalog(1, 5));
       const read = syncCatalog(access);
       expect(catalogReading$.get()).toBe(true);
@@ -209,6 +223,25 @@ describe("localCatalog$", () => {
       expect(calls).toEqual(["GET"]);
       expect(localCatalog$.lastSync.get()).toBeGreaterThan(0);
       expect(localCatalog$.error.get()).toBeUndefined();
+    });
+
+    it("sends a change made here, reading the gist once", async () => {
+      await pull(access);
+      setLocalDocs(read(6));
+      calls = [];
+      await syncCatalog(access);
+      expect(calls).toEqual(["GET", "PATCH", "GET"]);
+      expect(localCatalog$.dirty.get()).toBe(false);
+      expect(sentChapter()).toBe(6);
+    });
+
+    it("sends nothing back that a read alone brings", async () => {
+      // Another app emptied the catalog: the device keeps its copy, unsent.
+      await pull(access);
+      gistFile = serializeCatalog(catalog());
+      await syncCatalog(access);
+      expect(calls).not.toContain("PATCH");
+      expect(localCatalog$.dirty.get()).toBe(false);
     });
 
     it("keeps a failed sync's reason until one lands", async () => {

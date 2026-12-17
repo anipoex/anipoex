@@ -13,12 +13,18 @@ Key `local-catalog`: `{ docs?, etag?, name?, dirty, retryAt?, lastSync?, error? 
 last saw of each entry, so a merge tells a removal elsewhere from an addition here. It is
 read and replaced whole. `etag` is the gist's, so an unchanged gist answers 304 and costs
 nothing. `name` is the gist's description, which Settings shows as the catalog's name.
-`dirty` marks changes made here the gist lacks: a tracking save or removal of a
+`dirty` marks edits made here the gist lacks: a tracking save or removal of a
 [local manga](../concepts/local-manga.md) changes the copy's progress file at once.
 `retryAt` is when GitHub said to try again; until then no read is sent.
 
 The read runs with every sync while GitHub is connected, a gist is chosen
-([Settings](settings.md), `localCatalog.gistId`) and the device is online. `lastSync` is
+([Settings](settings.md), `localCatalog.gistId`) and the device is online. When the copy
+is `dirty`, the sync sends it instead: it reads the gist fresh, merges, and writes the
+progress file only; the catalog file is never written here. Only an edit on this device
+makes the copy dirty: a read that differs from the gist (a manga removed elsewhere, which
+the progress file can't mark) is kept here but never sent back. A change also sends itself a few seconds after the last edit, or as
+the app leaves the screen; one made offline waits for the next sync. Settings shows
+"changes not sent yet" while the copy is dirty. `lastSync` is
 when one last landed, `error` why the last one failed (`offline`, `auth` or `other`),
 cleared by the next that lands. Turning the gist off forgets all of it.
 

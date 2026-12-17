@@ -12,14 +12,12 @@ import {
   type ProgressDoc,
   parseCatalog,
   parseProgress,
-  serializeCatalog,
   serializeProgress,
 } from "./files";
 import {
   mergeCatalog,
   mergeProgress,
   type Seen,
-  sameCatalog,
   sameProgress,
   seenOf,
 } from "./merge";
@@ -81,8 +79,8 @@ export async function findCatalogGists(token: string, fetchFn?: Fetch) {
 }
 
 /**
- * Reads the gist and merges `local` into it; with `write`, sends both files
- * when they changed and reads again. Undefined when unchanged since `etag`.
+ * Reads the gist and merges `local` into it; with `write`, sends the progress
+ * file when it changed and reads again. Undefined when unchanged since `etag`.
  */
 export async function syncCatalogGist({
   token,
@@ -121,9 +119,8 @@ export async function syncCatalogGist({
   };
   const catalog = mergeCatalog(local.catalog, remote.catalog, local.seen);
   const progress = mergeProgress(local.progress, remote.progress, catalog);
-  const dirty =
-    !sameCatalog(catalog, remote.catalog) ||
-    !sameProgress(progress, remote.progress);
+  // Only progress is written: the catalog file is the other app's to edit.
+  const dirty = !sameProgress(progress, remote.progress);
   if (!write || !dirty)
     return {
       catalog,
@@ -133,10 +130,7 @@ export async function syncCatalogGist({
       name: read.gist.description ?? "",
       dirty,
     };
-  const sent = {
-    catalog: { ...catalog, updatedAt: now },
-    progress: { ...progress, updatedAt: now },
-  };
+  const sent = { catalog, progress: { ...progress, updatedAt: now } };
   await github(
     `/gists/${gistId}`,
     token,
@@ -144,7 +138,6 @@ export async function syncCatalogGist({
       method: "PATCH",
       body: JSON.stringify({
         files: {
-          [CATALOG_FILE]: { content: serializeCatalog(sent.catalog) },
           [PROGRESS_FILE]: { content: serializeProgress(sent.progress) },
         },
       }),
