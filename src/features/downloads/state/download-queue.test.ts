@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, mock } from "bun:test";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 
 mock.module("@/state/observable-persist", () => ({
   ObservablePersist: class {
@@ -24,6 +25,7 @@ const {
   enqueue,
   groupKeys,
   moveUp,
+  queuedMangaKey,
   queuedOf,
   retry,
   retryFailed,
@@ -179,5 +181,21 @@ describe("queuedOf", () => {
     enqueue([item("a"), item("b"), item("c", "other")]);
     downloadQueue$[keyOf("a")].state.set("running");
     expect(urls("1234")).toEqual(["b"]);
+  });
+});
+
+describe("queuedMangaKey", () => {
+  it("files an older entry under its AniList id, a local one under its key", () => {
+    expect(queuedMangaKey(item("a"))).toBe("21");
+    const local = {
+      ...item("b"),
+      manga: { id: 21, key: "local:21" as MangaKey, title: "Local" },
+    };
+    expect(queuedMangaKey(local)).toBe("local:21");
+    enqueue([local]);
+    expect(groupKeys("local:21" as MangaKey, "1234")).toEqual([
+      downloadKey("local:21", "1234", chapterHash("b")),
+    ]);
+    expect(groupKeys("21" as MangaKey, "1234")).toEqual([]);
   });
 });

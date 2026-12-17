@@ -11,7 +11,8 @@ export interface QueuedDownload {
   error?: string;
   /** The fraction a paused chapter stopped at. */
   progress?: number;
-  manga: { id: number; title: string; cover?: string };
+  /** `key` only for a manga AniList doesn't hold: older entries have none. */
+  manga: { id: number; key?: MangaKey; title: string; cover?: string };
   source: { id: string; name: string };
   chapter: {
     url: string;
@@ -31,9 +32,9 @@ syncObservable(downloadQueue$, {
 /** 0..1 per key, only while a chapter runs. */
 export const downloadProgress$ = observable<Record<string, number>>({});
 
-/** The stored manga's key: the queue keeps AniList ids, as it always has. */
+/** The stored manga's key: an AniList id when it has no key of its own. */
 export const queuedMangaKey = ({ manga }: Pick<QueuedDownload, "manga">) =>
-  mangaKey("anilist", manga.id);
+  manga.key ?? mangaKey("anilist", manga.id);
 
 /** Where each downloaded chapter lives: `mangaKey/sourceId` → hash → place. */
 export const downloaded$ = observable<

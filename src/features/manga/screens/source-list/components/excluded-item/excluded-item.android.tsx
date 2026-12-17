@@ -94,7 +94,6 @@ export const ExcludedItem = memo(function ExcludedItem({
       </ContextMenu>
       <Rail
         mangaKey={mangaKey}
-        mangaId={Number(mangaKey)}
         source={source}
         actions={actions}
         selected={false}

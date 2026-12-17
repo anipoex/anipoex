@@ -25,9 +25,12 @@ import { Dialog } from "@/components/ui/dialog";
 import { Icon, Icons, sfSymbol } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
 import { ProgressRing } from "@/components/ui/progress-ring";
-import { type DownloadState, downloadFraction } from "@/features/downloads";
+import {
+  type DownloadState,
+  downloadFraction,
+  queuedMangaKey,
+} from "@/features/downloads";
 import { chapterMeta } from "@/features/manga/utils/continue-label";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import { readerHref } from "@/features/manga/utils/source-list-href";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { ChapterItemProps } from "./chapter-item";
@@ -53,7 +56,11 @@ export const ChapterItem = memo(function ChapterItem({
 }: ChapterItemProps) {
   const router = useRouter();
   const read = useChapterRead(manga.id, entryId, chapter, localProgress);
-  const page = useChapterPage(manga.id, source?.id, chapter.id);
+  const page = useChapterPage(
+    queuedMangaKey({ manga }),
+    source?.id,
+    chapter.id,
+  );
   const next = useIsNext(continue$, chapter.id);
   const [primary, destructive] = useThemeColor(["primary", "destructive"]);
   const { state, key, actions } = useChapterDownload(manga, source, chapter);
@@ -66,7 +73,7 @@ export const ChapterItem = memo(function ChapterItem({
   const row = (
     <Button
       onPress={() =>
-        router.push(readerHref(mangaKey("anilist", manga.id), chapter.id))
+        router.push(readerHref(queuedMangaKey({ manga }), chapter.id))
       }
       modifiers={[buttonStyle("plain")]}
     >

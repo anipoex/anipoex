@@ -7,6 +7,7 @@ export {
   enqueue,
   moveUp,
   type QueuedDownload,
+  queuedMangaKey,
   queuedOf,
   retry,
 } from "./state/download-queue";

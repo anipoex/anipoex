@@ -11,7 +11,7 @@ import { probes$ } from "@/features/manga/state/probes";
 import { countedProbes } from "@/features/manga/state/season-offsets";
 import { source$ } from "@/features/manga/state/source";
 import { titleSearch$ } from "@/features/manga/state/title-search";
-import { mangaKey } from "@/features/manga/utils/manga-key";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { readMatch } from "@/features/manga/utils/source-match";
 import {
   applyOrder,
@@ -23,15 +23,8 @@ import {
 const NO_PREFS = { read: 0, challenged: {}, languages: [] };
 
 /** The sources matching the query as available / excluded rows. */
-export function useSources({
-  mangaId,
-  read,
-}: {
-  mangaId: number;
-  read: number;
-}) {
+export function useSources({ key, read }: { key: MangaKey; read: number }) {
   const [query, setQuery] = useState("");
-  const key = mangaKey("anilist", mangaId);
   const chosenId = useValue(() => readMatch(source$[key].get())?.sourceId);
   const all = useInstalledSources(chosenId);
   const excluded = useValue(exclusions$[key]) ?? {};

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 
 mock.module("@/state/observable-persist", () => ({
   ObservablePersist: class {
@@ -78,7 +79,7 @@ describe("downloads", () => {
     expect(openGroupIds()).toBe("");
     expanded$["41/source-1"].set(true);
     expanded$["41/gone"].set(true);
-    expect(openGroupIds()).toBe("41/source-1:k2,k1");
+    expect(openGroupIds()).toBe("41/source-1=k2,k1");
     expect(openGroups(openGroupIds())).toEqual({ "41/source-1": ["k2", "k1"] });
     expanded$["41/s2"].set(true);
     expect(openGroups(openGroupIds())).toEqual({
@@ -86,6 +87,20 @@ describe("downloads", () => {
       "41/s2": ["k3"],
     });
     expect(openGroups("")).toEqual({});
+  });
+
+  test("open a local manga's group under its key", () => {
+    const local = { id: 41, key: "local:41" as MangaKey, title: "Local" };
+    downloadQueue$.set({
+      "local:41/source-1/a": {
+        ...entry("local:41/source-1/a", 0, "queued"),
+        manga: local,
+      },
+    });
+    expanded$["local:41/source-1"].set(true);
+    expect(openGroups(openGroupIds())).toEqual({
+      "local:41/source-1": ["local:41/source-1/a"],
+    });
   });
 
   test("move up only past a queued entry", () => {

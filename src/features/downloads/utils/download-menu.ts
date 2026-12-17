@@ -1,6 +1,7 @@
 import { Icons } from "@/components/ui/icon";
 import type { MenuAction, MenuSubmenu } from "@/components/ui/menu";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
+import type { QueuedDownload } from "../state/download-queue";
 import {
   enqueue as enqueueDownloads,
   queuedMangaKey,
@@ -32,7 +33,7 @@ const REMOVE_LABEL = "Delete downloads";
 export const CONFIRM_ALL_ABOVE = 50;
 
 export interface DownloadMenuArgs {
-  manga: { id: number; title: string; cover?: string };
+  manga: QueuedDownload["manga"];
   source: { id: string; name: string };
   /** Newest first, as the source lists them. */
   chapters: Chapter[];

@@ -23,7 +23,7 @@ import {
   removeFromQueue,
   scanNext,
 } from "@/features/manga/state/reading-queue";
-import { type MangaKey, mangaKey } from "@/features/manga/utils/manga-key";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 
 export {
   cancelAllDownloads,
@@ -41,9 +41,8 @@ export {
   scanNext,
 };
 
-/** Download groups carry the AniList id their queue entries store. */
-export const cancelGroupDownloads = (mangaId: number, sourceId: string) =>
-  cancelGroup(mangaKey("anilist", mangaId), sourceId);
+export const cancelGroupDownloads = (key: MangaKey, sourceId: string) =>
+  cancelGroup(key, sourceId);
 
 export const stopManga = (key: MangaKey) => stopScanAll(key);
 

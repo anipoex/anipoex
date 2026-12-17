@@ -83,7 +83,7 @@ export const DownloadGroup = memo(function DownloadGroup({
           label="Cancel"
           systemImage={sfSymbol(Icons.close)}
           modifiers={[tint(destructive)]}
-          onPress={() => cancelGroupDownloads(group.mangaId, group.sourceId)}
+          onPress={() => cancelGroupDownloads(group.mangaKey, group.sourceId)}
         />
       </SwipeActions.Actions>
     </SwipeActions>

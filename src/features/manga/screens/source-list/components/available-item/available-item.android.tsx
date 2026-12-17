@@ -137,7 +137,6 @@ export const AvailableItem = memo(function AvailableItem({
       </ContextMenu>
       <Rail
         mangaKey={mangaKey}
-        mangaId={Number(mangaKey)}
         source={source}
         actions={actions}
         selected={selected}

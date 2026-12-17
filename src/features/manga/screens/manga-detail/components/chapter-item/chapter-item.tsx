@@ -9,9 +9,12 @@ import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { ProgressRing } from "@/components/ui/progress-ring";
-import { downloadFraction, type QueuedDownload } from "@/features/downloads";
+import {
+  downloadFraction,
+  type QueuedDownload,
+  queuedMangaKey,
+} from "@/features/downloads";
 import { chapterMeta } from "@/features/manga/utils/continue-label";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import { readerHref } from "@/features/manga/utils/source-list-href";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { Continue$ } from "../../hooks/use-continue";
@@ -52,7 +55,11 @@ export const ChapterItem = memo(function ChapterItem({
 }: ChapterItemProps) {
   const router = useRouter();
   const read = useChapterRead(manga.id, entryId, chapter, localProgress);
-  const page = useChapterPage(manga.id, source?.id, chapter.id);
+  const page = useChapterPage(
+    queuedMangaKey({ manga }),
+    source?.id,
+    chapter.id,
+  );
   const next = useIsNext(continue$, chapter.id);
   const download = useChapterDownload(manga, source, chapter);
   const { state } = download;
@@ -90,7 +97,7 @@ export const ChapterItem = memo(function ChapterItem({
     <View>
       <Frame.Row
         onClick={() =>
-          router.push(readerHref(mangaKey("anilist", manga.id), chapter.id))
+          router.push(readerHref(queuedMangaKey({ manga }), chapter.id))
         }
         // Dimmed, not `disabled`: a read chapter still opens.
         className={cn(

@@ -120,12 +120,7 @@ export const ExcludedItem = memo(function ExcludedItem({
           </Frame.Actions>
         </Frame.Row>
       </ContextMenu>
-      <Rail
-        mangaKey={mangaKey}
-        mangaId={Number(mangaKey)}
-        source={source}
-        actions={actions}
-      />
+      <Rail mangaKey={mangaKey} source={source} actions={actions} />
     </View>
   );
 });

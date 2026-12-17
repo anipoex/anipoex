@@ -8,8 +8,9 @@ generated: { by: claude-code, at: 2026-11-16T00:00:00Z }
 ---
 
 Key `download-queue`: a record by `mangaKey/sourceId/hash` of a chapter waiting to be
-downloaded, where `mangaKey` is the [manga key](../concepts/manga-key.md) (only AniList
-manga download so far, so it is the AniList id): the manga (AniList id, title, cover), the source (id, name), the chapter (url, name,
+downloaded, where `mangaKey` is the [manga key](../concepts/manga-key.md): the manga (its
+id, title, cover, and its key when it isn't AniList's; an entry without one is an AniList
+manga, as every entry was before local manga), the source (id, name), the chapter (url, name,
 number, scanlator, memo), its place in the queue, its `state`, the last error and, while
 paused, the fraction it reached. Default empty. Stays on the device; it is not synced.
 

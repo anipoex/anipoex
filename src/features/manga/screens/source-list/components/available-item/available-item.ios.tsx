@@ -182,12 +182,7 @@ export const AvailableItem = memo(function AvailableItem({
             </HStack>
           </Button>
         </ContextMenu>
-        <Rail
-          mangaKey={mangaKey}
-          mangaId={Number(mangaKey)}
-          source={source}
-          actions={actions}
-        />
+        <Rail mangaKey={mangaKey} source={source} actions={actions} />
       </VStack>
       {/* Right edge: search, rescan and website. No full swipe on either
           edge: a long drag shouldn't start one. */}

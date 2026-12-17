@@ -58,6 +58,8 @@ export function useReadingProgress(
   manga:
     | {
         id: number;
+        /** A local manga: its progress goes to the gist, not AniList. */
+        local?: boolean;
         chapters?: number | null;
         mediaListEntry?: { id?: number } | null;
       }
@@ -67,9 +69,10 @@ export function useReadingProgress(
   /** The route's manga, whose reading position this keeps. */
   key: MangaKey | null,
 ) {
-  const entryId = manga?.mediaListEntry?.id;
+  const anilist = manga?.local ? undefined : manga;
+  const entryId = anilist?.mediaListEntry?.id;
   const entry = useTrackingEntry(entryId);
-  const { save, remove } = useSaveTracking(manga ? key : null);
+  const { save, remove } = useSaveTracking(anilist ? key : null);
   const [notice, setNotice] = useState<Notice>();
   const done = useRef(new Set<string>());
   const notNow = useRef(false);
@@ -90,8 +93,14 @@ export function useReadingProgress(
       (entryId != null && !entry?.status)
     )
       return;
-    const ids = { mediaId: manga.id, entryId };
     done.current.add(chapter.id);
+    const finish = () => (key ? dropPosition(key, chapter.id) : undefined);
+    // shortcut: no save for a local manga until P4 writes progress to the gist.
+    if (manga.local) {
+      finish();
+      return;
+    }
+    const ids = { mediaId: manga.id, entryId };
 
     const result = readingSave(
       entryId == null ? null : entry,
@@ -101,7 +110,6 @@ export function useReadingProgress(
     );
     // The chapter is read once its progress is saved, or when there's none to
     // save (a re-read, a manga not on the list): its position goes.
-    const finish = () => (key ? dropPosition(key, chapter.id) : undefined);
     if (!result?.changes.length) {
       finish();
       return;

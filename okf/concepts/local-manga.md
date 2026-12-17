@@ -33,7 +33,8 @@ banner, description, format, origin, dates, status and chapters, with "Local" fi
 its meta line and the catalog's site as its website. AniList's parts (community figures,
 reviews, discussions, other seasons, history) don't show, and refreshing it reads the
 gist. Its tracking row shows the progress file's entry and can't be edited yet. Sources,
-chapters and reading positions work as for any manga, keyed by its own key.
+chapters, downloads and reading positions work as for any manga, keyed by its own key;
+finishing a chapter saves no progress yet, to AniList or the gist.
 
 Progress keys that aren't a catalog id belong to other apps and are ignored. In this
 phase local manga are read-only: saving their status or progress comes next, and until

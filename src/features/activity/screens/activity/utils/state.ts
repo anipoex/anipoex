@@ -26,7 +26,7 @@ const sourceIds = (mangaId: string) =>
     .join();
 
 /**
- * Each open group and its child ids as one string (`id:child,child;…`), so
+ * Each open group and its child ids as one string (`id=child,child;…`), so
  * the list's rows change only when a group opens, closes or changes.
  */
 export const openGroupIds = (section?: GroupSection) =>
@@ -34,12 +34,12 @@ export const openGroupIds = (section?: GroupSection) =>
     ...(section !== "running"
       ? split(downloadIds())
           .filter((group) => expanded$[group].get())
-          .map((group) => `${group}:${groupDownloadIds(group)}`)
+          .map((group) => `${group}=${groupDownloadIds(group)}`)
       : []),
     ...(section !== "downloads"
       ? split(runningIds())
           .filter((mangaId) => expanded$[mangaId].get())
-          .map((mangaId) => `${mangaId}:${sourceIds(mangaId)}`)
+          .map((mangaId) => `${mangaId}=${sourceIds(mangaId)}`)
       : []),
   ].join(";");
 
@@ -52,7 +52,8 @@ export const sourceOf = (id: string) => {
 export const openGroups = (ids: string): OpenGroups =>
   Object.fromEntries(
     (ids ? ids.split(";") : []).map((open) => {
-      const at = open.indexOf(":");
+      // Not ":", which a local manga's key holds.
+      const at = open.indexOf("=");
       return [open.slice(0, at), split(open.slice(at + 1))];
     }),
   );

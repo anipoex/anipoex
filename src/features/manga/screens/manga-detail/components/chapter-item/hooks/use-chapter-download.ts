@@ -11,10 +11,10 @@ import {
   downloadStateOf,
   pauseDownload,
   type QueuedDownload,
+  queuedMangaKey,
   resumeDownload,
   retryDownload,
 } from "@/features/downloads";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import { type DownloadActions, downloadItems } from "../utils/download-items";
 
@@ -27,7 +27,7 @@ export function useChapterDownload(
   source: QueuedDownload["source"] | undefined,
   chapter: Chapter,
 ) {
-  const keyOfManga = mangaKey("anilist", manga.id);
+  const keyOfManga = queuedMangaKey({ manga });
   const state = useValue(() =>
     source ? downloadStateOf(keyOfManga, source.id, chapter.id) : "none",
   );

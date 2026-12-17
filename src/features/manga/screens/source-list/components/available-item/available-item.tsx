@@ -177,12 +177,7 @@ export const AvailableItem = memo(function AvailableItem({
           </Menu>
         </Frame.Actions>
       </View>
-      <Rail
-        mangaKey={mangaKey}
-        mangaId={Number(mangaKey)}
-        source={source}
-        actions={actions}
-      />
+      <Rail mangaKey={mangaKey} source={source} actions={actions} />
     </View>
   );
 });

@@ -1,5 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 import type { MenuAction, MenuItem } from "@/components/ui/menu";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 
 // The registry requires native assets; the menu only needs a name per icon.
 mock.module("@/components/ui/icon", () => ({
@@ -49,7 +50,11 @@ describe("row menus", () => {
   });
 
   test("a download group's", () => {
-    const group = { mangaId: 1, sourceId: "source-1", id: "1/source-1" };
+    const group = {
+      mangaKey: "1" as MangaKey,
+      sourceId: "source-1",
+      id: "1/source-1",
+    };
     const items = downloadGroupMenu(group, { expanded: false, open });
     expect(labels(items)).toEqual(["Open manga", "Show chapters", ""]);
     const cancel = items[2];

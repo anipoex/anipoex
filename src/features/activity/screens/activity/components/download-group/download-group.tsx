@@ -13,7 +13,7 @@ import { toggleExpanded } from "../../utils/state";
 import { useDownloadGroup } from "./hooks/use-download-group";
 
 export interface DownloadGroupProps {
-  /** `mangaId/sourceId`. */
+  /** `mangaKey/sourceId`. */
   id: string;
   /**
    * Its place in the section, for its corners.
@@ -70,7 +70,7 @@ export const DownloadGroup = memo(function DownloadGroup({
         <Button
           size="icon"
           variant="ghost"
-          onClick={() => cancelGroupDownloads(group.mangaId, group.sourceId)}
+          onClick={() => cancelGroupDownloads(group.mangaKey, group.sourceId)}
           aria-label={`Cancel ${title}'s downloads`}
         >
           <Icon name={Icons.close} className="text-destructive" />

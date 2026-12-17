@@ -7,7 +7,6 @@ import { RailContent } from "./rail-content";
 
 export interface RailProps {
   mangaKey: MangaKey;
-  mangaId: number;
   source: Source;
   actions: SourceActions;
   /**

@@ -66,7 +66,7 @@ export function sourceMenu(key: MangaKey, sourceId: string): MenuItem[] {
 
 /** A download group's menu: one manga's chapters from one source. */
 export function downloadGroupMenu(
-  group: { mangaId: number; sourceId: string; id: string },
+  group: { mangaKey: MangaKey; sourceId: string; id: string },
   { expanded, open }: { expanded: boolean; open: () => void },
 ): MenuItem[] {
   return [
@@ -78,7 +78,7 @@ export function downloadGroupMenu(
     },
     {
       items: cancelQueueItems(
-        () => cancelGroupDownloads(group.mangaId, group.sourceId),
+        () => cancelGroupDownloads(group.mangaKey, group.sourceId),
         cancelAllDownloads,
       ),
     },

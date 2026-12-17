@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+* **Reading local manga**: a local manga's sources, downloads and reading positions are keyed by its own key; finishing a chapter saves no progress yet. Updated [Local manga](concepts/local-manga.md) and [Downloads](stores/downloads.md), whose queue entries carry a local manga's key.
 * **Local manga detail**: a local manga opens a detail read from the catalog, without AniList's parts, with a read-only tracking row. Updated [Local manga](concepts/local-manga.md).
 * **Local manga in the Manga tab**: local manga join their status and custom lists, their counts, and score sorting in the viewer's format. Updated [Local manga](concepts/local-manga.md).
 * **Local catalog name**: the [Local catalog](stores/local-catalog.md) store keeps the gist's description as `name`, shown in Settings as the catalog's name.

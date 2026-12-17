@@ -1,4 +1,8 @@
-import { downloadQueue$, type QueuedDownload } from "@/features/downloads";
+import {
+  downloadQueue$,
+  type QueuedDownload,
+  queuedMangaKey,
+} from "@/features/downloads";
 import { activeScans$ } from "@/features/manga/state/active-scans";
 import {
   readingQueue$,
@@ -9,8 +13,8 @@ import {
 export const downloads = () =>
   Object.values(downloadQueue$.get()).sort((a, b) => a.order - b.order);
 
-/** `mangaId/sourceId`: one manga's downloads from one source. */
-const groupOf = (d: QueuedDownload) => `${d.manga.id}/${d.source.id}`;
+/** `mangaKey/sourceId`: one manga's downloads from one source. */
+const groupOf = (d: QueuedDownload) => `${queuedMangaKey(d)}/${d.source.id}`;
 
 /** Each download group, in the order of its first chapter, joined. */
 export const downloadIds = () => [...new Set(downloads().map(groupOf))].join();

@@ -86,7 +86,7 @@ export function SourceList() {
 
 function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
   const { key, all, query, setQuery, available, excluded, empty, openedAt } =
-    useSources({ mangaId: manga.id, read });
+    useSources({ key: manga.key, read });
   const actions = useSourceActions({ manga, read, selectedId });
   const excludedMenu = () =>
     excludedMenuItems(

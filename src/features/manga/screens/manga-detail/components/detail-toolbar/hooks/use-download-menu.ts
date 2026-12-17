@@ -34,6 +34,7 @@ export function useDownloadMenu(
   return downloadMenu({
     manga: {
       id: manga.id,
+      key: manga.local ? key : undefined,
       title: manga.title?.userPreferred ?? "",
       cover:
         manga.coverImage?.extraLarge ?? manga.coverImage?.large ?? undefined,

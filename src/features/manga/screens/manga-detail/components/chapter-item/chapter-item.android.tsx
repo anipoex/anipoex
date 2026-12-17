@@ -9,9 +9,12 @@ import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
 import { ContextMenu, Menu } from "@/components/ui/menu";
 import { ProgressRing } from "@/components/ui/progress-ring";
-import { type DownloadState, downloadFraction } from "@/features/downloads";
+import {
+  type DownloadState,
+  downloadFraction,
+  queuedMangaKey,
+} from "@/features/downloads";
 import { chapterMeta } from "@/features/manga/utils/continue-label";
-import { mangaKey } from "@/features/manga/utils/manga-key";
 import { readerHref } from "@/features/manga/utils/source-list-href";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { ChapterItemProps } from "./chapter-item";
@@ -33,7 +36,11 @@ export const ChapterItem = memo(function ChapterItem({
 }: ChapterItemProps) {
   const router = useRouter();
   const read = useChapterRead(manga.id, entryId, chapter, localProgress);
-  const page = useChapterPage(manga.id, source?.id, chapter.id);
+  const page = useChapterPage(
+    queuedMangaKey({ manga }),
+    source?.id,
+    chapter.id,
+  );
   const supporting = chapterMeta(chapter, page);
   const next = useIsNext(continue$, chapter.id);
   const m3 = useThemeM3Colors();
@@ -48,7 +55,7 @@ export const ChapterItem = memo(function ChapterItem({
       count={count}
       colors={{ containerColor: m3.surfaceContainerLow }}
       onPress={() =>
-        router.push(readerHref(mangaKey("anilist", manga.id), chapter.id))
+        router.push(readerHref(queuedMangaKey({ manga }), chapter.id))
       }
     >
       {/* The text dims when read, not the row: the download button stays full. */}

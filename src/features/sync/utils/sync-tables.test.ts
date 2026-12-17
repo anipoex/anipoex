@@ -131,6 +131,22 @@ describe("syncTables", () => {
     });
   });
 
+  it("brings a local manga's record across under its own key", async () => {
+    const { target } = memoryTarget();
+    const mac = device("mac", target);
+    const phone = device("phone", target);
+
+    mac.store$["local:21"]["source-1"].set({ reason: "outdated" });
+    mac.store$[21]["source-2"].set({ reason: "broken" });
+    await mac.sync();
+    await phone.sync();
+
+    expect(phone.store$.peek()).toEqual({
+      "local:21": { "source-1": { reason: "outdated" } },
+      21: { "source-2": { reason: "broken" } },
+    });
+  });
+
   it("lists the devices on the target with their names and kinds", async () => {
     const { target } = memoryTarget();
     const mac = device("mac", target);

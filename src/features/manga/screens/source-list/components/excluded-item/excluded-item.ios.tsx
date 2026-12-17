@@ -115,12 +115,7 @@ export const ExcludedItem = memo(function ExcludedItem({
             )}
           </HStack>
         </ContextMenu>
-        <Rail
-          mangaKey={mangaKey}
-          mangaId={Number(mangaKey)}
-          source={source}
-          actions={actions}
-        />
+        <Rail mangaKey={mangaKey} source={source} actions={actions} />
       </VStack>
       {/* Right edge only: search and website; Include is on the row. */}
       <SwipeActions.Actions edge="trailing">
