@@ -17,6 +17,11 @@ AniList holds the list. Other tracking sites are read for what AniList lacks:
 Each site has one definition with its API address, website and request limits, which
 every request and link to it reads, so adding a site is one more definition.
 
+A manga tracked from another site lives in the [local catalog](../stores/local-catalog.md)'s
+progress file under `<site>:<id>`, with the ids it has elsewhere in `trackers`
+(`anilist` once a match is confirmed). AniList stays the base: adding one first checks
+whether AniList has it.
+
 # Signing in
 
 - **Implicit grant, not code grant.** AniList's code grant needs `client_secret` at the

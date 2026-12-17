@@ -46,3 +46,8 @@ file: what the series is comes from the device's [MangaUpdates series](mangaupda
 A match to AniList the user confirmed when adding it is kept as `trackers.anilist`.
 The merge takes the newer of the two copies of each local or tracked key; a key of a
 tracker anipoex doesn't save (another app's) is kept only as the gist has it.
+
+Older readers of the same files: an anipoex build from before tracker entries keeps a
+`mangaupdates:` key as the gist has it and doesn't show it, as it does with any other
+app's key; the open-source media app's extension keeps such entries, fields and all,
+sorted after the local ids, and doesn't show them either.

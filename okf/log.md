@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+* **Tracker entries elsewhere**: older anipoex builds and the media app's extension keep `mangaupdates:` entries untouched without showing them. Updated [Local catalog](stores/local-catalog.md) and [Tracker](concepts/tracker.md).
 * **Duplicates**: a MangaUpdates hit that is already yours (its own entry, or a local manga linked to it) shows and opens that entry; adding a series checks AniList's title search once, offers Use AniList first, and keeps a confirmed match as `trackers.anilist`. Updated [MangaUpdates series search](operations/mangaupdates-search.md) and [Local catalog](stores/local-catalog.md).
 * **MangaUpdates detail**: a MangaUpdates result opens its own detail, credited to MangaUpdates with a link to its page, read on open when the device has no copy or one over a week old; "Add to list" saves it as a tracked entry. Updated [MangaUpdates series](stores/mangaupdates-series.md), [MangaUpdates series request](operations/mangaupdates-series.md) and [Local catalog](stores/local-catalog.md).
 * **Search MangaUpdates**: the search screen switches between AniList and MangaUpdates, keeping the text; AniList's empty result offers MangaUpdates. Updated [MangaUpdates series search](operations/mangaupdates-search.md).
