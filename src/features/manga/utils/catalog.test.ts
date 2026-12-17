@@ -41,6 +41,9 @@ const { localCatalog$, resetLocalCatalog, setLocalDocs } = await import(
   "@/features/local-catalog/state/local-catalog"
 );
 const { mangaKey } = await import("./manga-key");
+const { editLocal, localMembership } = await import("./local-edit");
+const { setStatus } = await import("./tracking-form");
+type TrackingForm = import("./tracking-form").TrackingForm;
 
 describe("catalogFor", () => {
   it("picks AniList for an AniList key", () => {
@@ -118,6 +121,98 @@ describe("localCatalog", () => {
     expect(localCatalog$.docs.peek()?.progress.manga["4301"]).toMatchObject({
       progress: 2,
       score: 83,
+    });
+  });
+});
+
+describe("editLocal", () => {
+  afterAll(resetLocalCatalog);
+
+  it("edits with the sheet's rules, and saves nothing unchanged", async () => {
+    setLocalDocs({
+      catalog: {
+        updatedAt: 1,
+        manga: [
+          { id: 4303, chapters: 10, title: { userPreferred: "Example" } },
+        ],
+        anime: [],
+      },
+      progress: {
+        version: 1,
+        updatedAt: 1,
+        manga: { "4303": { progress: 4, score: 83, updatedAt: 1 } },
+        anime: {},
+      },
+    });
+    const key = mangaKey("local", "4303");
+    expect(localMembership(key)).toEqual({ status: undefined, lists: [] });
+
+    await editLocal(key, (form, total) =>
+      setStatus(form, MediaListStatus.Planning, total, new Date(2026, 0, 1)),
+    );
+    expect(localCatalog$.docs.peek()?.progress.manga["4303"]).toMatchObject({
+      status: "PLANNING",
+      progress: 4,
+      score: 83,
+    });
+
+    const lists = (form: TrackingForm) => ({
+      ...form,
+      customLists: ["Favorites"],
+    });
+    expect(await editLocal(key, lists)).toBe(true);
+    expect(await editLocal(key, lists)).toBe(false);
+    expect(localMembership(key)).toEqual({
+      status: MediaListStatus.Planning,
+      lists: ["Favorites"],
+    });
+
+    // Completed on the sheet's rules: progress runs to the last chapter.
+    await editLocal(key, (form, total) =>
+      setStatus(form, MediaListStatus.Completed, total, new Date(2026, 0, 2)),
+    );
+    expect(localCatalog$.docs.peek()?.progress.manga["4303"]).toMatchObject({
+      status: "COMPLETED",
+      progress: 10,
+      score: 83,
+      customLists: ["Favorites"],
+    });
+  });
+});
+
+describe("localCatalog restore", () => {
+  afterAll(resetLocalCatalog);
+
+  it("puts back a record as it was, lists with no status included", async () => {
+    const record = { progress: 4, customLists: ["Favorites"], updatedAt: 1 };
+    setLocalDocs({
+      catalog: {
+        updatedAt: 1,
+        manga: [
+          { id: 4304, title: { userPreferred: "Example" } },
+          { id: 4305, title: { userPreferred: "Example 2" } },
+        ],
+        anime: [],
+      },
+      progress: {
+        version: 1,
+        updatedAt: 1,
+        manga: { "4304": record },
+        anime: {},
+      },
+    });
+    const kept = mangaKey("local", "4304");
+    const fresh = mangaKey("local", "4305");
+    const before = [localCatalog.saved(kept), localCatalog.saved(fresh)];
+    const planning = (form: TrackingForm, total?: number | null) =>
+      setStatus(form, MediaListStatus.Planning, total, new Date(2026, 0, 1));
+    await editLocal(kept, planning);
+    await editLocal(fresh, planning);
+
+    localCatalog.restore(kept, before[0]);
+    localCatalog.restore(fresh, before[1]);
+    expect(localCatalog$.docs.peek()?.progress.manga).toEqual({
+      "4304": record,
     });
   });
 });

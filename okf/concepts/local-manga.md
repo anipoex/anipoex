@@ -47,5 +47,7 @@ A local manga in Reading is scanned with AniList's Reading manga (Scan all and A
 scan), notifies its new chapters, and shows in Home's Continue reading and the reading
 queue, each opening its own detail or reader.
 
-Progress keys that aren't a catalog id belong to other apps and are ignored. Select
-mode and the card's menu still leave local manga out.
+Progress keys that aren't a catalog id belong to other apps and are ignored. In select
+mode, a status, a custom list or Remove changes local manga too, with the tracking
+sheet's rules; their downloads and scans are still left out. A local card's menu offers
+Add to Planning (with Undo) and Select only.

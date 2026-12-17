@@ -74,12 +74,13 @@ describe("select mode", () => {
     expect(select$.active.peek()).toBe(false);
   });
 
-  test("leaves out a local manga, even one with an AniList id's number", () => {
+  test("picks a local manga by its key, apart from an AniList id's number", () => {
     showForSelect([...list, local], [...list, local]);
     selectAll();
-    expect(selectedEntries()).toEqual(list);
+    expect(selectedEntries()).toEqual([...list, local]);
     toggleSelect("1");
+    expect(selectedEntries()).toEqual([entry(2), entry(3), local]);
     invertSelection();
-    expect(picked()).toEqual([1]);
+    expect(selectedEntries()).toEqual([entry(1)]);
   });
 });

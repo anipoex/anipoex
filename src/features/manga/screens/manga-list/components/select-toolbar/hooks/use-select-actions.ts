@@ -20,16 +20,23 @@ import {
   batchOutcome,
   batchTally,
   downloadSummary,
+  editAll,
+  localOutcome,
   planDeletes,
   planDownloads,
   plural,
   queuedMembership,
   withList,
 } from "@/features/manga/utils/batch-actions";
+import { catalogFor } from "@/features/manga/utils/catalog";
 import { downloadArgs } from "@/features/manga/utils/download-args";
-import { mangaKey } from "@/features/manga/utils/manga-key";
+import { editLocal, localMembership } from "@/features/manga/utils/local-edit";
+import { type MangaKey, mangaKey } from "@/features/manga/utils/manga-key";
+import type { MangaEntry } from "@/features/manga/utils/to-entries";
+import { setStatus as withStatus } from "@/features/manga/utils/tracking-form";
 import { network$ } from "@/state/network";
 import { session$ } from "@/state/session";
+import { succeeded } from "@/utils/haptics";
 import type { SelectActions } from "../utils/select-menus";
 
 /** Asks before a step that writes much or can't be undone. */
@@ -45,13 +52,32 @@ const ACTIVITY = {
   onAction: () => router.push("/activity?filter=send"),
 };
 
+/** Local manga picked, by key, and the AniList ones. */
+function split(entries: MangaEntry[]) {
+  const local: MangaKey[] = [];
+  const anilist: MangaEntry[] = [];
+  for (const m of entries) {
+    if (m.key) local.push(m.key);
+    else anilist.push(m);
+  }
+  return { local, anilist };
+}
+
+const QUIET = { quiet: true };
+
 /**
  * Sends what a batch queued under one live toast. What isn't sent stays
  * queued and goes out later on its own; the toast's outcome says why.
  */
-async function send(ids: number[], doing: string, words: BatchWords) {
+async function send(
+  ids: number[],
+  doing: string,
+  words: BatchWords,
+  /** Local manga the batch already saved, counted as sent. */
+  saved = 0,
+) {
   if (!ids.length) return;
-  const total = ids.length;
+  const total = ids.length + saved;
   // One manga has no steps to count: just the text.
   const live = toast.progress(
     `${doing} ${plural(total, words.one, words.many)}…`,
@@ -59,11 +85,14 @@ async function send(ids: number[], doing: string, words: BatchWords) {
   );
   const stop = observe(() => {
     const { sent, failed } = batchTally(ids, pendingEntries$.get());
-    const settled = sent + failed;
+    const settled = sent + failed + saved;
     if (total > 1 && settled)
       live.update(`${doing} ${settled} of ${total}…`, settled / total);
   });
-  const tally = () => batchTally(ids, pendingEntries$.peek());
+  const tally = () => {
+    const counts = batchTally(ids, pendingEntries$.peek());
+    return { ...counts, sent: counts.sent + saved };
+  };
   try {
     await sendPending().catch(() => {});
     // A send already running took its ids before these were queued.
@@ -85,21 +114,40 @@ async function send(ids: number[], doing: string, words: BatchWords) {
   });
 }
 
+/**
+ * Settles a batch: local saves land at once, so a batch of only those says
+ * so itself; AniList's go out under `send`'s toast.
+ */
+async function settleBatch(
+  local: Promise<{ changed: number; failed: number }>,
+  ids: number[],
+  doing: string,
+  words: BatchWords,
+) {
+  const { changed, failed } = await local;
+  const { failure, saved } = localOutcome({ changed, failed }, words);
+  if (failure) toast(failure, { variant: "error" });
+  if (ids.length) return send(ids, doing, words, changed);
+  if (!saved) return;
+  succeeded();
+  toast(saved, { variant: "success" });
+}
+
 /** What each toolbar row does to the picked manga, read when pressed. */
 export function useSelectActions(confirm: Confirm): SelectActions {
   const membership = useListMembership();
   // AniList's, under what's still queued: a batch shows only once sent.
   const known = (mediaId: number, entryId: number) =>
     queuedMembership(membership.get(entryId), pendingEntries$[mediaId].peek());
-  const listed = () =>
-    selectedEntries().flatMap((m) => {
+  const listed = (entries = selectedEntries()) =>
+    entries.flatMap((m) => {
       const entryId = m.mediaListEntry?.id;
       return entryId == null ? [] : [{ m, entryId }];
     });
 
   return {
     download: (pick) => {
-      const plan = planDownloads(selectedEntries(), pick, (m) =>
+      const plan = planDownloads(split(selectedEntries()).anilist, pick, (m) =>
         downloadArgs(m, m.mediaListEntry?.progress ?? 0),
       );
       const run = () => {
@@ -121,12 +169,25 @@ export function useSelectActions(confirm: Confirm): SelectActions {
     },
 
     setStatus: (status) => {
-      const changed = listed().filter(
+      const { local, anilist } = split(selectedEntries());
+      const today = new Date();
+      const saving = editAll(local, (key) =>
+        editLocal(
+          key,
+          (form, total) =>
+            form.status === status
+              ? form
+              : withStatus(form, status, total, today),
+          QUIET,
+        ),
+      );
+      const changed = listed(anilist).filter(
         ({ m, entryId }) => known(m.id, entryId).status !== status,
       );
       for (const { m, entryId } of changed)
         queueBatchEdit(m.id, entryId, { status }, true);
-      void send(
+      void settleBatch(
+        saving,
         changed.map(({ m }) => m.id),
         "Saving",
         SAVED,
@@ -134,14 +195,21 @@ export function useSelectActions(confirm: Confirm): SelectActions {
     },
 
     setList: (name, on) => {
+      const { local, anilist } = split(selectedEntries());
+      const saving = editAll(local, (key) => {
+        const lists = withList(localMembership(key).lists, name, on);
+        return lists
+          ? editLocal(key, (form) => ({ ...form, customLists: lists }), QUIET)
+          : Promise.resolve(false);
+      });
       const ids: number[] = [];
-      for (const { m, entryId } of listed()) {
+      for (const { m, entryId } of listed(anilist)) {
         const lists = withList(known(m.id, entryId).lists, name, on);
         if (!lists) continue;
         queueBatchEdit(m.id, entryId, { customLists: lists });
         ids.push(m.id);
       }
-      void send(ids, "Saving", SAVED);
+      void settleBatch(saving, ids, "Saving", SAVED);
     },
 
     manageLists: () => router.push("/manga/custom-lists"),
@@ -151,12 +219,16 @@ export function useSelectActions(confirm: Confirm): SelectActions {
         toast("A scan is already running");
         return;
       }
-      void scanReading({ everything, entries: selectedEntries() });
+      void scanReading({
+        everything,
+        entries: split(selectedEntries()).anilist,
+      });
     },
 
     deleteDownloads: () => {
+      // A local id can be an AniList one too: its downloads aren't the local's.
       const plan = planDeletes(
-        selectedEntries().map(({ id }) => id),
+        split(selectedEntries()).anilist.map(({ id }) => id),
         downloaded$.peek(),
       );
       if (!plan.chapters) return;
@@ -215,19 +287,34 @@ export function useSelectActions(confirm: Confirm): SelectActions {
     },
 
     remove: () => {
-      const entries = listed();
-      if (!entries.length) return;
+      const picked = split(selectedEntries());
+      const local = picked.local.filter((key) => {
+        const { status, lists } = localMembership(key);
+        return status || lists.length;
+      });
+      const entries = listed(picked.anilist);
+      const total = entries.length + local.length;
+      if (!total) return;
       confirm(
         {
-          title: `Remove ${plural(entries.length, "manga", "manga")} from your list?`,
-          description: "Their progress, score and dates on AniList go too.",
+          title: `Remove ${plural(total, "manga", "manga")} from your list?`,
+          description: !local.length
+            ? "Their progress, score and dates on AniList go too."
+            : entries.length
+              ? "AniList's lose their progress, score and dates; local ones keep theirs."
+              : "Their progress, score and dates stay for when you add them back.",
           confirmLabel: "Remove",
           destructive: true,
         },
         () => {
+          const removing = editAll(local, async (key) => {
+            await catalogFor(key).remove(key, 0, QUIET);
+            return true;
+          });
           for (const { m, entryId } of entries)
             queueRemoval(m.id, entryId, false);
-          void send(
+          void settleBatch(
+            removing,
             entries.map(({ m }) => m.id),
             "Removing",
             REMOVED,

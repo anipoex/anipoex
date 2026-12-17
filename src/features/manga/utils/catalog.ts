@@ -2,7 +2,10 @@ import {
   localCatalog$,
   setLocalDocs,
 } from "@/features/local-catalog/state/local-catalog";
-import type { ProgressDoc } from "@/features/local-catalog/utils/files";
+import type {
+  ProgressDoc,
+  ProgressEntry,
+} from "@/features/local-catalog/utils/files";
 import { applyRemove, applySave } from "@/features/local-catalog/utils/save";
 import {
   type LocalManga,
@@ -19,6 +22,8 @@ import type { SaveVariables } from "./tracking-form";
 type SaveOptions = {
   /** Keep the change when the catalog can't take it now. */
   queueOffline?: boolean;
+  /** No success haptic: a batch gives its own once. */
+  quiet?: boolean;
 };
 
 /** What a save hands back: the entry's id, and the status it now has. */
@@ -49,13 +54,17 @@ export const anilistCatalog: Catalog = {
 };
 
 /** Changes the device's copy of the progress file; the next sync sends it. */
-function changeLocal(key: MangaKey, change: (doc: ProgressDoc) => ProgressDoc) {
+function changeLocal(
+  key: MangaKey,
+  change: (doc: ProgressDoc) => ProgressDoc,
+  quiet?: boolean,
+) {
   const docs = localCatalog$.docs.peek();
   if (!docs) throw new Error("The local catalog hasn't loaded yet");
   const progress = change(docs.progress);
   if (progress !== docs.progress)
     setLocalDocs({ catalog: docs.catalog, progress });
-  succeeded();
+  if (!quiet) succeeded();
   return progress.manga[keyParts(key).id];
 }
 
@@ -63,32 +72,53 @@ function changeLocal(key: MangaKey, change: (doc: ProgressDoc) => ProgressDoc) {
 export const localCatalog: Catalog & {
   list(): LocalManga[];
   entry(key: MangaKey): LocalManga | undefined;
+  /** The manga's record in the progress file, for an Undo to put back. */
+  saved(key: MangaKey): ProgressEntry | undefined;
+  /** Puts back what `saved` gave, or drops a record that wasn't there. */
+  restore(key: MangaKey, entry: ProgressEntry | undefined): void;
 } = {
   list: () => {
     const docs = localCatalog$.docs.get();
     return localMangas(docs?.catalog, docs?.progress);
   },
   entry: (key) => localCatalog.list().find((manga) => manga.key === key),
-  saveProgress: async (key, { score, ...change }) => {
+  saved: (key) => localCatalog$.docs.peek()?.progress.manga[keyParts(key).id],
+  restore: (key, entry) => {
+    changeLocal(key, (doc) => {
+      const { [keyParts(key).id]: _now, ...rest } = doc.manga;
+      const id = keyParts(key).id;
+      return {
+        ...doc,
+        manga: entry ? { ...rest, [id]: entry } : rest,
+      };
+    });
+  },
+  saveProgress: async (key, { score, ...change }, options) => {
     const id = Number(keyParts(key).id);
     const format = session$.user.peek()?.scoreFormat;
-    const saved = changeLocal(key, (doc) => {
-      const kept = doc.manga[String(id)]?.score;
-      // A score as the viewer sees it keeps the finer one another app saved.
-      const same =
-        typeof kept === "number" && fromHundred(kept, format) === score;
-      return applySave(
-        doc,
-        id,
-        { ...change, score: same ? kept : toHundred(score, format) },
-        Date.now(),
-      );
-    });
+    const saved = changeLocal(
+      key,
+      (doc) => {
+        const kept = doc.manga[String(id)]?.score;
+        // A score as the viewer sees it keeps the finer one another app saved.
+        const same =
+          typeof kept === "number" && fromHundred(kept, format) === score;
+        return applySave(
+          doc,
+          id,
+          { ...change, score: same ? kept : toHundred(score, format) },
+          Date.now(),
+        );
+      },
+      options?.quiet,
+    );
     return { id, status: saved?.status as MediaListStatus | undefined };
   },
-  remove: async (key) => {
-    changeLocal(key, (doc) =>
-      applyRemove(doc, Number(keyParts(key).id), Date.now()),
+  remove: async (key, _entryId, options) => {
+    changeLocal(
+      key,
+      (doc) => applyRemove(doc, Number(keyParts(key).id), Date.now()),
+      options?.quiet,
     );
   },
 };

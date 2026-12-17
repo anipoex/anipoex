@@ -28,6 +28,8 @@ const {
   planDownloads,
   queuedMembership,
   withList,
+  editAll,
+  localOutcome,
 } = await import("./batch-actions");
 
 const ch = (number: number) =>
@@ -192,6 +194,28 @@ describe("queuedMembership", () => {
     expect(queuedMembership(undefined, undefined)).toEqual({
       status: undefined,
       lists: [],
+    });
+  });
+});
+
+describe("local batch", () => {
+  test("counts changed and failed saves, going on past a failure", async () => {
+    const result = await editAll([1, 2, 3, 4], async (n) => {
+      if (n === 2) throw new Error("not loaded");
+      return n !== 3;
+    });
+    expect(result).toEqual({ changed: 2, failed: 1 });
+  });
+
+  test("says what failed and what a local-only batch saved", () => {
+    const words = { done: "Saved", one: "change" };
+    expect(localOutcome({ changed: 2, failed: 1 }, words)).toEqual({
+      failure: "Couldn't save 1 manga on this device",
+      saved: "Saved 2 changes",
+    });
+    expect(localOutcome({ changed: 0, failed: 0 }, words)).toEqual({
+      failure: undefined,
+      saved: undefined,
     });
   });
 });

@@ -6,8 +6,15 @@ import { isTransient } from "@/graphql/utils";
 import { network$ } from "@/state/network";
 import { succeeded } from "@/utils/haptics";
 import { MangaMediaFragmentDoc } from "../graphql/manga-fragments.generated";
+import { localCatalog } from "../utils/catalog";
+import { editLocal } from "../utils/local-edit";
+import type { MangaKey } from "../utils/manga-key";
 import { removeTracking, saveTracking } from "../utils/save-tracking";
-import { toSaveVariables, toTrackingForm } from "../utils/tracking-form";
+import {
+  setStatus,
+  toSaveVariables,
+  toTrackingForm,
+} from "../utils/tracking-form";
 import { pendingEntries$, queuedAdd } from "./pending-entries";
 import { discardPending, queueEdit, queueRemoval } from "./queue-entry";
 
@@ -76,4 +83,23 @@ export async function addToPlanning(mediaId: number) {
   toast("Added to Planning", {
     action: { label: "Undo", onAction: () => void unfile(mediaId, added) },
   });
+}
+
+/** The card's Add to Planning; Undo puts the entry back as it was. */
+export async function addLocalToPlanning(key: MangaKey) {
+  try {
+    const before = localCatalog.saved(key);
+    const added = await editLocal(key, (form, total) =>
+      setStatus(form, MediaListStatus.Planning, total, new Date()),
+    );
+    if (!added) return;
+    toast("Added to Planning", {
+      action: {
+        label: "Undo",
+        onAction: () => localCatalog.restore(key, before),
+      },
+    });
+  } catch {
+    toast("Couldn't save on this device");
+  }
 }

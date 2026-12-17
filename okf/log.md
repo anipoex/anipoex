@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+* **Select mode edits local manga**: a batch status, custom list or Remove reaches local manga, saved on the device; a local card's menu offers Add to Planning and Select. Updated [Local manga](concepts/local-manga.md).
 * **Reading local manga saves progress**: finishing a chapter of a local manga saves its progress to the device's copy with AniList's rules. Updated [Local manga](concepts/local-manga.md).
 * **Editing local manga**: a local manga's tracking row opens the tracking sheet, which saves into the device's copy (never queues to AniList), says whether the save was sent, and keeps progress, score and dates through Remove. Updated [Local manga](concepts/local-manga.md).
 * **No lost writes to the catalog gist**: after each write of the progress file, a version another app wrote in between is found in the gist's history, merged in and written again (up to three rounds). Updated [Local catalog](stores/local-catalog.md).

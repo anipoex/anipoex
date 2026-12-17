@@ -156,3 +156,35 @@ export function withList(lists: string[], name: string, on: boolean) {
   if (has === on) return undefined;
   return on ? [...lists, name] : lists.filter((l) => l !== name);
 }
+
+/** Runs `edit` on each key in turn: how many changed, how many failed. */
+export async function editAll<K>(
+  keys: K[],
+  edit: (key: K) => Promise<boolean>,
+) {
+  let changed = 0;
+  let failed = 0;
+  for (const key of keys) {
+    try {
+      if (await edit(key)) changed++;
+    } catch {
+      failed++;
+    }
+  }
+  return { changed, failed };
+}
+
+/** What a batch's local saves say: what failed, and a local-only outcome. */
+export function localOutcome(
+  { changed, failed }: { changed: number; failed: number },
+  words: BatchWords,
+) {
+  return {
+    failure: failed
+      ? `Couldn't save ${plural(failed, "manga", "manga")} on this device`
+      : undefined,
+    saved: changed
+      ? `${words.done} ${plural(changed, words.one, words.many)}`
+      : undefined,
+  };
+}

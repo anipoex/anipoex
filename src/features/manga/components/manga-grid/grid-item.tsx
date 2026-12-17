@@ -25,7 +25,10 @@ import {
 import { useUnreadCount } from "@/features/manga/hooks/use-unread-count";
 import { scanManga } from "@/features/manga/state/library-scan";
 import { pendingEntries$ } from "@/features/manga/state/pending-entries";
-import { addToPlanning } from "@/features/manga/state/planning-adds";
+import {
+  addLocalToPlanning,
+  addToPlanning,
+} from "@/features/manga/state/planning-adds";
 import { isScanBusy } from "@/features/manga/state/probes";
 import {
   enterSelect,
@@ -115,8 +118,7 @@ export const GridItem = memo(function GridItem({
 }) {
   const router = useRouter();
   const local = !!item.key;
-  // shortcut: local cards skip select mode and the menu until P4 tracks them.
-  const selectable = listSelectable && !local;
+  const selectable = listSelectable;
   const progress = useProgress(item);
   // Any scan of the manga: a Scan all, a rescan or a title match.
   const key = entryKey(item);
@@ -201,6 +203,62 @@ export const GridItem = memo(function GridItem({
     confirming?.onPressMode === "dialog" ? confirming.dialogConfig : undefined;
   // manga-detail's More menu, after the Reading toolbar's scan for this manga
   // alone; a plain browser has no sources, so neither scans nor downloads.
+  // shortcut: a local card offers only list edits; scans, downloads and
+  // AniList's pages wait until local manga have them.
+  const anilistItems: MenuItem[] = local
+    ? []
+    : [
+        ...(isRuntimeAvailable
+          ? [
+              {
+                heading: title ?? undefined,
+                items: [
+                  {
+                    label: "Scan for new chapters",
+                    icon: Icons.scanList,
+                    disabled: scanning,
+                    onPress: () => void scanManga(item, progress.read),
+                  },
+                  {
+                    label: "Rescan everything",
+                    icon: Icons.refresh,
+                    disabled: scanning,
+                    onPress: () =>
+                      void scanManga(item, progress.read, { everything: true }),
+                  },
+                ],
+              },
+            ]
+          : []),
+        { label: "Share", icon: Icons.share, onPress: () => shareUrl(url) },
+        ...(isRuntimeAvailable && flags
+          ? [
+              deferredDownloadMenu(
+                () => downloadArgs(item, progress.read),
+                {
+                  unread: flags.includes("unread"),
+                  missing: flags.includes("missing"),
+                  downloaded: downloads > 0,
+                },
+                setConfirming,
+              ),
+            ]
+          : []),
+        {
+          label: "History",
+          icon: Icons.history,
+          onPress: () =>
+            router.push({
+              pathname: "/manga/history",
+              params: { mediaId: item.id },
+            }),
+        },
+        {
+          label: "View on AniList",
+          icon: Icons.openExternal,
+          onPress: () => openExternal(url),
+        },
+      ];
   const items: MenuItem[] = [
     ...(progress.listed || queued
       ? []
@@ -208,7 +266,10 @@ export const GridItem = memo(function GridItem({
           {
             label: "Add to Planning",
             icon: Icons.add,
-            onPress: () => void addToPlanning(item.id),
+            onPress: () =>
+              void (item.key
+                ? addLocalToPlanning(item.key)
+                : addToPlanning(item.id)),
           },
         ]),
     ...(selectable
@@ -224,56 +285,7 @@ export const GridItem = memo(function GridItem({
           },
         ]
       : []),
-    ...(isRuntimeAvailable
-      ? [
-          {
-            heading: title ?? undefined,
-            items: [
-              {
-                label: "Scan for new chapters",
-                icon: Icons.scanList,
-                disabled: scanning,
-                onPress: () => void scanManga(item, progress.read),
-              },
-              {
-                label: "Rescan everything",
-                icon: Icons.refresh,
-                disabled: scanning,
-                onPress: () =>
-                  void scanManga(item, progress.read, { everything: true }),
-              },
-            ],
-          },
-        ]
-      : []),
-    { label: "Share", icon: Icons.share, onPress: () => shareUrl(url) },
-    ...(isRuntimeAvailable && flags
-      ? [
-          deferredDownloadMenu(
-            () => downloadArgs(item, progress.read),
-            {
-              unread: flags.includes("unread"),
-              missing: flags.includes("missing"),
-              downloaded: downloads > 0,
-            },
-            setConfirming,
-          ),
-        ]
-      : []),
-    {
-      label: "History",
-      icon: Icons.history,
-      onPress: () =>
-        router.push({
-          pathname: "/manga/history",
-          params: { mediaId: item.id },
-        }),
-    },
-    {
-      label: "View on AniList",
-      icon: Icons.openExternal,
-      onPress: () => openExternal(url),
-    },
+    ...anilistItems,
   ];
 
   // The menu is the dialog's trigger, as the house menu hangs its own: a
@@ -290,7 +302,7 @@ export const GridItem = memo(function GridItem({
       alert
     >
       <Dialog.Trigger>
-        <ContextMenu items={items} disabled={selecting || local}>
+        <ContextMenu items={items} disabled={selecting || !items.length}>
           {card}
         </ContextMenu>
       </Dialog.Trigger>
