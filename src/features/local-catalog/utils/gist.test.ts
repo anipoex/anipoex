@@ -33,33 +33,59 @@ const empty: CatalogDocs = {
   seen: {},
 };
 
-/** A gist on a fake GitHub: GET answers 304 to its ETag, PATCH writes files. */
+/**
+ * A gist on a fake GitHub: GET answers 304 to its ETag, PATCH writes files,
+ * and each write is a revision in its history, newest first.
+ */
 function fakeGist(files: Record<string, string>) {
   const calls: { method: string; url: string; body?: unknown }[] = [];
-  let version = 1;
+  const revisions = [{ version: "v1", files: { ...files } }];
+  /** A write by anyone, this device or another app. */
+  const commit = (changed: Record<string, string>) => {
+    Object.assign(files, changed);
+    revisions.unshift({
+      version: `v${revisions.length + 1}`,
+      files: { ...files },
+    });
+  };
+  const gist = (version = revisions[0]) =>
+    Response.json(
+      {
+        id: "g",
+        files: Object.fromEntries(
+          Object.entries(version?.files ?? {}).map(([name, content]) => [
+            name,
+            { content },
+          ]),
+        ),
+        history: revisions.map((r) => ({ version: r.version })),
+      },
+      { headers: { etag: `"${revisions[0]?.version}"` } },
+    );
   const fn = (async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET";
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, url, body });
     if (url.startsWith("https://raw.example")) return new Response("raw");
     if (method === "PATCH") {
-      for (const [name, file] of Object.entries(
-        body.files as Record<string, { content: string }>,
-      ))
-        files[name] = file.content;
-      version++;
-      return Response.json({});
+      commit(
+        Object.fromEntries(
+          Object.entries(body.files as Record<string, { content: string }>).map(
+            ([name, file]) => [name, file.content],
+          ),
+        ),
+      );
+      return gist();
     }
-    const etag = `"v${version}"`;
+    const sha = url.slice(`${API}/g/`.length);
+    if (url.startsWith(`${API}/g/`))
+      return gist(revisions.find((r) => r.version === sha));
     const headers = init.headers as Record<string, string>;
-    if (headers["If-None-Match"] === etag)
+    if (headers["If-None-Match"] === `"${revisions[0]?.version}"`)
       return new Response(null, { status: 304 });
-    const gistFiles = Object.fromEntries(
-      Object.entries(files).map(([name, content]) => [name, { content }]),
-    );
-    return Response.json({ id: "g", files: gistFiles }, { headers: { etag } });
+    return gist();
   }) as typeof fetch;
-  return { fn, calls, files };
+  return { fn, calls, files, commit };
 }
 
 const sync = (
@@ -146,6 +172,140 @@ describe("syncCatalogGist", () => {
     expect(synced?.dirty).toBe(false);
   });
 
+  it("merges a write that landed between its read and its own", async () => {
+    const gist = fakeGist({
+      [CATALOG_FILE]: serializeCatalog(catalog(1, 2)),
+      [PROGRESS_FILE]: serializeProgress(progress()),
+    });
+    const fn = (async (url: string, init: RequestInit = {}) => {
+      // Another app saves manga 2 just before this device's first write.
+      if (
+        init.method === "PATCH" &&
+        gist.calls.every((c) => c.method !== "PATCH")
+      )
+        gist.commit({
+          [PROGRESS_FILE]: serializeProgress(
+            progress({ "2": { progress: 7, updatedAt: 6 } }),
+          ),
+        });
+      return gist.fn(url, init);
+    }) as typeof fetch;
+    const local = {
+      catalog: catalog(1, 2),
+      progress: progress({ "1": { progress: 3, updatedAt: 5 } }),
+      seen: { 1: 1, 2: 1 },
+    };
+    const synced = await sync(fn, { local, write: true });
+    expect(gist.calls.filter((c) => c.method === "PATCH")).toHaveLength(2);
+    const written = JSON.parse(gist.files[PROGRESS_FILE] ?? "").manga;
+    expect(written["1"].progress).toBe(3);
+    expect(written["2"].progress).toBe(7);
+    expect(synced?.progress.manga["2"]?.progress).toBe(7);
+  });
+
+  it("keeps the progress of a manga another app added in between", async () => {
+    const gist = fakeGist({
+      [CATALOG_FILE]: serializeCatalog(catalog(1)),
+      [PROGRESS_FILE]: serializeProgress(progress()),
+    });
+    const fn = (async (url: string, init: RequestInit = {}) => {
+      if (
+        init.method === "PATCH" &&
+        gist.calls.every((c) => c.method !== "PATCH")
+      )
+        gist.commit({
+          [CATALOG_FILE]: serializeCatalog(catalog(1, 9)),
+          [PROGRESS_FILE]: serializeProgress(
+            progress({ "9": { progress: 4, updatedAt: 6 } }),
+          ),
+        });
+      return gist.fn(url, init);
+    }) as typeof fetch;
+    const local = {
+      catalog: catalog(1),
+      progress: progress({ "1": { progress: 3, updatedAt: 5 } }),
+      seen: { 1: 1 },
+    };
+    const synced = await sync(fn, { local, write: true });
+    const written = JSON.parse(gist.files[PROGRESS_FILE] ?? "").manga;
+    expect(written["9"].progress).toBe(4);
+    expect(written["1"].progress).toBe(3);
+    expect(synced?.progress.manga["9"]?.progress).toBe(4);
+  });
+
+  it("leaves a merge it ran out of rounds for to the next sync", async () => {
+    const gist = fakeGist({
+      [CATALOG_FILE]: serializeCatalog(catalog(1, 2)),
+      [PROGRESS_FILE]: serializeProgress(progress()),
+    });
+    let other = 0;
+    const fn = (async (url: string, init: RequestInit = {}) => {
+      // Another app writes before every one of this device's writes.
+      if (init.method === "PATCH") {
+        other++;
+        gist.commit({
+          [PROGRESS_FILE]: serializeProgress(
+            progress({ "2": { progress: other, updatedAt: 10 + other } }),
+          ),
+        });
+      }
+      return gist.fn(url, init);
+    }) as typeof fetch;
+    const local = {
+      catalog: catalog(1, 2),
+      progress: progress({ "1": { progress: 3, updatedAt: 5 } }),
+      seen: { 1: 1, 2: 1 },
+    };
+    const synced = await sync(fn, { local, write: true });
+    expect(gist.calls.filter((c) => c.method === "PATCH")).toHaveLength(3);
+    expect(synced?.progress.manga["2"]?.progress).toBe(3);
+    expect(synced?.progress.manga["1"]?.progress).toBe(3);
+    expect(synced?.dirty).toBe(true);
+  });
+
+  it("finishes the write when a version in between can't be read", async () => {
+    const gist = fakeGist({
+      [CATALOG_FILE]: serializeCatalog(catalog(1, 2)),
+      [PROGRESS_FILE]: serializeProgress(progress()),
+    });
+    const fn = (async (url: string, init: RequestInit = {}) => {
+      if (
+        init.method === "PATCH" &&
+        gist.calls.every((c) => c.method !== "PATCH")
+      )
+        gist.commit({
+          [PROGRESS_FILE]: serializeProgress(
+            progress({ "2": { progress: 7, updatedAt: 6 } }),
+          ),
+        });
+      if (url.startsWith(`${API}/g/`))
+        throw new TypeError("Network request failed");
+      return gist.fn(url, init);
+    }) as typeof fetch;
+    const local = {
+      catalog: catalog(1, 2),
+      progress: progress({ "1": { progress: 3, updatedAt: 5 } }),
+      seen: { 1: 1, 2: 1 },
+    };
+    const synced = await sync(fn, { local, write: true });
+    expect(gist.calls.filter((c) => c.method === "PATCH")).toHaveLength(1);
+    expect(synced?.progress.manga["1"]?.progress).toBe(3);
+  });
+
+  it("writes once when nothing landed in between", async () => {
+    const gist = fakeGist({
+      [CATALOG_FILE]: serializeCatalog(catalog(1)),
+      [PROGRESS_FILE]: serializeProgress(progress()),
+    });
+    const local = {
+      catalog: catalog(1),
+      progress: progress({ "1": { progress: 3, updatedAt: 5 } }),
+      seen: { 1: 1 },
+    };
+    await sync(gist.fn, { local, write: true });
+    expect(gist.calls.map((c) => c.method)).toEqual(["GET", "PATCH", "GET"]);
+  });
+
   it("never writes over a file it can't read", async () => {
     const gist = fakeGist({ [CATALOG_FILE]: "{ broken" });
     const local = { ...empty, catalog: catalog(1) };
@@ -155,13 +315,13 @@ describe("syncCatalogGist", () => {
   });
 
   it("lets another app's removal right after the write stand", async () => {
-    const gist = fakeGist({ [CATALOG_FILE]: serializeCatalog(catalog(1)) });
+    const gist = fakeGist({ [CATALOG_FILE]: serializeCatalog(catalog(1, 2)) });
     const patch = gist.fn;
     const fn = (async (url: string, init: RequestInit = {}) => {
       const res = await patch(url, init);
       // Between the write and the read again, another app removes 2.
       if (init.method === "PATCH")
-        gist.files[CATALOG_FILE] = serializeCatalog(catalog(1, 3));
+        gist.commit({ [CATALOG_FILE]: serializeCatalog(catalog(1, 3)) });
       return res;
     }) as typeof fetch;
     const local = {
@@ -169,7 +329,6 @@ describe("syncCatalogGist", () => {
       progress: progress({ "1": { progress: 2, updatedAt: 5 } }),
       seen: { 1: 1, 2: 1 },
     };
-    gist.files[CATALOG_FILE] = serializeCatalog(catalog(1, 2));
     const synced = await sync(fn, { local, write: true });
     expect(synced?.catalog.manga.map((e) => e.id)).toEqual([1, 3]);
     expect(synced?.progress.manga["1"]?.progress).toBe(2);

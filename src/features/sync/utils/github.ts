@@ -32,6 +32,8 @@ export interface Gist {
   id: string;
   description?: string | null;
   files: Record<string, GistFile | null>;
+  /** Its revisions, newest first. */
+  history?: { version: string }[];
 }
 
 async function send(url: string, init: RequestInit, fetchFn: Fetch) {

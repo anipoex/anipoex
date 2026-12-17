@@ -56,6 +56,101 @@ export interface CatalogGist {
   updatedAt: number;
 }
 
+/** Rounds of writing again over a write that landed in between. */
+const MAX_ROUNDS = 3;
+
+/**
+ * PATCHes the progress file. A PATCH has no precondition, so it can replace
+ * a version another app wrote after `base` was read: any found in the
+ * history is merged in and written again. Hands back the merged doc; after
+ * the last round it may be unsent, which the read after it marks dirty.
+ * @see https://docs.github.com/en/rest/gists/gists#get-a-gist-revision
+ */
+async function sendProgress({
+  token,
+  gistId,
+  progress,
+  catalog,
+  base,
+  fetchFn,
+}: {
+  token: string;
+  gistId: string;
+  progress: ProgressDoc;
+  catalog: CatalogDoc;
+  base: string | undefined;
+  fetchFn?: Fetch;
+}) {
+  let sent = progress;
+  let since = base;
+  for (let round = 1; ; round++) {
+    const patched = await github<Gist>(
+      `/gists/${gistId}`,
+      token,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          files: { [PROGRESS_FILE]: { content: serializeProgress(sent) } },
+        }),
+      },
+      fetchFn,
+    );
+    const versions = patched.history?.map((h) => h.version) ?? [];
+    // shortcut: the history lists 30 versions; past that the gap isn't found.
+    const end = since ? versions.indexOf(since) : -1;
+    const between = end > 1 ? versions.slice(1, end).reverse() : [];
+    const merged = await mergeVersions(between, sent, catalog, {
+      token,
+      gistId,
+      fetchFn,
+    });
+    if (sameProgress(merged, sent)) return sent;
+    const next = { ...merged, updatedAt: progress.updatedAt };
+    if (round === MAX_ROUNDS) return next;
+    sent = next;
+    since = versions[0];
+  }
+}
+
+/**
+ * `progress` with the gist's `versions` merged in, oldest first. Each keeps
+ * the manga its own catalog added; a version that fails to load ends it.
+ */
+async function mergeVersions(
+  versions: string[],
+  progress: ProgressDoc,
+  catalog: CatalogDoc,
+  {
+    token,
+    gistId,
+    fetchFn,
+  }: { token: string; gistId: string; fetchFn?: Fetch },
+) {
+  let merged = progress;
+  for (const version of versions) {
+    try {
+      const { files } = await github<Gist>(
+        `/gists/${gistId}/${version}`,
+        token,
+        {},
+        fetchFn,
+      );
+      const read = async (name: string) => {
+        const file = files[name];
+        const text = file && (await fileText(file, fetchFn));
+        return text && isJson(text) ? text : "";
+      };
+      const theirs = parseCatalog(await read(CATALOG_FILE));
+      const known = { ...catalog, manga: [...catalog.manga, ...theirs.manga] };
+      const text = await read(PROGRESS_FILE);
+      if (text) merged = mergeProgress(merged, parseProgress(text), known);
+    } catch {
+      break;
+    }
+  }
+  return merged;
+}
+
 /** The user's gists that hold a catalog file. */
 export async function findCatalogGists(token: string, fetchFn?: Fetch) {
   const found: CatalogGist[] = [];
@@ -130,20 +225,17 @@ export async function syncCatalogGist({
       name: read.gist.description ?? "",
       dirty,
     };
-  const sent = { catalog, progress: { ...progress, updatedAt: now } };
-  await github(
-    `/gists/${gistId}`,
-    token,
-    {
-      method: "PATCH",
-      body: JSON.stringify({
-        files: {
-          [PROGRESS_FILE]: { content: serializeProgress(sent.progress) },
-        },
-      }),
-    },
-    fetchFn,
-  );
+  const sent = {
+    catalog,
+    progress: await sendProgress({
+      token,
+      gistId,
+      progress: { ...progress, updatedAt: now },
+      catalog,
+      base: read.gist.history?.[0]?.version,
+      fetchFn,
+    }),
+  };
   // A PATCH has no precondition: what another app wrote meanwhile merges in.
   const after = await syncCatalogGist({
     token,
