@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import type { CatalogDoc, CatalogEntry, ProgressDoc } from "./files";
+import {
+  type CatalogDoc,
+  type CatalogEntry,
+  isLive,
+  type ProgressDoc,
+} from "./files";
 import {
   mergeCatalog,
   mergeProgress,
@@ -9,7 +14,7 @@ import {
 
 const entry = (id: number, updatedAt: number, name = `Example ${id}`) =>
   ({ id, title: { userPreferred: name }, updatedAt }) as CatalogEntry;
-const catalog = (...manga: CatalogEntry[]): CatalogDoc => ({
+const catalog = (...manga: CatalogDoc["manga"]): CatalogDoc => ({
   updatedAt: 0,
   manga,
   anime: [],
@@ -20,7 +25,10 @@ const progress = (manga: ProgressDoc["manga"]): ProgressDoc => ({
   manga,
   anime: {},
 });
-const names = (doc: CatalogDoc) => doc.manga.map((e) => e.title.userPreferred);
+// Tombstones stamped near 0 are still recent at this time.
+const NOW = 10;
+const names = (doc: CatalogDoc) =>
+  doc.manga.map((e) => (isLive(e) ? e.title.userPreferred : "removed"));
 
 describe("mergeCatalog", () => {
   it("joins both sides by id", () => {
@@ -28,18 +36,12 @@ describe("mergeCatalog", () => {
     expect(merged.manga.map((e) => e.id)).toEqual([1, 3]);
   });
 
-  it("takes the newer edit, and this device's on a tie", () => {
-    const remote = catalog(entry(1, 5, "remote"), entry(2, 5, "remote"));
-    const local = catalog(entry(1, 6, "local"), entry(2, 5, "local"));
-    expect(names(mergeCatalog(local, remote, { 1: 5, 2: 5 }))).toEqual([
-      "local",
-      "local",
-    ]);
+  it("takes the newer edit", () => {
+    const remote = catalog(entry(1, 5, "remote"));
+    const local = catalog(entry(1, 6, "local"));
+    expect(names(mergeCatalog(local, remote, { 1: 5 }))).toEqual(["local"]);
     const older = catalog(entry(1, 4, "local"));
-    expect(names(mergeCatalog(older, remote, { 1: 5 }))).toEqual([
-      "remote",
-      "remote",
-    ]);
+    expect(names(mergeCatalog(older, remote, { 1: 5 }))).toEqual(["remote"]);
   });
 
   it("drops an id the gist removed, keeps one added here", () => {
@@ -81,6 +83,69 @@ describe("mergeCatalog", () => {
       { 1: 1 },
     );
     expect(names(merged)).toEqual(["remote"]);
+  });
+
+  it("settles a tie by the entries alone, from either side", () => {
+    const a = catalog(entry(1, 5, "Example A"));
+    const b = catalog(entry(1, 5, "Example B"));
+    expect(names(mergeCatalog(a, b, { 1: 5 }))).toEqual(
+      names(mergeCatalog(b, a, { 1: 5 })),
+    );
+  });
+
+  it("carries a removal as a tombstone that the newer side wins", () => {
+    const gone = { id: 1, updatedAt: 6, deletedAt: 6 };
+    const removed = mergeCatalog(
+      catalog(entry(1, 5)),
+      catalog(gone),
+      { 1: 6 },
+      NOW,
+    );
+    expect(removed.manga).toEqual([gone]);
+    expect(
+      mergeCatalog(catalog(gone), catalog(entry(1, 5)), {}, NOW).manga,
+    ).toEqual([gone]);
+    const edited = mergeCatalog(
+      catalog(entry(1, 7)),
+      catalog(gone),
+      { 1: 6 },
+      NOW,
+    );
+    expect(names(edited)).toEqual(["Example 1"]);
+    // At one stamp the entry stays, as a synced record's value does.
+    const tie = mergeCatalog(
+      catalog(gone),
+      catalog(entry(1, 6)),
+      { 1: 6 },
+      NOW,
+    );
+    expect(names(tie)).toEqual(["Example 1"]);
+  });
+
+  it("drops tombstones once every device has had time to see them", () => {
+    const day = 24 * 60 * 60 * 1000;
+    const now = 100 * day;
+    const old = { id: 1, updatedAt: now - 91 * day, deletedAt: now - 91 * day };
+    const recent = {
+      id: 2,
+      updatedAt: now - 89 * day,
+      deletedAt: now - 89 * day,
+    };
+    const merged = mergeCatalog(catalog(), catalog(old, recent), {}, now);
+    expect(merged.manga).toEqual([recent]);
+  });
+
+  it("keeps old tombstones when they are all the catalog has", () => {
+    const day = 24 * 60 * 60 * 1000;
+    const old = { id: 1, updatedAt: 1, deletedAt: 1 };
+    const merged = mergeCatalog(catalog(), catalog(old), {}, 200 * day);
+    expect(merged.manga).toEqual([old]);
+    const kept = mergeProgress(
+      progress({}),
+      progress({ "1": { progress: 1, updatedAt: 1 } }),
+      merged,
+    );
+    expect(kept.manga).toEqual({});
   });
 
   it("removes nothing when the gist's catalog is empty", () => {
@@ -164,6 +229,15 @@ describe("mergeProgress", () => {
     expect(merged.manga["mangaupdates:1"]?.progress).toBe(3);
     expect(merged.manga["mangaupdates:2"]?.progress).toBe(4);
     expect(merged.manga["mangaupdates:3"]?.progress).toBe(1);
+  });
+
+  it("drops the progress of a removed entry's tombstone", () => {
+    const merged = mergeProgress(
+      progress({}),
+      progress({ "1": { progress: 1, updatedAt: 1 } }),
+      catalog({ id: 1, updatedAt: 2, deletedAt: 2 }),
+    );
+    expect(merged.manga).toEqual({});
   });
 
   it("keeps every key when the catalog is empty", () => {

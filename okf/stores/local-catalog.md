@@ -47,6 +47,16 @@ A match to AniList the user confirmed when adding it is kept as `trackers.anilis
 The merge takes the newer of the two copies of each local or tracked key; a key of a
 tracker anipoex doesn't save (another app's) is kept only as the gist has it.
 
+A removed catalog entry stays as a tombstone, `{ id, updatedAt, deletedAt }`, the fields
+of a [synced](sync-meta.md) record, and its progress key goes with it. Each id merges as
+synced records do: the newer of `updatedAt` and `deletedAt` wins, an entry beats a
+tombstone at the same time, and a remaining tie goes to the greater entry by content,
+the same from either side. A tombstone is dropped 90 days after its removal, as synced
+ones are, so a device offline longer than that can bring the entry back. An entry gone
+with no tombstone (how the extension removes one today) still reads as removed when
+this device saw it before and it didn't change here since. A new entry's id is a random
+whole number below 2^40 that no entry, tombstone or progress key holds.
+
 Older readers of the same files: an anipoex build from before tracker entries keeps a
 `mangaupdates:` key as the gist has it and doesn't show it, as it does with any other
 app's key; the open-source media app's extension keeps such entries, fields and all,

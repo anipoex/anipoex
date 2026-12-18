@@ -14,6 +14,7 @@ import {
   asObject,
   type CatalogDoc,
   type CatalogEntry,
+  isLive,
   isLocalKey,
   isOwnKey,
   type ProgressDoc,
@@ -183,9 +184,11 @@ export function localMangas(
     return old && JSON.stringify(old) === JSON.stringify(next) ? old : next;
   };
   const list = [
-    ...(catalog?.manga ?? []).map((entry) =>
-      keep(toLocalManga(entry, progress?.manga[String(entry.id)])),
-    ),
+    ...(catalog?.manga ?? [])
+      .filter(isLive)
+      .map((entry) =>
+        keep(toLocalManga(entry, progress?.manga[String(entry.id)])),
+      ),
     ...(tracked
       ? trackedKeys(progress).map(({ file, key }) => {
           const [tracker = "", id = ""] = file.split(":");

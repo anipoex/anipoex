@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { parseCatalog, parseProgress } from "./files";
+import { isLive, parseCatalog, parseProgress } from "./files";
 import catalogFile from "./fixtures/catalog.json";
 import progressFile from "./fixtures/progress.json";
 import { holderOf, inLocalList, localMangas, toLocalManga } from "./to-manga";
@@ -9,7 +9,9 @@ const progress = parseProgress(JSON.stringify(progressFile));
 
 describe("toLocalManga", () => {
   it("maps a fixture entry with every field the list reads", () => {
-    const entry = catalog.manga.find((m) => m.id === 417346150192);
+    const entry = catalog.manga
+      .filter(isLive)
+      .find((m) => m.id === 417346150192);
     if (!entry) throw new Error("fixture entry missing");
     const manga = toLocalManga(entry, progress.manga["417346150192"]);
     expect(manga.key).toBe("local:417346150192");
@@ -63,7 +65,9 @@ describe("localMangas", () => {
         "source-1:abc": { updatedAt: 1, progress: 3 },
       },
     };
-    const list = localMangas(catalog, withTracker);
+    const removed = { id: 999, updatedAt: 1, deletedAt: 1 };
+    const withRemoved = { ...catalog, manga: [...catalog.manga, removed] };
+    const list = localMangas(withRemoved, withTracker);
     expect(list.length).toBe(catalog.manga.length);
     expect(list.every((m) => m.key.startsWith("local:"))).toBe(true);
   });

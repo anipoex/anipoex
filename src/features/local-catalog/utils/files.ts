@@ -9,12 +9,23 @@ export type CatalogEntry = {
   id: number;
   title: Record<string, string | undefined>;
   updatedAt?: number;
+  deletedAt?: undefined;
 } & Record<string, unknown>;
+
+/** A removed entry, with a synced record's fields, so the removal syncs. */
+export type Tombstone = {
+  id: number;
+  updatedAt: number;
+  deletedAt: number;
+} & Record<string, unknown>;
+
+export const isLive = (row: CatalogEntry | Tombstone): row is CatalogEntry =>
+  row.deletedAt == null;
 
 /** The catalog file; keys and fields this app doesn't know are kept. */
 export type CatalogDoc = {
   updatedAt: number;
-  manga: CatalogEntry[];
+  manga: (CatalogEntry | Tombstone)[];
   anime: CatalogEntry[];
 } & Record<string, unknown>;
 
@@ -38,6 +49,27 @@ export type ProgressDoc = {
 
 export const CATALOG_FILE = "local-catalog.json";
 export const PROGRESS_FILE = "local-catalog-progress.json";
+
+/** Catalog ids are below 2^40, as the extension makes them. */
+const LOCAL_ID_RANGE = 2 ** 40;
+
+/**
+ * A random id no entry, tombstone or progress key holds: ids made on two
+ * devices offline don't collide, and a removed one isn't handed out again.
+ * The extension's catalog manager makes its ids the same way.
+ */
+export function newLocalId(
+  catalog?: CatalogDoc,
+  progress?: ProgressDoc,
+  rand = Math.random,
+) {
+  const taken = new Set<number>(catalog?.manga.map((e) => e.id));
+  for (const key of Object.keys(progress?.manga ?? {})) taken.add(Number(key));
+  for (;;) {
+    const id = 1 + Math.floor(rand() * (LOCAL_ID_RANGE - 1));
+    if (!taken.has(id)) return id;
+  }
+}
 
 /** Whether a progress key is a catalog id rather than another app's key. */
 export const isLocalKey = (key: string) => Number.isFinite(Number(key));
@@ -74,16 +106,41 @@ function coerceTitle(title: unknown): CatalogEntry["title"] | undefined {
     : undefined;
 }
 
+/** A row with a whole positive id and a title, as the file holds it. */
+function parseRow(item: unknown): CatalogEntry | undefined {
+  const { deletedAt: _, ...entry } = asObject(item) ?? {};
+  const id = Number(entry.id);
+  const title = coerceTitle(entry.title);
+  if (!Number.isInteger(id) || id < 1 || !title) return;
+  return { ...entry, id, title };
+}
+
 /** Entries with a whole positive id and a title; a repeated id keeps the last. */
 function parseEntries(list: unknown) {
   const byId = new Map<number, CatalogEntry>();
-  if (!Array.isArray(list)) return [];
-  for (const item of list) {
-    const entry = asObject(item);
-    const id = Number(entry?.id);
-    const title = coerceTitle(entry?.title);
-    if (!entry || !Number.isInteger(id) || id < 1 || !title) continue;
-    byId.set(id, { ...entry, id, title });
+  for (const item of Array.isArray(list) ? list : []) {
+    const row = parseRow(item);
+    if (row) byId.set(row.id, row);
+  }
+  return [...byId.values()];
+}
+
+/** The manga entries and the tombstones of those removed; the last of an id wins. */
+function parseManga(list: unknown) {
+  const byId = new Map<number, CatalogEntry | Tombstone>();
+  for (const item of Array.isArray(list) ? list : []) {
+    const { deletedAt, updatedAt, ...rest } = asObject(item) ?? {};
+    const id = Number(rest.id);
+    if (Number.isInteger(id) && id >= 1 && Number.isFinite(deletedAt)) {
+      const removed = deletedAt as number;
+      const stamp = Number.isFinite(updatedAt)
+        ? (updatedAt as number)
+        : removed;
+      byId.set(id, { ...rest, id, updatedAt: stamp, deletedAt: removed });
+      continue;
+    }
+    const row = parseRow(item);
+    if (row) byId.set(row.id, row);
   }
   return [...byId.values()];
 }
@@ -93,12 +150,12 @@ export function parseCatalog(raw: string): CatalogDoc {
   const data = parseJson(raw);
   // The first format was a bare array of manga.
   if (Array.isArray(data))
-    return { updatedAt: 0, manga: parseEntries(data), anime: [] };
+    return { updatedAt: 0, manga: parseManga(data), anime: [] };
   const doc = asObject(data) ?? {};
   return {
     ...doc,
     updatedAt: typeof doc.updatedAt === "number" ? doc.updatedAt : 0,
-    manga: parseEntries(doc.manga),
+    manga: parseManga(doc.manga),
     anime: parseEntries(doc.anime),
   };
 }

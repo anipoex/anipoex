@@ -212,7 +212,7 @@ export async function syncCatalogGist({
     catalog: parseCatalog(await text(CATALOG_FILE)),
     progress: parseProgress(await text(PROGRESS_FILE)),
   };
-  const catalog = mergeCatalog(local.catalog, remote.catalog, local.seen);
+  const catalog = mergeCatalog(local.catalog, remote.catalog, local.seen, now);
   const progress = mergeProgress(local.progress, remote.progress, catalog);
   // Only progress is written: the catalog file is the other app's to edit.
   const dirty = !sameProgress(progress, remote.progress);

@@ -11,6 +11,7 @@ import {
   catalogReading$,
   localCatalog$,
 } from "@/features/local-catalog/state/local-catalog";
+import { isLive } from "@/features/local-catalog/utils/files";
 import { syncState$ } from "@/features/sync/state/engine";
 import { github$ } from "@/features/sync/state/github";
 import { network$ } from "@/state/network";
@@ -31,7 +32,7 @@ export function useLocalCatalogSection() {
   const connected = useValue(() => !!github$.account.get());
   const gistId = useValue(settings$.localCatalog.gistId);
   const count = useValue(
-    () => localCatalog$.docs.get()?.catalog.manga.length ?? 0,
+    () => localCatalog$.docs.get()?.catalog.manga.filter(isLive).length ?? 0,
   );
   const lastSync = useValue(localCatalog$.lastSync);
   const unsent = useValue(localCatalog$.dirty);

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import {
+  type CatalogEntry,
+  isLive,
+  newLocalId,
   parseCatalog,
   parseProgress,
   serializeCatalog,
@@ -9,6 +12,12 @@ import {
 // Shaped like the live files, with titles, links and descriptions replaced.
 const fixture = (name: string) =>
   Bun.file(new URL(`./fixtures/${name}`, import.meta.url)).text();
+const entry = (id: number) =>
+  ({
+    id,
+    title: { userPreferred: `Example ${id}` },
+    updatedAt: 1,
+  }) as CatalogEntry;
 const catalogFile = await fixture("catalog.json");
 const progressFile = await fixture("progress.json");
 
@@ -110,9 +119,66 @@ describe("local catalog files", () => {
           { id: 3, title: { userPreferred: 5 } },
           { id: 1, title: "C" },
         ]),
-      ).manga.map((e) => e.title.userPreferred),
+      ).manga.map((e) => (isLive(e) ? e.title.userPreferred : "removed")),
     ).toEqual(["C"]);
     expect(parseCatalog("not json").manga).toEqual([]);
+    expect(parseProgress("").manga).toEqual({});
+  });
+
+  it("keeps a removed entry's tombstone and writes it back as it was", () => {
+    const text = serializeCatalog({
+      updatedAt: 1,
+      manga: [{ id: 4, updatedAt: 5, deletedAt: 5 }],
+      anime: [],
+    });
+    expect(parseCatalog(text).manga).toEqual([
+      { id: 4, updatedAt: 5, deletedAt: 5 },
+    ]);
+    expect(serializeCatalog(parseCatalog(text))).toBe(text);
+  });
+
+  it("reads a bad removal time as no removal, and a repeated id by its last", () => {
+    const rows = parseCatalog(
+      JSON.stringify({
+        manga: [
+          { id: 1, title: "A", updatedAt: 3, deletedAt: "5" },
+          { id: "2", title: "B", updatedAt: 3 },
+          { id: "2", updatedAt: 4, deletedAt: 4, extra: "kept" },
+          { id: 3, updatedAt: 5, deletedAt: 5 },
+          { id: 3, title: "C", updatedAt: 9 },
+        ],
+      }),
+    ).manga;
+    expect(rows).toEqual([
+      { id: 1, title: { userPreferred: "A", english: "A" }, updatedAt: 3 },
+      { id: 2, updatedAt: 4, deletedAt: 4, extra: "kept" },
+      { id: 3, title: { userPreferred: "C", english: "C" }, updatedAt: 9 },
+    ]);
+  });
+
+  it("gives a new manga an id no entry, tombstone or progress key holds", () => {
+    const taken = [3, 4, 5];
+    // The first three draws land on 3, 4 and 5.
+    const rand = [2.5, 3.5, 4.5, 0.5].map((k) =>
+      k < 1 ? k : k / (2 ** 40 - 1),
+    );
+    const id = newLocalId(
+      {
+        updatedAt: 0,
+        manga: [entry(3), { id: 4, updatedAt: 1, deletedAt: 1 }],
+        anime: [],
+      },
+      { version: 1, updatedAt: 0, manga: { "5": { updatedAt: 1 } }, anime: {} },
+      () => rand.shift() ?? 0,
+    );
+    expect(taken).not.toContain(id);
+    expect(id).toBe(1 + Math.floor(0.5 * (2 ** 40 - 1)));
+    expect(newLocalId(undefined, undefined, () => 0.999999999999)).toBeLessThan(
+      2 ** 40,
+    );
+  });
+
+  it("reads nothing more from an empty progress file", () => {
     expect(parseProgress("").manga).toEqual({});
   });
 });

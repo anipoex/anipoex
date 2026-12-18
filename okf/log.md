@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-18
+
+* **Catalog tombstones**: a removed catalog entry stays as a `{ id, updatedAt, deletedAt }` tombstone that merges like a synced record, ties included, and is dropped after 90 days; new entries get a random id below 2^40. Updated [Local catalog](stores/local-catalog.md).
+
 ## 2026-12-17
 
 * **Tracker logos**: an AniList manga names AniList on its own meta line too, with its logo, and a search result from MangaUpdates shows MangaUpdates' logo in its corner badge. Updated [Local manga](concepts/local-manga.md).
