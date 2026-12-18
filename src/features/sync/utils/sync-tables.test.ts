@@ -312,6 +312,27 @@ describe("syncTables", () => {
     });
   });
 
+  it("leaving keeps a value that only a tied removal elsewhere matches", async () => {
+    const { target, files } = memoryTarget();
+    const file = (id: string, record: object) =>
+      JSON.stringify({
+        format: SYNC_FORMAT,
+        device: id,
+        table: "exclusions",
+        records: { "21/source-1": record },
+      });
+    files.set(
+      syncFileName("exclusions", "mac"),
+      file("mac", { value: { reason: "outdated" }, updatedAt: 7 }),
+    );
+    files.set(
+      syncFileName("exclusions", "phone"),
+      file("phone", { updatedAt: 7, deletedAt: 7 }),
+    );
+
+    expect(await device("mac", target).retire()).toBe(false);
+  });
+
   it("leaving keeps the files while another device lacks a change", async () => {
     const { target, files } = memoryTarget();
     const mac = device("mac", target);

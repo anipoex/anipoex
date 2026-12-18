@@ -91,9 +91,11 @@ export function localRecords(
   return out;
 }
 
+const removed = (record: SyncRecord) => record.deletedAt != null;
+
 /**
  * On a tie the target's record beats this device's, so a joining device adopts
- * what is there; files go in device order, so every device settles ties alike.
+ * it; a value beats a removal on either side, or two targets flip it each sync.
  */
 export function mergeRecords(
   local: Records,
@@ -108,7 +110,10 @@ export function mergeRecords(
       const newer =
         !current ||
         stampOf(record) > stampOf(current) ||
-        (stampOf(record) === stampOf(current) && fromLocal.has(key));
+        (stampOf(record) === stampOf(current) &&
+          (removed(record) !== removed(current)
+            ? removed(current)
+            : fromLocal.has(key)));
       if (!newer) continue;
       out[key] = record;
       fromLocal.delete(key);

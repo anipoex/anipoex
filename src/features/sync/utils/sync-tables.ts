@@ -8,7 +8,6 @@ import {
   type Records,
   type Stamp,
   type SyncRecord,
-  stampOf,
   valueAt,
 } from "./records";
 import {
@@ -269,7 +268,12 @@ export async function retireDevice({
       // Every device has applied a removal this old and may have dropped it.
       if (record.deletedAt != null && record.deletedAt <= purged) return true;
       const other = others[key];
-      return other !== undefined && stampOf(other) >= stampOf(record);
+      if (other === undefined) return false;
+      // The others' record must win the merge, ties included.
+      const merged = mergeRecords({ [key]: record }, [
+        { device: "", records: { [key]: other } },
+      ]);
+      return merged[key] === other;
     });
     if (!carried) return false;
   }

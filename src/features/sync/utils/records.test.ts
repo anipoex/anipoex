@@ -134,6 +134,21 @@ describe("mergeRecords", () => {
     expect(mergeRecords({}, [...files].reverse()).b?.value).toBe("mac");
   });
 
+  it("gives a tie between a value and a removal to the value on any side", () => {
+    const value = { value: 10, updatedAt: 7 };
+    const removal = { updatedAt: 7, deletedAt: 7 };
+    // A gist holding the value and a folder the removal: no flip between them.
+    const fromGist = mergeRecords({ b: removal }, [
+      { device: "phone", records: { b: value } },
+    ]);
+    const fromFolder = mergeRecords({ b: value }, [
+      { device: "phone", records: { b: removal } },
+    ]);
+
+    expect(fromGist.b).toEqual(value);
+    expect(fromFolder.b).toEqual(value);
+  });
+
   it("lets a later removal beat an edit and a later edit beat a removal", () => {
     const merged = mergeRecords(local, [
       {
