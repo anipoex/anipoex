@@ -278,7 +278,7 @@ function present(
     // A Host slid in keeps its mid-slide spot for VoiceOver: frames sat above.
     // shortcut: Voice Control and Switch Control read frames too; RN can't tell.
     // shortcut: a stacked toast moved to the front keeps frames ~10pt low.
-    still: screenReaderOn(),
+    reduceMotion: screenReaderOn(),
     component: () => (
       <Computed>
         {() => render({ leaving: leaving$.get(), hide: leave })}
