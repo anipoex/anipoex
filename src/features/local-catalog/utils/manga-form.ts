@@ -1,0 +1,257 @@
+import { MediaStatus } from "@/graphql/types.generated";
+import type { CatalogEntry } from "./files";
+
+/** What a manga is, as the form asks: its format and, for manga, its country. */
+export type MangaKind =
+  | ""
+  | "manga"
+  | "manhwa"
+  | "manhua"
+  | "novel"
+  | "oneShot";
+
+type DateFields = { year: string; month: string; day: string };
+
+/**
+ * The add-a-manga form, as typed. Only the title is required; the rest are
+ * the extension's catalog fields, optional.
+ */
+export interface MangaForm {
+  title: string;
+  romaji: string;
+  native: string;
+  /** One per line: a title can hold a comma. */
+  synonyms: string;
+  cover: string;
+  banner: string;
+  description: string;
+  /** Comma-separated. */
+  genres: string;
+  kind: MangaKind;
+  /** AniList's media status, or "" for none. */
+  status: string;
+  chapters: string;
+  volumes: string;
+  start: DateFields;
+  end: DateFields;
+  adult: boolean;
+  siteUrl: string;
+}
+
+type Field = keyof MangaForm;
+export type FormErrors = Partial<Record<Field, string>>;
+
+const KINDS: Record<Exclude<MangaKind, "">, [string, string | undefined]> = {
+  manga: ["MANGA", "JP"],
+  manhwa: ["MANGA", "KR"],
+  manhua: ["MANGA", "CN"],
+  novel: ["NOVEL", undefined],
+  oneShot: ["ONE_SHOT", undefined],
+};
+
+const STATUSES: string[] = Object.values(MediaStatus);
+
+const noDate = (): DateFields => ({ year: "", month: "", day: "" });
+
+export const emptyForm = (title = ""): MangaForm => ({
+  title,
+  romaji: "",
+  native: "",
+  synonyms: "",
+  cover: "",
+  banner: "",
+  description: "",
+  genres: "",
+  kind: "",
+  status: "",
+  chapters: "",
+  volumes: "",
+  start: noDate(),
+  end: noDate(),
+  adult: false,
+  siteUrl: "",
+});
+
+const str = (value: unknown) =>
+  typeof value === "string" || typeof value === "number" ? String(value) : "";
+const list = (value: unknown, separator: string) =>
+  Array.isArray(value)
+    ? value.filter((v) => typeof v === "string").join(separator)
+    : "";
+const record = (value: unknown) =>
+  value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+const dateFields = (value: unknown): DateFields => {
+  const d = record(value);
+  return { year: str(d.year), month: str(d.month), day: str(d.day) };
+};
+
+function kindOf(format: unknown, country: unknown): MangaKind {
+  if (format === "NOVEL") return "novel";
+  if (format === "ONE_SHOT") return "oneShot";
+  if (format !== "MANGA") return "";
+  return country === "KR" ? "manhwa" : country === "CN" ? "manhua" : "manga";
+}
+
+/** The form filled from a catalog entry, to edit it. */
+export function formFrom(entry: CatalogEntry): MangaForm {
+  const title = entry.title;
+  const cover = record(entry.coverImage);
+  return {
+    title: title.userPreferred ?? title.english ?? "",
+    romaji: title.romaji ?? "",
+    native: title.native ?? "",
+    synonyms: list(entry.synonyms, "\n"),
+    cover: str(cover.extraLarge ?? cover.large ?? cover.medium),
+    banner: str(entry.bannerImage),
+    description: str(entry.description),
+    genres: list(entry.genres, ", "),
+    kind: kindOf(entry.format, entry.countryOfOrigin),
+    status: str(entry.status),
+    chapters: str(entry.chapters),
+    volumes: str(entry.volumes),
+    start: dateFields(entry.startDate),
+    end: dateFields(entry.endDate),
+    adult: entry.isAdult === true,
+    siteUrl: str(entry.siteUrl),
+  };
+}
+
+/** The fields that differ from the entry's, or from an empty form. */
+export const changedFields = (form: MangaForm, existing?: CatalogEntry) => {
+  const base = existing ? formFrom(existing) : emptyForm();
+  return (Object.keys(form) as Field[]).filter(
+    (key) => JSON.stringify(form[key]) !== JSON.stringify(base[key]),
+  );
+};
+
+const text = (value: string) => value.trim() || undefined;
+const url = (value: string) =>
+  value.trim() ? new URL(value.trim()).href : undefined;
+const whole = (value: string) => {
+  const n = Number(value.trim());
+  return value.trim() && Number.isSafeInteger(n) ? n : undefined;
+};
+const items = (value: string, separator: string) => {
+  const out = value
+    .split(separator)
+    .map((v) => v.trim())
+    .filter(Boolean);
+  return out.length > 0 ? out : undefined;
+};
+const date = (d: DateFields) => {
+  const out = { year: whole(d.year), month: whole(d.month), day: whole(d.day) };
+  return Object.values(out).some((v) => v !== undefined) ? out : undefined;
+};
+
+/** The entry keys each field writes, `undefined` to leave a key out. */
+const WRITERS: { [K in Field]: (form: MangaForm) => Record<string, unknown> } =
+  {
+    title: () => ({}),
+    romaji: () => ({}),
+    native: () => ({}),
+    synonyms: (f) => ({ synonyms: items(f.synonyms, "\n") }),
+    // A new cover drops the old one's other sizes and color.
+    cover: (f) => {
+      const cover = url(f.cover);
+      return { coverImage: cover && { extraLarge: cover, large: cover } };
+    },
+    banner: (f) => ({ bannerImage: url(f.banner) }),
+    description: (f) => ({ description: text(f.description) }),
+    genres: (f) => ({ genres: items(f.genres, ",") }),
+    kind: (f) => {
+      const [format, countryOfOrigin] = f.kind ? KINDS[f.kind] : [];
+      return { format, countryOfOrigin };
+    },
+    status: (f) => ({ status: text(f.status) }),
+    chapters: (f) => ({ chapters: whole(f.chapters) }),
+    volumes: (f) => ({ volumes: whole(f.volumes) }),
+    start: (f) => ({ startDate: date(f.start) }),
+    end: (f) => ({ endDate: date(f.end) }),
+    adult: (f) => ({ isAdult: f.adult || undefined }),
+    siteUrl: (f) => ({ siteUrl: url(f.siteUrl) }),
+  };
+
+function titleOf(form: MangaForm, existing?: CatalogEntry) {
+  const old = existing?.title;
+  const title = form.title.trim();
+  const out: Record<string, unknown> = { ...old, userPreferred: title };
+  // English follows the shown title only where it was that title.
+  if (!old || old.english === old.userPreferred) out.english = title;
+  for (const key of ["romaji", "native"] as const) {
+    const value = text(form[key]);
+    if (value) out[key] = value;
+    else delete out[key];
+  }
+  return out;
+}
+
+/**
+ * The catalog entry for a valid form, stamped `now`. An edit writes only
+ * the fields the user changed, so the rest stay as the entry had them.
+ */
+export function entryFrom(
+  form: MangaForm,
+  {
+    id,
+    existing,
+    now = Date.now(),
+  }: { id: number; existing?: CatalogEntry; now?: number },
+): CatalogEntry {
+  const out: Record<string, unknown> = { ...existing, id, type: "MANGA" };
+  for (const key of changedFields(form, existing))
+    for (const [k, v] of Object.entries(WRITERS[key](form)))
+      if (v === undefined) delete out[k];
+      else out[k] = v;
+  out.title = titleOf(form, existing);
+  out.updatedAt = now;
+  return out as CatalogEntry;
+}
+
+const isUrl = (value: string) => {
+  if (!value.trim()) return true;
+  if (!/^https?:\/\//i.test(value.trim())) return false;
+  try {
+    new URL(value.trim());
+    return true;
+  } catch {
+    return false;
+  }
+};
+const isCount = (value: string) =>
+  !value.trim() || /^\d{1,9}$/.test(value.trim());
+const inRange = (value: string, min: number, max: number) =>
+  !value.trim() || (isCount(value) && +value >= min && +value <= max);
+const isDate = (d: DateFields) =>
+  inRange(d.year, 1800, 2200) &&
+  inRange(d.month, 1, 12) &&
+  inRange(d.day, 1, 31) &&
+  !(d.day.trim() && !d.month.trim());
+
+const LINK = "Use a web address (https://…)";
+const CHECKS: Partial<Record<Field, [(f: MangaForm) => boolean, string]>> = {
+  cover: [(f) => isUrl(f.cover), LINK],
+  banner: [(f) => isUrl(f.banner), LINK],
+  siteUrl: [(f) => isUrl(f.siteUrl), LINK],
+  status: [(f) => !f.status || STATUSES.includes(f.status), "Pick a status"],
+  chapters: [(f) => isCount(f.chapters), "Use a whole number"],
+  volumes: [(f) => isCount(f.volumes), "Use a whole number"],
+  start: [(f) => isDate(f.start), "Check the date"],
+  end: [(f) => isDate(f.end), "Check the date"],
+};
+
+/**
+ * What's wrong with each field the user changed, by field; empty when the
+ * form can be saved. A field left as the entry had it is never refused.
+ */
+export function formErrors(
+  form: MangaForm,
+  existing?: CatalogEntry,
+): FormErrors {
+  const errors: FormErrors = {};
+  if (!form.title.trim()) errors.title = "Give it a title";
+  for (const key of changedFields(form, existing)) {
+    const check = CHECKS[key];
+    if (check && !check[0](form)) errors[key] = check[1];
+  }
+  return errors;
+}
