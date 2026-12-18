@@ -57,9 +57,18 @@ Settings › Sync. Before it adds, Save looks for the same manga, stopping at
 the first match: one of yours with the same title or synonym (open it or add
 anyway), then AniList's and MangaUpdates' top search hit (use that site, add by
 hand with its id kept in `trackers`, or call it another manga). Offline, or when
-a site doesn't answer, it adds without asking. Added from a list, it is saved into that list at once;
-otherwise the tracking sheet opens, and the manga is written to the catalog with its
-first save there. Closed without one, nothing is written.
+a site doesn't answer, it adds without asking. Added from a list, it is saved
+into that list at once; otherwise the tracking sheet opens, and the manga is
+written to the catalog with its first save there. Closed without one, nothing
+is written.
+
+The detail of a manga in the catalog offers Edit details and Delete. An edit
+rewrites the catalog entry with a new `updatedAt`, keeping fields the form
+doesn't show; progress and trackers stay. Delete asks first, then leaves a
+tombstone in the entry's place and drops its progress entry, on every device
+that syncs. Its Undo writes both back, newer than the tombstone, unless a sync
+brought the entry back meanwhile. Its queued downloads are cancelled; chapters
+already downloaded stay on the device.
 
 Progress keys that aren't a catalog id belong to other apps and are ignored. In select
 mode, a status, a custom list or Remove changes local manga too, with the tracking

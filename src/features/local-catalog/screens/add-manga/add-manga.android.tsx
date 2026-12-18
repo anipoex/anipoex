@@ -185,7 +185,7 @@ export function AddManga() {
             style={{ typography: "titleLarge" }}
             modifiers={[weight(1), heading()]}
           >
-            Add manga
+            {add.editing ? "Edit details" : "Add manga"}
           </Text>
           <Button onClick={add.save} enabled={!add.busy}>
             <Text style={{ typography: "labelLarge" }}>Save</Text>

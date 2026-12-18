@@ -114,7 +114,7 @@ export function AddManga() {
       snapPoints={["full"]}
       snapPointsDirection="bottom"
     >
-      <SheetHeader title="Add manga" />
+      <SheetHeader title={add.editing ? "Edit details" : "Add manga"} />
       <form
         noValidate
         className="flex min-h-0 flex-1 flex-col"

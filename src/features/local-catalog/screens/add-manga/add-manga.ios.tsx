@@ -153,7 +153,7 @@ export function AddManga() {
       <Host className="flex-1">
         <VStack spacing={0}>
           <Header
-            title="Add manga"
+            title={add.editing ? "Edit details" : "Add manga"}
             onCancel={add.close}
             onConfirm={add.save}
             canConfirm={!add.busy}

@@ -4,6 +4,12 @@ import {
   setLocalDocs,
 } from "@/features/local-catalog/state/local-catalog";
 import {
+  deleteManga,
+  editManga,
+  type Removed,
+  restoreManga,
+} from "@/features/local-catalog/utils/edit";
+import {
   type CatalogEntry,
   newLocalId,
   type ProgressDoc,
@@ -125,6 +131,12 @@ export const localCatalog: Catalog & {
   saved(key: MangaKey): ProgressEntry | undefined;
   /** Holds the entry `make` builds with a new id until its first save. */
   add(make: (id: number) => CatalogEntry): MangaKey;
+  /** Writes `entry` over its manga's row; progress and trackers stay. */
+  edit(entry: CatalogEntry): void;
+  /** Deletes the manga and its progress; what it took, for `restore`. */
+  delete(key: MangaKey): Removed | undefined;
+  /** Puts a deleted manga back; false when its row is live again. */
+  restore(removed: Removed): boolean;
   /** Undoes a save from `before` to `after`; false when it changed since. */
   undo(
     key: MangaKey,
@@ -160,6 +172,27 @@ export const localCatalog: Catalog & {
     const entry = make(newLocalId(docs.catalog, docs.progress));
     unsaved$[entry.id].set(entry);
     return mangaKey("local", String(entry.id));
+  },
+  edit: (entry) => {
+    const docs = localCatalog$.docs.peek();
+    if (!docs) throw new Error(NO_CATALOG);
+    setLocalDocs(editManga(docs, entry));
+  },
+  delete: (key) => {
+    const docs = localCatalog$.docs.peek();
+    if (!docs) throw new Error(NO_CATALOG);
+    const deleted = deleteManga(docs, Number(fileKey(key)), Date.now());
+    if (!deleted) return undefined;
+    const { removed, ...next } = deleted;
+    setLocalDocs(next);
+    return removed;
+  },
+  restore: (removed) => {
+    const docs = localCatalog$.docs.peek();
+    const next = docs && restoreManga(docs, removed, Date.now());
+    if (!next) return false;
+    setLocalDocs(next);
+    return true;
   },
   undo: (key, before, after) => {
     const now = localCatalog.saved(key);

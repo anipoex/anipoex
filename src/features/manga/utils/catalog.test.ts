@@ -325,3 +325,57 @@ describe("anilistCatalog", () => {
     expect(mutations.at(-1)?.context.queueOffline).toBe(true);
   });
 });
+
+describe("localCatalog edit and delete", () => {
+  afterAll(resetLocalCatalog);
+  const entry = { id: 4305, title: { userPreferred: "Example" }, updatedAt: 1 };
+  const saved = {
+    status: "CURRENT",
+    progress: 7,
+    trackers: { anilist: "30001" },
+    updatedAt: 1,
+  };
+  const key = mangaKey("local", "4305");
+  const seed = () =>
+    setLocalDocs({
+      catalog: { updatedAt: 1, manga: [entry], anime: [] },
+      progress: {
+        version: 1,
+        updatedAt: 1,
+        manga: { "4305": saved },
+        anime: {},
+      },
+    });
+
+  it("edits the row and keeps progress and trackers", () => {
+    seed();
+    localCatalog.edit({
+      ...entry,
+      title: { userPreferred: "Renamed" },
+      updatedAt: 5,
+    });
+    expect(localCatalog.entry(key)?.media.title?.userPreferred).toBe("Renamed");
+    expect(localCatalog.saved(key)).toEqual(saved);
+  });
+
+  it("deletes it from every list, and Undo brings both back", () => {
+    seed();
+    const removed = localCatalog.delete(key);
+    expect(localCatalog.list().some((m) => m.key === key)).toBe(false);
+    expect(localCatalog.saved(key)).toBeUndefined();
+    expect(localCatalog$.docs.peek()?.catalog.manga[0]).toMatchObject({
+      id: 4305,
+      deletedAt: expect.any(Number),
+    });
+
+    if (!removed) throw new Error("not deleted");
+    expect(localCatalog.restore(removed)).toBe(true);
+    expect(localCatalog.entry(key)?.tracking.status).toBe(
+      MediaListStatus.Current,
+    );
+    expect(localCatalog.saved(key)).toMatchObject({
+      progress: 7,
+      trackers: { anilist: "30001" },
+    });
+  });
+});

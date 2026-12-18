@@ -1,4 +1,5 @@
 import { useApolloClient } from "@apollo/client/react";
+import { useValue } from "@legendapp/state/react";
 import {
   type Href,
   useLocalSearchParams,
@@ -9,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import {
   addMangaHref,
+  editMangaHref,
   trackHref,
 } from "@/features/local-catalog/utils/add-href";
 import { findTwin, type Twin } from "@/features/local-catalog/utils/find-twin";
@@ -16,6 +18,7 @@ import {
   emptyForm,
   entryFrom,
   formErrors,
+  formFrom,
   type MangaForm,
 } from "@/features/local-catalog/utils/manga-form";
 import { MangaSearchDocument } from "@/features/manga/graphql/manga-search.generated";
@@ -23,48 +26,67 @@ import { useConfirmLeave } from "@/features/manga/hooks/use-confirm-leave";
 import { useSheetOver } from "@/features/manga/hooks/use-sheet-over";
 import { titlesOf } from "@/features/manga/utils/anilist-twin";
 import { localCatalog } from "@/features/manga/utils/catalog";
-import { keyParts, mangaHref } from "@/features/manga/utils/manga-key";
+import {
+  keyParts,
+  mangaHref,
+  mangaKey,
+} from "@/features/manga/utils/manga-key";
 import { customName, parseList } from "@/features/manga/utils/parse-list";
+import { isOverDetail } from "@/features/manga/utils/source-list-href";
 import { searchSeries } from "@/features/trackers/mangaupdates/mangaupdates";
 import { canReachMangaUpdates } from "@/features/trackers/mangaupdates/state/series";
 import { MediaListStatus, MediaSort } from "@/graphql/types.generated";
 import { network$ } from "@/state/network";
 import { announce } from "@/utils/announce";
 import { failed } from "@/utils/haptics";
-import { DISCARD } from "../constants";
+import { DISCARD, DISCARD_CHANGES } from "../constants";
 import { twinDialog } from "../utils/twin-dialog";
 
-type Params = { title?: string; list?: string };
+type Params = { title?: string; list?: string; edit?: string };
 
 const PLANNING = MediaListStatus.Planning;
 
-/** The add sheet's form; Save holds the manga and opens its detail. */
+/**
+ * The add sheet's form; Save holds the manga and opens its detail. With
+ * `edit`, it rewrites that local manga's details and goes back.
+ */
 export function useAddManga() {
   const navigation = useNavigation();
   const router = useRouter();
-  const { title, list: rawList } = useLocalSearchParams<Params>();
+  const { title, list: rawList, edit } = useLocalSearchParams<Params>();
   // parseList reads anything else as Reading; an unknown list here is none.
   const list = rawList === parseList(rawList) ? parseList(rawList) : undefined;
+  const editKey = edit ? mangaKey("local", edit) : undefined;
+  const existing = useValue(() =>
+    editKey ? localCatalog.entry(editKey)?.entry : undefined,
+  );
   useSheetOver(
-    (state) => state.index > 0,
-    "/manga",
-    addMangaHref({ title, list }),
+    (state) => (editKey ? isOverDetail(state, editKey) : state.index > 0),
+    editKey ? mangaHref(editKey) : "/manga",
+    editKey ? editMangaHref(editKey) : addMangaHref({ title, list }),
   );
 
-  const [form, setForm] = useState(() => emptyForm(title ?? ""));
+  // The entry as opened: a sync meanwhile mustn't read as the user's edits.
+  const [base] = useState(existing);
+  const initial = () => (base ? formFrom(base) : emptyForm(title));
+  const [form, setForm] = useState(initial);
   // Errors show once Save was tried, then follow the typing.
   const [tried, setTried] = useState(false);
-  const errors = formErrors(form);
+  const errors = formErrors(form, base);
   const valid = Object.keys(errors).length === 0;
-  const edited = JSON.stringify(form) !== JSON.stringify(emptyForm(title));
-  const leave = useConfirmLeave(edited ? DISCARD : undefined);
+  const edited = JSON.stringify(form) !== JSON.stringify(initial());
+  const leave = useConfirmLeave(
+    edited ? (editKey ? DISCARD_CHANGES : DISCARD) : undefined,
+  );
 
   // A replace is a removal too: it runs once `release` has let the screen go.
-  const [leaving, setLeaving] = useState<Href>();
+  const [leaving, setLeaving] = useState<Href | "back">();
   useEffect(() => {
-    if (leaving && navigation.isFocused()) router.replace(leaving);
+    if (!leaving || !navigation.isFocused()) return;
+    if (leaving === "back") navigation.goBack();
+    else router.replace(leaving);
   }, [leaving, navigation, router]);
-  const leaveFor = (href: Href) => {
+  const leaveFor = (href: Href | "back") => {
     setLeaving(href);
     leave.release();
   };
@@ -90,6 +112,21 @@ export function useAddManga() {
       setTried(true);
       failed();
       announce(Object.values(errors)[0] ?? "");
+      return;
+    }
+    if (editKey) {
+      if (!existing || !base) {
+        failed();
+        toast.error("This manga isn't in your catalog anymore");
+        return;
+      }
+      try {
+        localCatalog.edit(entryFrom(form, { id: existing.id, existing, base }));
+        leaveFor("back");
+      } catch (error) {
+        failed();
+        toast.error((error as Error).message);
+      }
       return;
     }
     checking.current = true;
@@ -156,6 +193,8 @@ export function useAddManga() {
     set: <K extends keyof MangaForm>(key: K, value: MangaForm[K]) =>
       setForm((current) => ({ ...current, [key]: value })),
     errors: tried ? errors : {},
+    /** Editing an existing manga rather than adding one. */
+    editing: !!editKey,
     save: () => void save(),
     /** Save is looking for the same manga elsewhere. */
     busy,

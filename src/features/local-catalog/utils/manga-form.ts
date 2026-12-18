@@ -186,19 +186,20 @@ function titleOf(form: MangaForm, existing?: CatalogEntry) {
 }
 
 /**
- * The catalog entry for a valid form, stamped `now`. An edit writes only
- * the fields the user changed, so the rest stay as the entry had them.
+ * The catalog entry for a valid form, stamped `now`. An edit writes only the
+ * fields changed from `base` (the entry the form opened with) onto `existing`.
  */
 export function entryFrom(
   form: MangaForm,
   {
     id,
     existing,
+    base = existing,
     now = Date.now(),
-  }: { id: number; existing?: CatalogEntry; now?: number },
+  }: { id: number; existing?: CatalogEntry; base?: CatalogEntry; now?: number },
 ): CatalogEntry {
   const out: Record<string, unknown> = { ...existing, id, type: "MANGA" };
-  for (const key of changedFields(form, existing))
+  for (const key of changedFields(form, base))
     for (const [k, v] of Object.entries(WRITERS[key](form)))
       if (v === undefined) delete out[k];
       else out[k] = v;

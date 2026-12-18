@@ -171,4 +171,22 @@ describe("manga form", () => {
       "volumes",
     ]);
   });
+
+  it("writes only the user's changes onto an entry a sync changed since", () => {
+    const base = {
+      id: 7,
+      title: { userPreferred: "Example" },
+      description: "Old",
+      updatedAt: 1,
+    } as CatalogEntry;
+    const synced = {
+      ...base,
+      description: "From another device",
+      updatedAt: 3,
+    };
+    const form = { ...formFrom(base), title: "Example Renamed" };
+    const entry = entryFrom(form, { id: 7, existing: synced, base, now: 9 });
+    expect(entry.description).toBe("From another device");
+    expect(entry.title.userPreferred).toBe("Example Renamed");
+  });
 });

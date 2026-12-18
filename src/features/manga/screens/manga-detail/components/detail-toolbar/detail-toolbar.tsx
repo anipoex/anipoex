@@ -13,6 +13,7 @@ import { useThemeColor } from "@/hooks/use-theme-color";
 import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
 import { useDownloadMenu } from "./hooks/use-download-menu";
+import { useLocalMenu } from "./hooks/use-local-menu";
 
 interface DetailToolbarProps {
   manga: MangaDetail;
@@ -34,6 +35,7 @@ export function DetailToolbar({
 }: DetailToolbarProps) {
   const mutedForeground = useThemeColor("muted-foreground");
   const download = useDownloadMenu(manga, chapters, match, sourceName);
+  const local = useLocalMenu(manga);
   // A toolbar menu can't hang a dialog: confirming rows open this one.
   const [confirming, setConfirming] = useState<MenuAction | null>(null);
   const config =
@@ -114,10 +116,25 @@ export function DetailToolbar({
                   : "View on AniList"}
               </Stack.Toolbar.MenuAction>
             )}
+            {local.map((item) => (
+              <Stack.Toolbar.MenuAction
+                key={item.label}
+                // From `Icons`, typed as the menu's wider `IconName`.
+                icon={item.icon as typeof Icons.edit}
+                destructive={item.destructive}
+                onPress={
+                  item.onPressMode === "dialog"
+                    ? () => setConfirming(item)
+                    : item.onPress
+                }
+              >
+                {item.label}
+              </Stack.Toolbar.MenuAction>
+            ))}
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
       </Toolbar>
-      {download && (
+      {(download || local.length > 0) && (
         <Dialog
           open={!!config}
           onOpenChange={(open) => !open && setConfirming(null)}

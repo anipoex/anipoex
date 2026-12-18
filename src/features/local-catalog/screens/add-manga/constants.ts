@@ -12,6 +12,11 @@ export const DISCARD: LeaveConfirm = {
   destructive: true,
 };
 
+export const DISCARD_CHANGES: LeaveConfirm = {
+  ...DISCARD,
+  title: "Discard your changes?",
+};
+
 export const REQUIRED_HINT = "Only the title is needed.";
 
 type TextKey = {
