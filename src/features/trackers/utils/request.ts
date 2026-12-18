@@ -21,6 +21,12 @@ const nextSlot = new Map<string, Promise<void>>();
 /** Until when a tracker asked us to wait (429, 503). */
 const blockedUntil = new Map<string, number>();
 
+/** Forgets every queue and wait, so a test starts with no tracker blocked. */
+export function resetTrackerRequests() {
+  nextSlot.clear();
+  blockedUntil.clear();
+}
+
 async function takeSlot(tracker: TrackerDefinition) {
   const ready = nextSlot.get(tracker.id) ?? Promise.resolve();
   const mine = ready.then(async () => {

@@ -2,17 +2,12 @@ import { afterEach, describe, expect, it, jest, mock } from "bun:test";
 
 mock.module("expo-constants", () => ({ default: { expoConfig: {} } }));
 
-const { retryDelay, trackerRequest, TrackerBusyError } = await import(
-  "./request"
-);
+const { resetTrackerRequests, retryDelay, trackerRequest, TrackerBusyError } =
+  await import("./request");
 type TrackerDefinition = import("../definitions").TrackerDefinition;
 
-// Each test its own id: a queue left waiting on a real timer would hold it.
-const tracker = (
-  minIntervalMs?: number,
-  id: TrackerDefinition["id"] = "mangaupdates",
-): TrackerDefinition => ({
-  id,
+const tracker = (minIntervalMs?: number): TrackerDefinition => ({
+  id: "mangaupdates",
   name: "Tracker A",
   api: "https://api.example.test/v1",
   site: "https://example.test",
@@ -31,7 +26,10 @@ function fakeFetch(answers: Response[]) {
   return { calls, fetchFn };
 }
 
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  resetTrackerRequests();
+});
 
 /** Bun's fake timers have no async advance: step, letting promises run. */
 async function advance(ms: number) {
@@ -78,12 +76,7 @@ describe("trackerRequest", () => {
     const busy = () =>
       new Response("", { status: 429, headers: { "Retry-After": "7" } });
     const { calls, fetchFn } = fakeFetch([busy(), busy()]);
-    const request = trackerRequest(
-      tracker(0, "myanimelist"),
-      "/series/1",
-      {},
-      fetchFn,
-    );
+    const request = trackerRequest(tracker(0), "/series/1", {}, fetchFn);
     let failure: unknown;
     request.catch((e) => {
       failure = e;
@@ -110,7 +103,7 @@ describe("trackerRequest", () => {
       new Response("", { status: 503, headers: { "Retry-After": "600" } }),
     ]);
     await expect(
-      trackerRequest(tracker(0, "local"), "/series/1", {}, fetchFn),
+      trackerRequest(tracker(0), "/series/1", {}, fetchFn),
     ).rejects.toBeInstanceOf(TrackerBusyError);
     expect(calls).toHaveLength(1);
   });
