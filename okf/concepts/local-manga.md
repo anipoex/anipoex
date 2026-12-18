@@ -50,6 +50,11 @@ A local manga in Reading is scanned with AniList's Reading manga (Scan all and A
 scan), notifies its new chapters, and shows in Home's Continue reading and the reading
 queue, each opening its own detail or reader.
 
+A manga added by hand (the Add manga form: only the title is needed) gets a new
+catalog id and opens its detail. Added from a list, it is saved into that list at once;
+otherwise the tracking sheet opens, and the manga is written to the catalog with its
+first save there. Closed without one, nothing is written.
+
 Progress keys that aren't a catalog id belong to other apps and are ignored. In select
 mode, a status, a custom list or Remove changes local manga too, with the tracking
 sheet's rules; their downloads and scans are still left out. A local card's menu offers

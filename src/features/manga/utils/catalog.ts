@@ -1,8 +1,11 @@
+import { observable } from "@legendapp/state";
 import {
   localCatalog$,
   setLocalDocs,
 } from "@/features/local-catalog/state/local-catalog";
 import {
+  type CatalogEntry,
+  newLocalId,
   type ProgressDoc,
   type ProgressEntry,
   TRACKED_SOURCES,
@@ -25,7 +28,7 @@ import {
 import type { MediaListStatus } from "@/graphql/types.generated";
 import { session$ } from "@/state/session";
 import { succeeded } from "@/utils/haptics";
-import { anilistIdOf, keyParts, type MangaKey } from "./manga-key";
+import { anilistIdOf, keyParts, type MangaKey, mangaKey } from "./manga-key";
 import { removeTracking, saveTracking } from "./save-tracking";
 import { fromHundred, toHundred } from "./score-scale";
 import type { SaveVariables } from "./tracking-form";
@@ -75,6 +78,10 @@ const fileKey = (key: MangaKey) => {
   return source === "local" ? id : key;
 };
 
+// Added by hand and not yet in a list: written with its first save, so a
+// cancelled tracking sheet leaves nothing in the gist. Session only.
+const unsaved$ = observable<Record<string, CatalogEntry>>({});
+
 /** Changes the device's copy of the progress file; the next sync sends it. */
 function changeLocal(
   key: MangaKey,
@@ -84,7 +91,14 @@ function changeLocal(
   const docs = localCatalog$.docs.peek();
   if (!docs) throw new Error(NO_CATALOG);
   const progress = change(docs.progress);
-  if (progress !== docs.progress)
+  const added = unsaved$[fileKey(key)].peek();
+  if (added) {
+    unsaved$[fileKey(key)].delete();
+    setLocalDocs({
+      progress,
+      catalog: { ...docs.catalog, manga: [...docs.catalog.manga, added] },
+    });
+  } else if (progress !== docs.progress)
     setLocalDocs({ catalog: docs.catalog, progress });
   if (!quiet) succeeded();
   return progress.manga[fileKey(key)];
@@ -109,6 +123,8 @@ export const localCatalog: Catalog & {
   ): void;
   /** The manga's record in the progress file, for an Undo to put back. */
   saved(key: MangaKey): ProgressEntry | undefined;
+  /** Holds the entry `make` builds with a new id until its first save. */
+  add(make: (id: number) => CatalogEntry): MangaKey;
   /** Undoes a save from `before` to `after`; false when it changed since. */
   undo(
     key: MangaKey,
@@ -119,7 +135,12 @@ export const localCatalog: Catalog & {
   list: () => {
     const docs = localCatalog$.docs.get();
     const series = series$.byId.get();
-    return localMangas(docs?.catalog, docs?.progress, {
+    const unsaved = Object.values(unsaved$.get());
+    const catalog =
+      docs && unsaved.length
+        ? { ...docs.catalog, manga: [...docs.catalog.manga, ...unsaved] }
+        : docs?.catalog;
+    return localMangas(catalog, docs?.progress, {
       source: series,
       entry: (_tracker, id) => {
         const cached = series?.[id];
@@ -133,6 +154,13 @@ export const localCatalog: Catalog & {
   linkOnSave: (key, links) =>
     links ? pendingLinks.set(key, links) : pendingLinks.delete(key),
   saved: (key) => localCatalog$.docs.peek()?.progress.manga[fileKey(key)],
+  add: (make) => {
+    const docs = localCatalog$.docs.peek();
+    if (!docs) throw new Error(NO_CATALOG);
+    const entry = make(newLocalId(docs.catalog, docs.progress));
+    unsaved$[entry.id].set(entry);
+    return mangaKey("local", String(entry.id));
+  },
   undo: (key, before, after) => {
     const now = localCatalog.saved(key);
     const next = undoSave(now, before, after, Date.now());

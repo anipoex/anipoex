@@ -12,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { TrackingSheet } from "../tracking-sheet";
 import { useAddCheck } from "./hooks/use-add-check";
+import { useTrackParam } from "./hooks/use-track-param";
 import { useTrackingSummary } from "./hooks/use-tracking-summary";
 
 /** A glass button summing the entry up, or inviting one; the sheet edits it. */
@@ -19,6 +20,7 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
   const [isPresented, setIsPresented] = useState(false);
   const { tracking, label, total, progress, percent } =
     useTrackingSummary(manga);
+  useTrackParam(setIsPresented);
   const { add, dialog } = useAddCheck(manga, () => setIsPresented(true));
   const fgPrimary = foregroundStyle("primary");
 

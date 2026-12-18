@@ -23,6 +23,8 @@ export interface HeaderProps {
   onConfirm: () => void;
   /** OK waits for the edit to change something. */
   canConfirm: boolean;
+  /** What VoiceOver calls the confirm button. */
+  confirmLabel?: string;
 }
 
 /** A field view's title bar, iOS's own sheet pattern: Cancel, title, OK. */
@@ -32,6 +34,7 @@ export function Header({
   onCancel,
   onConfirm,
   canConfirm,
+  confirmLabel = "OK",
 }: HeaderProps) {
   return (
     <HStack spacing={8} modifiers={[padding({ all: 16 })]}>
@@ -76,7 +79,7 @@ export function Header({
           buttonBorderShape("circle"),
           labelStyle("iconOnly"),
           disabled(!canConfirm),
-          accessibilityLabel("OK"),
+          accessibilityLabel(confirmLabel),
         ]}
       >
         <Icon

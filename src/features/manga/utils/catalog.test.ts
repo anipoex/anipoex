@@ -36,7 +36,9 @@ mock.module("@/state/session", () => ({
   session$: observable({ token: "token", user: { id: 1 } }),
 }));
 
-const { anilistCatalog, catalogFor, localCatalog } = await import("./catalog");
+const { anilistCatalog, catalogFor, localCatalog, NO_CATALOG } = await import(
+  "./catalog"
+);
 const { localCatalog$, resetLocalCatalog, setLocalDocs } = await import(
   "@/features/local-catalog/state/local-catalog"
 );
@@ -137,6 +139,46 @@ describe("localCatalog", () => {
       progress: 2,
       score: 83,
     });
+  });
+});
+
+describe("localCatalog add", () => {
+  afterAll(resetLocalCatalog);
+
+  it("holds an added entry until its first save writes both", async () => {
+    setLocalDocs({
+      catalog: { updatedAt: 1, manga: [], anime: [] },
+      progress: { version: 1, updatedAt: 1, manga: {}, anime: {} },
+    });
+    localCatalog$.dirty.set(false);
+    const key = localCatalog.add((id) => ({
+      id,
+      title: { userPreferred: "Example" },
+      updatedAt: 1,
+    }));
+    // Shown, so the detail opens, but nothing to sync yet.
+    expect(localCatalog.entry(key)?.media.title?.userPreferred).toBe("Example");
+    expect(localCatalog$.docs.peek()?.catalog.manga).toEqual([]);
+    expect(localCatalog$.dirty.peek()).toBe(false);
+    await localCatalog.saveProgress(key, {
+      mediaId: 0,
+      status: MediaListStatus.Planning,
+      progress: 0,
+      score: 0,
+    });
+    expect(localCatalog.entry(key)?.media.mediaListEntry?.status).toBe(
+      MediaListStatus.Planning,
+    );
+    expect(localCatalog$.docs.peek()?.catalog.manga).toHaveLength(1);
+    expect(localCatalog.list()).toHaveLength(1);
+    expect(localCatalog$.dirty.peek()).toBe(true);
+  });
+
+  it("refuses without a catalog gist", () => {
+    resetLocalCatalog();
+    expect(() =>
+      localCatalog.add((id) => ({ id, title: { userPreferred: "E" } })),
+    ).toThrow(NO_CATALOG);
   });
 });
 

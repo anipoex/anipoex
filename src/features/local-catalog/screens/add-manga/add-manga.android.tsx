@@ -1,0 +1,293 @@
+import {
+  Box,
+  Button,
+  Column,
+  IconButton,
+  OutlinedTextField,
+  Row,
+  TextButton,
+  useNativeState,
+} from "@expo/ui/jetpack-compose";
+import {
+  fillMaxSize,
+  fillMaxWidth,
+  padding,
+  semantics,
+  verticalScroll,
+  weight,
+} from "@expo/ui/jetpack-compose/modifiers";
+import { useState } from "react";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { GUTTER } from "@/components/native/constants";
+import { heading } from "@/components/native/jetpack-compose/heading";
+import { nestedScrollInteropConnection } from "@/components/native/jetpack-compose/nested-scroll-interop-connection";
+import { SegmentedListItem } from "@/components/native/jetpack-compose/segmented-list-item";
+import { stateDescription } from "@/components/native/jetpack-compose/state-description";
+import { Text } from "@/components/native/jetpack-compose/text";
+import { Dialog } from "@/components/ui/dialog";
+import { Host } from "@/components/ui/host";
+import { Icon, Icons } from "@/components/ui/icon";
+import { Menu } from "@/components/ui/menu";
+import { useSheetFoot } from "@/features/manga/hooks/use-sheet-foot";
+import { useFontFamily } from "@/hooks/use-font";
+import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
+import {
+  COUNT_FIELDS,
+  COVER_FIELD,
+  DATE_FIELDS,
+  DATE_PARTS,
+  KINDS,
+  MORE_FIELDS,
+  RELEASES,
+  REQUIRED_HINT,
+  type TextField,
+  TITLE_FIELDS,
+} from "./constants";
+import { useAddManga } from "./hooks/use-add-manga";
+
+type AddManga = ReturnType<typeof useAddManga>;
+
+const KEYBOARD = { url: "uri", number: "number", lines: "text" } as const;
+
+/** One text field: typing flows native → JS; nothing writes back. */
+function Field({
+  label,
+  initial,
+  input,
+  hint,
+  error,
+  onChange,
+  modifiers = [fillMaxWidth()],
+}: {
+  label: string;
+  initial: string;
+  input?: TextField["input"];
+  hint?: string;
+  error?: string;
+  onChange: (text: string) => void;
+  modifiers?: Parameters<typeof OutlinedTextField>[0]["modifiers"];
+}) {
+  const text = useNativeState(initial);
+  const fontFamily = useFontFamily("normal");
+  const support = error ?? hint;
+  return (
+    <OutlinedTextField
+      value={text}
+      singleLine={input !== "lines"}
+      minLines={input === "lines" ? 2 : undefined}
+      maxLines={input === "lines" ? 8 : undefined}
+      isError={!!error}
+      textStyle={{ fontFamily }}
+      keyboardOptions={{
+        keyboardType: input ? KEYBOARD[input] : "text",
+        capitalization: input === "url" ? "none" : "sentences",
+        autoCorrectEnabled: input !== "url",
+      }}
+      onValueChange={onChange}
+      modifiers={modifiers}
+    >
+      <OutlinedTextField.Label>
+        <Text>{label}</Text>
+      </OutlinedTextField.Label>
+      {/* Kept mounted: a slot added later doesn't show. */}
+      <OutlinedTextField.SupportingText>
+        <Text style={{ typography: "bodySmall" }}>{support ?? ""}</Text>
+      </OutlinedTextField.SupportingText>
+    </OutlinedTextField>
+  );
+}
+
+const textField = (field: TextField, add: AddManga) => (
+  <Field
+    key={field.key}
+    label={field.label}
+    initial={add.form[field.key]}
+    input={field.input}
+    error={add.errors[field.key]}
+    onChange={(text) => add.set(field.key, text)}
+  />
+);
+
+function Choice({
+  label,
+  value,
+  items,
+  index,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  items: { value: string; label: string }[];
+  index: number;
+  onChange: (value: string) => void;
+}) {
+  const m3 = useThemeM3Colors();
+  const name = items.find((item) => item.value === value)?.label;
+  return (
+    <Menu
+      items={items.map((item) => ({
+        label: item.label,
+        checked: item.value === value,
+        onPress: () => onChange(item.value),
+      }))}
+    >
+      <SegmentedListItem
+        index={index}
+        count={3}
+        colors={{ containerColor: m3.surfaceContainer }}
+        verticalAlignment="center"
+      >
+        <Text>{label}</Text>
+        <SegmentedListItem.Trailing>
+          <Row verticalAlignment="center">
+            {name && <Text>{name}</Text>}
+            <Icon name={Icons.chevronDown} color="inherit" />
+          </Row>
+        </SegmentedListItem.Trailing>
+      </SegmentedListItem>
+    </Menu>
+  );
+}
+
+/** A manga added by hand: the title, and the catalog's other fields. */
+export function AddManga() {
+  const add = useAddManga();
+  const m3 = useThemeM3Colors();
+  const insets = useSafeAreaInsets();
+  const [more, setMore] = useState(false);
+  const { hidden, sheet, measure } = useSheetFoot();
+
+  return (
+    <View
+      ref={sheet}
+      onLayout={measure}
+      className="flex-1"
+      style={{ paddingBottom: hidden }}
+    >
+      {/* The sheet drags from the header; the form's Host only scrolls. */}
+      <Host matchContents={{ vertical: true }}>
+        <Row
+          verticalAlignment="center"
+          horizontalArrangement={{ spacedBy: 8 }}
+          modifiers={[
+            fillMaxWidth(),
+            padding(GUTTER + insets.left, 8, GUTTER + insets.right, 8),
+          ]}
+        >
+          <IconButton
+            onClick={add.close}
+            modifiers={[semantics({ contentDescription: "Cancel" })]}
+          >
+            <Icon name={Icons.close} color="inherit" />
+          </IconButton>
+          <Text
+            style={{ typography: "titleLarge" }}
+            modifiers={[weight(1), heading()]}
+          >
+            Add manga
+          </Text>
+          <Button onClick={add.save}>
+            <Text style={{ typography: "labelLarge" }}>Save</Text>
+          </Button>
+        </Row>
+      </Host>
+      <Host className="flex-1">
+        <Box modifiers={[fillMaxSize(), nestedScrollInteropConnection()]}>
+          <Column
+            verticalArrangement={{ spacedBy: 12 }}
+            modifiers={[
+              fillMaxWidth(),
+              verticalScroll(),
+              padding(GUTTER + insets.left, 0, GUTTER + insets.right, GUTTER),
+            ]}
+          >
+            <Field
+              label="Title"
+              initial={add.form.title}
+              hint={REQUIRED_HINT}
+              error={add.errors.title}
+              onChange={(text) => add.set("title", text)}
+            />
+            <TextButton
+              onClick={() => setMore(!more)}
+              modifiers={[stateDescription(more ? "Expanded" : "Collapsed")]}
+            >
+              <Text style={{ typography: "labelLarge" }}>More details</Text>
+              <Icon
+                name={more ? Icons.collapse : Icons.expand}
+                color="inherit"
+              />
+            </TextButton>
+            {more && (
+              <Column verticalArrangement={{ spacedBy: 12 }}>
+                {textField(COVER_FIELD, add)}
+                {TITLE_FIELDS.map((field) => textField(field, add))}
+                <Column verticalArrangement={{ spacedBy: 2 }}>
+                  <Choice
+                    label="Format"
+                    value={add.form.kind}
+                    items={KINDS}
+                    index={0}
+                    onChange={(kind) =>
+                      add.set("kind", kind as AddManga["form"]["kind"])
+                    }
+                  />
+                  <Choice
+                    label="Release"
+                    value={add.form.status}
+                    items={RELEASES}
+                    index={1}
+                    onChange={(status) => add.set("status", status)}
+                  />
+                  <SegmentedListItem
+                    index={2}
+                    count={3}
+                    checked={add.form.adult}
+                    onPress={() => add.set("adult", !add.form.adult)}
+                    colors={{ containerColor: m3.surfaceContainer }}
+                    verticalAlignment="center"
+                  >
+                    <Text>Adult content</Text>
+                  </SegmentedListItem>
+                </Column>
+                <Row horizontalArrangement={{ spacedBy: 12 }}>
+                  {COUNT_FIELDS.map((field) => (
+                    <Field
+                      key={field.key}
+                      label={field.label}
+                      initial={add.form[field.key]}
+                      input="number"
+                      error={add.errors[field.key]}
+                      onChange={(text) => add.set(field.key, text)}
+                      modifiers={[weight(1)]}
+                    />
+                  ))}
+                </Row>
+                {DATE_FIELDS.map(({ key, label }) => (
+                  <Row key={key} horizontalArrangement={{ spacedBy: 8 }}>
+                    {DATE_PARTS.map(({ part, label: name }) => (
+                      <Field
+                        key={part}
+                        label={`${label} ${name.toLowerCase()}`}
+                        initial={add.form[key][part]}
+                        input="number"
+                        error={part === "year" ? add.errors[key] : undefined}
+                        onChange={(text) =>
+                          add.set(key, { ...add.form[key], [part]: text })
+                        }
+                        modifiers={[weight(part === "year" ? 1.4 : 1)]}
+                      />
+                    ))}
+                  </Row>
+                ))}
+                {MORE_FIELDS.map((field) => textField(field, add))}
+              </Column>
+            )}
+          </Column>
+        </Box>
+        <Dialog {...add.dialog} />
+      </Host>
+    </View>
+  );
+}

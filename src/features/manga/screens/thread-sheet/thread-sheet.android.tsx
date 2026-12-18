@@ -26,10 +26,10 @@ import { Dialog } from "@/components/ui/dialog";
 import { Host } from "@/components/ui/host";
 import { ListFooter } from "@/features/manga/components/list-footer";
 import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
+import { useSheetFoot } from "@/features/manga/hooks/use-sheet-foot";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { CommentItem, FoldItem } from "./components/comment-item";
 import { ReplyField } from "./components/reply-field";
-import { useSheetFoot } from "./hooks/use-sheet-foot";
 import { useThreadSheet } from "./hooks/use-thread-sheet";
 
 /** A thread as a sheet over the detail: its post, then its comments as a tree. */
