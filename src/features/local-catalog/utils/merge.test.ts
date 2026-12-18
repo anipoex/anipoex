@@ -6,6 +6,7 @@ import {
   type ProgressDoc,
 } from "./files";
 import {
+  editedHere,
   mergeCatalog,
   mergeProgress,
   sameCatalog,
@@ -162,6 +163,16 @@ describe("mergeCatalog", () => {
     const merged = mergeCatalog(catalog(entry(1, 1)), remote, {});
     expect(merged.anime).toEqual([entry(9, 1)]);
     expect(merged.lists).toEqual(["x"]);
+  });
+});
+
+describe("editedHere", () => {
+  it("finds entries new, edited or removed since the last read", () => {
+    const gone = { id: 3, updatedAt: 1, deletedAt: 6 };
+    const local = catalog(entry(1, 1), entry(2, 5), gone, entry(4, 1));
+    expect(editedHere(local, { 1: 1, 2: 1, 3: 1 }).map((e) => e.id)).toEqual([
+      2, 3, 4,
+    ]);
   });
 });
 

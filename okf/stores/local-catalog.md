@@ -19,10 +19,14 @@ nothing. `name` is the gist's description, which Settings shows as the catalog's
 
 The read runs with every sync while GitHub is connected, a gist is chosen
 ([Settings](settings.md), `localCatalog.gistId`) and the device is online. When the copy
-is `dirty`, the sync sends it instead: it reads the gist fresh, merges, and writes the
-progress file only; the catalog file is never written here. GitHub can't refuse a write
+is `dirty`, the sync sends it instead: it reads the gist fresh, merges, and writes each
+file that changed, both in one write. Only the catalog entries changed here (added,
+edited or removed since the last read, and kept by the merge) are written, into the
+gist's own text: every other entry stays as the file has it, ones anipoex can't read
+included. GitHub can't refuse a write
 made over a newer version, so after each one the gist's history is checked: a version
-another app wrote between the read and the write is read and merged in, and the merge
+another app wrote between the read and the write is read and merged in (its entries
+join this device's; one it removed without a tombstone stays), and the merge
 written again, up to three times; a merge left after the third waits, dirty, for the next sync. Each such version keeps the progress of a manga its own catalog added. Only an edit on this device
 makes the copy dirty: a read that differs from the gist (a manga removed elsewhere, which
 the progress file can't mark) is kept here but never sent back. A change also sends itself a few seconds after the last edit, or as

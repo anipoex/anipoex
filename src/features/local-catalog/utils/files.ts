@@ -255,6 +255,38 @@ export function serializeCatalog(doc: CatalogDoc) {
   );
 }
 
+/**
+ * The catalog file's `raw` text with `rows` in place of their ids, in id
+ * order, and every other row as the file has it, those this app can't read
+ * included: a write changes only what this device changed.
+ */
+export function patchCatalog(
+  raw: string,
+  rows: (CatalogEntry | Tombstone)[],
+  updatedAt: number,
+) {
+  const data = parseJson(raw);
+  const doc = Array.isArray(data) ? { manga: data } : (asObject(data) ?? {});
+  const idOf = (item: unknown) => Number(asObject(item)?.id);
+  let manga: unknown[] = Array.isArray(doc.manga) ? doc.manga : [];
+  for (const row of rows) {
+    manga = manga.filter((item) => idOf(item) !== row.id);
+    const at = manga.findIndex((item) => idOf(item) > row.id);
+    manga.splice(at < 0 ? manga.length : at, 0, canonical(row));
+  }
+  // The extension's order for its four keys; any other key follows them.
+  const out: Record<string, unknown> = {
+    version: 2,
+    updatedAt,
+    manga,
+    anime: [],
+    ...doc,
+  };
+  out.updatedAt = updatedAt;
+  out.manga = manga;
+  return JSON.stringify(out, null, 2);
+}
+
 /** The progress file as the extension writes it; see `serializeCatalog`. */
 export function serializeProgress(doc: ProgressDoc) {
   const { version, updatedAt, manga, anime, ...rest } = doc;

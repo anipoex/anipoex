@@ -5,6 +5,7 @@ import {
   newLocalId,
   parseCatalog,
   parseProgress,
+  patchCatalog,
   serializeCatalog,
   serializeProgress,
 } from "./files";
@@ -154,6 +155,52 @@ describe("local catalog files", () => {
       { id: 2, updatedAt: 4, deletedAt: 4, extra: "kept" },
       { id: 3, title: { userPreferred: "C", english: "C" }, updatedAt: 9 },
     ]);
+  });
+
+  it("patches only the given rows into the file, leaving the rest as it is", () => {
+    const raw = JSON.stringify(
+      {
+        version: 2,
+        updatedAt: 1,
+        manga: [
+          { id: 1, title: "Kept as a string", updatedAt: 1 },
+          { id: 5, title: {}, note: "unreadable" },
+          { id: 9, title: { userPreferred: "Old" }, updatedAt: 1 },
+        ],
+        anime: [{ id: 2, title: "An anime" }],
+      },
+      null,
+      2,
+    );
+    const text = patchCatalog(
+      raw,
+      [
+        { id: 9, updatedAt: 4, deletedAt: 4 },
+        { id: 3, title: { userPreferred: "New" }, updatedAt: 4 },
+      ],
+      4,
+    );
+    const doc = JSON.parse(text);
+    expect(Object.keys(doc)).toEqual([
+      "version",
+      "updatedAt",
+      "manga",
+      "anime",
+    ]);
+    expect(doc.updatedAt).toBe(4);
+    expect(doc.manga).toEqual([
+      { id: 1, title: "Kept as a string", updatedAt: 1 },
+      { id: 3, title: { userPreferred: "New" }, updatedAt: 4 },
+      { id: 5, title: {}, note: "unreadable" },
+      { id: 9, deletedAt: 4, updatedAt: 4 },
+    ]);
+    expect(doc.anime).toEqual([{ id: 2, title: "An anime" }]);
+    expect(JSON.parse(patchCatalog("", [], 1))).toEqual({
+      version: 2,
+      updatedAt: 1,
+      manga: [],
+      anime: [],
+    });
   });
 
   it("gives a new manga an id no entry, tombstone or progress key holds", () => {

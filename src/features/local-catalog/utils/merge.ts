@@ -65,6 +65,13 @@ export function mergeCatalog(
   };
 }
 
+/** Entries changed here since the gist was last read: new, edited or removed. */
+export const editedHere = (catalog: CatalogDoc, seen: Seen) =>
+  catalog.manga.filter((e) => {
+    const read = seen[e.id];
+    return read == null || stampOf(asRecord(e)) > read;
+  });
+
 /** The `seen` to keep after reading `remote`. */
 export const seenOf = (remote: CatalogDoc): Seen =>
   Object.fromEntries(remote.manga.map((e) => [e.id, stampOf(asRecord(e))]));
