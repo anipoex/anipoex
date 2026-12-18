@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+* **Tracker logos**: an AniList manga names AniList on its own meta line too, with its logo, and a search result from MangaUpdates shows MangaUpdates' logo in its corner badge. Updated [Local manga](concepts/local-manga.md).
 * **Source line on the detail**: a local or MangaUpdates manga names its source on its own meta line, above its kind, with the tracker's logo or the Local icon. Updated [Local manga](concepts/local-manga.md).
 * **Tracker entries elsewhere**: older anipoex builds and the media app's extension keep `mangaupdates:` entries untouched without showing them. Updated [Local catalog](stores/local-catalog.md) and [Tracker](concepts/tracker.md).
 * **Duplicates**: a MangaUpdates hit that is already yours (its own entry, or a local manga linked to it) shows and opens that entry; adding a series checks AniList's title search once, offers Use AniList first, and keeps a confirmed match as `trackers.anilist`. Updated [MangaUpdates series search](operations/mangaupdates-search.md) and [Local catalog](stores/local-catalog.md).

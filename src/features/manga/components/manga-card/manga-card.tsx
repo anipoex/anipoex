@@ -311,6 +311,7 @@ export function MangaCard({
                   <Badge
                     color={corner.color}
                     icon={corner.icon}
+                    image={corner.logo}
                     className="me-auto"
                   />
                 ))}

@@ -1,5 +1,9 @@
 import { Badge as BadgeView } from "@expo/ui/jetpack-compose";
-import { testID as testIDModifier } from "@expo/ui/jetpack-compose/modifiers";
+import {
+  size,
+  testID as testIDModifier,
+} from "@expo/ui/jetpack-compose/modifiers";
+import { Image } from "@/components/native/jetpack-compose/image";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { SEMANTIC_COLOR, type SemanticColor } from "../colors";
@@ -33,6 +37,7 @@ export function Badge({
   children,
   color = "secondary",
   icon,
+  image,
   testID,
 }: BadgeProps) {
   const { container, content } = useColors(color);
@@ -46,7 +51,9 @@ export function Badge({
         contentColor={content}
         modifiers={testID ? [testIDModifier(testID)] : []}
       >
-        {icon ? (
+        {image ? (
+          <Image source={image} transition={0} modifiers={[size(12, 12)]} />
+        ) : icon ? (
           <Icon name={icon} size={12} color={content} />
         ) : children == null ? null : (
           // What the BadgeView itself sets: @expo/ui's Text never reads it.

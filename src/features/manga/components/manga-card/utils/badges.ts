@@ -8,6 +8,8 @@ import { STATUS_COLOR, STATUS_ICON } from "../constants";
 /** A badge in the cover's corner: icon and colour. */
 export interface CornerMark {
   icon: IconName;
+  /** Drawn in place of the icon when there is one. */
+  logo?: { uri: string };
   color: SemanticColor;
 }
 

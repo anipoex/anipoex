@@ -188,7 +188,13 @@ export function MangaCard({
               <SplitBadge segments={[{ color: "secondary", ...shownRank }]} />
             </HStack>
           ) : (
-            corner && <Badge color={corner.color} icon={corner.icon} />
+            corner && (
+              <Badge
+                color={corner.color}
+                icon={corner.icon}
+                image={corner.logo}
+              />
+            )
           )}
         </HStack>
       )}

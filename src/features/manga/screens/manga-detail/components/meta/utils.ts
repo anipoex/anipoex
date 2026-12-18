@@ -81,16 +81,17 @@ export function metaLines(manga: MangaDetail) {
   return {
     titles: titleRows(manga),
     state,
-    // Nothing else on the detail shows it isn't AniList's.
-    source: manga.local ? sourceOf(manga) : undefined,
+    source: sourceOf(manga),
     kind,
     country,
   };
 }
 
-/** Where a manga not from AniList comes from: a tracking site, or Local. */
+/** Where the manga comes from: a tracking site, or Local. */
 function sourceOf(manga: MangaDetail) {
-  const source = manga.key && keyParts(manga.key).source;
+  const source = manga.local
+    ? manga.key && keyParts(manga.key).source
+    : "anilist";
   const tracker = TRACKERS.find((t) => t.id === source);
   return { name: tracker?.name ?? "Local", logo: tracker?.logo };
 }

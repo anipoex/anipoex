@@ -8,6 +8,7 @@ import {
   padding,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
+import { Image } from "@/components/native/swift-ui/image";
 import { Text } from "@/components/native/swift-ui/text";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { SEMANTIC_COLOR } from "../colors";
@@ -28,6 +29,7 @@ export function Badge({
   children,
   color = "secondary",
   icon,
+  image,
   testID,
 }: BadgeProps) {
   // No native badge to inherit from: `destructive` is the red it would be.
@@ -43,7 +45,15 @@ export function Badge({
             background(container, shapes.circle()),
           ]}
         >
-          <Icon name={icon} size={11} color={content} />
+          {image ? (
+            <Image
+              source={image}
+              transition={0}
+              modifiers={[frame({ width: 11, height: 11 })]}
+            />
+          ) : (
+            <Icon name={icon} size={11} color={content} />
+          )}
         </HStack>
       ) : children == null ? (
         <Circle

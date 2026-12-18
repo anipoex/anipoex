@@ -61,7 +61,7 @@ describe("titleRows", () => {
 });
 
 describe("metaLines", () => {
-  test("a manga not from AniList names its source on a line of its own", () => {
+  test("every manga names its source on a line of its own", () => {
     const local = {
       local: true,
       format: MediaFormat.Manga,
@@ -71,7 +71,9 @@ describe("metaLines", () => {
       source: { name: "Local", logo: undefined },
       kind: "Manhwa",
     });
-    expect(metaLines({ ...local, local: false }).source).toBeUndefined();
+    const anilist = metaLines({ ...local, local: false }).source;
+    expect(anilist?.name).toBe("AniList");
+    expect(anilist?.logo?.uri).toStartWith("data:image/png;base64,");
     const tracked = metaLines({ ...local, key: "mangaupdates:55808135203" });
     expect(tracked.source?.name).toBe("MangaUpdates");
     expect(tracked.source?.logo).toBeDefined();

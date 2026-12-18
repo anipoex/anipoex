@@ -30,8 +30,8 @@ list name the account lacks stays in the file, unseen. Sorting by score converts
 
 Its detail reads the catalog alone, never AniList, offline included: titles, cover,
 banner, description, format, origin, dates, status and chapters, with a "Local" line
-above its kind in the meta lines (a tracker entry names its tracker there, with its
-logo) and the catalog's site as its website. AniList's parts (community figures,
+above its kind in the meta lines (where an AniList manga or a tracker entry names its
+tracker, with its logo) and the catalog's site as its website. AniList's parts (community figures,
 reviews, discussions, other seasons, history) don't show, and refreshing it reads the
 gist. Its tracking row opens the same tracking sheet as an AniList manga: status,
 progress, score (shown in the viewer's [score format](score-format.md)), dates and custom

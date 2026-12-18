@@ -1,5 +1,5 @@
-import type { ImageRequireSource } from "react-native";
 import type { MangaSource } from "@/features/manga/utils/manga-key";
+import { ANILIST_LOGO, MANGAUPDATES_LOGO } from "./logos";
 
 /**
  * A tracking site anipoex talks to: the one place its addresses and limits
@@ -19,7 +19,7 @@ export interface TrackerDefinition {
   /** It refuses browser pages: desktop asks through its main process. */
   noBrowser?: boolean;
   /** Its small mark, drawn beside its name at an icon's size. */
-  logo?: ImageRequireSource;
+  logo?: { uri: string };
 }
 
 const ANILIST_SITE = "https://anilist.co";
@@ -31,6 +31,7 @@ export const anilist: TrackerDefinition = {
   api: process.env.EXPO_PUBLIC_ANILIST_GRAPHQL_URL ?? "",
   site: ANILIST_SITE,
   mangaUrl: (id) => new URL(`manga/${id}`, `${ANILIST_SITE}/`).href,
+  logo: ANILIST_LOGO,
 };
 
 /** Docs and acceptable use: https://api.mangaupdates.com/ */
@@ -44,7 +45,7 @@ export const mangaupdates: TrackerDefinition = {
   // Search allows about 2 a second per client.
   minIntervalMs: 600,
   noBrowser: true,
-  logo: require("@/assets/images/trackers/mangaupdates.png"),
+  logo: MANGAUPDATES_LOGO,
 };
 
 export const TRACKERS = [anilist, mangaupdates];

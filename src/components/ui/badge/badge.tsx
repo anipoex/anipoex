@@ -16,6 +16,8 @@ export interface BadgeProps {
    * fit where a word wouldn't. Build it with `Icon.select`.
    */
   icon?: IconName;
+  /** A mark drawn in place of `icon` (still required), at its size: a logo. */
+  image?: { uri: string };
   /**
    * A status badge with text is a tint of its color, read on a row. Keep the
    * solid fill where it sits on an image, like a count over a cover.
@@ -31,6 +33,7 @@ export function Badge({
   children,
   color = "secondary",
   icon,
+  image,
   solid,
   className,
 }: BadgeProps) {
@@ -50,7 +53,14 @@ export function Badge({
         className,
       )}
     >
-      {icon ? <Icon name={icon} size={12} inline /> : dot ? null : children}
+      {image ? (
+        // An img, not RN's Image: a <p> can hold a span's img, not a div.
+        <img src={image.uri} alt="" className="size-3" />
+      ) : icon ? (
+        <Icon name={icon} size={12} inline />
+      ) : dot ? null : (
+        children
+      )}
     </span>
   );
 }

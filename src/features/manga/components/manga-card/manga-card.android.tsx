@@ -160,7 +160,13 @@ export function MangaCard({
           {shownRank ? (
             <SplitBadge segments={[{ color: "secondary", ...shownRank }]} />
           ) : (
-            corner && <Badge color={corner.color} icon={corner.icon} />
+            corner && (
+              <Badge
+                color={corner.color}
+                icon={corner.icon}
+                image={corner.logo}
+              />
+            )
           )}
         </Box>
       )}

@@ -64,7 +64,7 @@ const SOURCE_MARKS: Partial<
 > = {
   local: { mark: { icon: Icons.device, color: "info" }, label: "Local" },
   mangaupdates: {
-    mark: { icon: Icons.website, color: "info" },
+    mark: { icon: Icons.website, logo: mangaupdates.logo, color: "info" },
     label: mangaupdates.name,
   },
 };
