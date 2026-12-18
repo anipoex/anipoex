@@ -34,6 +34,7 @@ export function MangaGrid({
   loading,
   empty,
   header,
+  footer,
   scrollKey,
   onRefresh,
   refreshing = false,
@@ -112,6 +113,7 @@ export function MangaGrid({
             <Loader />
           </Box>
         )}
+        {rows.length > 0 && footer}
       </LazyColumn>
       {/* Over the list, not in it: a lazy item has no height to fill. */}
       {loading ? <LoadingState /> : rows.length === 0 && !settling && empty}

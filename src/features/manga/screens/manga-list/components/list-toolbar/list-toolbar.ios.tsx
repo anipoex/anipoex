@@ -1,6 +1,7 @@
 import { useValue } from "@legendapp/state/react";
 import { router, Stack } from "expo-router";
 import { Icons } from "@/components/ui/icon";
+import { CAN_ADD, openAdd } from "@/features/local-catalog/utils/open-add";
 import { MANGA_STATUS_ENTRIES, mangaCount } from "@/features/manga/constants";
 import { ALL, genresOf } from "@/features/manga/hooks/use-manga-list";
 import {
@@ -109,6 +110,13 @@ export function ListToolbar({ status, list$, onSelect }: ListToolbarProps) {
         tintColor={reading && scanning ? primary : undefined}
         accessibilityLabel="More"
       >
+        <Stack.Toolbar.MenuAction
+          hidden={!CAN_ADD || selecting}
+          icon={Icons.add}
+          onPress={() => openAdd({ list: status })}
+        >
+          Add manga
+        </Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction
           hidden={selecting}
           icon={Icons.select}

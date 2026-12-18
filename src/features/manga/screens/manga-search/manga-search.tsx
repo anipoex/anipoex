@@ -1,4 +1,6 @@
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
+import { AddRow } from "@/features/local-catalog/components/add-row";
+import { CAN_ADD, openAdd } from "@/features/local-catalog/utils/open-add";
 import { MangaGrid } from "@/features/manga/components/manga-grid";
 import {
   placeholderOf,
@@ -15,6 +17,7 @@ import { useSearchRoute } from "./hooks/use-search-route";
 /** AniList's manga for the URL's search, filters above the grid. */
 export function MangaSearch() {
   const { params, search, busy, update, submit, clear } = useSearchRoute();
+  const adding = CAN_ADD && !params.recommended;
 
   return (
     <>
@@ -42,6 +45,7 @@ export function MangaSearch() {
                 ? () => update(withSource(params, "mangaupdates"))
                 : undefined
             }
+            onAdd={adding ? () => openAdd({ title: params.q }) : undefined}
           />
         }
         header={
@@ -52,6 +56,11 @@ export function MangaSearch() {
               )}
             </SearchSource>
           </HeaderInsetView>
+        }
+        footer={
+          adding && params.q && !search.hasMore ? (
+            <AddRow title={params.q} />
+          ) : undefined
         }
         onEndReached={search.hasMore ? search.loadMore : undefined}
       />

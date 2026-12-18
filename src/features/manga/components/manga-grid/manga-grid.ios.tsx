@@ -26,6 +26,7 @@ export function MangaGrid({
   loading,
   empty,
   header,
+  footer,
   scrollKey,
   onRefresh,
   onEndReached,
@@ -111,6 +112,7 @@ export function MangaGrid({
               <Loader />
             </HStack>
           )}
+          {rows.length > 0 && footer}
         </LazyVStack>
       </ScrollView>
       {/* Over the grid, centred in view; a lazy row can't fill it. */}

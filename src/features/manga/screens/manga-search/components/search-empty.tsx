@@ -12,6 +12,7 @@ export function SearchEmpty({
   onRetry,
   onSearchAll,
   onSearchOther,
+  onAdd,
 }: {
   params: SearchParams;
   error: boolean;
@@ -22,7 +23,10 @@ export function SearchEmpty({
   onSearchAll: () => void;
   /** Searches the same text on MangaUpdates, where it can be reached. */
   onSearchOther?: () => void;
+  /** Opens the form to add the manga by hand. */
+  onAdd?: () => void;
 }) {
+  const add = onAdd ? [{ label: "Add manually", onPress: onAdd }] : [];
   if (params.source) {
     if (!params.q)
       return (
@@ -47,6 +51,7 @@ export function SearchEmpty({
       <EmptyState
         title={`Nothing on ${mangaupdates.name}`}
         description={`No series match “${params.q}”.`}
+        actions={add}
       />
     );
   }
@@ -85,8 +90,18 @@ export function SearchEmpty({
           : "No manga match these filters."
       }
       actions={
-        params.q && onSearchOther
-          ? [{ label: `Search ${mangaupdates.name}`, onPress: onSearchOther }]
+        params.q
+          ? [
+              ...(onSearchOther
+                ? [
+                    {
+                      label: `Search ${mangaupdates.name}`,
+                      onPress: onSearchOther,
+                    },
+                  ]
+                : []),
+              ...add,
+            ]
           : undefined
       }
     />

@@ -17,6 +17,7 @@ import { TopAppBar } from "@/components/native/jetpack-compose/top-app-bar";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
+import { CAN_ADD, openAdd } from "@/features/local-catalog/utils/open-add";
 import { MANGA_STATUS_ENTRIES } from "@/features/manga/constants";
 import {
   emptyMangaList,
@@ -109,14 +110,24 @@ function MoreButton({
   );
 }
 
-/** Select, History and, on Reading, its scan: tinted while that scan runs. */
-function MoreAction({ reading }: { reading: boolean }) {
+/** Add, Select, History and, on Reading, its scan: tinted while it runs. */
+function MoreAction({ status }: { status: ListKey }) {
+  const reading = status === MediaListStatus.Current;
   const scanning = useValue(libraryScan$);
   const m3 = useThemeM3Colors();
 
   return (
     <Menu
       items={[
+        ...(CAN_ADD
+          ? [
+              {
+                label: "Add manga",
+                icon: Icons.add,
+                onPress: () => openAdd({ list: status }),
+              },
+            ]
+          : []),
         SELECT_ITEM,
         HISTORY_ITEM,
         ...(reading
@@ -284,7 +295,7 @@ export function MangaList() {
                   />
                 </IconButton>
                 <OptionsAction />
-                <MoreAction reading={status === MediaListStatus.Current} />
+                <MoreAction status={status} />
               </TopAppBar.Actions>
             )}
             {tabs.map(({ key }) =>

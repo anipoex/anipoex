@@ -66,6 +66,7 @@ export function MangaList() {
       <ListToolbar status={status} list$={list$} onSelect={select} />
       {/* The grid runs under the header, which blurs it once scrolled. */}
       <ListGrid
+        status={status}
         list={mangaList}
         query$={query$}
         genre$={genre$}

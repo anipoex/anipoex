@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+* **Add entry points**: Add manga opens from a search (after its results or when nothing matches) and from the Manga tab, for the list shown; with no catalog it opens Settings › Sync. Updated [Local manga](concepts/local-manga.md).
 * **Add a manga by hand**: the Add manga form makes a local manga, written to the catalog with its first list save (at once when added from a list). Updated [Local manga](concepts/local-manga.md).
 * **Format version guard**: a catalog or progress file at a higher `version` than anipoex knows is read but never written; the Sync screen says to update. Updated [Local catalog](stores/local-catalog.md).
 * **Catalog writes**: a sync now writes the catalog entries this device changed into the gist's catalog file, leaving every other entry as it is, in the same write as the progress file, and merges any version another app wrote in between. Updated [Local catalog](stores/local-catalog.md).

@@ -3,17 +3,21 @@ import { useValue } from "@legendapp/state/react";
 import { useRouter } from "expo-router";
 import { memo } from "react";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { CAN_ADD, openAdd } from "@/features/local-catalog/utils/open-add";
 import { ALL } from "@/features/manga/hooks/use-manga-list";
 import {
   clearFilters,
   listOptions$,
 } from "@/features/manga/state/list-options";
 import { hasActiveFilters } from "@/features/manga/utils/list-options";
+import type { ListKey } from "@/features/manga/utils/parse-list";
 
 export const ListEmpty = memo(function ListEmpty({
+  status,
   genre$,
   query$,
 }: {
+  status: ListKey;
   genre$: ObservablePrimitive<string>;
   query$: ObservablePrimitive<string>;
 }) {
@@ -46,6 +50,14 @@ export const ListEmpty = memo(function ListEmpty({
           : []),
         ...(filtered && !query
           ? [{ label: "Clear filters", onPress: clearFilters }]
+          : []),
+        ...(CAN_ADD && !filtered
+          ? [
+              {
+                label: "Add manually",
+                onPress: () => openAdd({ title: query, list: status }),
+              },
+            ]
           : []),
         ...(genre === ALL
           ? []

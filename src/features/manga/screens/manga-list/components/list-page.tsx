@@ -24,6 +24,7 @@ export function ListPage({
 
   return (
     <ListGrid
+      status={status}
       list={list}
       query$={query$}
       genre$={list$.genre}

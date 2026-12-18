@@ -60,7 +60,12 @@ export function MangaList() {
       <ListRedirect list={status} />
       <ListToolbar status={status} list$={list$} onSelect={select} />
       <Host className="flex-1">
-        <ListGrid list={mangaList} query$={query$} genre$={genre$} />
+        <ListGrid
+          status={status}
+          list={mangaList}
+          query$={query$}
+          genre$={genre$}
+        />
         <OptionsSheet />
       </Host>
       {/* After the list: a bottom toolbar is a native view, and the large title

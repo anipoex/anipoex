@@ -14,6 +14,7 @@ import {
   select$,
   showForSelect,
 } from "@/features/manga/state/select-mode";
+import type { ListKey } from "@/features/manga/utils/parse-list";
 import { noop } from "@/utils/utils";
 import { ListEmpty } from "./list-empty";
 
@@ -22,6 +23,7 @@ const SELECT_BAR = Platform.OS === "android" ? 88 : 56;
 
 /** The grid for one list; the caller owns the data (`useMangaList`). */
 export function ListGrid({
+  status,
   list,
   query$,
   genre$,
@@ -29,6 +31,8 @@ export function ListGrid({
   covered,
   selectable = true,
 }: {
+  /** The list shown, which Add files a new manga in. */
+  status: ListKey;
   list: MangaListState;
   query$: ObservablePrimitive<string>;
   genre$: ObservablePrimitive<string>;
@@ -70,7 +74,7 @@ export function ListGrid({
       bottomInset={selecting ? SELECT_BAR : 0}
       manga$={list.manga$}
       loading={list.loading && !list.refetching}
-      empty={<ListEmpty genre$={genre$} query$={query$} />}
+      empty={<ListEmpty status={status} genre$={genre$} query$={query$} />}
       header={header}
       visibleWhenBlurred={covered}
       scrollKey={scrollKey}

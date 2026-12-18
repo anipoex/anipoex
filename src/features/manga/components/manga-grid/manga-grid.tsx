@@ -18,6 +18,8 @@ export interface MangaGridProps {
   empty: ReactElement;
   /** Scrolls with the grid, above it. */
   header?: ReactElement;
+  /** Scrolls with the grid, after its cards; not shown while it's empty. */
+  footer?: ReactElement;
   /** A new key remounts the scroller, so a new filter starts at the top. */
   scrollKey?: string;
   /**
@@ -63,6 +65,7 @@ export function MangaGrid({
   loading,
   empty,
   header,
+  footer,
   scrollKey,
   onEndReached,
   className,
@@ -107,6 +110,7 @@ export function MangaGrid({
         className,
       )}
       ListHeaderComponent={header}
+      ListFooterComponent={!loading && manga.length ? footer : undefined}
       renderItem={({ item }) => (
         <GridItem
           item={item}
