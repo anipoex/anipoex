@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Toolbar } from "@/components/layout/toolbar";
 import { Icons } from "@/components/ui/icon";
 import { isRuntimeAvailable } from "@/features/extensions";
-import { CAN_ADD, openAdd } from "@/features/local-catalog/utils/open-add";
+import { openAdd } from "@/features/local-catalog/utils/open-add";
 import { MANGA_STATUS_ENTRIES } from "@/features/manga/constants";
 import {
   ALL,
@@ -132,7 +132,7 @@ export function ListToolbar({ status, list$, onSelect }: ListToolbarProps) {
           ))}
         </Stack.Toolbar.Menu>
         <Stack.Toolbar.Button
-          hidden={!CAN_ADD || selecting}
+          hidden={selecting}
           icon={Icons.add}
           onPress={() => openAdd({ list: status })}
           accessibilityLabel="Add manga"

@@ -2,7 +2,7 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { Platform } from "react-native";
 import { Host } from "@/components/ui/host";
 import { AddRow } from "@/features/local-catalog/components/add-row";
-import { CAN_ADD, openAdd } from "@/features/local-catalog/utils/open-add";
+import { openAdd } from "@/features/local-catalog/utils/open-add";
 import { MangaGrid } from "@/features/manga/components/manga-grid";
 import {
   placeholderOf,
@@ -26,7 +26,7 @@ import { useSearchRoute } from "./hooks/use-search-route";
  */
 export function MangaSearch() {
   const { params, search, busy, update, submit, clear } = useSearchRoute();
-  const adding = CAN_ADD && !params.recommended;
+  const adding = !params.recommended;
   const headerHeight = useHeaderHeight();
   const anilist = !params.source;
   const filters = anilist && (

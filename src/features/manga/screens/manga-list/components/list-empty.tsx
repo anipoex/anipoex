@@ -3,7 +3,7 @@ import { useValue } from "@legendapp/state/react";
 import { useRouter } from "expo-router";
 import { memo } from "react";
 import { EmptyState } from "@/components/blocks/empty-state";
-import { CAN_ADD, openAdd } from "@/features/local-catalog/utils/open-add";
+import { openAdd } from "@/features/local-catalog/utils/open-add";
 import { ALL } from "@/features/manga/hooks/use-manga-list";
 import {
   clearFilters,
@@ -51,7 +51,7 @@ export const ListEmpty = memo(function ListEmpty({
         ...(filtered && !query
           ? [{ label: "Clear filters", onPress: clearFilters }]
           : []),
-        ...(CAN_ADD && !filtered
+        ...(!filtered
           ? [
               {
                 label: "Add manually",

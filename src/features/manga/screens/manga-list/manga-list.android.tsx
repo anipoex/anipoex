@@ -17,7 +17,7 @@ import { TopAppBar } from "@/components/native/jetpack-compose/top-app-bar";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
-import { CAN_ADD, openAdd } from "@/features/local-catalog/utils/open-add";
+import { openAdd } from "@/features/local-catalog/utils/open-add";
 import { MANGA_STATUS_ENTRIES } from "@/features/manga/constants";
 import {
   emptyMangaList,
@@ -119,15 +119,11 @@ function MoreAction({ status }: { status: ListKey }) {
   return (
     <Menu
       items={[
-        ...(CAN_ADD
-          ? [
-              {
-                label: "Add manga",
-                icon: Icons.add,
-                onPress: () => openAdd({ list: status }),
-              },
-            ]
-          : []),
+        {
+          label: "Add manga",
+          icon: Icons.add,
+          onPress: () => openAdd({ list: status }),
+        },
         SELECT_ITEM,
         HISTORY_ITEM,
         ...(reading
