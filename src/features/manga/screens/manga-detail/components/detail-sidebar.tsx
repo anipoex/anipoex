@@ -1,6 +1,6 @@
 import { Typography } from "panelui-native/components/typography";
 import { Badge } from "panelui-web/badge";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import { Icon, type IconName, Icons } from "@/components/ui/icon";
 import { MangaCard } from "@/features/manga/components/manga-card";
 import { coverCard } from "../utils/cover-card";
@@ -18,10 +18,22 @@ export function DetailSidebar({
   onContinue,
   community,
 }: Pick<DetailListProps, "manga" | "continue$" | "onContinue" | "community">) {
-  const { state, kind, country } = metaLines(manga);
+  const { state, source, kind, country } = metaLines(manga);
   const facts: [IconName, string, React.ReactNode][] = [
     [Icons.person, "Author", manga.author],
     [Icons.calendar, "Status", state],
+    [
+      source?.logo ? Icons.website : Icons.device,
+      "Source",
+      source && (
+        <View className="flex-row items-center gap-2">
+          {!!source.logo && (
+            <Image source={source.logo} className="size-3.5" aria-hidden />
+          )}
+          <Typography type="body-sm">{source.name}</Typography>
+        </View>
+      ),
+    ],
     [Icons.tag, "Format", kind],
     [Icons.country, "Country", country],
     ["book-open", "Chapters", manga.chapters],
@@ -60,7 +72,11 @@ export function DetailSidebar({
                 {label}
               </Typography>
             </View>
-            <Typography type="body-sm">{value}</Typography>
+            {typeof value === "object" ? (
+              value
+            ) : (
+              <Typography type="body-sm">{value}</Typography>
+            )}
           </View>
         ))}
       </View>

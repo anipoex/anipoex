@@ -1,7 +1,9 @@
 import { HStack, VStack } from "@expo/ui/swift-ui";
 import { foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
+import { Image } from "react-native";
 import { Text } from "@/components/native/swift-ui/text";
 import { Badge } from "@/components/ui/badge";
+import { RNHostView } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { STATUS_COLOR } from "@/features/manga/components/manga-card/constants";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
@@ -9,9 +11,10 @@ import { Titles } from "../titles";
 import { metaLines } from "./utils";
 
 const SECONDARY = foregroundStyle("secondary");
+const LOGO = { width: 12, height: 12 };
 
 export function Meta({ manga }: { manga: MangaDetail }) {
-  const { titles, state, kind, country } = metaLines(manga);
+  const { titles, state, source, kind, country } = metaLines(manga);
 
   return (
     <VStack alignment="leading" spacing={8}>
@@ -36,6 +39,21 @@ export function Meta({ manga }: { manga: MangaDetail }) {
           )}
           <Text textStyle="subheadline" modifiers={[SECONDARY]}>
             {state}
+          </Text>
+        </HStack>
+      )}
+
+      {!!source && (
+        <HStack spacing={8}>
+          {source.logo ? (
+            <RNHostView matchContents>
+              <Image source={source.logo} style={LOGO} />
+            </RNHostView>
+          ) : (
+            <Icon name={Icons.device} size={12} muted />
+          )}
+          <Text textStyle="subheadline" modifiers={[SECONDARY]}>
+            {source.name}
           </Text>
         </HStack>
       )}

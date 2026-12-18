@@ -1,3 +1,7 @@
 [test]
 # Native trees have no JS tests; scanning them leaves thousands of fds open and child processes' stdout then reads empty.
 pathIgnorePatterns = ["ios/**", "android/**", "modules/**"]
+
+# A tested module may require a PNG (a tracker's logo): load it as its path.
+[loader]
+".png" = "file"

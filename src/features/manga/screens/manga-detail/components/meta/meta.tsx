@@ -1,6 +1,6 @@
 import { Typography } from "panelui-native/components/typography";
 import { cn } from "panelui-native/utils/cn";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
 import { STATUS_COLOR } from "@/features/manga/components/manga-card/constants";
@@ -15,7 +15,7 @@ export function Meta({
   manga: MangaDetail;
   className?: string;
 }) {
-  const { titles, state, kind, country } = metaLines(manga);
+  const { titles, state, source, kind, country } = metaLines(manga);
 
   return (
     <View className={cn("items-start gap-2", className)}>
@@ -39,6 +39,19 @@ export function Meta({
           )}
           <Typography type="body-sm" muted>
             {state}
+          </Typography>
+        </View>
+      )}
+
+      {!!source && (
+        <View className="flex-row items-center gap-2">
+          {source.logo ? (
+            <Image source={source.logo} className="size-3" aria-hidden />
+          ) : (
+            <Icon name={Icons.device} size={12} muted />
+          )}
+          <Typography type="body-sm" muted>
+            {source.name}
           </Typography>
         </View>
       )}

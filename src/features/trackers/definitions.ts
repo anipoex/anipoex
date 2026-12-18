@@ -1,3 +1,4 @@
+import type { ImageRequireSource } from "react-native";
 import type { MangaSource } from "@/features/manga/utils/manga-key";
 
 /**
@@ -17,6 +18,8 @@ export interface TrackerDefinition {
   minIntervalMs?: number;
   /** It refuses browser pages: desktop asks through its main process. */
   noBrowser?: boolean;
+  /** Its small mark, drawn beside its name at an icon's size. */
+  logo?: ImageRequireSource;
 }
 
 const ANILIST_SITE = "https://anilist.co";
@@ -41,6 +44,7 @@ export const mangaupdates: TrackerDefinition = {
   // Search allows about 2 a second per client.
   minIntervalMs: 600,
   noBrowser: true,
+  logo: require("@/assets/images/trackers/mangaupdates.png"),
 };
 
 export const TRACKERS = [anilist, mangaupdates];

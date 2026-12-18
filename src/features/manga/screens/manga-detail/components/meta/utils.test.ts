@@ -61,16 +61,20 @@ describe("titleRows", () => {
 });
 
 describe("metaLines", () => {
-  test("a local manga says so before its kind", () => {
+  test("a manga not from AniList names its source on a line of its own", () => {
     const local = {
       local: true,
       format: MediaFormat.Manga,
       countryOfOrigin: "KR",
     } as MangaDetail;
-    expect(metaLines(local).kind).toBe("Local · Manhwa");
-    expect(metaLines({ ...local, local: false }).kind).toBe("Manhwa");
-    expect(metaLines({ ...local, key: "mangaupdates:55808135203" }).kind).toBe(
-      "MangaUpdates · Manhwa",
-    );
+    expect(metaLines(local)).toMatchObject({
+      source: { name: "Local", logo: undefined },
+      kind: "Manhwa",
+    });
+    expect(metaLines({ ...local, local: false }).source).toBeUndefined();
+    const tracked = metaLines({ ...local, key: "mangaupdates:55808135203" });
+    expect(tracked.source?.name).toBe("MangaUpdates");
+    expect(tracked.source?.logo).toBeDefined();
+    expect(tracked.kind).toBe("Manhwa");
   });
 });
