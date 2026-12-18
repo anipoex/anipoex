@@ -168,6 +168,7 @@ Legend State gotchas:
 # Sync
 
 - Fast Refresh of a module under `src/features/sync`, or of one it imports that also exports non-components (`toast`), leaves the old engine running beside the new one, with the same device id: fully reload every app that runs it. With a flag of its own, the old copy stamped each pull as a local change and the two rewrote the gist every 3 s until GitHub refused writes with a 403 "API rate limit exceeded"; their syncs overlapped too, and the desktop folder's writes failed with ENOENT. State the copies share lives on `globalThis`: `applying` (`utils/watch-table.ts`), the sync lock (`state/engine.ts`).
+- A merge tie is settled by the records alone, never by which side is local or the target: a phone syncing a gist and a folder that disagreed at one stamp flipped the record on every sync, and each flip asked for the next one (`beats` in `src/features/sync/utils/records.ts`).
 - Probes sync and chapter lists don't (`TABLES` in `state/tables.ts`), so a probe can be ahead of the device's stored list: the detail showed c.124 under another device's c.125. Code that shows a stored list fetches again when its source's probe reaches further (`useSourceChapters` in `manga/hooks/use-source-chapters.ts`).
 
 # Background work

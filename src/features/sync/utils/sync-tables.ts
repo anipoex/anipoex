@@ -1,6 +1,7 @@
 import { batch, type Observable, type ObservableParam } from "@legendapp/state";
 import { fnv1a } from "@/utils/fnv";
 import {
+  beats,
   localRecords,
   mergeRecords,
   PURGE_AFTER_MS,
@@ -268,12 +269,7 @@ export async function retireDevice({
       // Every device has applied a removal this old and may have dropped it.
       if (record.deletedAt != null && record.deletedAt <= purged) return true;
       const other = others[key];
-      if (other === undefined) return false;
-      // The others' record must win the merge, ties included.
-      const merged = mergeRecords({ [key]: record }, [
-        { device: "", records: { [key]: other } },
-      ]);
-      return merged[key] === other;
+      return other !== undefined && !beats(record, other);
     });
     if (!carried) return false;
   }

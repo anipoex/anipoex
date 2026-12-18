@@ -256,13 +256,13 @@ describe("syncTables", () => {
     expect(phone.store$[88]["source-2"].peek()).toEqual({ reason: "other" });
   });
 
-  it("joins by adopting what is synced and adding what only it has", async () => {
+  it("joins by settling ties like everyone and adding what only it has", async () => {
     const { target } = memoryTarget();
     const mac = device("mac", target, {
       21: { "source-1": { reason: "outdated" } },
     });
     await mac.sync();
-    // Data from before stamps: both copies of 21/source-1 are at time 0.
+    // Data from before stamps: both copies are at 0, and "outdated" sorts last.
     const phone = device("phone", target, {
       21: { "source-1": { reason: "other" } },
       88: { "source-2": { reason: "not-matched" } },
@@ -331,6 +331,23 @@ describe("syncTables", () => {
     );
 
     expect(await device("mac", target).retire()).toBe(false);
+  });
+
+  it("leaving takes the files when another holds the same recent removal", async () => {
+    const { target, files } = memoryTarget();
+    const removal = { updatedAt: Date.now(), deletedAt: Date.now() };
+    for (const id of ["mac", "phone"])
+      files.set(
+        syncFileName("exclusions", id),
+        JSON.stringify({
+          format: SYNC_FORMAT,
+          device: id,
+          table: "exclusions",
+          records: { "21/source-1": removal },
+        }),
+      );
+
+    expect(await device("mac", target).retire()).toBe(true);
   });
 
   it("leaving keeps the files while another device lacks a change", async () => {

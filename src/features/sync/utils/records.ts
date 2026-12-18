@@ -91,32 +91,35 @@ export function localRecords(
   return out;
 }
 
-const removed = (record: SyncRecord) => record.deletedAt != null;
+/** JSON with its keys sorted at every level, the same on every device. */
+const canonical = (value: unknown) =>
+  JSON.stringify(value, (_, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+        )
+      : v,
+  ) ?? "";
 
-/**
- * On a tie the target's record beats this device's, so a joining device adopts
- * it; a value beats a removal on either side, or two targets flip it each sync.
- */
+/** Whether `a` beats `b`: the newer one, then a value over a removal. */
+export function beats(a: SyncRecord, b: SyncRecord) {
+  if (stampOf(a) !== stampOf(b)) return stampOf(a) > stampOf(b);
+  const removed = b.deletedAt != null;
+  if ((a.deletedAt != null) !== removed) return removed;
+  // By the records alone, or two targets that disagree flip it on every sync.
+  return canonical(a) > canonical(b);
+}
+
+/** The winning record per key, whatever side or order each copy comes in. */
 export function mergeRecords(
   local: Records,
   remote: { device: string; records: Records }[],
 ): Records {
   const out: Records = { ...local };
-  const fromLocal = new Set(Object.keys(local));
-  const files = [...remote].sort((a, b) => a.device.localeCompare(b.device));
-  for (const { records } of files) {
+  for (const { records } of remote) {
     for (const [key, record] of Object.entries(records)) {
       const current = out[key];
-      const newer =
-        !current ||
-        stampOf(record) > stampOf(current) ||
-        (stampOf(record) === stampOf(current) &&
-          (removed(record) !== removed(current)
-            ? removed(current)
-            : fromLocal.has(key)));
-      if (!newer) continue;
-      out[key] = record;
-      fromLocal.delete(key);
+      if (!current || beats(record, current)) out[key] = record;
     }
   }
   return out;

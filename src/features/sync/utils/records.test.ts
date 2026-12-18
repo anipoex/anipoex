@@ -116,12 +116,30 @@ describe("mergeRecords", () => {
     expect(merged.d?.value).toBe("phone");
   });
 
-  it("gives a tie to the target, so a device that joins adopts it", () => {
-    const merged = mergeRecords(local, [
-      { device: "phone", records: { b: { value: "phone", updatedAt: 0 } } },
+  it("settles a tie between two values the same from either side", () => {
+    const a = { value: { reason: "outdated", at: 1 }, updatedAt: 7 };
+    const b = { value: { at: 1, reason: "other" }, updatedAt: 7 };
+    // A gist holding one and a folder the other: no flip between them.
+    const fromGist = mergeRecords({ k: b }, [
+      { device: "x", records: { k: a } },
+    ]);
+    const fromFolder = mergeRecords({ k: a }, [
+      { device: "x", records: { k: b } },
     ]);
 
-    expect(merged.b?.value).toBe("phone");
+    expect(fromGist.k).toEqual(a);
+    expect(fromFolder.k).toEqual(a);
+  });
+
+  it("settles a tie between two removals the same in any order", () => {
+    const files = [
+      { device: "mac", records: { k: { updatedAt: 5, deletedAt: 10 } } },
+      { device: "phone", records: { k: { updatedAt: 3, deletedAt: 10 } } },
+    ];
+
+    expect(mergeRecords({}, files).k).toEqual(
+      mergeRecords({}, [...files].reverse()).k,
+    );
   });
 
   it("settles a tie between two devices the same way in any order", () => {
@@ -130,8 +148,8 @@ describe("mergeRecords", () => {
       { device: "phone", records: { b: { value: "phone", updatedAt: 7 } } },
     ];
 
-    expect(mergeRecords({}, files).b?.value).toBe("mac");
-    expect(mergeRecords({}, [...files].reverse()).b?.value).toBe("mac");
+    expect(mergeRecords({}, files).b?.value).toBe("phone");
+    expect(mergeRecords({}, [...files].reverse()).b?.value).toBe("phone");
   });
 
   it("gives a tie between a value and a removal to the value on any side", () => {
