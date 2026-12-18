@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+* **Format version guard**: a catalog or progress file at a higher `version` than anipoex knows is read but never written; the Sync screen says to update. Updated [Local catalog](stores/local-catalog.md).
 * **Catalog writes**: a sync now writes the catalog entries this device changed into the gist's catalog file, leaving every other entry as it is, in the same write as the progress file, and merges any version another app wrote in between. Updated [Local catalog](stores/local-catalog.md).
 * **Catalog tombstones**: a removed catalog entry stays as a `{ id, updatedAt, deletedAt }` tombstone that merges like a synced record, ties included, and is dropped after 90 days; new entries get a random id below 2^40. Updated [Local catalog](stores/local-catalog.md).
 

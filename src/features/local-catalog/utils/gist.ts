@@ -9,6 +9,7 @@ import {
   CATALOG_FILE,
   type CatalogDoc,
   type CatalogEntry,
+  newerFiles,
   PROGRESS_FILE,
   type ProgressDoc,
   parseCatalog,
@@ -50,6 +51,8 @@ export interface SyncedDocs extends CatalogDocs {
   name: string;
   /** The device has changes the gist doesn't. */
   dirty: boolean;
+  /** The gist's files a newer app's format wrote: read, never written. */
+  newer: string[];
 }
 
 /** A gist with a catalog file, as the user's list of gists names it. */
@@ -123,11 +126,13 @@ async function sendFiles({
     const files: Record<string, { content: string }> = {};
     // What the gist's catalog was just before this write, as far as we know.
     const before = written ?? theirs;
-    if (edits.length > 0) {
+    // A version in between can be a newer app's format too.
+    const newer = newerFiles(parseCatalog(theirs), sent.progress);
+    if (edits.length > 0 && !newer.includes(CATALOG_FILE)) {
       written = patchCatalog(theirs, edits, now);
       files[CATALOG_FILE] = { content: written };
     }
-    if (!sameProgress(sent.progress, remote))
+    if (!sameProgress(sent.progress, remote) && !newer.includes(PROGRESS_FILE))
       files[PROGRESS_FILE] = { content: serializeProgress(sent.progress) };
     const done = () => ({ docs: sent, written, versionsSeen });
     if (Object.keys(files).length === 0) return done();
@@ -291,8 +296,13 @@ export async function syncCatalogGist({
   // Only entries changed here are written, into the gist's own text: what
   // the merge differs in otherwise (a purge, another app's rows) isn't sent.
   const edits = kept(editedHere(local.catalog, local.seen), catalog);
-  const dirty = !sameProgress(progress, remote.progress) || edits.length > 0;
-  if (!write || !dirty)
+  const progressChanged = !sameProgress(progress, remote.progress);
+  const dirty = progressChanged || edits.length > 0;
+  const newer = newerFiles(remote.catalog, remote.progress);
+  const sends =
+    (edits.length > 0 && !newer.includes(CATALOG_FILE)) ||
+    (progressChanged && !newer.includes(PROGRESS_FILE));
+  if (!write || !sends)
     return {
       catalog,
       progress,
@@ -300,6 +310,7 @@ export async function syncCatalogGist({
       etag: read.etag,
       name: read.gist.description ?? "",
       dirty,
+      newer,
     };
   const sent = await sendFiles({
     token,

@@ -1,19 +1,31 @@
 import { AppState } from "react-native";
+import { toast } from "@/components/ui/toast";
 import { addSyncJob } from "@/features/sync/state/engine";
 import { github$ } from "@/features/sync/state/github";
 import { network$ } from "@/state/network";
 import { settings$ } from "@/state/settings";
 import { finishOffScreen } from "@/utils/background-time";
-import { onLocalEdit, syncCatalog } from "./local-catalog";
+import {
+  localCatalog$,
+  NEWER_FORMAT,
+  onLocalEdit,
+  syncCatalog,
+} from "./local-catalog";
 
 /** A burst of saves (a few chapters read in a row) goes out as one write. */
 const DEBOUNCE_MS = 5000;
+
+/** Once a session: every sync finds the same file. */
+let warnedNewer = false;
 
 async function sendCatalog() {
   const token = github$.token.peek();
   const gistId = settings$.localCatalog.gistId.peek();
   if (!token || !gistId || !network$.online.peek()) return;
   await syncCatalog({ token, gistId });
+  if (warnedNewer || localCatalog$.newer.peek().length === 0) return;
+  warnedNewer = true;
+  toast.warning(NEWER_FORMAT);
 }
 
 // Rides on every sync: opening the app, the interval, Sync now, leaving it.

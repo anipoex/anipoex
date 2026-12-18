@@ -20,6 +20,9 @@ const shared = globalThis as {
 };
 const runId = () => shared.__localCatalogRun ?? 0;
 
+export const NEWER_FORMAT =
+  "The local catalog was written by a newer app. Update to sync it.";
+
 /** The gist to sync with and the GitHub token that reaches it. */
 export interface GistAccess {
   token: string;
@@ -37,6 +40,8 @@ export const localCatalog$ = observable({
   name: undefined as string | undefined,
   /** The device has changes the gist doesn't. */
   dirty: false,
+  /** The gist's files a newer app's format wrote, which aren't sent to. */
+  newer: [] as string[],
   /** When GitHub said to try again, in epoch ms. */
   retryAt: undefined as number | undefined,
   /** When a sync last landed, for the status line. */
@@ -50,10 +55,13 @@ syncObservable(localCatalog$, {
     name: "local-catalog",
     plugin: ObservablePersist,
     transform: {
-      load: (value?: { docs?: CatalogDocs }) =>
+      load: (value?: { docs?: CatalogDocs; newer?: string[]; etag?: string }) =>
         value && {
           ...value,
           docs: value.docs && ObservableHint.opaque(value.docs),
+          // An update may now know the newer format: read whole once, past a 304.
+          newer: [],
+          etag: value.newer?.length ? undefined : value.etag,
         },
     },
   },
@@ -93,6 +101,7 @@ export function resetLocalCatalog() {
     etag: undefined,
     name: undefined,
     dirty: false,
+    newer: [],
     retryAt: undefined,
     lastSync: undefined,
     error: undefined,
@@ -128,11 +137,12 @@ async function sync(access: GistAccess, write: boolean, run: number) {
     // A reset or a change here meanwhile wins; the next push merges again.
     if (!synced || run !== runId() || localCatalog$.docs.peek() !== before)
       return;
-    const { etag, dirty, name, ...docs } = synced;
+    const { etag, dirty, name, newer, ...docs } = synced;
     localCatalog$.assign({
       docs: ObservableHint.opaque(docs),
       etag: etag ?? undefined,
       name,
+      newer,
       // A read keeps the device's edits unsent but adds none: what the merge
       // differs in (a removal elsewhere the file can't mark) isn't sent back.
       dirty: write ? dirty : before !== undefined && localCatalog$.dirty.peek(),

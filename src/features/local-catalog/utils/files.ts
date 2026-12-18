@@ -50,6 +50,13 @@ export type ProgressDoc = {
 export const CATALOG_FILE = "local-catalog.json";
 export const PROGRESS_FILE = "local-catalog-progress.json";
 
+/**
+ * The file formats this app writes. Only a breaking change bumps one, so a
+ * file at a higher version is read but never written over.
+ */
+export const CATALOG_VERSION = 2;
+export const PROGRESS_VERSION = 1;
+
 /** Catalog ids are below 2^40, as the extension makes them. */
 const LOCAL_ID_RANGE = 2 ** 40;
 
@@ -244,7 +251,7 @@ export function serializeCatalog(doc: CatalogDoc) {
   const { version: _, updatedAt, manga, anime, ...rest } = doc;
   return JSON.stringify(
     {
-      version: 2,
+      version: CATALOG_VERSION,
       updatedAt,
       manga: manga.map(canonical),
       anime: anime.map(canonical),
@@ -276,7 +283,7 @@ export function patchCatalog(
   }
   // The extension's order for its four keys; any other key follows them.
   const out: Record<string, unknown> = {
-    version: 2,
+    version: CATALOG_VERSION,
     updatedAt,
     manga,
     anime: [],
@@ -302,3 +309,12 @@ export function serializeProgress(doc: ProgressDoc) {
     2,
   );
 }
+
+const versionOf = (doc: Record<string, unknown>) =>
+  typeof doc.version === "number" ? doc.version : 0;
+
+/** The gist's files a newer app's format wrote, which this app only reads. */
+export const newerFiles = (catalog: CatalogDoc, progress: ProgressDoc) => [
+  ...(versionOf(catalog) > CATALOG_VERSION ? [CATALOG_FILE] : []),
+  ...(versionOf(progress) > PROGRESS_VERSION ? [PROGRESS_FILE] : []),
+];

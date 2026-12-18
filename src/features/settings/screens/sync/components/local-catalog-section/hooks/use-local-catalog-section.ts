@@ -10,6 +10,7 @@ import {
 import {
   catalogReading$,
   localCatalog$,
+  NEWER_FORMAT,
 } from "@/features/local-catalog/state/local-catalog";
 import { isLive } from "@/features/local-catalog/utils/files";
 import { syncState$ } from "@/features/sync/state/engine";
@@ -36,6 +37,7 @@ export function useLocalCatalogSection() {
   );
   const lastSync = useValue(localCatalog$.lastSync);
   const unsent = useValue(localCatalog$.dirty);
+  const newer = useValue(() => localCatalog$.newer.get().length > 0);
   const syncError = useValue(localCatalog$.error);
   const looking = useValue(catalogSearch$.looking);
   const found = useValue(catalogSearch$.found);
@@ -70,18 +72,21 @@ export function useLocalCatalogSection() {
     // Unknown until the first read lands when another device chose it.
     if (name !== undefined) title = name || UNTITLED;
     // Offline isn't a failure to show: the next sync catches up.
-    failed = !!syncError && syncError.kind !== "offline";
+    const errored = !!syncError && syncError.kind !== "offline";
+    failed = errored || newer;
     // From the choice to the first read, the read is on its way.
     busy = reading || (!lastSync && !syncError && canRead);
-    status = failed
+    status = errored
       ? (syncError?.message ?? "")
-      : unsent
-        ? `${count} manga · changes not sent yet`
-        : lastSync
-          ? `${count} manga · synced ${ago(lastSync)}`
-          : busy
-            ? "Reading the catalog…"
-            : "Not synced yet";
+      : newer
+        ? NEWER_FORMAT
+        : unsent
+          ? `${count} manga · changes not sent yet`
+          : lastSync
+            ? `${count} manga · synced ${ago(lastSync)}`
+            : busy
+              ? "Reading the catalog…"
+              : "Not synced yet";
     menu = [
       {
         label: "Open gist on GitHub",

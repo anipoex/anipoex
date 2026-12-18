@@ -35,6 +35,12 @@ the app leaves the screen; one made offline waits for the next sync. Settings sh
 when one last landed, `error` why the last one failed (`offline`, `auth` or `other`),
 cleared by the next that lands. Turning the gist off forgets all of it.
 
+Each file carries a format `version` (catalog 2, progress 1). Only a breaking
+change to a file's format bumps it; added fields don't. A file at a higher
+version than anipoex knows is read as far as it parses but never written: its
+changes stay on the device, and the Sync screen and one warning a session say
+to update the app.
+
 A save writes the entry's `status`, `progress`, `score` (out of 100, from the viewer's
 [score format](../concepts/score-format.md)), `startedAt` and `completedAt` (AniList's
 `{ year, month, day }`, gone when erased) and `customLists` (a list of names), stamps

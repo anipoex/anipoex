@@ -289,6 +289,53 @@ describe("syncCatalogGist", () => {
     expect(ids()).toEqual([2]);
   });
 
+  it("never writes a file a newer app's format wrote, and says so", async () => {
+    const newer = JSON.stringify({
+      ...JSON.parse(serializeCatalog(catalog(1))),
+      version: 3,
+    });
+    const gist = fakeGist({
+      [CATALOG_FILE]: newer,
+      [PROGRESS_FILE]: serializeProgress(progress()),
+    });
+    const local = {
+      catalog: catalog(1, 2),
+      progress: progress({ "1": { progress: 2, updatedAt: 5 } }),
+      seen: { 1: 1 },
+    };
+    const synced = await sync(gist.fn, { local, write: true });
+    const sent = gist.calls.find((c) => c.method === "PATCH")?.body as {
+      files: object;
+    };
+    expect(Object.keys(sent.files)).toEqual([PROGRESS_FILE]);
+    expect(gist.files[CATALOG_FILE]).toBe(newer);
+    expect(synced?.catalog.manga.map((e) => e.id)).toEqual([1, 2]);
+    expect(synced?.newer).toEqual([CATALOG_FILE]);
+    expect(synced?.dirty).toBe(true);
+  });
+
+  it("writes a file at the version it knows", async () => {
+    const gist = fakeGist({
+      [CATALOG_FILE]: serializeCatalog(catalog(1)),
+      [PROGRESS_FILE]: serializeProgress({ ...progress(), version: 1 }),
+    });
+    const local = {
+      catalog: catalog(1),
+      progress: progress({ "1": { progress: 2, updatedAt: 5 } }),
+      seen: { 1: 1 },
+    };
+    const synced = await sync(gist.fn, { local, write: true });
+    expect(gist.calls.filter((c) => c.method === "PATCH")).toHaveLength(1);
+    expect(synced?.newer).toEqual([]);
+    const higher = fakeGist({
+      [CATALOG_FILE]: serializeCatalog(catalog(1)),
+      [PROGRESS_FILE]: serializeProgress({ ...progress(), version: 2 }),
+    });
+    const blocked = await sync(higher.fn, { local, write: true });
+    expect(higher.calls.some((c) => c.method === "PATCH")).toBe(false);
+    expect(blocked?.newer).toEqual([PROGRESS_FILE]);
+  });
+
   it("sends progress alone, leaving rows it can't read and old tombstones as they are", async () => {
     const day = 24 * 60 * 60 * 1000;
     const text = JSON.stringify({
