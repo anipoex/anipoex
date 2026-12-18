@@ -4,6 +4,7 @@ import {
   type Href,
   useLocalSearchParams,
   useNavigation,
+  useRoute,
   useRouter,
 } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -52,6 +53,7 @@ const PLANNING = MediaListStatus.Planning;
  */
 export function useAddManga() {
   const navigation = useNavigation();
+  const route = useRoute();
   const router = useRouter();
   const { title, list: rawList, edit } = useLocalSearchParams<Params>();
   // parseList reads anything else as Reading; an unknown list here is none.
@@ -105,6 +107,14 @@ export function useAddManga() {
     },
     [],
   );
+  // Asked to leave mid-check: act on its answer only once the user stayed.
+  const prompting = useRef(false);
+  useEffect(() => {
+    prompting.current = leave.dialog.open;
+  }, [leave.dialog.open]);
+  const stayed = () =>
+    !prompting.current &&
+    !!navigation.getState()?.routes.some(({ key }) => key === route.key);
 
   const save = async () => {
     if (leaving || checking.current) return;
@@ -158,6 +168,10 @@ export function useAddManga() {
     });
     if (!open.current) return;
     setBusy(false);
+    if (!stayed()) {
+      checking.current = false;
+      return;
+    }
     if (!found) return keep();
     checking.current = false;
     setTwin(found);

@@ -1,5 +1,5 @@
 import { type Href, useNavigation, useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { type MangaKey, mangaHref } from "@/features/manga/utils/manga-key";
 import { isOverDetail } from "@/features/manga/utils/source-list-href";
 import { useRouteMangaKey } from "./use-route-manga-key";
@@ -20,9 +20,13 @@ export function useSheetOver(
 ) {
   const navigation = useNavigation();
   const router = useRouter();
+  // Routing is queued: a re-run before it lands stacked a second base.
+  const checked = useRef(false);
   useEffect(() => {
     const state = navigation.getState();
-    if (!state || isOver(state)) return;
+    if (checked.current || !state) return;
+    checked.current = true;
+    if (isOver(state)) return;
     router.replace(base);
     router.push(self);
   }, [navigation, router, isOver, base, self]);
