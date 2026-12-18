@@ -1,29 +1,38 @@
-import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useApolloClient } from "@apollo/client/react";
+import {
+  type Href,
+  useLocalSearchParams,
+  useNavigation,
+  useRouter,
+} from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import {
   addMangaHref,
   trackHref,
 } from "@/features/local-catalog/utils/add-href";
+import { findTwin, type Twin } from "@/features/local-catalog/utils/find-twin";
 import {
   emptyForm,
   entryFrom,
   formErrors,
   type MangaForm,
 } from "@/features/local-catalog/utils/manga-form";
+import { MangaSearchDocument } from "@/features/manga/graphql/manga-search.generated";
 import { useConfirmLeave } from "@/features/manga/hooks/use-confirm-leave";
 import { useSheetOver } from "@/features/manga/hooks/use-sheet-over";
+import { titlesOf } from "@/features/manga/utils/anilist-twin";
 import { localCatalog } from "@/features/manga/utils/catalog";
-import {
-  keyParts,
-  type MangaKey,
-  mangaHref,
-} from "@/features/manga/utils/manga-key";
+import { keyParts, mangaHref } from "@/features/manga/utils/manga-key";
 import { customName, parseList } from "@/features/manga/utils/parse-list";
-import { MediaListStatus } from "@/graphql/types.generated";
+import { searchSeries } from "@/features/trackers/mangaupdates/mangaupdates";
+import { canReachMangaUpdates } from "@/features/trackers/mangaupdates/state/series";
+import { MediaListStatus, MediaSort } from "@/graphql/types.generated";
+import { network$ } from "@/state/network";
 import { announce } from "@/utils/announce";
 import { failed } from "@/utils/haptics";
 import { DISCARD } from "../constants";
+import { twinDialog } from "../utils/twin-dialog";
 
 type Params = { title?: string; list?: string };
 
@@ -51,22 +60,77 @@ export function useAddManga() {
   const leave = useConfirmLeave(edited ? DISCARD : undefined);
 
   // A replace is a removal too: it runs once `release` has let the screen go.
-  const [added, setAdded] = useState<{ key: MangaKey; track: boolean }>();
+  const [leaving, setLeaving] = useState<Href>();
   useEffect(() => {
-    if (added && navigation.isFocused())
-      router.replace(added.track ? trackHref(added.key) : mangaHref(added.key));
-  }, [added, navigation, router]);
+    if (leaving && navigation.isFocused()) router.replace(leaving);
+  }, [leaving, navigation, router]);
+  const leaveFor = (href: Href) => {
+    setLeaving(href);
+    leave.release();
+  };
+
+  const client = useApolloClient();
+  const [twin, setTwin] = useState<Twin>();
+  // A ref, so a double tap's second press sees the first one running; held
+  // through the add, as `leaving` lands only on the next render.
+  const checking = useRef(false);
+  const [busy, setBusy] = useState(false);
+  // A check still running when the sheet is discarded must add nothing.
+  const open = useRef(true);
+  useEffect(
+    () => () => {
+      open.current = false;
+    },
+    [],
+  );
 
   const save = async () => {
-    if (added) return;
+    if (leaving || checking.current) return;
     if (!valid) {
       setTried(true);
       failed();
       announce(Object.values(errors)[0] ?? "");
       return;
     }
+    checking.current = true;
+    setBusy(true);
+    const found = await findTwin(titlesOf(entryFrom(form, { id: 0 })), {
+      // Only manga on a list: one held unsaved or removed isn't yours.
+      owned: localCatalog
+        .list()
+        .filter(({ media }) => media.mediaListEntry)
+        .map(({ key, media }) => ({
+          key,
+          title: media.title?.userPreferred ?? "",
+          titles: titlesOf(media),
+        })),
+      online: network$.online.peek(),
+      anilist: (search) =>
+        client
+          .query({
+            query: MangaSearchDocument,
+            variables: { page: 1, search, sort: [MediaSort.SearchMatch] },
+            // Only compared: cached, it would reset the search's pages.
+            fetchPolicy: "no-cache",
+            context: { silent: true },
+          })
+          .then(({ data }) => data?.Page?.media),
+      mangaupdates: canReachMangaUpdates
+        ? (search) => searchSeries(search).then(({ series }) => series)
+        : undefined,
+    });
+    if (!open.current) return;
+    setBusy(false);
+    if (!found) return keep();
+    checking.current = false;
+    setTwin(found);
+  };
+
+  /** Adds the manga, `links` naming it on a tracker with its first save. */
+  const keep = async (links?: Record<string, string>) => {
     try {
       const key = localCatalog.add((id) => entryFrom(form, { id }));
+      if (links) localCatalog.linkOnSave(key, links);
       // Added from a list, it's filed there; otherwise the tracking sheet asks.
       if (list) {
         const name = customName(list);
@@ -79,9 +143,9 @@ export function useAddManga() {
           score: 0,
         });
       }
-      setAdded({ key, track: !list });
-      leave.release();
+      leaveFor(list ? mangaHref(key) : trackHref(key));
     } catch (error) {
+      checking.current = false;
       failed();
       toast.error((error as Error).message);
     }
@@ -93,9 +157,16 @@ export function useAddManga() {
       setForm((current) => ({ ...current, [key]: value })),
     errors: tried ? errors : {},
     save: () => void save(),
+    /** Save is looking for the same manga elsewhere. */
+    busy,
     close: () => navigation.goBack(),
     /** Web's own dismiss, which asks before `close` like the others. */
     guard: leave.guard,
     dialog: leave.dialog,
+    twinDialog: twinDialog(twin, {
+      close: () => setTwin(undefined),
+      open: (key) => leaveFor(mangaHref(key)),
+      keep: (links) => void keep(links),
+    }),
   };
 }

@@ -187,7 +187,7 @@ export function AddManga() {
           >
             Add manga
           </Text>
-          <Button onClick={add.save}>
+          <Button onClick={add.save} enabled={!add.busy}>
             <Text style={{ typography: "labelLarge" }}>Save</Text>
           </Button>
         </Row>
@@ -287,6 +287,7 @@ export function AddManga() {
           </Column>
         </Box>
         <Dialog {...add.dialog} />
+        <Dialog {...add.twinDialog} />
       </Host>
     </View>
   );

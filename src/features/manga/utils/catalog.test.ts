@@ -174,6 +174,29 @@ describe("localCatalog add", () => {
     expect(localCatalog$.dirty.peek()).toBe(true);
   });
 
+  it("writes a tracker kept on Add with the first save", async () => {
+    setLocalDocs({
+      catalog: { updatedAt: 1, manga: [], anime: [] },
+      progress: { version: 1, updatedAt: 1, manga: {}, anime: {} },
+    });
+    const key = localCatalog.add((id) => ({
+      id,
+      title: { userPreferred: "Example" },
+      updatedAt: 1,
+    }));
+    localCatalog.linkOnSave(key, { anilist: "30001" });
+    await localCatalog.saveProgress(key, {
+      mediaId: 0,
+      status: MediaListStatus.Planning,
+      progress: 0,
+      score: 0,
+    });
+    const [id] = Object.keys(localCatalog$.docs.peek()?.progress.manga ?? {});
+    expect(
+      localCatalog$.docs.peek()?.progress.manga[id ?? ""]?.trackers,
+    ).toEqual({ anilist: "30001" });
+  });
+
   it("refuses without a catalog gist", () => {
     resetLocalCatalog();
     expect(() =>

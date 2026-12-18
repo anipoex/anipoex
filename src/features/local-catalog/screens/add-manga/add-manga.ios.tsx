@@ -156,7 +156,7 @@ export function AddManga() {
             title="Add manga"
             onCancel={add.close}
             onConfirm={add.save}
-            canConfirm
+            canConfirm={!add.busy}
             confirmLabel="Save"
           />
           <Form>
@@ -239,6 +239,7 @@ export function AddManga() {
       </Host>
       <SheetToastHost />
       <Dialog {...add.dialog} />
+      <Dialog {...add.twinDialog} />
     </>
   );
 }

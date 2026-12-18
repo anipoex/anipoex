@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { MangaSearchDocument } from "@/features/manga/graphql/manga-search.generated";
+import { anilistTwin, titlesOf } from "@/features/manga/utils/anilist-twin";
 import { localCatalog } from "@/features/manga/utils/catalog";
 import {
   keyParts,
@@ -13,7 +14,6 @@ import {
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { MediaSort } from "@/graphql/types.generated";
 import { network$ } from "@/state/network";
-import { anilistTwin } from "../utils/anilist-twin";
 
 type Twin = { id: number; title: string };
 
@@ -45,14 +45,7 @@ export function useAddCheck(manga: MangaDetail, open: () => void) {
         variables: { page: 1, search, sort: [MediaSort.SearchMatch] },
         context: { silent: true },
       });
-      const { english, romaji, native } = manga.title ?? {};
-      const hit = anilistTwin(data?.Page?.media, [
-        search,
-        english,
-        romaji,
-        native,
-        ...(manga.synonyms ?? []),
-      ]);
+      const hit = anilistTwin(data?.Page?.media, titlesOf(manga));
       if (!hit) return open();
       const title = hit.title?.userPreferred ?? search;
       if (hit.mediaListEntry) {

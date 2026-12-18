@@ -220,10 +220,13 @@ export function AddManga() {
           <Button type="button" variant="ghost" onClick={close}>
             Cancel
           </Button>
-          <Button type="submit">Save</Button>
+          <Button type="submit" disabled={add.busy}>
+            Save
+          </Button>
         </Sheet.Footer>
       </form>
       <Dialog {...add.dialog} />
+      <Dialog {...add.twinDialog} />
     </BottomSheet>
   );
 }

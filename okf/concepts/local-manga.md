@@ -53,7 +53,11 @@ queue, each opening its own detail or reader.
 A manga added by hand (the Add manga form: only the title is needed) gets a new
 catalog id and opens its detail. Add opens from a search, its text as the title,
 and from the Manga tab, for the list shown; with no catalog chosen it opens
-Settings › Sync. Added from a list, it is saved into that list at once;
+Settings › Sync. Before it adds, Save looks for the same manga, stopping at
+the first match: one of yours with the same title or synonym (open it or add
+anyway), then AniList's and MangaUpdates' top search hit (use that site, add by
+hand with its id kept in `trackers`, or call it another manga). Offline, or when
+a site doesn't answer, it adds without asking. Added from a list, it is saved into that list at once;
 otherwise the tracking sheet opens, and the manga is written to the catalog with its
 first save there. Closed without one, nothing is written.
 
