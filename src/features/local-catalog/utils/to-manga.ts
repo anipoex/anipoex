@@ -15,6 +15,7 @@ import {
   type CatalogDoc,
   type CatalogEntry,
   isLive,
+  isLiveEntry,
   isLocalKey,
   isOwnKey,
   type ProgressDoc,
@@ -155,8 +156,8 @@ let last: {
 
 /** The progress file's entries of trackers anipoex saves to, as keys. */
 function trackedKeys(progress?: ProgressDoc) {
-  return Object.keys(progress?.manga ?? {}).flatMap((file) => {
-    if (isLocalKey(file) || !isOwnKey(file)) return [];
+  return Object.entries(progress?.manga ?? {}).flatMap(([file, entry]) => {
+    if (isLocalKey(file) || !isOwnKey(file) || !isLiveEntry(entry)) return [];
     const key = parseMangaKey(file);
     return key ? [{ file, key }] : [];
   });

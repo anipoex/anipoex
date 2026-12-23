@@ -4,6 +4,7 @@ import {
 } from "@/graphql/types.generated";
 import {
   asObject,
+  isLiveEntry,
   type ProgressDoc,
   type ProgressEntry,
   parseProgress,
@@ -52,14 +53,16 @@ export function applySave(
   change: LocalChange,
   now: number,
 ): ProgressDoc {
-  const prev = doc.manga[key];
+  const { deletedAt, movedTo: _, ...prev } = doc.manga[key] ?? {};
   const [tracker = "", trackerId] = key.split(":");
   const next: ProgressEntry = {
     ...prev,
     // As AniList does, a manga saved with no status starts as Reading.
-    status: change.status ?? prev?.status ?? MediaListStatus.Current,
+    status: change.status ?? prev.status ?? MediaListStatus.Current,
     progress: change.progress,
     updatedAt: now,
+    // Saved over a move: the merge lets it beat that tombstone.
+    ...(deletedAt != null && { revives: deletedAt }),
   };
   if (change.score) next.score = change.score;
   else delete next.score;
@@ -79,7 +82,7 @@ export function applySave(
   // A tracker's entry names its own id among the manga's tracker ids.
   if (trackerId || change.links) {
     const trackers: Record<string, unknown> = {
-      ...asObject(prev?.trackers),
+      ...asObject(prev.trackers),
       ...change.links,
       ...(trackerId && { [tracker]: trackerId }),
     };
@@ -100,7 +103,7 @@ export function applyRemove(
   now: number,
 ): ProgressDoc {
   const prev = doc.manga[key];
-  if (!prev) return doc;
+  if (!isLiveEntry(prev)) return doc;
   const { status: _status, customLists: _lists, ...rest } = prev;
   return withEntry(doc, key, { ...rest, updatedAt: now });
 }

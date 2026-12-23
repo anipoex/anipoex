@@ -220,6 +220,7 @@ async function mergeVersions(
           progress,
           parseProgress(progressText),
           catalog,
+          now,
         );
     } catch {
       break;
@@ -291,7 +292,7 @@ export async function syncCatalogGist({
     progress: parseProgress(await text(PROGRESS_FILE)),
   };
   const catalog = mergeCatalog(local.catalog, remote.catalog, local.seen, now);
-  const progress = mergeProgress(local.progress, remote.progress, catalog);
+  const progress = mergeProgress(local.progress, remote.progress, catalog, now);
   const seen = nextSeen(catalog, local.seen, remote.catalog);
   // Only entries changed here are written, into the gist's own text: what
   // the merge differs in otherwise (a purge, another app's rows) isn't sent.

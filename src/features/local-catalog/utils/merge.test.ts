@@ -273,3 +273,63 @@ describe("same docs", () => {
     ).toBe(false);
   });
 });
+
+describe("moves", () => {
+  const moved = (id: number, at: number) => ({
+    id,
+    updatedAt: at,
+    deletedAt: at,
+    movedTo: "mangaupdates:9",
+  });
+
+  it("keeps a moved row's tombstone and its pointer", () => {
+    const merged = mergeCatalog(catalog(moved(1, 5)), catalog(entry(1, 1)), {
+      1: 1,
+    });
+    expect(merged.manga).toEqual([moved(1, 5)]);
+  });
+
+  it("never brings a moved row back, even edited later elsewhere", () => {
+    const local = catalog(entry(1, 9, "edited"));
+    expect(mergeCatalog(local, catalog(moved(1, 5)), { 1: 1 }).manga).toEqual([
+      moved(1, 5),
+    ]);
+    expect(mergeCatalog(catalog(moved(1, 5)), local, { 1: 1 }).manga).toEqual([
+      moved(1, 5),
+    ]);
+  });
+
+  const gone = { updatedAt: 5, deletedAt: 5, movedTo: "123" };
+  const live = { updatedAt: 9, status: "CURRENT", progress: 3 };
+
+  it("keeps a tracker key's move over a later edit on either side", () => {
+    const cat = catalog(entry(1, 1));
+    const a = progress({ "mangaupdates:9": gone });
+    const b = progress({ "mangaupdates:9": live });
+    expect(mergeProgress(a, b, cat, NOW).manga["mangaupdates:9"]).toEqual(gone);
+    expect(mergeProgress(b, a, cat, NOW).manga["mangaupdates:9"]).toEqual(gone);
+  });
+
+  it("lets a save made over the move beat it, on both sides", () => {
+    const cat = catalog(entry(1, 1));
+    const again = { ...live, revives: 5 };
+    const a = progress({ "mangaupdates:9": gone });
+    const b = progress({ "mangaupdates:9": again });
+    expect(mergeProgress(a, b, cat, NOW).manga["mangaupdates:9"]).toEqual(
+      again,
+    );
+    expect(mergeProgress(b, a, cat, NOW).manga["mangaupdates:9"]).toEqual(
+      again,
+    );
+  });
+
+  it("drops a tracker key's tombstone after 90 days", () => {
+    const cat = catalog(entry(1, 1));
+    const later = 5 + 91 * 24 * 60 * 60 * 1000;
+    const doc = progress({ "mangaupdates:9": gone });
+    expect(mergeProgress(doc, doc, cat, later).manga).toEqual({});
+    expect(mergeProgress(doc, doc, cat, NOW).manga).toEqual({
+      "mangaupdates:9": gone,
+    });
+  });
+});

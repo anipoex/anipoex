@@ -17,6 +17,25 @@ type Row = CatalogEntry | Tombstone;
 /** A row as a synced record: one from before stamps counts as 0. */
 const asRecord = (row: Row) => ({ ...row, updatedAt: row.updatedAt ?? 0 });
 
+const isMoved = (r: { deletedAt?: unknown; movedTo?: unknown }) =>
+  r.deletedAt != null && typeof r.movedTo === "string";
+
+type Revivable = { deletedAt?: unknown; movedTo?: unknown; revives?: unknown };
+
+/** A live record saved over this tombstone, so it was seen and undone. */
+const revived = (live: Revivable, moved: Revivable) =>
+  Number(live.revives) >= Number(moved.deletedAt);
+
+/**
+ * A move beats a live record whatever the stamps, so an edit that never saw it
+ * can't revive it; a save made over the tombstone itself goes by the stamps.
+ */
+function moveBeats(a: Revivable, b: Revivable) {
+  if (isMoved(a) === isMoved(b)) return undefined;
+  const [live, moved] = isMoved(a) ? [b, a] : [a, b];
+  return revived(live, moved) ? undefined : isMoved(a);
+}
+
 /** Each id's `updatedAt` in the last gist read, to tell a removal apart. */
 export type Seen = Record<string, number>;
 
@@ -50,7 +69,8 @@ export function mergeCatalog(
   for (const e of local.manga) {
     if (removed(e, inRemote)) continue;
     const r = byId.get(e.id);
-    if (!r || beats(asRecord(e), asRecord(r))) byId.set(e.id, e);
+    if (!r || (moveBeats(e, r) ?? beats(asRecord(e), asRecord(r))))
+      byId.set(e.id, e);
   }
   const old = [...byId.values()].filter(
     (e) => !isLive(e) && e.deletedAt <= now - PURGE_AFTER_MS,
@@ -85,6 +105,7 @@ export function mergeProgress(
   local: ProgressDoc,
   remote: ProgressDoc,
   catalog: CatalogDoc,
+  now = Date.now(),
 ): ProgressDoc {
   const ids = new Set(catalog.manga.filter(isLive).map((e) => String(e.id)));
   // shortcut: an empty catalog keeps every key, so a broken file can't wipe
@@ -97,8 +118,15 @@ export function mergeProgress(
   for (const [key, l] of Object.entries(local.manga)) {
     if (!isOwnKey(key) || !keep(key)) continue;
     const r = manga[key];
-    if (!r || newer(l, r)) manga[key] = l;
+    if (!r || (moveBeats(l, r) ?? newer(l, r))) manga[key] = l;
   }
+  for (const [key, e] of Object.entries(manga))
+    if (
+      isOwnKey(key) &&
+      e.deletedAt != null &&
+      e.deletedAt <= now - PURGE_AFTER_MS
+    )
+      delete manga[key];
   return { ...remote, manga };
 }
 

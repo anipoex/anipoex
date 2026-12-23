@@ -79,6 +79,7 @@ describe("localMangas", () => {
         ...progress.manga,
         "mangaupdates:55808135203": { status: "PLANNING", updatedAt: 1 },
         "myanimelist:7": { status: "PLANNING", updatedAt: 1 },
+        "mangaupdates:4": { updatedAt: 1, deletedAt: 1, movedTo: "123" },
       },
     };
     const named = { "55808135203": "Example Tracked" };

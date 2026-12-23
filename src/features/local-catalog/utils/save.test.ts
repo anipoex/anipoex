@@ -17,6 +17,27 @@ const doc = () => ({
 });
 
 describe("applySave", () => {
+  it("saves over a moved key's tombstone as a live entry", () => {
+    const moved = {
+      ...parseProgress(""),
+      manga: { "mangaupdates:9": { updatedAt: 1, deletedAt: 1, movedTo: "3" } },
+    };
+    const next = applySave(
+      moved,
+      "mangaupdates:9",
+      { progress: 2, score: 0 },
+      5,
+    );
+    expect(next.manga["mangaupdates:9"]).toEqual({
+      status: MediaListStatus.Current,
+      progress: 2,
+      updatedAt: 5,
+      revives: 1,
+      trackers: { mangaupdates: "9" },
+    });
+    expect(applyRemove(moved, "mangaupdates:9", 5)).toBe(moved);
+  });
+
   it("saves the fields and keeps the ones it doesn't set", () => {
     const next = applySave(
       doc(),

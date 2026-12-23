@@ -17,6 +17,8 @@ export type Tombstone = {
   id: number;
   updatedAt: number;
   deletedAt: number;
+  /** The key the manga moved to, when it was moved rather than deleted. */
+  movedTo?: string;
 } & Record<string, unknown>;
 
 export const isLive = (row: CatalogEntry | Tombstone): row is CatalogEntry =>
@@ -29,12 +31,21 @@ export type CatalogDoc = {
   anime: CatalogEntry[];
 } & Record<string, unknown>;
 
-/** A progress entry: AniList's list data plus an epoch-ms `updatedAt`. */
+/**
+ * A progress entry: AniList's list data plus an epoch-ms `updatedAt`. A
+ * tracker key's entry that moved is a tombstone: `deletedAt` and `movedTo`.
+ */
 export type ProgressEntry = {
   updatedAt: number;
   progress?: number;
   score?: number;
+  deletedAt?: number;
+  movedTo?: string;
 } & Record<string, unknown>;
+
+export const isLiveEntry = (
+  entry: ProgressEntry | undefined,
+): entry is ProgressEntry => !!entry && entry.deletedAt == null;
 
 /**
  * The progress file. A numeric key is a catalog id; any other key is another
