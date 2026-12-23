@@ -81,4 +81,9 @@ it reads a move.
 Older readers of the same files: an anipoex build from before tracker entries keeps a
 `mangaupdates:` key as the gist has it and doesn't show it, as it does with any other
 app's key; the open-source media app's extension keeps such entries, fields and all,
-sorted after the local ids, and doesn't show them either.
+sorted after the local ids, and doesn't show them either. A build from before moves
+hides a moved row as it hides any tombstone and shows the new entry if it knows that
+kind; a moved tracker key shows there in no list. It merges that key by time alone, so
+after an edit to the old key made since the move, it writes its copy back on each sync;
+newer builds that have read the move restore the tombstone, until it is dropped after
+90 days.
