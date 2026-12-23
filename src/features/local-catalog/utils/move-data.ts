@@ -71,3 +71,16 @@ export function movesOf(catalog: CatalogDoc, progress: ProgressDoc): Move[] {
     if (entry.deletedAt != null) add(parseMangaKey(key), entry.movedTo);
   return out;
 }
+
+/** Where `key`'s manga lives now, past every move; `key` itself on a loop. */
+export function followMoves(key: MangaKey, moves: readonly Move[]) {
+  const next = new Map(moves.map((m) => [m.from, m.to]));
+  const seen = new Set<MangaKey>([key]);
+  let at = key;
+  for (let to = next.get(at); to; to = next.get(at)) {
+    if (seen.has(to)) return key;
+    seen.add(to);
+    at = to;
+  }
+  return at;
+}

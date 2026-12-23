@@ -1,6 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import type { QueuedDownload } from "@/features/downloads/state/download-queue";
-import { movedPath, movedQueue, movedRecord, movesOf } from "./move-data";
+import {
+  followMoves,
+  movedPath,
+  movedQueue,
+  movedRecord,
+  movesOf,
+} from "./move-data";
 
 describe("movedRecord", () => {
   it("takes the old record when the new key has none", () => {
@@ -91,5 +97,25 @@ describe("movesOf", () => {
       { from: "local:7", to: "mangaupdates:9" },
       { from: "mangaupdates:9", to: "123" },
     ]);
+  });
+});
+
+describe("followMoves", () => {
+  const moves = [
+    { from: "local:7", to: "mangaupdates:9" },
+    { from: "mangaupdates:9", to: "123" },
+    { from: "local:1", to: "local:2" },
+    { from: "local:2", to: "local:1" },
+  ] as const;
+
+  it("ends at the last key of a chain", () => {
+    expect(followMoves("local:7", moves)).toBe("123");
+    expect(followMoves("mangaupdates:9", moves)).toBe("123");
+  });
+
+  it("leaves a key that never moved, and stops on a loop", () => {
+    expect(followMoves("local:8", moves)).toBe("local:8");
+    expect(followMoves("local:1", moves)).toBe("local:1");
+    expect(followMoves("local:2", moves)).toBe("local:2");
   });
 });
