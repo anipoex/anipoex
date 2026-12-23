@@ -17,13 +17,31 @@ import {
   type MoveKeep,
   moveEntry,
 } from "@/features/local-catalog/utils/move";
+import {
+  type AnilistSide,
+  listsOf,
+  moveToAnilist,
+} from "@/features/local-catalog/utils/move-anilist";
 import { MANGA_STATUSES } from "@/features/manga/constants";
-import { sameTitle, titlesOf } from "@/features/manga/utils/anilist-twin";
+import { MangaDetailDocument } from "@/features/manga/graphql/manga-detail.generated";
+import {
+  MangaListCountsDocument,
+  UpdateMangaCustomListsDocument,
+} from "@/features/manga/graphql/manga-list.generated";
+import { MangaSearchDocument } from "@/features/manga/graphql/manga-search.generated";
+import {
+  anilistTwin,
+  sameTitle,
+  titlesOf,
+} from "@/features/manga/utils/anilist-twin";
+import { accountName } from "@/features/manga/utils/custom-lists";
 import {
   keyParts,
   type MangaKey,
   mangaKey,
 } from "@/features/manga/utils/manga-key";
+import { saveTracking } from "@/features/manga/utils/save-tracking";
+import { accountNames } from "@/features/manga/utils/to-counts";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import { searchSeries } from "@/features/trackers/mangaupdates/mangaupdates";
 import {
@@ -31,8 +49,10 @@ import {
   series$,
   storeSeries,
 } from "@/features/trackers/mangaupdates/state/series";
-import type { MediaListStatus } from "@/graphql/types.generated";
+import { client } from "@/graphql/client";
+import { type MediaListStatus, MediaSort } from "@/graphql/types.generated";
 import { network$ } from "@/state/network";
+import { session$ } from "@/state/session";
 import { failed } from "@/utils/haptics";
 
 const possessive = (name: string) =>
@@ -47,6 +67,8 @@ type Plan = {
   /** Each side's list data; `existing` only when the target is tracked. */
   own?: ProgressEntry;
   existing?: ProgressEntry;
+  /** A move to AniList: the target, and lists AniList must create. */
+  anilist?: { side: AnilistSide; missing: string[] };
 };
 
 const summary = (entry: ProgressEntry | undefined) =>
@@ -55,13 +77,18 @@ const summary = (entry: ProgressEntry | undefined) =>
     `ch. ${entry?.progress ?? 0}`,
   ].join(", ");
 
-/** Whether the catalog row at `key` is live, so it can move. */
-function movable(key: MangaKey) {
+const fileOf = (key: MangaKey) => {
   const { source, id } = keyParts(key);
-  const row = localCatalog$.docs
-    .get()
-    ?.catalog.manga.find((e) => e.id === Number(id));
-  return source === "local" && !!row && isLive(row);
+  return source === "local" ? id : key;
+};
+
+/** Whether the manga at `key` is a live catalog row or tracker entry. */
+function movable(key: MangaKey) {
+  const docs = localCatalog$.docs.get();
+  const { source, id } = keyParts(key);
+  if (source !== "local") return isLiveEntry(docs?.progress.manga[key]);
+  const row = docs?.catalog.manga.find((e) => e.id === Number(id));
+  return !!row && isLive(row);
 }
 
 /** MangaUpdates' id for the manga: the confirmed one, or a title search's. */
@@ -80,105 +107,251 @@ async function findOnMangaUpdates(manga: MangaDetail, from: MangaKey) {
   return top.id;
 }
 
-function apply({ from, to, site }: Plan, keep: MoveKeep) {
+/** AniList's manga for this one, with the viewer's entry: reads only. */
+async function findOnAnilist(manga: MangaDetail, from: MangaKey) {
   const docs = localCatalog$.docs.peek();
-  const next = docs && moveEntry(docs, from, to, Date.now(), keep);
-  if (!next) {
-    failed();
-    toast.error("It changed on another device since");
-    return;
+  let id = Number(docs && confirmedMatch(docs, from, "anilist")) || undefined;
+  const search = manga.title?.userPreferred;
+  if (!id && search) {
+    const { data } = await client.query({
+      query: MangaSearchDocument,
+      variables: { page: 1, search, sort: [MediaSort.SearchMatch] },
+      context: { silent: true },
+    });
+    id = anilistTwin(data?.Page?.media, titlesOf(manga))?.id;
   }
-  void commitMove({ from, to }, next);
-  toast(`Moved to ${site}`);
+  if (!id) return undefined;
+  const { data } = await client.query({
+    query: MangaDetailDocument,
+    variables: { id },
+    fetchPolicy: "network-only",
+    context: { silent: true },
+  });
+  return data?.Media ?? undefined;
 }
 
-/** Move to MangaUpdates, for a manga of the user's own catalog. */
+/** The account's custom lists as the cache has them, for the confirmation. */
+function cachedNames() {
+  const userId = session$.user.peek()?.id;
+  if (userId == null) return [];
+  return (
+    accountNames(
+      client.readQuery({
+        query: MangaListCountsDocument,
+        variables: { userId },
+      }),
+    ) ?? []
+  );
+}
+
+const anilistWrites = {
+  names: async () => {
+    const userId = session$.user.peek()?.id;
+    if (userId == null) throw new Error("Signed out");
+    const { data } = await client.query({
+      query: MangaListCountsDocument,
+      variables: { userId },
+      fetchPolicy: "network-only",
+      context: { errorMessage: "Couldn't move it to AniList" },
+    });
+    const names = accountNames(data);
+    // Sent back whole: without them, the new names would replace every list.
+    if (!names) throw new Error("No custom lists read");
+    return names;
+  },
+  setNames: (customLists: string[]) =>
+    client.mutate({
+      mutation: UpdateMangaCustomListsDocument,
+      variables: { customLists },
+      context: { errorMessage: "Couldn't create the lists" },
+    }),
+  save: (variables: Parameters<typeof saveTracking>[1]) =>
+    saveTracking(variables.mediaId, variables),
+};
+
+const moveLocally = (
+  docs: Parameters<typeof moveEntry>[0] | undefined,
+  from: MangaKey,
+  to: MangaKey,
+  now: number,
+  keep: MoveKeep,
+) => docs && moveEntry(docs, from, to, now, keep);
+
+async function apply(plan: Plan, keep: MoveKeep) {
+  const { from, to, site, anilist } = plan;
+  try {
+    const now = Date.now();
+    const docs = () => localCatalog$.docs.peek();
+    const next = anilist
+      ? await moveToAnilist(
+          { from, side: anilist.side, keep, now },
+          { docs, anilist: anilistWrites },
+        )
+      : moveLocally(docs(), from, to, now, keep);
+    if (!next) {
+      failed();
+      toast.error(
+        anilist && keep === "from"
+          ? "Saved on AniList, but it changed on another device since"
+          : "It changed on another device since",
+      );
+      return;
+    }
+    void commitMove({ from, to }, next);
+    toast(`Moved to ${site}`);
+  } catch {
+    // The error link toasted; nothing on the device changed.
+  }
+}
+
+/** Moves a manga of the user's catalog to MangaUpdates or AniList. */
 export function useMoveMenu(manga: MangaDetail) {
   const key = manga.key;
-  const can = useValue(() => canReachMangaUpdates && !!key && movable(key));
+  const source = key && keyParts(key).source;
+  const can = useValue(() => !!key && movable(key));
+  const signedIn = useValue(
+    () => !!session$.token.get() && !!session$.user.get()?.scoreFormat,
+  );
   const online = useValue(network$.online);
   const [plan, setPlan] = useState<Plan | null>(null);
-  // A ref, so a double tap's second press sees the first one running.
+  // Refs, so a double tap's second press sees the first one running.
   const finding = useRef(false);
+  const moving = useRef(false);
 
-  const toMangaUpdates = async () => {
-    if (!key || finding.current) return;
+  const find = async (site: string, read: () => Promise<Plan | undefined>) => {
+    if (finding.current) return;
     finding.current = true;
+    toast(`Looking on ${site}…`);
     try {
-      const id = await findOnMangaUpdates(manga, key);
-      if (!id) {
-        toast("Not found on MangaUpdates");
-        return;
-      }
-      const to = mangaKey("mangaupdates", id);
-      const files = localCatalog$.docs.peek()?.progress.manga;
-      const existing = files?.[to];
-      setPlan({
-        from: key,
-        to,
-        site: "MangaUpdates",
-        title:
-          series$.byId.peek()?.[id]?.title ?? manga.title?.userPreferred ?? "",
-        own: files?.[keyParts(key).id],
-        existing: isLiveEntry(existing) ? existing : undefined,
-      });
+      const found = await read();
+      if (found) setPlan(found);
+      else toast(`Not found on ${site}`);
     } catch {
       failed();
-      toast.error("MangaUpdates can't be reached");
+      toast.error(`${site} can't be reached`);
     } finally {
       finding.current = false;
     }
   };
 
-  const confirm = (plan: Plan, keep: MoveKeep) => {
+  const toMangaUpdates = (from: MangaKey) =>
+    find("MangaUpdates", async () => {
+      const id = await findOnMangaUpdates(manga, from);
+      if (!id) return undefined;
+      const to = mangaKey("mangaupdates", id);
+      const files = localCatalog$.docs.peek()?.progress.manga;
+      const existing = files?.[to];
+      return {
+        from,
+        to,
+        site: "MangaUpdates",
+        title:
+          series$.byId.peek()?.[id]?.title ?? manga.title?.userPreferred ?? "",
+        own: files?.[fileOf(from)],
+        existing: isLiveEntry(existing) ? existing : undefined,
+      };
+    });
+
+  const toAnilist = (from: MangaKey) =>
+    find("AniList", async () => {
+      const media = await findOnAnilist(manga, from);
+      const format = session$.user.peek()?.scoreFormat;
+      if (!media || !format) return undefined;
+      const own = localCatalog$.docs.peek()?.progress.manga[fileOf(from)];
+      const entry = media.mediaListEntry;
+      const names = cachedNames();
+      return {
+        from,
+        to: mangaKey("anilist", media.id),
+        site: "AniList",
+        title: media.title?.userPreferred ?? "",
+        own,
+        existing: entry?.status
+          ? {
+              status: entry.status,
+              progress: entry.progress ?? 0,
+              updatedAt: 0,
+            }
+          : undefined,
+        anilist: {
+          side: { mediaId: media.id, entryId: entry?.id, format },
+          missing: listsOf(own).filter((name) => !accountName(names, name)),
+        },
+      };
+    });
+
+  const confirm = async (plan: Plan, keep: MoveKeep) => {
+    if (moving.current) return;
     const target = localCatalog$.docs.peek()?.progress.manga[plan.to];
     // A sync while it was open began or ended tracking the target: ask again.
-    if (isLiveEntry(target) !== !!plan.existing) {
+    if (!plan.anilist && isLiveEntry(target) !== !!plan.existing) {
       setPlan({ ...plan, existing: isLiveEntry(target) ? target : undefined });
       return;
     }
-    apply(plan, keep);
+    moving.current = true;
+    try {
+      await apply(plan, keep);
+    } finally {
+      moving.current = false;
+    }
   };
 
-  const items: MenuAction[] = can
-    ? [
-        {
-          label: "Move to MangaUpdates",
-          icon: Icons.move,
-          disabled: !online,
-          onPress: () => void toMangaUpdates(),
-        },
-      ]
-    : [];
+  const items: MenuAction[] = [];
+  if (can && key && source === "local" && canReachMangaUpdates)
+    items.push({
+      label: "Move to MangaUpdates",
+      icon: Icons.move,
+      disabled: !online,
+      onPress: () => void toMangaUpdates(key),
+    });
+  if (
+    can &&
+    key &&
+    signedIn &&
+    (source === "local" || source === "mangaupdates")
+  )
+    items.push({
+      label: "Move to AniList",
+      icon: Icons.move,
+      disabled: !online,
+      onPress: () => void toAnilist(key),
+    });
 
   const sides: DialogAction[] = plan?.existing
     ? [
         {
           label: `Keep this one's (${summary(plan.own)})`,
-          onPress: () => confirm(plan, "from"),
+          onPress: () => void confirm(plan, "from"),
         },
         {
           label: `Keep ${possessive(plan.site)} (${summary(plan.existing)})`,
-          onPress: () => confirm(plan, "to"),
+          onPress: () => void confirm(plan, "to"),
         },
       ]
-    : [{ label: "Move", onPress: () => plan && confirm(plan, "from") }];
+    : [{ label: "Move", onPress: () => plan && void confirm(plan, "from") }];
   // The side with more progress comes first, as the default.
   const choices =
     plan?.existing && defaultKeep(plan.own, plan.existing) === "to"
       ? sides.toReversed()
       : sides;
+  const missing = plan?.anilist?.missing ?? [];
+  const lists = missing.map((name) => `“${name}”`).join(", ");
 
   const dialog = (
     <Dialog
       title={`Move to ${plan?.site ?? ""}?`}
       description={
         plan
-          ? `“${manga.title?.userPreferred ?? ""}” becomes ${possessive(plan.site)} “${plan.title}” (${keyParts(plan.to).id}), with its status, progress, score, dates and lists. ${
+          ? [
+              `“${manga.title?.userPreferred ?? ""}” becomes ${possessive(plan.site)} “${plan.title}” (${keyParts(plan.to).id}), with its status, progress, score, dates and lists.`,
               plan.existing
                 ? `You already track it there (${summary(plan.existing)}): keep which list data?`
-                : "Its catalog entry goes, on every device that syncs this catalog."
-            }`
+                : "Its old entry goes, on every device that syncs this catalog.",
+              missing.length > 0 &&
+                `Keeping this one's creates ${missing.length > 1 ? "the lists" : "the list"} ${lists} on AniList.`,
+            ]
+              .filter(Boolean)
+              .join(" ")
           : undefined
       }
       open={!!plan}

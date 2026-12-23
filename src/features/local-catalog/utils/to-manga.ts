@@ -57,7 +57,7 @@ const fuzzy = (v: unknown) => {
 };
 
 /** AniList's `customLists` is `{ name: true }`; a list of names works too. */
-function listNames(value: unknown) {
+export function listNames(value: unknown) {
   if (Array.isArray(value)) return strs(value);
   if (!value || typeof value !== "object") return [];
   return Object.entries(value).flatMap(([name, on]) => (on ? [name] : []));
