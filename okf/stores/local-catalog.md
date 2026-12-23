@@ -67,6 +67,17 @@ with no tombstone (how the extension removes one today) still reads as removed w
 this device saw it before and it didn't change here since. A new entry's id is a random
 whole number below 2^40 that no entry, tombstone or progress key holds.
 
+A manga can move to another key: a local one to its MangaUpdates or AniList entry, a
+MangaUpdates one to AniList. Its list data goes under the new key (AniList keeps its own
+entry), and the old key ends as a tombstone with `movedTo`, the new key: a catalog
+tombstone for a local manga, `{ updatedAt, deletedAt, movedTo }` in the progress file for
+a tracker key. A moved tombstone beats a live copy of its key whatever their times, so an
+edit made elsewhere before the move was seen can't bring the manga back; a save made over
+the tombstone itself carries `revives` (the tombstone's `deletedAt`) and merges by time.
+Progress tombstones are dropped after 90 days like catalog ones, and the lists skip them.
+Each device carries its own data for the manga (see [Moved manga](moved-manga.md)) once
+it reads a move.
+
 Older readers of the same files: an anipoex build from before tracker entries keeps a
 `mangaupdates:` key as the gist has it and doesn't show it, as it does with any other
 app's key; the open-source media app's extension keeps such entries, fields and all,

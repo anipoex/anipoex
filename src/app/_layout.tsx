@@ -10,6 +10,8 @@ import "@/features/sync/state/connection";
 // Finds the local catalog gist and reads it with every sync.
 import "@/features/local-catalog/state/binding";
 import "@/features/local-catalog/state/schedule";
+// Carries a moved manga's data on this device, once per move.
+import "@/features/local-catalog/state/move-data";
 import "@/features/trackers/mangaupdates/state/fill";
 // Looks for an app update once a day (Android).
 import "@/features/updates/state/updates";
