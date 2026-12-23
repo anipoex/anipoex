@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+* **Move to MangaUpdates**: a catalog manga's detail moves it to its MangaUpdates entry, confirmed first, asking which list data to keep when that series is already tracked; old links open the new key. Updated [Local manga](concepts/local-manga.md).
 * **Moves**: a manga can move to another key; the old key ends as a tombstone with `movedTo` (a progress-file tombstone for a tracker key), which beats a live copy whatever the times unless that copy was saved over it (`revives`). Each device then carries its own data for the manga once. Updated [Local catalog](stores/local-catalog.md), added [Moved manga](stores/moved-manga.md).
 
 ## 2026-12-18

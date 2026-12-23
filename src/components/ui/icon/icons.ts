@@ -84,6 +84,11 @@ export const Icons = {
     android: require("@expo/material-symbols/open_in_new.xml"),
     web: "external-link",
   }),
+  move: Icon.select({
+    ios: "arrow.left.arrow.right",
+    android: require("@expo/material-symbols/swap_horiz.xml"),
+    web: "arrow-right-left",
+  }),
   moveUp: Icon.select({
     ios: "arrow.up",
     android: require("@expo/material-symbols/arrow_upward.xml"),

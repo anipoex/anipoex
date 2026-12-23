@@ -14,6 +14,7 @@ import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
 import { useDownloadMenu } from "./hooks/use-download-menu";
 import { useLocalMenu } from "./hooks/use-local-menu";
+import { useMoveMenu } from "./hooks/use-move-menu";
 
 interface DetailToolbarProps {
   manga: MangaDetail;
@@ -35,7 +36,8 @@ export function DetailToolbar({
 }: DetailToolbarProps) {
   const mutedForeground = useThemeColor("muted-foreground");
   const download = useDownloadMenu(manga, chapters, match, sourceName);
-  const local = useLocalMenu(manga);
+  const move = useMoveMenu(manga);
+  const local = [...move.items, ...useLocalMenu(manga)];
   // A toolbar menu can't hang a dialog: confirming rows open this one.
   const [confirming, setConfirming] = useState<MenuAction | null>(null);
   const config =
@@ -122,6 +124,7 @@ export function DetailToolbar({
                 // From `Icons`, typed as the menu's wider `IconName`.
                 icon={item.icon as typeof Icons.edit}
                 destructive={item.destructive}
+                disabled={item.disabled}
                 onPress={
                   item.onPressMode === "dialog"
                     ? () => setConfirming(item)
@@ -146,6 +149,7 @@ export function DetailToolbar({
           alert
         />
       )}
+      {move.dialog}
     </>
   );
 }

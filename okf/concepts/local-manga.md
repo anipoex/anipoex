@@ -70,6 +70,15 @@ that syncs. Its Undo writes both back, newer than the tombstone, unless a sync
 brought the entry back meanwhile. Its queued downloads are cancelled; chapters
 already downloaded stay on the device.
 
+A manga of the catalog can also Move to MangaUpdates (not in the browser build,
+which can't reach it). The target is the MangaUpdates id the user confirmed for
+it, else MangaUpdates' top title search hit when its title is the manga's; with
+neither it says it wasn't found. A confirmation names both and says the catalog
+entry goes on every device; when the user already tracks that series, it asks
+which list data to keep, the one with more progress first. There is no Undo.
+The manga then lives under its MangaUpdates key, with its data
+([moved manga](../stores/moved-manga.md)), and its old links open the new key.
+
 Progress keys that aren't a catalog id belong to other apps and are ignored. In select
 mode, a status, a custom list or Remove changes local manga too, with the tracking
 sheet's rules; their downloads and scans are still left out. A local card's menu offers

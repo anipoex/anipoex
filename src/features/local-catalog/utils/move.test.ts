@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { CatalogDoc, ProgressDoc } from "./files";
-import { moveEntry } from "./move";
+import { confirmedMatch, defaultKeep, moveEntry } from "./move";
 
 const row = { id: 7, title: { userPreferred: "Example" }, updatedAt: 1 };
 const docs = (
@@ -87,5 +87,38 @@ describe("moveEntry", () => {
     const tomb = { id: 7, updatedAt: 2, deletedAt: 2 };
     expect(moveEntry(docs({}, [tomb]), "local:7", "123", 5)).toBeUndefined();
     expect(moveEntry(docs({}, []), "mangaupdates:9", "123", 5)).toBeUndefined();
+  });
+});
+
+describe("confirmedMatch", () => {
+  it("reads the id from the progress entry, then the row", () => {
+    expect(
+      confirmedMatch(docs({ 7: reading }), "local:7", "mangaupdates"),
+    ).toBe("9");
+    const rowLinked = [{ ...row, trackers: { anilist: "123" } }];
+    expect(confirmedMatch(docs({}, rowLinked), "local:7", "anilist")).toBe(
+      "123",
+    );
+    const tracked = {
+      "mangaupdates:9": { updatedAt: 1, trackers: { anilist: "5" } },
+    };
+    expect(confirmedMatch(docs(tracked), "mangaupdates:9", "anilist")).toBe(
+      "5",
+    );
+    expect(
+      confirmedMatch(docs({ 7: reading }), "local:7", "anilist"),
+    ).toBeUndefined();
+  });
+});
+
+describe("defaultKeep", () => {
+  it("keeps the side with more progress, the moved one on a tie", () => {
+    expect(
+      defaultKeep({ updatedAt: 1, progress: 3 }, { updatedAt: 1, progress: 5 }),
+    ).toBe("to");
+    expect(
+      defaultKeep({ updatedAt: 1, progress: 5 }, { updatedAt: 1, progress: 5 }),
+    ).toBe("from");
+    expect(defaultKeep(undefined, { updatedAt: 1, progress: 1 })).toBe("to");
   });
 });

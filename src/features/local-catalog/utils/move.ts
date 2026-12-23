@@ -76,3 +76,23 @@ export function moveEntry(
     progress: { ...docs.progress, manga },
   };
 }
+
+/** The id on `site` the user confirmed for the manga at `from`, if any. */
+export function confirmedMatch(docs: Docs, from: MangaKey, site: string) {
+  const { source, id } = keyParts(from);
+  const file = source === "local" ? id : from;
+  const row =
+    source === "local"
+      ? docs.catalog.manga.find((e) => e.id === Number(id))
+      : undefined;
+  const match =
+    asObject(docs.progress.manga[file]?.trackers)?.[site] ??
+    asObject(row?.trackers)?.[site];
+  return typeof match === "string" && match ? match : undefined;
+}
+
+/** The side whose list data a move keeps by default: more progress wins. */
+export const defaultKeep = (
+  from: ProgressEntry | undefined,
+  to: ProgressEntry | undefined,
+): MoveKeep => ((to?.progress ?? 0) > (from?.progress ?? 0) ? "to" : "from");
