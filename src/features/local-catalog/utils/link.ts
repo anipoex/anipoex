@@ -49,6 +49,8 @@ export function linkManga(
 }
 
 /** `linkManga` for one tracked from another site, which has only an entry. */
+// shortcut: stamps the whole entry, so a device that is behind can take back a
+// read; keep these links in their own table once a second tracker exists.
 export function linkEntry(
   { catalog, progress }: Docs,
   file: string,

@@ -2,7 +2,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 import { client } from "@/graphql/client";
 import { desktop } from "@/utils/desktop";
-import type { Tracker, User } from "../../types/tracker";
+import type { User } from "../../types/user";
 import { parseFragment } from "../../utils/parse-fragment";
 import { CLIENT_ID, REDIRECT_URI } from "./constants";
 import { ViewerDocument } from "./graphql/viewer.generated";
@@ -10,10 +10,9 @@ import { ViewerDocument } from "./graphql/viewer.generated";
 const AUTHORIZE_URL = process.env.EXPO_PUBLIC_ANILIST_AUTHORIZE_URL;
 
 /** The token is a one-year credential with no scopes */
-export const anilist: Tracker = {
-  id: "anilist",
-
-  async authorize() {
+export const anilist = {
+  /** Null when the user cancels: not an error. */
+  async authorize(): Promise<{ accessToken: string } | null> {
     if (!AUTHORIZE_URL) {
       throw new Error(
         "Missing AniList authorize URL — set EXPO_PUBLIC_ANILIST_AUTHORIZE_URL",

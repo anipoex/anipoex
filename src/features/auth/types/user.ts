@@ -8,10 +8,3 @@ export type User = {
   /** The scale the user's scores are stored in; null until fetched. */
   scoreFormat: ScoreFormat | null;
 };
-
-export type Tracker = {
-  id: "anilist";
-  /** Resolves to null when the user cancels — that is not an error. */
-  authorize(): Promise<{ accessToken: string } | null>;
-  fetchViewer(): Promise<User>;
-};

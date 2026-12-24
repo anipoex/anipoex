@@ -1,7 +1,7 @@
 import { observable, syncState } from "@legendapp/state";
 import { synced, syncObservable } from "@legendapp/state/sync";
 import * as SecureStore from "expo-secure-store";
-import type { User } from "@/features/auth/types/tracker";
+import type { User } from "@/features/auth/types/user";
 import { ObservablePersist } from "../observable-persist";
 
 const TOKEN_KEY = "anilist_access_token";

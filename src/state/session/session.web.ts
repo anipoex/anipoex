@@ -1,6 +1,6 @@
 import { observable, syncState } from "@legendapp/state";
 import { syncObservable } from "@legendapp/state/sync";
-import type { User } from "@/features/auth/types/tracker";
+import type { User } from "@/features/auth/types/user";
 import { ObservablePersist } from "../observable-persist";
 
 export const session$ = observable({
