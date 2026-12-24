@@ -158,6 +158,13 @@ export function useTrackerRow({
           {
             label: "Unlink",
             icon: Icons.close,
+            destructive: true,
+            onPressMode: "dialog" as const,
+            dialogConfig: {
+              title: `Unlink from ${tracker.name}?`,
+              description: "Your list there stays as it is.",
+              confirmLabel: "Unlink",
+            },
             onPress: () => {
               setNote(undefined);
               unlinkSeries(id, key);

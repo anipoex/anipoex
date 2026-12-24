@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Unlink asks first**: the tracking sheet confirms before it unlinks a series. Updated [Tracker links](stores/tracker-links.md).
 * **The linked series is marked**: Change series marks the result the manga is linked to now. Updated [Tracker links](stores/tracker-links.md).
 
 ## 2026-12-23

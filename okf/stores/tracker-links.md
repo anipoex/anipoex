@@ -25,5 +25,5 @@ The user picks the series from a MangaUpdates search, where the one linked now i
 list data and it isn't the same, they choose which to keep: MangaUpdates' values are saved to
 AniList or the catalog before the link is made, or this manga's are
 [sent](mangaupdates-sends.md), a lower chapter too. A missing score never erases the other
-side's. It can't be linked while a change still waits for AniList. Unlinking changes neither
-list.
+side's. It can't be linked while a change still waits for AniList. Unlinking asks
+first and changes neither list.
