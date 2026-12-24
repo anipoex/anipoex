@@ -15,6 +15,7 @@ import {
 } from "../graphql/manga-tracking.generated";
 import {
   cachedEntry,
+  cachedMedia,
   fileDeleted,
   fileSaved,
   refileEntry,
@@ -22,7 +23,12 @@ import {
 import { mangaKey } from "../utils/manga-key";
 import { pendingWrite } from "../utils/pending-write";
 import { accountNames } from "../utils/to-counts";
-import { flushPending, type PendingEntry } from "./pending-entries";
+import {
+  flushPending,
+  type PendingEntry,
+  type Remote,
+} from "./pending-entries";
+import { rebasePending } from "./queue-entry";
 
 const CONTEXT = {
   queueOffline: true,
@@ -36,17 +42,25 @@ export const remoteOf = (mediaId: number) =>
  * Compares with AniList's entry as it is now, never the cache: the cache can
  * predate reading on another device, and saving over it would lower progress.
  */
-async function send(mediaId: number, pending: PendingEntry) {
+async function send(
+  mediaId: number,
+  pending: PendingEntry,
+  remote: Remote,
+): Promise<Remote> {
   const priorId = cachedEntry(cache, mediaId)?.id;
-  const { data } = await client.query({
-    query: MangaDetailDocument,
-    variables: { id: mediaId },
-    // Cached only when nothing is sent: AniList's older entry would replace
-    // the queued one on screen until the write answers
-    fetchPolicy: "no-cache",
-    context: CONTEXT,
-  });
+  const { data } =
+    remote === undefined
+      ? await client.query({
+          query: MangaDetailDocument,
+          variables: { id: mediaId },
+          // Cached only when nothing is sent: AniList's older entry would
+          // replace the queued one on screen until the write answers
+          fetchPolicy: "no-cache",
+          context: CONTEXT,
+        })
+      : {};
   const media = data?.Media;
+  const entry = remote === undefined ? media?.mediaListEntry : remote;
   const userId = session$.user.peek()?.id;
 
   // The account's lists now: one deleted since the edit is left out
@@ -55,32 +69,36 @@ async function send(mediaId: number, pending: PendingEntry) {
       ? await client.query({
           query: MangaListCountsDocument,
           variables: { userId },
-          fetchPolicy: "network-only",
+          fetchPolicy: remote === undefined ? "network-only" : "cache-first",
           context: CONTEXT,
         })
       : undefined;
   const write = pendingWrite(
     mediaId,
     pending,
-    media?.mediaListEntry,
-    media?.chapters,
+    entry,
+    media ? media.chapters : cachedMedia(cache, mediaId)?.chapters,
     new Date(),
     accountNames(lists?.data),
   );
-  if (!write && data)
-    cache.writeQuery({
-      query: MangaDetailDocument,
-      variables: { id: mediaId },
-      data,
-    });
-  if (media && userId != null)
-    refileEntry(cache, userId, priorId, media, write != null);
+  cache.batch({
+    update: () => {
+      if (!write && data)
+        cache.writeQuery({
+          query: MangaDetailDocument,
+          variables: { id: mediaId },
+          data,
+        });
+      if (media && userId != null)
+        refileEntry(cache, userId, priorId, media, write != null);
+      if (!write) rebasePending(mediaId, pending);
+    },
+  });
   const key = mangaKey("anilist", mediaId);
   if (!write) {
     // AniList had it already: an earlier try landed and its answer was lost.
-    if (pending.remove || media?.mediaListEntry)
-      noteSave(key, pending.before, media?.mediaListEntry);
-    return;
+    if (pending.remove || entry) noteSave(key, pending.before, entry);
+    return entry ?? null;
   }
   if (write.kind === "delete") {
     await client.mutate({
@@ -90,25 +108,30 @@ async function send(mediaId: number, pending: PendingEntry) {
       update: (cache, { data }) => {
         if (data?.DeleteMediaListEntry?.deleted)
           fileDeleted(cache, session$.user.peek()?.id, mediaId, write.id);
+        rebasePending(mediaId, pending);
       },
     });
-    noteSave(key, media?.mediaListEntry, null);
-    return;
+    noteSave(key, entry, null);
+    return null;
   }
 
-  const saved = await client.mutate({
+  const { data: answer } = await client.mutate({
     mutation: SaveMangaTrackingDocument,
     variables: write.variables,
     context: CONTEXT,
-    update: (cache, { data }) =>
+    update: (cache, { data }) => {
       fileSaved(
         cache,
         session$.user.peek()?.id,
         mediaId,
         data?.SaveMediaListEntry,
-      ),
+      );
+      rebasePending(mediaId, pending);
+    },
   });
-  noteSave(key, media?.mediaListEntry, saved.data?.SaveMediaListEntry);
+  const saved = answer?.SaveMediaListEntry;
+  noteSave(key, entry, saved);
+  return saved ?? undefined;
 }
 
 /** Sends the changes kept offline, when signed in. */

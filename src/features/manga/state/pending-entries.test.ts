@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { CombinedGraphQLErrors, ServerError } from "@apollo/client/errors";
 import { MediaListStatus } from "@/graphql/types.generated";
+import type { PendingEntry } from "./pending-entries";
 
 mock.module("@/state/observable-persist", () => ({
   ObservablePersist: class {
@@ -26,6 +27,7 @@ const {
   pendingEntries$,
   pendingMediaId,
   restorePending,
+  sendEntry,
 } = await import("./pending-entries");
 
 const BEFORE = {
@@ -136,7 +138,8 @@ describe("after a removal", () => {
     keepEdits(1, undefined, { status: MediaListStatus.Planning });
     const pending = pendingEntries$[1].get();
     expect(pending.remove).toBeUndefined();
-    expect(pending).toMatchObject({ entryId: 5, before: BEFORE });
+    expect(pending.entryId).toBeUndefined();
+    expect(pending.before).toEqual(BEFORE);
     expect(pending.edits).toEqual({
       progress: 0,
       score: 0,
@@ -229,7 +232,7 @@ describe("effectiveProgress", () => {
 describe("flushPending", () => {
   it("a progress-only entry AniList already has is dropped without sending", async () => {
     keepPending(1, { progress: 12 });
-    const send = mock(async () => {});
+    const send = mock(async () => null);
     await flushPending(() => 13, send);
     expect(send).not.toHaveBeenCalled();
     expect(pendingEntries$.get()).toEqual({});
@@ -237,7 +240,7 @@ describe("flushPending", () => {
 
   it("a progress shown in the cache by this device is still sent", async () => {
     keepPending(1, { progress: 12 }, BEFORE);
-    const send = mock(async () => {});
+    const send = mock(async () => null);
     await flushPending(() => 12, send);
     expect(send).toHaveBeenCalledTimes(1);
   });
@@ -245,45 +248,62 @@ describe("flushPending", () => {
   it("a record with edits survives the shortcut", async () => {
     keepPending(1, { progress: 12 });
     keepEdits(1, 5, { score: 9 });
-    const send = mock(async () => {});
+    const send = mock(async () => null);
     await flushPending(() => 13, send);
     expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("a removal survives the shortcut", async () => {
     keepRemoval(1, 5, BEFORE);
-    const send = mock(async () => {});
+    const send = mock(async () => null);
     await flushPending(() => 13, send);
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it("a change written during the send stays for the next flush", async () => {
-    const { kept } = keepPending(1, { progress: 12 });
-    await flushPending(
-      () => 0,
-      async () => {
-        keepEdits(1, 5, { score: 9 });
-      },
+  it("sends a change written during the send right after, over its answer", async () => {
+    keepPending(1, { progress: 12 });
+    const answer = { id: 5, progress: 12 };
+    const send = mock(async (_id: number, pending: PendingEntry) => {
+      if (!pending.edits) keepEdits(1, 5, { score: 9 });
+      return answer;
+    });
+    await flushPending(() => 0, send);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenLastCalledWith(
+      1,
+      expect.objectContaining({ edits: { score: 9 } }),
+      answer,
     );
-    const pending = pendingEntries$[1].get();
-    expect(pending.edits).toEqual({ score: 9 });
-    expect(pending.at).toBeGreaterThan(kept.at);
+    expect(pendingEntries$.get()).toEqual({});
+  });
+
+  it("tries a change written during a send that is refused", async () => {
+    keepEdits(1, 5, { score: 200 });
+    const send = mock(async (_id: number, pending: PendingEntry) => {
+      if (pending.edits?.score !== 200) return null;
+      keepEdits(1, 5, { score: 9 });
+      throw new CombinedGraphQLErrors({ errors: [{ message: "Denied" }] });
+    });
+    await flushPending(() => 0, send);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(pendingEntries$.get()).toEqual({});
   });
 
   it("sends an entry ahead of the remote, then drops it", async () => {
     keepPending(1, { progress: 12 });
-    const send = mock(async () => {});
+    const send = mock(async () => null);
     await flushPending(() => 9, send);
     expect(send).toHaveBeenCalledWith(
       1,
       expect.objectContaining({ progress: 12 }),
+      undefined,
     );
     expect(pendingEntries$.get()).toEqual({});
   });
 
   it("sends an entry with no remote value", async () => {
     keepPending(1, { progress: 3 });
-    const send = mock(async () => {});
+    const send = mock(async () => null);
     await flushPending(() => undefined, send);
     expect(send).toHaveBeenCalledTimes(1);
   });
@@ -320,22 +340,12 @@ describe("flushPending", () => {
     const send = mock(async (id: number) => {
       if (id === 1)
         throw new CombinedGraphQLErrors({ errors: [{ message: "Denied" }] });
+      return null;
     });
     await flushPending(() => 0, send);
     expect(send).toHaveBeenCalledTimes(2);
     expect(pendingEntries$[1].get().error).toBe("Denied");
     expect(pendingEntries$[2].get()).toBeUndefined();
-  });
-
-  it("keeps progress written while a send is in flight", async () => {
-    keepPending(1, { progress: 12 });
-    await flushPending(
-      () => 0,
-      async () => {
-        keepPending(1, { progress: 14 });
-      },
-    );
-    expect(pendingEntries$[1].get().progress).toBe(14);
   });
 
   it("records a TypeError that is not a fetch failure", async () => {
@@ -352,7 +362,7 @@ describe("flushPending", () => {
   it("leaves an entry that failed for a retry", async () => {
     keepPending(1, { progress: 12 });
     pendingEntries$[1].error.set("Denied");
-    const send = mock(async () => {});
+    const send = mock(async () => null);
     await flushPending(() => 0, send);
     expect(send).not.toHaveBeenCalled();
     expect(pendingEntries$[1].get().error).toBe("Denied");
@@ -363,6 +373,7 @@ describe("flushPending", () => {
     keepPending(2, { progress: 5 });
     const send = mock(async () => {
       pendingEntries$.set({});
+      return null;
     });
     await flushPending(() => 0, send);
     expect(send).toHaveBeenCalledTimes(1);
@@ -382,12 +393,27 @@ describe("flushPending", () => {
 
   it("shares one run between concurrent calls", async () => {
     keepPending(1, { progress: 12 });
-    const send = mock(async () => {});
+    const send = mock(async () => null);
     const first = flushPending(() => 0, send);
     const second = flushPending(() => 0, send);
     expect(second).toBe(first);
     await first;
     expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("sendEntry", () => {
+  it("shares the send that is out, and starts another once it ends", async () => {
+    keepEdits(1, 5, { score: 9 });
+    const send = mock(async () => null);
+    const first = sendEntry(1, send);
+    expect(sendEntry(1, send)).toBe(first);
+    expect(await first).toEqual({ state: "sent" });
+    expect(send).toHaveBeenCalledTimes(1);
+
+    keepEdits(1, 5, { score: 8 });
+    await sendEntry(1, send);
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -43,7 +43,8 @@ Default empty. Stays on the device; it is not synced.
 - **Added offline**: a manga with no entry gets one with a status (Reading if the form
   had none) and keeps the form until sent.
 - **Added again after a removal**: the edits start from a fresh entry (progress 0,
-  score 0, no dates), so the removed entry's fields don't carry over.
+  score 0, no dates), so the removed entry's fields don't carry over. The record forgets the
+  removed entry too: if the removal reaches AniList first, a new entry is created.
 - **Undo**: the reader's notice for a kept save says "Saved on this device" and offers
   Undo, which puts back what that manga held before the keep (an earlier entry, or none)
   without calling AniList. If the entry was sent, changed or discarded since, Undo leaves
@@ -63,8 +64,9 @@ Default empty. Stays on the device; it is not synced.
   - a removal deletes the entry; if it is already gone, nothing is sent;
   - an entry deleted elsewhere drops the edits, unless it was added offline, which is
     created again.
-- **During a send**: what the user writes meanwhile stays for the next run; only the
-  entry that was sent is cleared.
+- **During a send**: one request at a time per manga. What the user writes meanwhile stays
+  on screen and goes out right after, as one change over AniList's answer, without reading
+  it again; Discard then puts back that answer.
 - **Offline**: a dropped connection keeps the entry and stops the run. Any other failure
   keeps it with the error message and goes on to the next.
 - **Turned down**: an entry with an error is not sent again until Retry clears it, or

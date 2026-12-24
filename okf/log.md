@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **One send per manga**: a change made while another is being sent goes out right after it, over AniList's answer, and adding a manga back while its removal is out creates a new entry. Updated [Pending entries](stores/pending-progress.md).
 * **Sending has its own state**: the tracking sheet's row tells a save on its way from one still waiting. Updated [MangaUpdates sends](stores/mangaupdates-sends.md).
 * **Trackers at a glance**: the detail's tracking card shows the logo of each site a manga is tracked on, marked when a save isn't there. Updated [MangaUpdates sends](stores/mangaupdates-sends.md).
 * **Differs is amber**: the tracking sheet keeps red for a failed save or an ended session. Updated [MangaUpdates sends](stores/mangaupdates-sends.md).

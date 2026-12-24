@@ -350,14 +350,17 @@ export function cachedFields(
   };
 }
 
-/** The manga's entry; partial, as any query that shows it caches some of it. */
-export const cachedEntry = (cache: ApolloCache, mediaId: number) =>
+/** The manga; partial, as any query that shows it caches some of it. */
+export const cachedMedia = (cache: ApolloCache, mediaId: number) =>
   cache.readFragment({
     fragment: MangaMediaFragmentDoc,
     fragmentName: "MangaMedia",
     from: { __typename: "Media", id: mediaId },
     returnPartialData: true,
-  })?.mediaListEntry;
+  });
+
+export const cachedEntry = (cache: ApolloCache, mediaId: number) =>
+  cachedMedia(cache, mediaId)?.mediaListEntry;
 
 /**
  * Shows a change made offline: writes the fields on the entry, links the

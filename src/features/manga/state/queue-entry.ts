@@ -1,7 +1,12 @@
 import { cache } from "@/graphql/client";
-import type { MediaListStatus } from "@/graphql/types.generated";
+import { MediaListStatus } from "@/graphql/types.generated";
 import { session$ } from "@/state/session";
-import { cachedFields, fileEdited, fileRemoved } from "../utils/file-entry";
+import {
+  cachedEntry,
+  cachedFields,
+  fileEdited,
+  fileRemoved,
+} from "../utils/file-entry";
 import { type TrackingForm, toPendingEdits } from "../utils/tracking-form";
 import {
   type CachedFields,
@@ -11,6 +16,7 @@ import {
   keepPending,
   keepRemoval,
   type PendingEdits,
+  type PendingEntry,
   pendingEntries$,
   restorePending,
 } from "./pending-entries";
@@ -92,6 +98,38 @@ export function undoKept(mediaId: number, kept: Kept) {
 export function queueRemoval(mediaId: number, entryId: number, show = true) {
   keepRemoval(mediaId, entryId, cachedFields(cache, entryId));
   if (show) fileRemoved(cache, session$.user.peek()?.id, mediaId, entryId);
+}
+
+/**
+ * Puts a change made while another was out over what AniList answered, which
+ * is what a discard now puts back. For the write that caches the answer.
+ */
+export function rebasePending(mediaId: number, sent: PendingEntry) {
+  const stored = pendingEntries$[mediaId].peek();
+  if (!stored || stored.at === sent.at) return;
+  const { entryId: _, before: __, ...change } = stored;
+  const entryId = cachedEntry(cache, mediaId)?.id;
+  const before = entryId == null ? undefined : cachedFields(cache, entryId);
+  if (entryId != null)
+    pendingEntries$[mediaId].set({
+      ...change,
+      entryId,
+      ...(before && { before }),
+    });
+  else if (sent.remove)
+    pendingEntries$[mediaId].set({
+      ...change,
+      // Read while its removal was out: only one with a status is created
+      ...(change.progress !== undefined &&
+        !change.edits && {
+          edits: { status: change.status ?? MediaListStatus.Current },
+        }),
+    });
+  if (entryId == null) return;
+  const userId = session$.user.peek()?.id;
+  if (change.remove) return fileRemoved(cache, userId, mediaId, entryId);
+  if (change.edits) fileEdited(cache, userId, mediaId, entryId, change.edits);
+  if (change.progress !== undefined) showProgress(mediaId, before);
 }
 
 export function discardPending(mediaId: number) {

@@ -104,6 +104,11 @@ const detail = (status: MediaListStatus, chapters: number | null = null) => ({
 let remote = detail(MediaListStatus.Planning);
 let shownAtSave: unknown;
 let failSave = false;
+/** Runs as the next save reaches AniList, before it answers. */
+let duringSave: (() => void) | undefined;
+let duringDelete = () => {};
+let duringRead: (() => void) | undefined;
+let savedVariables: unknown;
 let limitSave = false;
 const calls: string[] = [];
 const cache = new InMemoryCache();
@@ -130,6 +135,9 @@ const client = new ApolloClient({
           observer.next({ errors: [{ message: "Invalid status" }] });
         else if (operation.operationName === "SaveMangaTracking") {
           shownAtSave = statusShown();
+          savedVariables = operation.variables;
+          duringSave?.();
+          duringSave = undefined;
           const { status } = operation.variables as { status: MediaListStatus };
           observer.next({
             data: {
@@ -147,9 +155,16 @@ const client = new ApolloClient({
               },
             },
           });
+        } else if (operation.operationName === "DeleteMangaTracking") {
+          duringDelete();
+          observer.next({ data: { DeleteMediaListEntry: { deleted: true } } });
         } else if (operation.operationName === "MangaListCounts")
           observer.next({ data: { MediaListCollection: null } });
-        else observer.next({ data: remote });
+        else {
+          duringRead?.();
+          duringRead = undefined;
+          observer.next({ data: remote });
+        }
         observer.complete();
       }),
   ),
@@ -202,7 +217,14 @@ const { MangaDetailDocument } = await import(
 const { MangaListCountsDocument } = await import(
   "../graphql/manga-list.generated"
 );
+const { MangaTrackingFragmentDoc } = await import(
+  "../graphql/manga-fragments.generated"
+);
 const { cachedFields, fileEdited } = await import("../utils/file-entry");
+const { toTrackingForm } = await import("../utils/tracking-form");
+const { discardPending, queueEdit, queueProgress, queueRemoval } = await import(
+  "./queue-entry"
+);
 const { keepEdits, pendingEntries$ } = await import("./pending-entries");
 const { fetchCounts, launchSent$, sendPending } = await import(
   "./send-pending"
@@ -370,6 +392,103 @@ describe("sendPending", () => {
     expect(calls.filter((call) => call === "SaveMangaTracking")).toHaveLength(
       2,
     );
+    expect(pendingEntries$.peek()).toEqual({});
+  });
+});
+
+describe("a change made while another is out", () => {
+  const { Paused, Dropped, Planning } = MediaListStatus;
+
+  it("goes out next with no read, and the answer never covers it", async () => {
+    remote = detail(Planning);
+    queue(Paused);
+    const shown: unknown[] = [];
+    const watching = client
+      .watchFragment({
+        fragment: MangaTrackingFragmentDoc,
+        fragmentName: "MangaTracking",
+        from: `MediaList:${ENTRY_ID}`,
+      })
+      .subscribe(({ data }) => shown.push(data.status));
+    duringSave = () => queue(Dropped);
+
+    await sendPending();
+    await Bun.sleep(1);
+    watching.unsubscribe();
+
+    expect(calls).toEqual([
+      "MangaDetail",
+      "SaveMangaTracking",
+      "SaveMangaTracking",
+    ]);
+    expect([...new Set(shown)]).toEqual([Paused, Dropped]);
+    expect(pendingEntries$.peek()).toEqual({});
+  });
+
+  it("goes back to what AniList took when it is discarded", async () => {
+    remote = detail(Planning);
+    queue(Paused);
+    duringSave = () => {
+      queue(Dropped);
+      failSave = true;
+    };
+
+    await sendPending();
+    expect(pendingEntries$[MEDIA_ID].error.peek()).toBeString();
+    discardPending(MEDIA_ID);
+
+    expect(statusShown()).toBe(Paused);
+  });
+
+  it("adds the manga again after its removal lands", async () => {
+    remote = detail(Planning);
+    queueRemoval(MEDIA_ID, ENTRY_ID);
+    duringDelete = () =>
+      queueEdit(MEDIA_ID, undefined, toTrackingForm(null), {
+        ...toTrackingForm(null),
+        status: Dropped,
+      });
+
+    await sendPending();
+
+    expect(calls).toEqual([
+      "MangaDetail",
+      "DeleteMangaTracking",
+      "SaveMangaTracking",
+    ]);
+    expect(statusShown()).toBe(Dropped);
+    expect(pendingEntries$.peek()).toEqual({});
+  });
+});
+
+describe("a change made while the entry goes away", () => {
+  it("creates the entry again when it was read during its removal", async () => {
+    remote = detail(MediaListStatus.Planning);
+    queueRemoval(MEDIA_ID, ENTRY_ID, false);
+    duringDelete = () => queueProgress(MEDIA_ID, ENTRY_ID, { progress: 12 });
+
+    await sendPending();
+
+    expect(calls).toEqual([
+      "MangaDetail",
+      "DeleteMangaTracking",
+      "SaveMangaTracking",
+    ]);
+    expect(savedVariables).toMatchObject({
+      mediaId: MEDIA_ID,
+      status: MediaListStatus.Current,
+      progress: 12,
+    });
+  });
+
+  it("doesn't create again one deleted elsewhere", async () => {
+    remote = detail(MediaListStatus.Planning);
+    remote = { Media: { ...remote.Media, mediaListEntry: null as never } };
+    queue(MediaListStatus.Paused);
+    duringRead = () => queue(MediaListStatus.Dropped);
+    await sendPending();
+
+    expect(calls).toEqual(["MangaDetail"]);
     expect(pendingEntries$.peek()).toEqual({});
   });
 });

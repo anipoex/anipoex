@@ -8,7 +8,7 @@ import { isTransient } from "@/graphql/utils";
 import { ObservablePersist } from "@/state/observable-persist";
 import { toFuzzyDate } from "../utils/fuzzy-date";
 import { anilistIdOf, parseMangaKey } from "../utils/manga-key";
-import type { SaveVariables } from "../utils/tracking-form";
+import type { PartialEntry, SaveVariables } from "../utils/tracking-form";
 
 /** Fields edited by hand; dates as AniList takes them, so they persist. */
 export type PendingEdits = Partial<Omit<SaveVariables, "id" | "mediaId">>;
@@ -133,7 +133,9 @@ export function keepEdits(
       edits: previous?.remove
         ? { ...FRESH, ...edits }
         : { ...previous?.edits, ...edits },
-      entryId: entryId ?? previous?.entryId,
+      // The removal can land first: with its id, the send would take the entry
+      // for one deleted elsewhere and drop these edits
+      entryId: previous?.remove ? undefined : (entryId ?? previous?.entryId),
       before: previous?.before ?? before,
     };
     delete kept.remove;
@@ -192,6 +194,77 @@ export function effectiveProgress(
   );
 }
 
+/** What AniList holds of an entry, null when none; undefined: not known. */
+export type Remote = (PartialEntry & { id: number }) | null | undefined;
+
+/** Sends one change over `remote`, asked for when not known, and says what's left. */
+type SendOne = (
+  mediaId: number,
+  pending: PendingEntry,
+  remote: Remote,
+) => Promise<Remote>;
+
+/** `kept` waits for a later send, for `error`; `refused` keeps the error. */
+export type Sent =
+  | { state: "sent" }
+  | { state: "kept"; error: unknown }
+  | { state: "refused" };
+
+const inFlight = new Map<number, Promise<Sent>>();
+
+/**
+ * Sends the entry's change, one request at a time per entry: a call during a
+ * send shares it, and what changed meanwhile goes out right after.
+ */
+export function sendEntry(
+  mediaId: number,
+  send: SendOne,
+  remote?: Remote,
+): Promise<Sent> {
+  const running = inFlight.get(mediaId);
+  if (running) return running;
+  const next = drain(mediaId, send, remote);
+  inFlight.set(mediaId, next);
+  return next;
+}
+
+async function drain(
+  mediaId: number,
+  send: SendOne,
+  remote: Remote,
+): Promise<Sent> {
+  // So `inFlight` holds this run before it can end
+  await null;
+  try {
+    for (;;) {
+      const stored = pendingEntries$[mediaId].peek();
+      if (!stored) return { state: "sent" };
+      const { at } = stored;
+      try {
+        remote = await send(mediaId, { ...stored }, remote);
+      } catch (error) {
+        if (isTransient(error)) return { state: "kept", error };
+        const now = pendingEntries$[mediaId].peek();
+        // Setting a child of a cleared entry would bring it back as a ghost
+        if (!now) return { state: "refused" };
+        if (now.at === at) {
+          pendingEntries$[mediaId].error.set(
+            error instanceof Error ? error.message : String(error),
+          );
+          return { state: "refused" };
+        }
+        remote = undefined;
+        continue;
+      }
+      if (pendingEntries$[mediaId].peek()?.at === at)
+        pendingEntries$[mediaId].delete();
+    }
+  } finally {
+    // Not in a `then`: a change made before it ran would join a finished send
+    inFlight.delete(mediaId);
+  }
+}
+
 let running: Promise<unknown> | undefined;
 
 /**
@@ -200,7 +273,7 @@ let running: Promise<unknown> | undefined;
  */
 export function flushPending(
   remoteOf: (mediaId: number) => number | undefined,
-  send: (mediaId: number, pending: PendingEntry) => Promise<void>,
+  send: SendOne,
 ): Promise<unknown> {
   running ??= run(remoteOf, send).finally(() => {
     running = undefined;
@@ -210,7 +283,7 @@ export function flushPending(
 
 async function run(
   remoteOf: (mediaId: number) => number | undefined,
-  send: (mediaId: number, pending: PendingEntry) => Promise<void>,
+  send: SendOne,
 ) {
   for (const key of Object.keys(pendingEntries$.peek())) {
     const mediaId = pendingMediaId(key);
@@ -234,19 +307,7 @@ async function run(
     }
     // A failed one waits for Retry, or it would fail again on every flush
     if (pending.error) continue;
-    try {
-      await send(mediaId, pending);
-      // A change written during the send stays for the next flush
-      if (pendingEntries$[mediaId].peek()?.at === pending.at) {
-        pendingEntries$[mediaId].delete();
-      }
-    } catch (error) {
-      if (isTransient(error)) return error;
-      // Setting a child of a cleared entry would bring it back as a ghost
-      if (!pendingEntries$[mediaId].peek()) continue;
-      pendingEntries$[mediaId].error.set(
-        error instanceof Error ? error.message : String(error),
-      );
-    }
+    const sent = await sendEntry(mediaId, send);
+    if (sent.state === "kept") return sent.error;
   }
 }
