@@ -75,6 +75,12 @@ export function useReadingProgress(
   const localEntry = useLocalTracking(local ? key : null);
   const entry = local ? localEntry : cached;
   const [notice, setNotice] = useState<Notice>();
+  // A closing fold's buttons still take taps, with the notice they closed over.
+  const live = useRef<Notice>(undefined);
+  const show = (next?: Notice) => {
+    live.current = next;
+    setNotice(next);
+  };
   const done = useRef(new Set<string>());
   const notNow = useRef(false);
   // A second tap lands before the re-render that hides or disables the button.
@@ -93,8 +99,9 @@ export function useReadingProgress(
         }
       : notice;
 
-  const settle = (from: Notice, to?: Notice) =>
-    setNotice((shown) => (shown === from ? to : shown));
+  const settle = (from: Notice, to?: Notice) => {
+    if (live.current === from) show(to);
+  };
 
   const saveLocal = async ({ before, after }: ReadingSave) => {
     if (!key) throw new Error("No manga to save");
@@ -146,7 +153,7 @@ export function useReadingProgress(
     if (!result.listed) {
       finish();
       if (!notNow.current)
-        setNotice({ chapterId: chapter.id, state: "confirm", result });
+        show({ chapterId: chapter.id, state: "confirm", result });
       return;
     }
     // Shown before the write lands, so leaving early never hides it.
@@ -156,7 +163,7 @@ export function useReadingProgress(
       result,
       ...snapshot(),
     };
-    setNotice(saving);
+    show(saving);
     if (local) {
       saveLocal(result).then(
         () =>
@@ -180,14 +187,20 @@ export function useReadingProgress(
   };
 
   const add = () => {
-    if (!manga || notice?.state !== "confirm" || busy.current) return;
+    if (
+      !manga ||
+      notice?.state !== "confirm" ||
+      live.current !== notice ||
+      busy.current
+    )
+      return;
     busy.current = true;
     const saving: Notice = {
       ...notice,
       state: "saving",
       ...snapshot(),
     };
-    setNotice(saving);
+    show(saving);
     const { result } = notice;
     (local
       ? saveLocal(result).then(() =>
@@ -209,7 +222,13 @@ export function useReadingProgress(
   };
 
   const undo = () => {
-    if (!manga || notice?.state !== "saved" || busy.current) return;
+    if (
+      !manga ||
+      notice?.state !== "saved" ||
+      live.current !== notice ||
+      busy.current
+    )
+      return;
     const done = () => {
       if (notice.position && key) restorePosition(key, notice.position);
       settle(notice);
@@ -250,8 +269,9 @@ export function useReadingProgress(
     undo,
     add,
     notNow: () => {
+      if (live.current !== notice) return;
       notNow.current = true;
-      setNotice(undefined);
+      show();
     },
   };
 }

@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GUTTER } from "@/components/native/constants";
 import { Text, useFont } from "@/components/native/swift-ui/text";
+import { AnimatedVisibility } from "@/components/ui/animated-visibility";
 import { Host } from "@/components/ui/host";
 import { Icon } from "@/components/ui/icon";
 import { Loader } from "@/components/ui/loader";
@@ -76,14 +77,18 @@ export function ChapterEnd({
     <Host matchContents={{ vertical: true }} className="w-full">
       <VStack
         alignment="leading"
-        spacing={24}
+        spacing={0}
         modifiers={[
           // Clear of the page count floating at the bottom.
-          padding({ horizontal: GUTTER, top: 32, bottom: insets.bottom + 80 }),
+          padding({ top: 32, bottom: insets.bottom + 80 }),
           frame({ maxWidth: Infinity, alignment: "leading" }),
         ]}
       >
-        <VStack alignment="leading" spacing={4}>
+        <VStack
+          alignment="leading"
+          spacing={4}
+          modifiers={[padding({ horizontal: GUTTER, bottom: 16 })]}
+        >
           <Text
             textStyle="caption"
             modifiers={[foregroundStyle("secondary"), kerning(2)]}
@@ -95,7 +100,62 @@ export function ChapterEnd({
           </Text>
         </VStack>
 
-        {(save.state === "saved" || saving) && (
+        {/* Each fold holds its own gap, so a closed one leaves none. */}
+        <AnimatedVisibility visible={confirming}>
+          <VStack
+            alignment="leading"
+            spacing={12}
+            modifiers={[
+              padding({ all: 16 }),
+              frame({ maxWidth: Infinity, alignment: "leading" }),
+              glassEffect({
+                glass: { variant: "regular" },
+                shape: "roundedRectangle",
+                cornerRadius: 24,
+              }),
+              // Inside the fold's clip, which would crop the glass's shadow.
+              padding({ horizontal: GUTTER, top: 8, bottom: 16 }),
+            ]}
+          >
+            <Text weight="semibold">
+              {save.local ? "Not in your lists" : "Not in your AniList list"}
+            </Text>
+            <VStack alignment="leading" spacing={4}>
+              <Text
+                textStyle="subheadline"
+                modifiers={[foregroundStyle("secondary")]}
+              >
+                Add it to your list?
+              </Text>
+              <Lines changes={save.changes} />
+            </VStack>
+            <HStack spacing={8}>
+              <Wide
+                label="Add to list"
+                style="glassProminent"
+                onPress={onAdd}
+              />
+              <Wide label="Not now" style="glass" onPress={onNotNow} />
+            </HStack>
+          </VStack>
+        </AnimatedVisibility>
+
+        <VStack
+          spacing={10}
+          modifiers={[padding({ horizontal: GUTTER, top: 8 })]}
+        >
+          {next && (
+            // Secondary while the add card above asks for the primary tap.
+            <Wide
+              label={next.label}
+              style={confirming ? "glass" : "glassProminent"}
+              onPress={next.onPress}
+            />
+          )}
+          <Wide label="Back to chapters" style="glass" onPress={onBack} />
+        </VStack>
+
+        <AnimatedVisibility visible={save.state === "saved" || saving}>
           <HStack
             alignment="top"
             spacing={12}
@@ -105,6 +165,7 @@ export function ChapterEnd({
                 successSoft,
                 shapes.roundedRectangle({ cornerRadius: 16 }),
               ),
+              padding({ horizontal: GUTTER, top: 24 }),
             ]}
           >
             {saving ? (
@@ -140,56 +201,7 @@ export function ChapterEnd({
               ]}
             />
           </HStack>
-        )}
-
-        {confirming && (
-          <VStack
-            alignment="leading"
-            spacing={12}
-            modifiers={[
-              padding({ all: 16 }),
-              frame({ maxWidth: Infinity, alignment: "leading" }),
-              glassEffect({
-                glass: { variant: "regular" },
-                shape: "roundedRectangle",
-                cornerRadius: 24,
-              }),
-            ]}
-          >
-            <Text weight="semibold">
-              {save.local ? "Not in your lists" : "Not in your AniList list"}
-            </Text>
-            <VStack alignment="leading" spacing={4}>
-              <Text
-                textStyle="subheadline"
-                modifiers={[foregroundStyle("secondary")]}
-              >
-                Add it to your list?
-              </Text>
-              <Lines changes={save.changes} />
-            </VStack>
-            <HStack spacing={8}>
-              <Wide
-                label="Add to list"
-                style="glassProminent"
-                onPress={onAdd}
-              />
-              <Wide label="Not now" style="glass" onPress={onNotNow} />
-            </HStack>
-          </VStack>
-        )}
-
-        <VStack spacing={10}>
-          {next && (
-            // Secondary while the add card above asks for the primary tap.
-            <Wide
-              label={next.label}
-              style={confirming ? "glass" : "glassProminent"}
-              onPress={next.onPress}
-            />
-          )}
-          <Wide label="Back to chapters" style="glass" onPress={onBack} />
-        </VStack>
+        </AnimatedVisibility>
       </VStack>
     </Host>
   );

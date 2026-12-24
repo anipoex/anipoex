@@ -29,13 +29,12 @@ import { PageCount } from "./components/page-count";
 import { PageImage, PLACEHOLDER_RATIO } from "./components/page-image";
 import { ReaderTitle } from "./components/reader-title";
 import { ZoomView } from "./components/zoom-view";
+import { MAX_COLUMN } from "./constants";
 import { useChapterPages } from "./hooks/use-chapter-pages";
 import { useReadingProgress } from "./hooks/use-reading-progress";
 import { useSavePosition } from "./hooks/use-save-position";
 import { useStartPosition } from "./hooks/use-start-position";
 
-// Desktop windows are far wider than a page is meant to be read.
-const MAX_COLUMN = 800;
 const COLUMN = {
   width: "100%",
   maxWidth: MAX_COLUMN,
