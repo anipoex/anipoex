@@ -40,6 +40,7 @@ import { useChapterRead } from "./hooks/use-chapter-read";
 import { useIsNext } from "./hooks/use-is-next";
 import {
   chapterItems,
+  DELETE_ALL_DIALOG,
   DELETE_DIALOG,
   downloadItems,
   STATE_ICONS,
@@ -63,10 +64,25 @@ export const ChapterItem = memo(function ChapterItem({
   );
   const next = useIsNext(continue$, chapter.id);
   const [primary, destructive] = useThemeColor(["primary", "destructive"]);
-  const { state, key, actions } = useChapterDownload(manga, source, chapter);
-  // Delete confirms in the row's alert, which the swipe opens too.
+  const { state, key, actions } = useChapterDownload(
+    manga,
+    source,
+    chapter,
+    page,
+  );
+  // Both deletes confirm in the row's alert, which the swipe opens too.
   const [deleting, setDeleting] = useState(false);
-  const rowActions = { ...actions, remove: () => setDeleting(true) };
+  // Apart from `deleting`, or the alert's text would change as it closes.
+  const [all, setAll] = useState(false);
+  const askDelete = (every: boolean) => () => {
+    setAll(every);
+    setDeleting(true);
+  };
+  const rowActions = {
+    ...actions,
+    remove: askDelete(false),
+    removeAll: askDelete(true),
+  };
   const items = source ? downloadItems(state, rowActions, false) : [];
   const swipes = source ? chapterItems(state, rowActions, false) : [];
 
@@ -124,12 +140,12 @@ export const ChapterItem = memo(function ChapterItem({
             menu row opens it. */}
         {(state === "local" || state === "cloud") && (
           <Dialog
-            {...DELETE_DIALOG}
+            {...(all ? DELETE_ALL_DIALOG : DELETE_DIALOG)}
             alert
             role="destructive"
             open={deleting}
             onOpenChange={setDeleting}
-            onConfirm={actions.remove}
+            onConfirm={all ? actions.removeAll : actions.remove}
           />
         )}
         {next && <Badge color="primary">Next</Badge>}

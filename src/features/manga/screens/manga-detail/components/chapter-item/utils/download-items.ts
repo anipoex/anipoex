@@ -13,6 +13,12 @@ export const DELETE_DIALOG: MenuItemDialogConfig = {
   confirmLabel: "Delete",
 };
 
+export const DELETE_ALL_DIALOG: MenuItemDialogConfig = {
+  title: "Delete all of this manga's downloads?",
+  description: "Removes its downloaded chapters from this source.",
+  confirmLabel: "Delete all",
+};
+
 const LABELS: Record<DownloadState, string> = {
   none: "Download chapter",
   queued: "Download queued: chapter",
@@ -43,22 +49,24 @@ export interface DownloadActions {
   pause: () => void;
   resume: () => void;
   remove: () => void;
+  /** This manga's downloads from this source. */
+  removeAll: () => void;
   /** This manga's chapters from this source. */
   cancelGroup: () => void;
   cancelAll: () => void;
+  /** Set while the row shows a saved page. */
+  clearPage?: () => void;
 }
 
 /** `confirm: false` leaves the dialog to the caller (an iOS swipe opens it too). */
-export function deleteItem(onPress: () => void, confirm = true): MenuAction {
-  const row = {
-    label: "Delete download",
-    icon: Icons.trash,
-    destructive: true,
-    onPress,
-  };
-  return confirm
-    ? { ...row, onPressMode: "dialog", dialogConfig: DELETE_DIALOG }
-    : row;
+function deleteItem(
+  label: string,
+  dialogConfig: MenuItemDialogConfig,
+  onPress: () => void,
+  confirm: boolean,
+): MenuAction {
+  const row = { label, icon: Icons.trash, destructive: true, onPress };
+  return confirm ? { ...row, onPressMode: "dialog", dialogConfig } : row;
 }
 
 /** The chapter's own rows in this state: an iOS swipe shows these. */
@@ -99,23 +107,44 @@ export function chapterItems(
         cancel,
       ];
     default:
-      return [deleteItem(actions.remove, confirm)];
+      return [
+        deleteItem("Delete download", DELETE_DIALOG, actions.remove, confirm),
+      ];
   }
 }
 
 /**
- * The long-press menu: the chapter's rows and, while it's in the queue, a
- * group to cancel its manga's chapters or the whole queue.
+ * The whole menu: the chapter's rows, those for its manga's downloads or the
+ * queue, and the saved page's.
  */
 export function downloadItems(
   state: DownloadState,
   actions: DownloadActions,
   confirm = true,
 ): MenuItem[] {
-  const own = chapterItems(state, actions, confirm);
-  if (state === "none" || state === "local" || state === "cloud") return own;
-  return [
-    ...own,
-    { items: cancelQueueItems(actions.cancelGroup, actions.cancelAll) },
-  ];
+  const items: MenuItem[] = chapterItems(state, actions, confirm);
+  if (state === "local" || state === "cloud")
+    items.push(
+      deleteItem(
+        "Delete all downloads",
+        DELETE_ALL_DIALOG,
+        actions.removeAll,
+        confirm,
+      ),
+    );
+  else if (state !== "none")
+    items.push({
+      items: cancelQueueItems(actions.cancelGroup, actions.cancelAll),
+    });
+  if (actions.clearPage)
+    items.push({
+      items: [
+        {
+          label: "Clear page progress",
+          icon: Icons.undo,
+          onPress: actions.clearPage,
+        },
+      ],
+    });
+  return items;
 }

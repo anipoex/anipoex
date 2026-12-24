@@ -14,6 +14,7 @@ const actions = {
   pause: () => {},
   resume: () => {},
   remove: () => {},
+  removeAll: () => {},
   cancelGroup: () => {},
   cancelAll: () => {},
 };
@@ -54,6 +55,31 @@ describe("downloadItems", () => {
     expect(downloadItems("none", actions)).toEqual(
       chapterItems("none", actions),
     );
-    expect(downloadItems("local", actions)).toHaveLength(1);
+  });
+
+  it("offers every download's delete beside the chapter's, not as a swipe", () => {
+    for (const state of ["local", "cloud"] as const) {
+      const [own, all] = downloadItems(state, actions);
+      expect(own).toMatchObject({ label: "Delete download" });
+      expect(all).toMatchObject({
+        label: "Delete all downloads",
+        destructive: true,
+        dialogConfig: { title: "Delete all of this manga's downloads?" },
+      });
+      expect(downloadItems(state, actions, false)[1]).toMatchObject({
+        onPress: actions.removeAll,
+      });
+      expect(labels(state)).toEqual(["Delete download"]);
+    }
+  });
+
+  it("ends with Clear page progress in every state with a saved page", () => {
+    const clearPage = () => {};
+    for (const state of ["none", "queued", "paused", "local"] as const) {
+      const items = downloadItems(state, { ...actions, clearPage });
+      expect(items.at(-1)).toMatchObject({
+        items: [{ label: "Clear page progress", onPress: clearPage }],
+      });
+    }
   });
 });

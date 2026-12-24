@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { cn } from "panelui-native/utils/cn";
 import { Button } from "panelui-web/button";
 import { Frame } from "panelui-web/frame";
-import { memo } from "react";
+import { memo, useState } from "react";
 import { View } from "react-native";
 import { Badge } from "@/components/ui/badge";
 import { Icon, Icons } from "@/components/ui/icon";
@@ -61,15 +61,25 @@ export const ChapterItem = memo(function ChapterItem({
     chapter.id,
   );
   const next = useIsNext(continue$, chapter.id);
-  const download = useChapterDownload(manga, source, chapter);
+  const download = useChapterDownload(manga, source, chapter, page);
   const { state } = download;
+  // Clearing the page is in the button's menu, which stays once it's cleared:
+  // unmounted, it would drop the keyboard's focus.
+  const [hadPage, setHadPage] = useState(!!page);
+  if (page && !hadPage) setHadPage(true);
+  const press = hadPage ? undefined : download.press;
   const button = (
     <Button
       size="icon"
       variant="ghost"
-      onClick={download.press}
+      onClick={press}
       shape="pill"
-      aria-label={downloadLabel(state, chapter.title)}
+      aria-label={
+        // It opens a menu where the state's label names a press.
+        hadPage && download.press
+          ? `Options for ${chapter.title}`
+          : downloadLabel(state, chapter.title)
+      }
     >
       {state === "running" || state === "paused" ? (
         <Computed>
@@ -128,7 +138,7 @@ export const ChapterItem = memo(function ChapterItem({
       <Frame.Actions className="absolute inset-y-0 inset-e-4">
         {next && <Badge color="primary">Next</Badge>}
         {source &&
-          (download.press === undefined ? (
+          (press === undefined ? (
             <Menu items={download.items}>{button}</Menu>
           ) : (
             button

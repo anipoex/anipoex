@@ -6,6 +6,7 @@ import {
   cancelGroupDownloads,
   chapterHash,
   deleteDownloads,
+  downloaded$,
   downloadKey,
   downloadOne,
   downloadStateOf,
@@ -15,6 +16,7 @@ import {
   resumeDownload,
   retryDownload,
 } from "@/features/downloads";
+import { dropPosition } from "@/features/manga/state/reading-positions";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import { type DownloadActions, downloadItems } from "../utils/download-items";
 
@@ -26,6 +28,8 @@ export function useChapterDownload(
   manga: QueuedDownload["manga"],
   source: QueuedDownload["source"] | undefined,
   chapter: Chapter,
+  /** The saved page the row shows, which the menu can clear. */
+  page: string | undefined,
 ) {
   const keyOfManga = queuedMangaKey({ manga });
   const state = useValue(() =>
@@ -51,6 +55,14 @@ export function useChapterDownload(
         toast.error("Couldn't delete the download"),
       );
     },
+    removeAll: () => {
+      if (!source) return;
+      const files = downloaded$[`${keyOfManga}/${source.id}`].peek() ?? {};
+      deleteDownloads(keyOfManga, source.id, Object.keys(files)).catch(() =>
+        toast.error("Couldn't delete the downloads"),
+      );
+    },
+    clearPage: page ? () => dropPosition(keyOfManga, chapter.id) : undefined,
   };
   /** What the row's button does; queued, running, local and cloud open its menu instead. */
   const press = {

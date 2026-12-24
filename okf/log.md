@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **A saved page can be cleared by hand**: a chapter row that shows one offers Clear page progress in its menu. Updated [Reading positions](stores/reading-positions.md).
 * **A local manga shows its Preferred title**: the form picks English, romaji or native, stored as `userPreferred`, and AniList's title language no longer decides. Updated [Local catalog](stores/local-catalog.md) and [Local manga](concepts/local-manga.md).
 * **The viewer no longer keeps their title language**: nothing reads it, and the launch backfill asks only for a missing score format. Updated [Viewer](concepts/viewer.md) and its [query](operations/viewer.md).
 * **A local manga's title follows AniList's title language**: the form asks for English, romaji and native titles, at least one, and copies none into another; the shown one is picked as it's read. A MangaUpdates title no longer counts as English. Updated [Local catalog](stores/local-catalog.md), [Local manga](concepts/local-manga.md) and [Source matches](stores/source-matches.md).
