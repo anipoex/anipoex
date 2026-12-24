@@ -122,6 +122,18 @@ function groupsOf(now: Day[], before: Day[], period: Period) {
 }
 
 /**
+ * A whole-number value axis from 0 to at least `max`. Steps are 1, 2 or 5
+ * (×10ⁿ), the ones the web chart's scale keeps as they are.
+ */
+export function wholeAxis(max: number) {
+  const least = Math.max(max / 5, 1);
+  const power = 10 ** Math.floor(Math.log10(least));
+  const step = ([1, 2, 5].find((n) => n * power >= least) ?? 10) * power;
+  const ticks = Math.max(Math.ceil(max / step), 1);
+  return { domain: [0, ticks * step] as [number, number], ticks };
+}
+
+/**
  * The period that ends today against the one before it, by local day: the
  * last 7 days against the 7 before, or 28 against 28.
  */
@@ -163,6 +175,7 @@ export function periodStats(reads: Read[], today: Date, period: Period) {
       delta: delta(finished[0], finished[1], span),
     },
     groups,
+    axis: wholeAxis(Math.max(...groups.flatMap((g) => [g.now, g.before]))),
     /** What a screen reader hears for the chart, before its groups. */
     summary: `Chapters, last ${span}: ${chapters[0].toLocaleString()}; the ${span} before: ${chapters[1].toLocaleString()}`,
   };

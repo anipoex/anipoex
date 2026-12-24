@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { delta, periodStats, rangeLabel } from "./period";
+import { delta, periodStats, rangeLabel, wholeAxis } from "./period";
 import type { Read } from "./reading-stats";
 
 // Thursday, Dec 10 2026, 09:00 on the device's clock
@@ -139,6 +139,39 @@ describe("month", () => {
     ]);
     expect(stats.groups.map((group) => group.now)).toEqual([2, 0, 0, 3]);
     expect(stats.groups[3].name).toBe("Dec 4 – Dec 10");
+  });
+});
+
+describe("wholeAxis", () => {
+  test.each([
+    [0, 1, 1],
+    [1, 1, 1],
+    [2, 2, 2],
+    [3, 3, 3],
+    [5, 5, 5],
+    [6, 6, 3],
+    [7, 8, 4],
+    [14, 15, 3],
+    [26, 30, 3],
+    [51, 60, 3],
+    [1000, 1000, 5],
+    [1234, 1500, 3],
+  ])("%i chapters reach %i in %i steps", (max, top, ticks) => {
+    expect(wholeAxis(max)).toEqual({ domain: [0, top], ticks });
+  });
+
+  test("every step is whole and the tallest bar fits", () => {
+    for (let max = 0; max <= 3000; max++) {
+      const { domain, ticks } = wholeAxis(max);
+      expect(Number.isInteger(domain[1] / ticks)).toBe(true);
+      expect(domain[1]).toBeGreaterThanOrEqual(max);
+      expect(ticks).toBeLessThanOrEqual(5);
+    }
+  });
+
+  test("the chart's axis takes the taller of the two periods", () => {
+    const reads = [read(on(10), 3), read(on(3), 14)];
+    expect(periodStats(reads, TODAY, "week").axis.domain).toEqual([0, 15]);
   });
 });
 

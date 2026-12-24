@@ -22,6 +22,7 @@ export function ChaptersChart({
       <BarChart
         data={stats?.groups ?? []}
         xDataKey="label"
+        yDomain={stats?.axis.domain}
         status={stats ? "ready" : "loading"}
         accessibilityLabel={stats?.summary ?? "Chapters"}
         accessibilityLabelForDatum={(row) => String(row.spoken)}
@@ -32,7 +33,11 @@ export function ChaptersChart({
         <BarChart.XAxis
           format={(row) => String(compact ? row.short : row.label)}
         />
-        <BarChart.YAxis />
+        <BarChart.YAxis
+          ticks={stats?.axis.ticks}
+          // Loading, the chart labels a 0–1 axis beside the skeleton
+          format={stats ? undefined : () => ""}
+        />
         <BarChart.Tooltip
           formatX={(row) => String(row.name)}
           formatValue={(value) => chaptersLabel(value)}

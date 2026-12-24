@@ -334,6 +334,7 @@ function Chapters({ data }: { data: StatsData }) {
             <BarChart
               data={stats?.groups ?? []}
               xDataKey="label"
+              yDomain={stats?.axis.domain}
               status={stats ? "ready" : "loading"}
               aspectRatio={2}
               cornerRadius={4}
@@ -344,7 +345,7 @@ function Chapters({ data }: { data: StatsData }) {
               <BarChart.Bar dataKey="before" color="chart-1" />
               <BarChart.Bar dataKey="now" color="primary" />
               <BarChart.XAxis />
-              <BarChart.YAxis />
+              <BarChart.YAxis ticks={stats?.axis.ticks} />
               <BarChart.Tooltip
                 labels={{ now: legend.now, before: legend.before }}
                 formatX={(row) => String(row.name)}
