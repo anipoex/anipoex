@@ -330,6 +330,25 @@ describe("at launch", () => {
     expect(cachedFields(cache, ENTRY_ID)?.progress).toBe(50);
   });
 
+  it("shows the reader's progress over an older cache", () => {
+    const { progress } = cachedFields(cache, ENTRY_ID) as CachedFields;
+    queueProgress(MEDIA_ID, ENTRY_ID, { progress: 4 });
+    fileEdited(cache, userId, MEDIA_ID, ENTRY_ID, { progress });
+    showPending();
+    expect(cachedFields(cache, ENTRY_ID)?.progress).toBe(4);
+  });
+
+  it("hides the removed entry an add waits to replace, and a discard restores it", () => {
+    const shown = cachedFields(cache, ENTRY_ID) as CachedFields;
+    keepRemoval(MEDIA_ID, ENTRY_ID, shown);
+    keepEdits(MEDIA_ID, undefined, { status: MediaListStatus.Dropped });
+    showPending();
+    expect(cachedEntry(cache, MEDIA_ID)).toBeNull();
+    discardPending(MEDIA_ID);
+    expect(cachedEntry(cache, MEDIA_ID)?.id).toBe(ENTRY_ID);
+    expect(cachedFields(cache, ENTRY_ID)).toEqual(shown);
+  });
+
   it("doesn't tie an add to the entry removed before it", () => {
     queueRemoval(MEDIA_ID, ENTRY_ID);
     queueEdit(MEDIA_ID, undefined, toTrackingForm(null), {

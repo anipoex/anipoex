@@ -153,11 +153,14 @@ export function showPending() {
         const mediaId = pendingMediaId(key);
         // With no `before`, a discard couldn't take it off the screen
         if (mediaId == null || !pending.before) continue;
+        const { entryId = pending.before.entryId } = pending;
         // Edits with no entry are an add: the one in `before` was removed
-        const entryId =
-          pending.entryId ??
-          (pending.edits ? undefined : pending.before.entryId);
-        const now = entryId == null ? undefined : cachedFields(cache, entryId);
+        if (pending.edits && pending.entryId == null) {
+          if (cachedEntry(cache, mediaId)?.id === entryId)
+            show(mediaId, entryId, { remove: true });
+          continue;
+        }
+        const now = cachedFields(cache, entryId);
         // What the cache has now: `before` can predate a later refresh
         if (now) show(mediaId, now.entryId, { ...pending, before: now });
       }
