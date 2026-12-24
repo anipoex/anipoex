@@ -27,19 +27,27 @@ type TextKey = {
 export type TextField = {
   key: Exclude<TextKey, "preferred" | "kind" | "status">;
   label: string;
+  placeholder: string;
   input?: "url" | "number" | "lines";
 };
+
+const LINK = "https://…";
 
 export const COVER_FIELD: TextField = {
   key: "cover",
   label: "Cover image URL",
+  placeholder: LINK,
   input: "url",
 };
 
 export const TITLE_FIELDS: TextField[] = [
-  { key: "english", label: "English title" },
-  { key: "romaji", label: "Romaji title" },
-  { key: "native", label: "Native title" },
+  {
+    key: "english",
+    label: "English title",
+    placeholder: "As published in English",
+  },
+  { key: "romaji", label: "Romaji title", placeholder: "Shingeki no Kyojin" },
+  { key: "native", label: "Native title", placeholder: "進撃の巨人" },
 ];
 
 export const PREFERRED: { value: MangaForm["preferred"]; label: string }[] = [
@@ -50,20 +58,26 @@ export const PREFERRED: { value: MangaForm["preferred"]; label: string }[] = [
 
 export const SYNONYMS_FIELD: TextField = {
   key: "synonyms",
-  label: "Other titles, one per line",
+  label: "Other titles",
+  placeholder: "One per line",
   input: "lines",
 };
 
 export const COUNT_FIELDS: TextField[] = [
-  { key: "chapters", label: "Chapters", input: "number" },
-  { key: "volumes", label: "Volumes", input: "number" },
+  { key: "chapters", label: "Chapters", placeholder: "120", input: "number" },
+  { key: "volumes", label: "Volumes", placeholder: "12", input: "number" },
 ];
 
 export const MORE_FIELDS: TextField[] = [
-  { key: "genres", label: "Genres, comma-separated" },
-  { key: "banner", label: "Banner image URL", input: "url" },
-  { key: "siteUrl", label: "Website", input: "url" },
-  { key: "description", label: "Description", input: "lines" },
+  { key: "genres", label: "Genres", placeholder: "Action, Drama, Fantasy" },
+  { key: "banner", label: "Banner image URL", placeholder: LINK, input: "url" },
+  { key: "siteUrl", label: "Website", placeholder: LINK, input: "url" },
+  {
+    key: "description",
+    label: "Description",
+    placeholder: "What it's about",
+    input: "lines",
+  },
 ];
 
 export const DATE_FIELDS = [
@@ -72,9 +86,9 @@ export const DATE_FIELDS = [
 ] as const;
 
 export const DATE_PARTS = [
-  { part: "year", label: "Year", length: 4 },
-  { part: "month", label: "Month", length: 2 },
-  { part: "day", label: "Day", length: 2 },
+  { part: "year", label: "Year", placeholder: "YYYY", length: 4 },
+  { part: "month", label: "Month", placeholder: "MM", length: 2 },
+  { part: "day", label: "Day", placeholder: "DD", length: 2 },
 ] as const;
 
 export const KINDS: { value: MangaKind; label: string }[] = [

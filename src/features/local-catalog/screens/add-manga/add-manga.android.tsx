@@ -56,6 +56,7 @@ const KEYBOARD = { url: "uri", number: "number", lines: "text" } as const;
 /** One text field: typing flows native → JS; nothing writes back. */
 function Field({
   label,
+  placeholder,
   spoken,
   initial,
   input,
@@ -65,6 +66,7 @@ function Field({
   modifiers = [fillMaxWidth()],
 }: {
   label: string;
+  placeholder: string;
   /** What TalkBack reads when `label` says too little on its own. */
   spoken?: string;
   initial: string;
@@ -102,6 +104,9 @@ function Field({
           {label}
         </Text>
       </OutlinedTextField.Label>
+      <OutlinedTextField.Placeholder>
+        <Text>{placeholder}</Text>
+      </OutlinedTextField.Placeholder>
       {/* Kept mounted: a slot added later doesn't show. */}
       <OutlinedTextField.SupportingText>
         <Text style={{ typography: "bodySmall" }}>{support ?? ""}</Text>
@@ -114,6 +119,7 @@ const textField = (field: TextField, add: AddManga, hint?: string) => (
   <Field
     key={field.key}
     label={field.label}
+    placeholder={field.placeholder}
     initial={add.form[field.key]}
     input={field.input}
     hint={hint}
@@ -280,6 +286,7 @@ export function AddManga() {
                     <Field
                       key={field.key}
                       label={field.label}
+                      placeholder={field.placeholder}
                       initial={add.form[field.key]}
                       input="number"
                       error={add.errors[field.key]}
@@ -292,10 +299,11 @@ export function AddManga() {
                   <Column key={key} verticalArrangement={{ spacedBy: 4 }}>
                     <Text style={{ typography: "labelLarge" }}>{label}</Text>
                     <Row horizontalArrangement={{ spacedBy: 8 }}>
-                      {DATE_PARTS.map(({ part, label: name }) => (
+                      {DATE_PARTS.map(({ part, label: name, placeholder }) => (
                         <Field
                           key={part}
                           label={name}
+                          placeholder={placeholder}
                           spoken={`${label} ${name.toLowerCase()}`}
                           initial={add.form[key][part]}
                           input="number"

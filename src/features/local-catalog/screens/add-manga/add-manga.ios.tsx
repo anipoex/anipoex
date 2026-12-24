@@ -62,7 +62,7 @@ function Problem({ error }: { error?: string }) {
 /** One text field: typing flows native → JS; nothing writes back. */
 function Row({
   label,
-  placeholder = label,
+  placeholder,
   initial,
   input,
   error,
@@ -70,7 +70,7 @@ function Row({
 }: {
   label: string;
   /** Shown in the empty field; `label` is what VoiceOver reads. */
-  placeholder?: string;
+  placeholder: string;
   initial: string;
   input?: Field["input"];
   error?: string;
@@ -108,6 +108,7 @@ const textRow = (field: Field, add: AddManga) => (
   <Row
     key={field.key}
     label={field.label}
+    placeholder={field.placeholder}
     initial={add.form[field.key]}
     input={field.input}
     error={add.errors[field.key]}
@@ -218,11 +219,11 @@ export function AddManga() {
                   <VStack key={key} alignment="leading" spacing={4}>
                     <Text>{label}</Text>
                     <HStack spacing={8}>
-                      {DATE_PARTS.map(({ part, label: name }) => (
+                      {DATE_PARTS.map(({ part, label: name, placeholder }) => (
                         <Row
                           key={part}
                           label={`${label} ${name.toLowerCase()}`}
-                          placeholder={name}
+                          placeholder={placeholder}
                           initial={add.form[key][part]}
                           input="number"
                           onChange={(text) =>

@@ -46,6 +46,7 @@ function TextRow({
   const error = add.errors[field.key];
   const props = {
     value: add.form[field.key],
+    placeholder: field.placeholder,
     onChange: (event: { target: { value: string } }) =>
       add.set(field.key, event.target.value),
   };
@@ -196,23 +197,25 @@ export function AddManga() {
                   <Field key={key} invalid={!!add.errors[key]}>
                     <Field.Label>{label}</Field.Label>
                     <View className="flex-row gap-2">
-                      {DATE_PARTS.map(({ part, label: name, length }) => (
-                        <Input
-                          key={part}
-                          aria-label={`${label} ${name.toLowerCase()}`}
-                          placeholder={name}
-                          inputMode="numeric"
-                          maxLength={length}
-                          value={add.form[key][part]}
-                          onChange={(event) =>
-                            add.set(key, {
-                              ...add.form[key],
-                              [part]: event.target.value,
-                            })
-                          }
-                          className="flex-1"
-                        />
-                      ))}
+                      {DATE_PARTS.map(
+                        ({ part, label: name, placeholder, length }) => (
+                          <Input
+                            key={part}
+                            aria-label={`${label} ${name.toLowerCase()}`}
+                            placeholder={placeholder}
+                            inputMode="numeric"
+                            maxLength={length}
+                            value={add.form[key][part]}
+                            onChange={(event) =>
+                              add.set(key, {
+                                ...add.form[key],
+                                [part]: event.target.value,
+                              })
+                            }
+                            className="flex-1"
+                          />
+                        ),
+                      )}
                     </View>
                     <Field.Error match={!!add.errors[key]}>
                       {add.errors[key]}
