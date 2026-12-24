@@ -1,12 +1,19 @@
 import { HStack, VStack } from "@expo/ui/swift-ui";
-import { foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
+import {
+  accessibilityHidden,
+  foregroundStyle,
+} from "@expo/ui/swift-ui/modifiers";
 import { Image } from "react-native";
 import { Text } from "@/components/native/swift-ui/text";
-import { Badge } from "@/components/ui/badge";
+import { SEMANTIC_COLOR } from "@/components/ui/colors";
 import { RNHostView } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
-import { STATUS_COLOR } from "@/features/manga/components/manga-card/constants";
+import {
+  STATUS_COLOR,
+  STATUS_ICON,
+} from "@/features/manga/components/manga-card/constants";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
+import { useThemeColor } from "@/hooks/use-theme-color";
 import { Titles } from "../titles";
 import { metaLines } from "./utils";
 
@@ -15,6 +22,9 @@ const LOGO = { width: 12, height: 12 };
 
 export function Meta({ manga }: { manga: MangaDetail }) {
   const { titles, state, source, kind, country } = metaLines(manga);
+  // `secondary` fills with a faint tint, which a glyph can't be read in.
+  const tone = manga.status ? STATUS_COLOR[manga.status] : "secondary";
+  const color = useThemeColor(SEMANTIC_COLOR[tone].token.fill);
 
   return (
     <VStack alignment="leading" spacing={8}>
@@ -29,14 +39,14 @@ export function Meta({ manga }: { manga: MangaDetail }) {
 
       {!!state && (
         <HStack spacing={8}>
-          {manga.status ? (
-            // The icon column's width, so the dot lines up with them.
-            <VStack modifiers={[frame({ width: 12 })]}>
-              <Badge color={STATUS_COLOR[manga.status]} />
-            </VStack>
-          ) : (
-            <Icon name={Icons.calendar} size={12} muted />
-          )}
+          <Icon
+            name={manga.status ? STATUS_ICON[manga.status] : Icons.calendar}
+            size={12}
+            color={color}
+            muted={tone === "secondary"}
+            // VoiceOver would read the symbol's own name: "Play", "Close".
+            modifiers={[accessibilityHidden()]}
+          />
           <Text textStyle="subheadline" modifiers={[SECONDARY]}>
             {state}
           </Text>
