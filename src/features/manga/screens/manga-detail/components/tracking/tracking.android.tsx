@@ -14,6 +14,7 @@ import { TrackingSheet } from "../tracking-sheet";
 import { useAddCheck } from "./hooks/use-add-check";
 import { useTrackParam } from "./hooks/use-track-param";
 import { useTrackingSummary } from "./hooks/use-tracking-summary";
+import { TrackerLogos } from "./tracker-logos";
 
 const CARD = Shape.RoundedCorner({
   cornerRadii: { topStart: 24, topEnd: 24, bottomStart: 24, bottomEnd: 24 },
@@ -27,6 +28,8 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
   useTrackParam(setIsPresented);
   const { add, dialog } = useAddCheck(manga, () => setIsPresented(true));
   const m3 = useThemeM3Colors();
+  // At the end of the bar, which gives them its room; with no bar, above.
+  const logos = <TrackerLogos mangaKey={manga.key} />;
 
   return (
     <>
@@ -47,6 +50,7 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
             >
               <Text>{label}</Text>
               <Spacer modifiers={[weight(1)]} />
+              {!total && logos}
               <Code>
                 {progress}
                 {!!total && `/${total}`}
@@ -61,7 +65,17 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
               )}
               <Icon name={Icons.chevronRight} color={m3.primary} />
             </Row>
-            {!!total && <Progress value={percent} />}
+            {!!total && (
+              <Row
+                verticalAlignment="center"
+                horizontalArrangement={{ spacedBy: 12 }}
+              >
+                <Column modifiers={[weight(1)]}>
+                  <Progress value={percent} />
+                </Column>
+                {logos}
+              </Row>
+            )}
           </Column>
         ) : (
           <Row

@@ -52,6 +52,10 @@ device's copy may be old; a manga with no score leaves the rating there alone.
   the reason, Sign in again, or Not signed in on this device. An `added` one that differs is
   settled there, choosing which side to keep. A browser only shows the link. Red is a save that
   failed or a session that ended; one that differs is amber, waiting for the user.
+- **The detail's tracking card** shows the logo of each site the manga is tracked on, AniList's
+  first (a local manga shows a device icon instead). An amber arrow marks one waiting to send or
+  that differs, a red cross one that failed or whose session ended, and a faded logo has no
+  account on this device. AniList's mark comes from its [own queue](pending-progress.md).
 - **Activity (To send)** lists each record beside [AniList's changes](pending-progress.md);
   Retry and Discard act on that site alone. Discarding an `added` one keeps it
   so: the next save asks again and a removal leaves MangaUpdates alone. With no session, all of

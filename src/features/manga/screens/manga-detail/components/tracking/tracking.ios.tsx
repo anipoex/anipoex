@@ -14,6 +14,7 @@ import { TrackingSheet } from "../tracking-sheet";
 import { useAddCheck } from "./hooks/use-add-check";
 import { useTrackParam } from "./hooks/use-track-param";
 import { useTrackingSummary } from "./hooks/use-tracking-summary";
+import { TrackerLogos } from "./tracker-logos";
 
 /** A glass button summing the entry up, or inviting one; the sheet edits it. */
 export function Tracking({ manga }: { manga: MangaDetail }) {
@@ -23,6 +24,8 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
   useTrackParam(setIsPresented);
   const { add, dialog } = useAddCheck(manga, () => setIsPresented(true));
   const fgPrimary = foregroundStyle("primary");
+  // At the end of the bar, which gives them its room; with no bar, above.
+  const logos = <TrackerLogos mangaKey={manga.key} />;
 
   return (
     // One slot in the header's stack: the sheet alone took a gap of its own.
@@ -44,6 +47,7 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
             <HStack spacing={8}>
               <Text modifiers={[fgPrimary]}>{label}</Text>
               <Spacer />
+              {!total && logos}
               <Code modifiers={[fgPrimary]}>
                 {progress}
                 {!!total && `/${total}`}
@@ -58,7 +62,12 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
               )}
               <Icon name={Icons.chevronRight} color="inherit" />
             </HStack>
-            {!!total && <Progress value={percent} />}
+            {!!total && (
+              <HStack spacing={12}>
+                <Progress value={percent} />
+                {logos}
+              </HStack>
+            )}
           </VStack>
         ) : (
           <HStack spacing={8} modifiers={[padding({ all: 16 })]}>

@@ -9,6 +9,7 @@ import { TrackingSheet } from "../tracking-sheet";
 import { useAddCheck } from "./hooks/use-add-check";
 import { useTrackParam } from "./hooks/use-track-param";
 import { useTrackingSummary } from "./hooks/use-tracking-summary";
+import { TrackerLogos } from "./tracker-logos";
 
 /** A card summing the entry up, or inviting to add one; the sheet edits it. */
 export function Tracking({ manga }: { manga: MangaDetail }) {
@@ -17,6 +18,9 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
     useTrackingSummary(manga);
   useTrackParam(setIsPresented);
   const { add, dialog } = useAddCheck(manga, () => setIsPresented(true));
+
+  // At the end of the bar, which gives them its room; with no bar, above.
+  const logos = <TrackerLogos mangaKey={manga.key} />;
 
   return (
     <>
@@ -30,6 +34,7 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
             <View className="flex-row items-center gap-2">
               <Typography className="text-inherit">{label}</Typography>
               <View className="flex-1" />
+              {!total && logos}
               <Typography.Code className="self-auto">
                 {progress}
                 {!!total && `/${total}`}
@@ -41,7 +46,14 @@ export function Tracking({ manga }: { manga: MangaDetail }) {
               )}
               <Icon name={Icons.chevronRight} />
             </View>
-            {!!total && <Progress value={percent} />}
+            {!!total && (
+              <View className="flex-row items-center gap-3">
+                <View className="flex-1">
+                  <Progress value={percent} />
+                </View>
+                {logos}
+              </View>
+            )}
           </>
         ) : (
           <View className="flex-row items-center gap-2">
