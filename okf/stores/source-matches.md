@@ -24,7 +24,7 @@ which name it the way sources do (`Soldado Esqueleto`, `Antiguo Supremo`). `mang
 the source was searched and nothing matched, never an approximate result: a similarity score
 would take `Monsters` for `Monster`, a sequel (`Solo Leveling: Ragnarok`) or a doujinshi, and
 list the wrong manga's chapters. The search reads the first page of up to five queries, in
-order, until one matches: the romaji title, the English one, the after-colon parts, the
+order, until one matches: the romaji title, the English one (with neither, the shown title), the after-colon parts, the
 manual matches' titles in Latin script, then synonyms in Latin script, each once. A page the user set by hand ([manual match](manual-matches.md))
 comes first and isn't searched; then a source whose
 [chapters are stored](source-chapters.md) for the manga isn't searched again, its stored page is the match. Values from before matching

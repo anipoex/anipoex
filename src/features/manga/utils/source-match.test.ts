@@ -174,6 +174,15 @@ describe("searchTitles", () => {
     ]);
   });
 
+  it("searches the shown title when it has no romaji or English one", () => {
+    expect(
+      searchTitles({
+        title: { userPreferred: "Shown: The Long Road" },
+        synonyms: ["Alias"],
+      }).search,
+    ).toEqual(["Shown: The Long Road", "The Long Road", "Alias"]);
+  });
+
   it("searches a Latin alias after the English title and before synonyms", () => {
     const { search } = searchTitles(
       {

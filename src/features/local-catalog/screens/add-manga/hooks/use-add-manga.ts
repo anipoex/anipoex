@@ -37,6 +37,7 @@ import { isOverDetail } from "@/features/manga/utils/source-list-href";
 import { canReach, trackers } from "@/features/trackers/registry";
 import { MediaListStatus, MediaSort } from "@/graphql/types.generated";
 import { network$ } from "@/state/network";
+import { session$ } from "@/state/session";
 import { announce } from "@/utils/announce";
 import { failed } from "@/utils/haptics";
 import { DISCARD, DISCARD_CHANGES } from "../constants";
@@ -69,13 +70,17 @@ export function useAddManga() {
 
   // The entry as opened: a sync meanwhile mustn't read as the user's edits.
   const [base] = useState(existing);
-  const initial = () => (base ? formFrom(base) : emptyForm(title));
+  const [initial] = useState(() =>
+    base
+      ? formFrom(base)
+      : emptyForm(title, session$.user.titleLanguage.peek()),
+  );
   const [form, setForm] = useState(initial);
   // Errors show once Save was tried, then follow the typing.
   const [tried, setTried] = useState(false);
   const errors = formErrors(form, base);
   const valid = Object.keys(errors).length === 0;
-  const edited = JSON.stringify(form) !== JSON.stringify(initial());
+  const edited = JSON.stringify(form) !== JSON.stringify(initial);
   const leave = useConfirmLeave(
     edited ? (editKey ? DISCARD_CHANGES : DISCARD) : undefined,
   );
@@ -92,6 +97,7 @@ export function useAddManga() {
     leave.release();
   };
 
+  const language = useValue(session$.user.titleLanguage);
   const client = useApolloClient();
   const [twin, setTwin] = useState<Twin>();
   // A ref, so a double tap's second press sees the first one running; held
@@ -130,7 +136,9 @@ export function useAddManga() {
         return;
       }
       try {
-        localCatalog.edit(entryFrom(form, { id: existing.id, existing, base }));
+        localCatalog.edit(
+          entryFrom(form, { id: existing.id, existing, base, language }),
+        );
         leaveFor("back");
       } catch (error) {
         failed();
@@ -140,32 +148,35 @@ export function useAddManga() {
     }
     checking.current = true;
     setBusy(true);
-    const found = await findTwin(titlesOf(entryFrom(form, { id: 0 })), {
-      // Only manga on a list: one held unsaved or removed isn't yours.
-      owned: localCatalog
-        .list()
-        .filter(({ media }) => media.mediaListEntry)
-        .map(({ key, media }) => ({
-          key,
-          title: media.title?.userPreferred ?? "",
-          titles: titlesOf(media),
+    const found = await findTwin(
+      titlesOf(entryFrom(form, { id: 0, language })),
+      {
+        // Only manga on a list: one held unsaved or removed isn't yours.
+        owned: localCatalog
+          .list()
+          .filter(({ media }) => media.mediaListEntry)
+          .map(({ key, media }) => ({
+            key,
+            title: media.title?.userPreferred ?? "",
+            titles: titlesOf(media),
+          })),
+        online: network$.online.peek(),
+        anilist: (search) =>
+          client
+            .query({
+              query: MangaSearchDocument,
+              variables: { page: 1, search, sort: [MediaSort.SearchMatch] },
+              // Only compared: cached, it would reset the search's pages.
+              fetchPolicy: "no-cache",
+              context: { silent: true },
+            })
+            .then(({ data }) => data?.Page?.media),
+        sites: trackers.filter(canReach).map((tracker) => ({
+          id: tracker.id,
+          search: (text) => tracker.search(text).then(({ series }) => series),
         })),
-      online: network$.online.peek(),
-      anilist: (search) =>
-        client
-          .query({
-            query: MangaSearchDocument,
-            variables: { page: 1, search, sort: [MediaSort.SearchMatch] },
-            // Only compared: cached, it would reset the search's pages.
-            fetchPolicy: "no-cache",
-            context: { silent: true },
-          })
-          .then(({ data }) => data?.Page?.media),
-      sites: trackers.filter(canReach).map((tracker) => ({
-        id: tracker.id,
-        search: (text) => tracker.search(text).then(({ series }) => series),
-      })),
-    });
+      },
+    );
     if (!open.current) return;
     setBusy(false);
     if (!stayed()) {
@@ -180,7 +191,7 @@ export function useAddManga() {
   /** Adds the manga, `links` naming it on a tracker with its first save. */
   const keep = async (links?: Record<string, string>) => {
     try {
-      const key = localCatalog.add((id) => entryFrom(form, { id }));
+      const key = localCatalog.add((id) => entryFrom(form, { id, language }));
       if (links) localCatalog.linkOnSave(key, links);
       // Added from a list, it's filed there; otherwise the tracking sheet asks.
       if (list) {

@@ -41,6 +41,7 @@ import {
   MORE_FIELDS,
   RELEASES,
   REQUIRED_HINT,
+  SYNONYMS_FIELD,
   TITLE_FIELDS,
 } from "./constants";
 import { useAddManga } from "./hooks/use-add-manga";
@@ -143,7 +144,7 @@ function Choice({
   );
 }
 
-/** A manga added by hand: the title, and the catalog's other fields. */
+/** A manga added by hand: its titles, and the catalog's other fields. */
 export function AddManga() {
   const add = useAddManga();
   const [more, setMore] = useState(false);
@@ -161,12 +162,7 @@ export function AddManga() {
           />
           <Form>
             <Section footer={<Text>{REQUIRED_HINT}</Text>}>
-              <Row
-                label="Title"
-                initial={add.form.title}
-                error={add.errors.title}
-                onChange={(text) => add.set("title", text)}
-              />
+              {TITLE_FIELDS.map((field) => textRow(field, add))}
             </Section>
             <Section>
               <Button
@@ -190,7 +186,7 @@ export function AddManga() {
             {more && (
               <Section>
                 {textRow(COVER_FIELD, add)}
-                {TITLE_FIELDS.map((field) => textRow(field, add))}
+                {textRow(SYNONYMS_FIELD, add)}
                 <Choice
                   label="Format"
                   value={add.form.kind}

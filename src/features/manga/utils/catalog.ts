@@ -21,6 +21,7 @@ import {
   applySave,
   undoSave,
 } from "@/features/local-catalog/utils/save";
+import { shownTitle } from "@/features/local-catalog/utils/shown-title";
 import {
   holderOf,
   type LocalManga,
@@ -150,14 +151,19 @@ export const localCatalog: Catalog & {
       docs && unsaved.length
         ? { ...docs.catalog, manga: [...docs.catalog.manga, ...unsaved] }
         : docs?.catalog;
-    return localMangas(catalog, docs?.progress, {
-      sources: trackers.map((t) => seriesOf(t.id).byId.get()),
-      entry: (tracker, id) => {
-        const site = trackerOf(tracker as TrackerId);
-        const cached = seriesOf(site.id).byId.get()?.[id];
-        return cached ? seriesEntry(cached) : placeholderEntry(site.name, id);
+    return localMangas(
+      catalog,
+      docs?.progress,
+      {
+        sources: trackers.map((t) => seriesOf(t.id).byId.get()),
+        entry: (tracker, id) => {
+          const site = trackerOf(tracker as TrackerId);
+          const cached = seriesOf(site.id).byId.get()?.[id];
+          return cached ? seriesEntry(cached) : placeholderEntry(site.name, id);
+        },
       },
-    });
+      session$.user.titleLanguage.get(),
+    );
   },
   entry: (key) => localCatalog.list().find((manga) => manga.key === key),
   holder: (key) =>
@@ -188,7 +194,13 @@ export const localCatalog: Catalog & {
     if (removed.progress?.status)
       queueAll(
         key,
-        { remove: true, title: removed.row.title?.userPreferred ?? undefined },
+        {
+          remove: true,
+          title: shownTitle(
+            removed.row.title,
+            session$.user.titleLanguage.peek(),
+          ),
+        },
         links,
       );
     return removed;

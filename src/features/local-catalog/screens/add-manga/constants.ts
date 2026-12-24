@@ -17,15 +17,15 @@ export const DISCARD_CHANGES: LeaveConfirm = {
   title: "Discard your changes?",
 };
 
-export const REQUIRED_HINT = "Only the title is needed.";
+export const REQUIRED_HINT = "Only one title is needed.";
 
 type TextKey = {
   [K in keyof MangaForm]: MangaForm[K] extends string ? K : never;
 }[keyof MangaForm];
 
-/** A text field under More details, in the order the form shows them. */
+/** A text field of the form. */
 export type TextField = {
-  key: Exclude<TextKey, "title" | "kind" | "status">;
+  key: Exclude<TextKey, "kind" | "status">;
   label: string;
   input?: "url" | "number" | "lines";
 };
@@ -37,10 +37,16 @@ export const COVER_FIELD: TextField = {
 };
 
 export const TITLE_FIELDS: TextField[] = [
+  { key: "english", label: "English title" },
   { key: "romaji", label: "Romaji title" },
   { key: "native", label: "Native title" },
-  { key: "synonyms", label: "Other titles, one per line", input: "lines" },
 ];
+
+export const SYNONYMS_FIELD: TextField = {
+  key: "synonyms",
+  label: "Other titles, one per line",
+  input: "lines",
+};
 
 export const COUNT_FIELDS: TextField[] = [
   { key: "chapters", label: "Chapters", input: "number" },

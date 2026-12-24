@@ -41,6 +41,16 @@ version than anipoex knows is read as far as it parses but never written: its
 changes stay on the device, and the Sync screen and one warning a session say
 to update the app.
 
+A catalog entry's `title` holds `english`, `romaji` and `native`, each only what was given
+as that title, and `userPreferred`, the title to show. anipoex picks the shown title as it
+reads: the one in the viewer's [title language](../concepts/viewer.md), else the first of
+English, romaji and native, else `userPreferred`. So a new title language reaches every
+entry with no write. It still writes `userPreferred`, for the gist's other readers, when an
+entry is added or one of its titles edited. In entries added before 2026-12-24, `english` can be a copy of
+the shown title in another language; they stay as stored until edited. A `userPreferred` found in
+none of the three joins `synonyms` when a title is edited, so it isn't lost. A tracker's series
+has `userPreferred` alone, since its site doesn't say the title's language.
+
 A save writes the entry's `status`, `progress`, `score` (out of 100, from the viewer's
 [score format](../concepts/score-format.md)), `startedAt` and `completedAt` (AniList's
 `{ year, month, day }`, gone when erased) and `customLists` (a list of names), stamps

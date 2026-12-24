@@ -19,9 +19,9 @@ const series: Series = {
 
 describe("seriesEntry", () => {
   it("reads a series as AniList's media shape", () => {
+    expect(seriesEntry(series).title).toEqual({ userPreferred: "Example" });
     expect(seriesEntry(series)).toMatchObject({
       id: 55808135203,
-      title: { userPreferred: "Example" },
       coverImage: {
         large: "https://cdn.test/a.jpg",
         medium: "https://cdn.test/a.jpg",

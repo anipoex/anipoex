@@ -41,6 +41,7 @@ import {
   MORE_FIELDS,
   RELEASES,
   REQUIRED_HINT,
+  SYNONYMS_FIELD,
   type TextField,
   TITLE_FIELDS,
 } from "./constants";
@@ -98,12 +99,13 @@ function Field({
   );
 }
 
-const textField = (field: TextField, add: AddManga) => (
+const textField = (field: TextField, add: AddManga, hint?: string) => (
   <Field
     key={field.key}
     label={field.label}
     initial={add.form[field.key]}
     input={field.input}
+    hint={hint}
     error={add.errors[field.key]}
     onChange={(text) => add.set(field.key, text)}
   />
@@ -150,7 +152,7 @@ function Choice({
   );
 }
 
-/** A manga added by hand: the title, and the catalog's other fields. */
+/** A manga added by hand: its titles, and the catalog's other fields. */
 export function AddManga() {
   const add = useAddManga();
   const m3 = useThemeM3Colors();
@@ -202,13 +204,9 @@ export function AddManga() {
               padding(GUTTER + insets.left, 0, GUTTER + insets.right, GUTTER),
             ]}
           >
-            <Field
-              label="Title"
-              initial={add.form.title}
-              hint={REQUIRED_HINT}
-              error={add.errors.title}
-              onChange={(text) => add.set("title", text)}
-            />
+            {TITLE_FIELDS.map((field, i) =>
+              textField(field, add, i === 0 ? REQUIRED_HINT : undefined),
+            )}
             <TextButton
               onClick={() => setMore(!more)}
               modifiers={[stateDescription(more ? "Expanded" : "Collapsed")]}
@@ -222,7 +220,7 @@ export function AddManga() {
             {more && (
               <Column verticalArrangement={{ spacedBy: 12 }}>
                 {textField(COVER_FIELD, add)}
-                {TITLE_FIELDS.map((field) => textField(field, add))}
+                {textField(SYNONYMS_FIELD, add)}
                 <Column verticalArrangement={{ spacedBy: 2 }}>
                   <Choice
                     label="Format"

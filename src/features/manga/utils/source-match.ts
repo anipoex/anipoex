@@ -189,15 +189,20 @@ export function searchTitles(
 ): Titles {
   const latin = (text: string | null | undefined) => !!text && LATIN.test(text);
   const latinSynonyms = (synonyms ?? []).filter(latin);
+  // A local or tracked manga may have only a title of unknown language.
+  const unnamed =
+    title?.romaji || title?.english ? undefined : title?.userPreferred;
   const subtitles = subtitlesOf([
     title?.romaji,
     title?.english,
+    unnamed,
     ...latinSynonyms,
   ]);
   return {
     search: queries([
       title?.romaji,
       title?.english,
+      unnamed,
       ...subtitles,
       ...aliases.filter(latin),
       ...latinSynonyms,

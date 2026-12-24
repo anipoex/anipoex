@@ -21,16 +21,27 @@ import {
   MORE_FIELDS,
   RELEASES,
   REQUIRED_HINT,
+  SYNONYMS_FIELD,
   type TextField,
   TITLE_FIELDS,
 } from "./constants";
 import { useAddManga } from "./hooks/use-add-manga";
 
-const LABELS = { title: "Title", adult: "Adult content" };
+const LABELS = { adult: "Adult content" };
 
 type AddManga = ReturnType<typeof useAddManga>;
 
-function TextRow({ field, add }: { field: TextField; add: AddManga }) {
+function TextRow({
+  field,
+  add,
+  hint,
+  autoFocus,
+}: {
+  field: TextField;
+  add: AddManga;
+  hint?: string;
+  autoFocus?: boolean;
+}) {
   const error = add.errors[field.key];
   const props = {
     value: add.form[field.key],
@@ -45,10 +56,12 @@ function TextRow({ field, add }: { field: TextField; add: AddManga }) {
       ) : (
         <Input
           {...props}
+          autoFocus={autoFocus}
           type={field.input === "url" ? "url" : "text"}
           inputMode={field.input === "number" ? "numeric" : undefined}
         />
       )}
+      {hint && <Field.Description>{hint}</Field.Description>}
       <Field.Error match={!!error}>{error}</Field.Error>
     </Field>
   );
@@ -88,7 +101,7 @@ function Choice({
   );
 }
 
-/** A manga added by hand: the title, and the catalog's other fields. */
+/** A manga added by hand: its titles, and the catalog's other fields. */
 export function AddManga() {
   const add = useAddManga();
   const [open, setOpen] = useState(false);
@@ -124,18 +137,15 @@ export function AddManga() {
         }}
       >
         <Sheet.Body className="flex min-w-0! flex-col gap-4 px-4 pb-0">
-          <Field invalid={!!add.errors.title}>
-            <Field.Label required>{LABELS.title}</Field.Label>
-            <Input
-              value={add.form.title}
-              onChange={(event) => add.set("title", event.target.value)}
-              autoFocus
+          {TITLE_FIELDS.map((field, i) => (
+            <TextRow
+              key={field.key}
+              field={field}
+              add={add}
+              hint={i === 0 ? REQUIRED_HINT : undefined}
+              autoFocus={i === 0}
             />
-            <Field.Description>{REQUIRED_HINT}</Field.Description>
-            <Field.Error match={!!add.errors.title}>
-              {add.errors.title}
-            </Field.Error>
-          </Field>
+          ))}
           <Button
             type="button"
             variant="ghost"
@@ -151,9 +161,7 @@ export function AddManga() {
             <AnimatedVisibility visible={more}>
               <View className="gap-4 pb-2">
                 <TextRow field={COVER_FIELD} add={add} />
-                {TITLE_FIELDS.map((field) => (
-                  <TextRow key={field.key} field={field} add={add} />
-                ))}
+                <TextRow field={SYNONYMS_FIELD} add={add} />
                 <View className="flex-row gap-3 *:flex-1">
                   <Choice
                     label="Format"

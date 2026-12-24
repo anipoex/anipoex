@@ -50,8 +50,10 @@ A local manga in Reading is scanned with AniList's Reading manga (Scan all and A
 scan), notifies its new chapters, and shows in Home's Continue reading and the reading
 queue, each opening its own detail or reader.
 
-A manga added by hand (the Add manga form: only the title is needed) gets a new
-catalog id and opens its detail. Add opens from a search, its text as the title,
+A manga added by hand (the Add manga form: an English, romaji or
+native title is needed) gets a new
+catalog id and opens its detail. Add opens from a search, its text in the
+field of the viewer's title language,
 and from the Manga tab, for the list shown; with no catalog chosen it opens
 Settings › Sync. Before it adds, Save looks for the same manga, stopping at
 the first match: one of yours with the same title or synonym (open it or add

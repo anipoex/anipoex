@@ -15,7 +15,8 @@ const COUNTRIES: Record<string, string> = {
 export function seriesEntry(series: Series): CatalogEntry {
   return {
     id: Number(series.id),
-    title: { userPreferred: series.title, english: series.title },
+    // The site doesn't say which language its title is in.
+    title: { userPreferred: series.title },
     synonyms: series.synonyms,
     coverImage: {
       extraLarge: series.cover.large,

@@ -1,30 +1,60 @@
 import { describe, expect, it } from "bun:test";
+import { UserTitleLanguage } from "@/graphql/types.generated";
 import type { CatalogEntry } from "./files";
 import { emptyForm, entryFrom, formErrors, formFrom } from "./manga-form";
 
 describe("manga form", () => {
-  it("makes an entry from the title alone, leaving every empty field out", () => {
+  it("makes an entry from one title alone, copying it to no other field", () => {
     const entry = entryFrom(emptyForm("Example Title"), { id: 7, now: 5 });
     expect(entry).toEqual({
       id: 7,
       type: "MANGA",
-      title: { userPreferred: "Example Title", english: "Example Title" },
+      title: { userPreferred: "Example Title", romaji: "Example Title" },
       updatedAt: 5,
     });
     expect(formErrors(emptyForm("Example Title"))).toEqual({});
   });
 
+  it("puts a search's text in the title language's field", () => {
+    const { NativeStylised, English } = UserTitleLanguage;
+    expect(emptyForm("Example").romaji).toBe("Example");
+    expect(emptyForm("Example", English).english).toBe("Example");
+    expect(emptyForm("Example", NativeStylised).native).toBe("Example");
+  });
+
+  it("writes the title to show for the gist's other readers", () => {
+    const form = { ...emptyForm("R"), english: "E" };
+    const shown = (language?: UserTitleLanguage) =>
+      entryFrom(form, { id: 1, language }).title.userPreferred;
+    expect(shown()).toBe("R");
+    expect(shown(UserTitleLanguage.English)).toBe("E");
+    expect(shown(UserTitleLanguage.Native)).toBe("E");
+  });
+
+  it("shows an entry's titles as stored, and lets one with none stay so", () => {
+    const existing = { id: 2, title: { userPreferred: "Old" } } as CatalogEntry;
+    const form = { ...formFrom(existing), genres: "Drama" };
+    expect([form.english, form.romaji, form.native]).toEqual(["", "", ""]);
+    expect(formErrors(form, existing)).toEqual({});
+    expect(entryFrom(form, { id: 2, existing }).title).toEqual(existing.title);
+    const placed = { ...form, romaji: "Old" };
+    expect(entryFrom(placed, { id: 2, existing }).synonyms).toBeUndefined();
+    const titled = { id: 3, title: { userPreferred: "E", english: "E" } };
+    const cleared = { ...formFrom(titled), english: "" };
+    expect(Object.keys(formErrors(cleared, titled))).toEqual(["english"]);
+  });
+
   it("round-trips every field, and keeps the entry's fields it doesn't show", () => {
     const existing = {
       id: 7,
-      title: { userPreferred: "Old" },
+      title: { userPreferred: "Old", english: "Old" },
       idMal: 12,
       coverImage: { extraLarge: "https://example.com/old.jpg", color: "#fff" },
       updatedAt: 1,
     } as CatalogEntry;
     const form = {
-      ...emptyForm("Example Title"),
-      romaji: "Example Romaji",
+      ...emptyForm("Example Romaji"),
+      english: "Example English",
       native: "Example Native",
       synonyms: "Example A, the B\nExample C",
       cover: "https://example.com/cover.jpg",
@@ -87,11 +117,12 @@ describe("manga form", () => {
       countryOfOrigin: "TW",
     } as CatalogEntry;
     const entry = entryFrom(
-      { ...formFrom(existing), title: "Example Renamed" },
+      { ...formFrom(existing), native: "Example Native" },
       { id: 3, existing, now: 2 },
     );
     expect(entry).toMatchObject({
-      title: { userPreferred: "Example Renamed", english: "Example English" },
+      title: { english: "Example English", native: "Example Native" },
+      synonyms: ["Example Romaji"],
       format: "LIGHT_NOVEL",
       countryOfOrigin: "TW",
     });
@@ -120,6 +151,14 @@ describe("manga form", () => {
       description: "New.",
       updatedAt: 2,
     });
+  });
+
+  it("opens an entry whose title isn't text", () => {
+    const existing = {
+      id: 5,
+      title: { userPreferred: "86", romaji: 86 },
+    } as unknown as CatalogEntry;
+    expect(formErrors(formFrom(existing), existing)).toEqual({});
   });
 
   it("hands out a new form each time", () => {
@@ -165,9 +204,9 @@ describe("manga form", () => {
     expect(Object.keys(errors).sort()).toEqual([
       "chapters",
       "cover",
+      "english",
       "siteUrl",
       "start",
-      "title",
       "volumes",
     ]);
   });
@@ -184,7 +223,7 @@ describe("manga form", () => {
       description: "From another device",
       updatedAt: 3,
     };
-    const form = { ...formFrom(base), title: "Example Renamed" };
+    const form = { ...formFrom(base), english: "Example Renamed" };
     const entry = entryFrom(form, { id: 7, existing: synced, base, now: 9 });
     expect(entry.description).toBe("From another device");
     expect(entry.title.userPreferred).toBe("Example Renamed");

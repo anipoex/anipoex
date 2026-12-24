@@ -1,5 +1,6 @@
-import { MediaStatus } from "@/graphql/types.generated";
+import { MediaStatus, type UserTitleLanguage } from "@/graphql/types.generated";
 import type { CatalogEntry } from "./files";
+import { shownTitle, titleField } from "./shown-title";
 
 /** What a manga is, as the form asks: its format and, for manga, its country. */
 export type MangaKind =
@@ -13,11 +14,11 @@ export type MangaKind =
 type DateFields = { year: string; month: string; day: string };
 
 /**
- * The add-a-manga form, as typed. Only the title is required; the rest are
- * the extension's catalog fields, optional.
+ * The add-a-manga form, as typed. One of the three titles is required; the
+ * rest are the extension's catalog fields, optional.
  */
 export interface MangaForm {
-  title: string;
+  english: string;
   romaji: string;
   native: string;
   /** One per line: a title can hold a comma. */
@@ -39,6 +40,10 @@ export interface MangaForm {
 }
 
 type Field = keyof MangaForm;
+const TITLES = ["english", "romaji", "native"] as const;
+type TitleKey = (typeof TITLES)[number];
+const isTitle = (key: Field): key is TitleKey =>
+  (TITLES as readonly Field[]).includes(key);
 export type FormErrors = Partial<Record<Field, string>>;
 
 const KINDS: Record<Exclude<MangaKind, "">, [string, string | undefined]> = {
@@ -53,8 +58,12 @@ const STATUSES: string[] = Object.values(MediaStatus);
 
 const noDate = (): DateFields => ({ year: "", month: "", day: "" });
 
-export const emptyForm = (title = ""): MangaForm => ({
-  title,
+/** A new form, `title` (a search's text) in the title language's field. */
+export const emptyForm = (
+  title = "",
+  language?: UserTitleLanguage,
+): MangaForm => ({
+  english: "",
   romaji: "",
   native: "",
   synonyms: "",
@@ -70,6 +79,7 @@ export const emptyForm = (title = ""): MangaForm => ({
   end: noDate(),
   adult: false,
   siteUrl: "",
+  [titleField(language)]: title,
 });
 
 const str = (value: unknown) =>
@@ -97,9 +107,9 @@ export function formFrom(entry: CatalogEntry): MangaForm {
   const title = entry.title;
   const cover = record(entry.coverImage);
   return {
-    title: title.userPreferred ?? title.english ?? "",
-    romaji: title.romaji ?? "",
-    native: title.native ?? "",
+    english: str(title.english),
+    romaji: str(title.romaji),
+    native: str(title.native),
     synonyms: list(entry.synonyms, "\n"),
     cover: str(cover.extraLarge ?? cover.large ?? cover.medium),
     banner: str(entry.bannerImage),
@@ -146,7 +156,8 @@ const date = (d: DateFields) => {
 /** The entry keys each field writes, `undefined` to leave a key out. */
 const WRITERS: { [K in Field]: (form: MangaForm) => Record<string, unknown> } =
   {
-    title: () => ({}),
+    // Titles go through `titleOf`.
+    english: () => ({}),
     romaji: () => ({}),
     native: () => ({}),
     synonyms: (f) => ({ synonyms: items(f.synonyms, "\n") }),
@@ -171,18 +182,20 @@ const WRITERS: { [K in Field]: (form: MangaForm) => Record<string, unknown> } =
     siteUrl: (f) => ({ siteUrl: url(f.siteUrl) }),
   };
 
-function titleOf(form: MangaForm, existing?: CatalogEntry) {
-  const old = existing?.title;
-  const title = form.title.trim();
-  const out: Record<string, unknown> = { ...old, userPreferred: title };
-  // English follows the shown title only where it was that title.
-  if (!old || old.english === old.userPreferred) out.english = title;
-  for (const key of ["romaji", "native"] as const) {
+/** `old` with the changed titles, and the one to show for the gist's readers. */
+function titleOf(
+  form: MangaForm,
+  changed: TitleKey[],
+  old?: CatalogEntry["title"],
+  language?: UserTitleLanguage,
+): CatalogEntry["title"] {
+  const out = { ...old };
+  for (const key of changed) {
     const value = text(form[key]);
     if (value) out[key] = value;
     else delete out[key];
   }
-  return out;
+  return { ...out, userPreferred: shownTitle(out, language) };
 }
 
 /**
@@ -195,15 +208,37 @@ export function entryFrom(
     id,
     existing,
     base = existing,
+    language,
     now = Date.now(),
-  }: { id: number; existing?: CatalogEntry; base?: CatalogEntry; now?: number },
+  }: {
+    id: number;
+    existing?: CatalogEntry;
+    base?: CatalogEntry;
+    language?: UserTitleLanguage;
+    now?: number;
+  },
 ): CatalogEntry {
   const out: Record<string, unknown> = { ...existing, id, type: "MANGA" };
-  for (const key of changedFields(form, base))
+  const changed = changedFields(form, base);
+  for (const key of changed)
     for (const [k, v] of Object.entries(WRITERS[key](form)))
       if (v === undefined) delete out[k];
       else out[k] = v;
-  out.title = titleOf(form, existing);
+  const titles = changed.filter(isTitle);
+  if (titles.length > 0) {
+    const old = existing?.title;
+    const title = titleOf(form, titles, old, language);
+    out.title = title;
+    const shown = old?.userPreferred;
+    const others = Array.isArray(out.synonyms) ? out.synonyms : [];
+    // A shown title that was in no field would be lost with the new one.
+    if (
+      shown &&
+      !others.includes(shown) &&
+      !TITLES.some((key) => old[key] === shown || title[key] === shown)
+    )
+      out.synonyms = [...others, shown];
+  }
   out.updatedAt = now;
   return out as CatalogEntry;
 }
@@ -249,8 +284,12 @@ export function formErrors(
   existing?: CatalogEntry,
 ): FormErrors {
   const errors: FormErrors = {};
-  if (!form.title.trim()) errors.title = "Give it a title";
-  for (const key of changedFields(form, existing)) {
+  const changed = changedFields(form, existing);
+  const titled = TITLES.some((key) => form[key].trim());
+  // An entry that came with none (only its shown title) can stay so.
+  if (!titled && (!existing || changed.some(isTitle)))
+    errors.english = "Give it at least one title";
+  for (const key of changed) {
     const check = CHECKS[key];
     if (check && !check[0](form)) errors[key] = check[1];
   }
