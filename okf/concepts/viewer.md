@@ -1,7 +1,7 @@
 ---
 type: Domain Concept
 title: Viewer
-description: The signed-in AniList user as the app keeps it — id, name, avatar, score format and title language — fetched by the Viewer query.
+description: The signed-in AniList user as the app keeps it — id, name, avatar and score format — fetched by the Viewer query.
 tags: [auth, anilist, user]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ---
@@ -14,17 +14,15 @@ The **viewer** is the signed-in user, normalized to the app's `User`:
 | `name` | Display name ("Hi, <name>" in Settings). |
 | `avatarUrl` | `avatar.large`, or null. |
 | `scoreFormat` | The user's [score format](score-format.md). **Null until fetched.** |
-| `titleLanguage` | The title AniList shows the user: romaji (AniList's default), English or native, each plain or stylised. Missing until fetched. |
 
 Loaded by the [Viewer](../operations/viewer.md) query right after sign-in and persisted
 in the [session](../stores/session.md), so later launches have it without a request.
 
 # Backfill
 
-A viewer persisted before `scoreFormat` or `titleLanguage` existed lacks it, and one whose load failed at
-sign-in (offline, AniList down) is missing. On launch, if there is a token and
-either is missing, the viewer is fetched again in the background; a complete one isn't, so
-a setting changed on AniList is read at the next sign-in. Without `scoreFormat` the score
+A viewer persisted before `scoreFormat` existed has it null, and one whose load failed at
+sign-in (offline, AniList down) is missing. On launch, if there is a token and no
+`scoreFormat`, the viewer is fetched again in the background. Until it lands, the score
 can't be edited ([score format](score-format.md)). A failed fetch is tried again when the
 connection comes back ([offline](offline.md)). A load that ends after a sign-out, or
 after a sign-in to another account, is dropped. With no viewer at all, Home can't ask

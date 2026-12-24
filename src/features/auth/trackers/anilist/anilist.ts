@@ -1,7 +1,6 @@
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 import { client } from "@/graphql/client";
-import { UserTitleLanguage } from "@/graphql/types.generated";
 import { desktop } from "@/utils/desktop";
 import type { User } from "../../types/user";
 import { parseFragment } from "../../utils/parse-fragment";
@@ -64,7 +63,6 @@ export const anilist = {
       name: viewer.name,
       avatarUrl: viewer.avatar?.large ?? null,
       scoreFormat: viewer.mediaListOptions?.scoreFormat ?? null,
-      titleLanguage: viewer.options?.titleLanguage ?? UserTitleLanguage.Romaji,
     };
   },
 };
