@@ -82,6 +82,20 @@ it("keeps nothing after a wrong password", async () => {
   expect(mangaupdatesAccount$.user.peek()).toBeUndefined();
 });
 
+it("drops what waited for another account, and keeps its own", async () => {
+  const { sends$ } = await import("./state/sends");
+  const session = () =>
+    answering(loggedIn(), Response.json({ username: "Example" }));
+  const waiting = { "local:7": { at: 1, series: "9" } };
+  mangaupdatesAccount$.user.set({ name: "example" });
+  sends$.set(structuredClone(waiting));
+  await signIn("typed", "password-1", session());
+  expect(sends$.peek()).toEqual(waiting);
+  mangaupdatesAccount$.user.set({ name: "Someone" });
+  await signIn("typed", "password-1", session());
+  expect(sends$.peek()).toEqual({});
+});
+
 it("fails when the answer has no token", async () => {
   await expect(
     signIn("typed", "password-1", answering(Response.json({}))),

@@ -331,6 +331,33 @@ describe("sendPending", () => {
     expect(pendingEntries$.peek()).toEqual({});
   });
 
+  it("passes MangaUpdates a change AniList had already taken", async () => {
+    const { mangaupdatesAccount$ } = await import(
+      "@/features/trackers/mangaupdates/state/account"
+    );
+    const { sends$ } = await import(
+      "@/features/trackers/mangaupdates/state/sends"
+    );
+    const { trackerLinks$ } = await import(
+      "@/features/trackers/state/tracker-links"
+    );
+    mangaupdatesAccount$.user.set({ name: "Example" });
+    trackerLinks$.set({ [MEDIA_ID]: { mangaupdates: "9" } });
+    cache.writeQuery({
+      query: MangaDetailDocument,
+      variables: { id: MEDIA_ID },
+      data: detail(MediaListStatus.Current),
+    });
+    queue(MediaListStatus.Paused);
+    remote = detail(MediaListStatus.Paused);
+    await sendPending();
+    expect(calls).not.toContain("SaveMangaTracking");
+    expect(sends$[MEDIA_ID].peek()?.series).toBe("9");
+    mangaupdatesAccount$.user.set(undefined);
+    trackerLinks$.set({});
+    sends$.set({});
+  });
+
   it("keeps a change AniList's rate limit refused and sends it after the wait", async () => {
     remote = detail(MediaListStatus.Planning);
     limitSave = true;

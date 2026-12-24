@@ -1,5 +1,6 @@
 import { observable } from "@legendapp/state";
 import { AppState } from "react-native";
+import { noteSave } from "@/features/trackers/mangaupdates/state/sends";
 import { cache, cacheRestored, client, onAnswered } from "@/graphql/client";
 import { endHold, heldUntil, holdFor, rateLimitWait } from "@/graphql/utils";
 import { network$, onReconnect } from "@/state/network";
@@ -7,13 +8,18 @@ import { session$ } from "@/state/session";
 import { finishOffScreen } from "@/utils/background-time";
 import { debouncer } from "@/utils/debouncer";
 import { MangaDetailDocument } from "../graphql/manga-detail.generated";
-import { MangaMediaFragmentDoc } from "../graphql/manga-fragments.generated";
 import { MangaListCountsDocument } from "../graphql/manga-list.generated";
 import {
   DeleteMangaTrackingDocument,
   SaveMangaTrackingDocument,
 } from "../graphql/manga-tracking.generated";
-import { fileDeleted, fileSaved, refileEntry } from "../utils/file-entry";
+import {
+  cachedEntry,
+  fileDeleted,
+  fileSaved,
+  refileEntry,
+} from "../utils/file-entry";
+import { mangaKey } from "../utils/manga-key";
 import { pendingWrite } from "../utils/pending-write";
 import { accountNames } from "../utils/to-counts";
 import { flushPending, type PendingEntry } from "./pending-entries";
@@ -23,24 +29,15 @@ const CONTEXT = {
   errorMessage: "Couldn't send your changes",
 };
 
-// Partial: any query that shows the manga caches its entry's progress.
-const cachedEntry = (mediaId: number) =>
-  cache.readFragment({
-    fragment: MangaMediaFragmentDoc,
-    fragmentName: "MangaMedia",
-    from: { __typename: "Media", id: mediaId },
-    returnPartialData: true,
-  })?.mediaListEntry;
-
 export const remoteOf = (mediaId: number) =>
-  cachedEntry(mediaId)?.progress ?? undefined;
+  cachedEntry(cache, mediaId)?.progress ?? undefined;
 
 /**
  * Compares with AniList's entry as it is now, never the cache: the cache can
  * predate reading on another device, and saving over it would lower progress.
  */
 async function send(mediaId: number, pending: PendingEntry) {
-  const priorId = cachedEntry(mediaId)?.id;
+  const priorId = cachedEntry(cache, mediaId)?.id;
   const { data } = await client.query({
     query: MangaDetailDocument,
     variables: { id: mediaId },
@@ -78,7 +75,13 @@ async function send(mediaId: number, pending: PendingEntry) {
     });
   if (media && userId != null)
     refileEntry(cache, userId, priorId, media, write != null);
-  if (!write) return;
+  const key = mangaKey("anilist", mediaId);
+  if (!write) {
+    // AniList had it already: an earlier try landed and its answer was lost.
+    if (pending.remove || media?.mediaListEntry)
+      noteSave(key, pending.before, media?.mediaListEntry);
+    return;
+  }
   if (write.kind === "delete") {
     await client.mutate({
       mutation: DeleteMangaTrackingDocument,
@@ -89,10 +92,11 @@ async function send(mediaId: number, pending: PendingEntry) {
           fileDeleted(cache, session$.user.peek()?.id, mediaId, write.id);
       },
     });
+    noteSave(key, media?.mediaListEntry, null);
     return;
   }
 
-  await client.mutate({
+  const saved = await client.mutate({
     mutation: SaveMangaTrackingDocument,
     variables: write.variables,
     context: CONTEXT,
@@ -104,6 +108,7 @@ async function send(mediaId: number, pending: PendingEntry) {
         data?.SaveMediaListEntry,
       ),
   });
+  noteSave(key, media?.mediaListEntry, saved.data?.SaveMediaListEntry);
 }
 
 /** Sends the changes kept offline, when signed in. */

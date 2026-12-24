@@ -1,6 +1,7 @@
 import { mangaupdates } from "../definitions";
 import { trackerRequest } from "../utils/request";
 import { mangaupdatesAccount$ } from "./state/account";
+import { sends$ } from "./state/sends";
 
 /** Bumped by a sign-out, so a sign-in still running keeps nothing. */
 let run = 0;
@@ -40,7 +41,11 @@ export async function signIn(
     endSession(token, fetchFn);
     throw new Error("Signed out");
   }
-  mangaupdatesAccount$.user.set({ name: profile?.username ?? username });
+  const name = profile?.username ?? username;
+  // What waited since the last session ended belongs to that account's list.
+  const last = mangaupdatesAccount$.user.peek()?.name;
+  if (last?.toLowerCase() !== name.toLowerCase()) sends$.set({});
+  mangaupdatesAccount$.user.set({ name });
   mangaupdatesAccount$.token.set(token);
 }
 
@@ -50,5 +55,6 @@ export function signOut(fetchFn?: typeof fetch) {
   const token = mangaupdatesAccount$.token.peek();
   mangaupdatesAccount$.token.set(undefined);
   mangaupdatesAccount$.user.set(undefined);
+  sends$.set({});
   if (token) endSession(token, fetchFn);
 }

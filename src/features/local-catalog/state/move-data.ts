@@ -28,6 +28,7 @@ import {
 import { seenReach$ } from "@/features/manga/state/seen-reach";
 import { source$ } from "@/features/manga/state/source";
 import { readMatch } from "@/features/manga/utils/source-match";
+import { moveSend } from "@/features/trackers/mangaupdates/state/sends";
 import { moveLink } from "@/features/trackers/state/links";
 import { ObservablePersist } from "@/state/observable-persist";
 import { noop } from "@/utils/utils";
@@ -155,6 +156,7 @@ export function commitMove(
 ) {
   started.add(move.from);
   moveLink(move, "mangaupdates", () => setLocalDocs(docs));
+  moveSend(move);
   return carry(move, true);
 }
 
@@ -168,6 +170,7 @@ observe(() => {
     if (!live.has(from as Move["from"])) carried$[from].delete();
   for (const move of moves) {
     if (carried$[move.from].peek() || started.has(move.from)) continue;
+    moveSend(move);
     void carry(move, false);
   }
 });

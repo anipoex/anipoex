@@ -1,5 +1,10 @@
 import type { ApolloCache } from "@apollo/client";
-import { client } from "@/graphql/client";
+import {
+  isSent,
+  noteSave,
+  queueSend,
+} from "@/features/trackers/mangaupdates/state/sends";
+import { cache, client } from "@/graphql/client";
 import { isTransient } from "@/graphql/utils";
 import { session$ } from "@/state/session";
 import { failed, succeeded } from "@/utils/haptics";
@@ -9,7 +14,13 @@ import {
   SaveMangaTrackingDocument,
   type SaveMangaTrackingMutation,
 } from "../graphql/manga-tracking.generated";
-import { fileDeleted, fileSaved } from "./file-entry";
+import {
+  cachedEntry,
+  cachedFields,
+  fileDeleted,
+  fileSaved,
+} from "./file-entry";
+import { mangaKey } from "./manga-key";
 import type { SaveVariables } from "./tracking-form";
 
 export const SAVE_ERROR = "Couldn't save your changes";
@@ -62,6 +73,10 @@ export async function saveTracking(
   variables: SaveVariables,
   { queueOffline = false } = {},
 ) {
+  const key = mangaKey("anilist", mediaId);
+  // Read before the save writes over it.
+  const entry = isSent(key) ? cachedEntry(cache, mediaId) : undefined;
+  const before = entry && { ...entry, ...cachedFields(cache, entry.id) };
   const result = await felt(
     client.mutate({
       mutation: SaveMangaTrackingDocument,
@@ -71,7 +86,9 @@ export async function saveTracking(
     }),
     queueOffline,
   );
-  return result.data?.SaveMediaListEntry;
+  const saved = result.data?.SaveMediaListEntry;
+  if (saved) noteSave(key, before, saved);
+  return saved;
 }
 
 /** `useSaveTracking`'s remove, for a caller that can unmount first. */
@@ -89,4 +106,5 @@ export async function removeTracking(
     }),
     queueOffline,
   );
+  queueSend(mangaKey("anilist", mediaId), { remove: true });
 }

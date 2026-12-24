@@ -26,11 +26,16 @@ import {
   type LocalManga,
   localMangas,
 } from "@/features/local-catalog/utils/to-manga";
+import {
+  noteSave,
+  queueSend,
+} from "@/features/trackers/mangaupdates/state/sends";
 import { series$ } from "@/features/trackers/mangaupdates/state/series";
 import {
   placeholderEntry,
   seriesEntry,
 } from "@/features/trackers/mangaupdates/utils/to-entry";
+import { linkOf } from "@/features/trackers/state/links";
 import type { MediaListStatus } from "@/graphql/types.generated";
 import { session$ } from "@/state/session";
 import { succeeded } from "@/utils/haptics";
@@ -107,7 +112,9 @@ function changeLocal(
   } else if (progress !== docs.progress)
     setLocalDocs({ catalog: docs.catalog, progress });
   if (!quiet) succeeded();
-  return progress.manga[fileKey(key)];
+  const saved = progress.manga[fileKey(key)];
+  noteSave(key, docs.progress.manga[fileKey(key)], saved);
+  return saved;
 }
 
 // Session only: a match confirmed and then never saved is simply dropped.
@@ -184,7 +191,9 @@ export const localCatalog: Catalog & {
     const deleted = deleteManga(docs, Number(fileKey(key)), Date.now());
     if (!deleted) return undefined;
     const { removed, ...next } = deleted;
+    const series = linkOf(key, "mangaupdates");
     setLocalDocs(next);
+    if (removed.progress?.status) queueSend(key, { remove: true }, series);
     return removed;
   },
   restore: (removed) => {
@@ -192,6 +201,8 @@ export const localCatalog: Catalog & {
     const next = docs && restoreManga(docs, removed, Date.now());
     if (!next) return false;
     setLocalDocs(next);
+    if (removed.progress?.status)
+      queueSend(mangaKey("local", String(removed.row.id)), { added: true });
     return true;
   },
   undo: (key, before, after) => {

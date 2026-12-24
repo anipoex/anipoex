@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+* **Saves go to MangaUpdates**: a save of a linked manga is queued once AniList or the catalog has it, and sent from a signed-in device. New [MangaUpdates sends](stores/mangaupdates-sends.md); updated [MangaUpdates account](stores/mangaupdates-account.md).
 * **MangaUpdates list requests**: reading, saving, removing and rating a series on the user's MangaUpdates lists, and how statuses and scores map. New [MangaUpdates list](operations/mangaupdates-list.md).
 * **Tracker links**: an AniList manga can be linked to its series on MangaUpdates, in a new synced table; catalog manga keep theirs in `trackers`, and a move to AniList takes the link along. New [Tracker links](stores/tracker-links.md); updated [Sync stamps](stores/sync-meta.md).
 * **MangaUpdates account**: a device can hold a MangaUpdates session token beside AniList's, its password never kept; AniList's sign-out clears it. New [MangaUpdates account](stores/mangaupdates-account.md); updated [Tracker](concepts/tracker.md).

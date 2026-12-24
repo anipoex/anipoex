@@ -350,6 +350,15 @@ export function cachedFields(
   };
 }
 
+/** The manga's entry; partial, as any query that shows it caches some of it. */
+export const cachedEntry = (cache: ApolloCache, mediaId: number) =>
+  cache.readFragment({
+    fragment: MangaMediaFragmentDoc,
+    fragmentName: "MangaMedia",
+    from: { __typename: "Media", id: mediaId },
+    returnPartialData: true,
+  })?.mediaListEntry;
+
 /**
  * Shows a change made offline: writes the fields on the entry, links the
  * media to it and, when the status or lists are among them, files it there.

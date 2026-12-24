@@ -16,6 +16,7 @@ IndexedDB), and nothing persists during web's server render.
 * [Reading positions](reading-positions.md) - Per manga, the chapter being read and its page, until that chapter is read; synced.
 * [Tracker links](tracker-links.md) - For each AniList manga, the series linked on other tracking sites; synced.
 * [Pending entries](pending-progress.md) - Entry changes made offline or by a select-mode batch (progress, edits, removals, additions), sent to AniList later; never lower AniList's progress.
+* [MangaUpdates sends](mangaupdates-sends.md) - Saves waiting to be sent to the user's MangaUpdates list.
 
 # Preferences
 
