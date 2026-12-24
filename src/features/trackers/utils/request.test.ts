@@ -2,8 +2,14 @@ import { afterEach, describe, expect, it, jest, mock } from "bun:test";
 
 mock.module("expo-constants", () => ({ default: { expoConfig: {} } }));
 
-const { resetTrackerRequests, retryDelay, trackerRequest, TrackerBusyError } =
-  await import("./request");
+const {
+  resetTrackerRequests,
+  retryDelay,
+  trackerRequest,
+  TrackerAuthError,
+  TrackerBusyError,
+  TrackerError,
+} = await import("./request");
 type TrackerDefinition = import("../definitions").TrackerDefinition;
 
 const tracker = (minIntervalMs?: number): TrackerDefinition => ({
@@ -108,10 +114,61 @@ describe("trackerRequest", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("fails on any other error answer", async () => {
+  it("fails on any other error answer, with its status", async () => {
     const { fetchFn } = fakeFetch([new Response("", { status: 404 })]);
-    await expect(
-      trackerRequest(tracker(), "/series/1", {}, fetchFn),
-    ).rejects.toThrow("Tracker A answered 404");
+    const failure = await trackerRequest<never>(
+      tracker(),
+      "/series/1",
+      {},
+      fetchFn,
+    ).catch((e) => e);
+    expect(failure).toBeInstanceOf(TrackerError);
+    expect(failure.status).toBe(404);
+    expect(failure.message).toBe("Tracker A answered 404");
+  });
+
+  it("sends the token, and reads an empty answer as nothing", async () => {
+    const { calls, fetchFn } = fakeFetch([new Response("")]);
+    const res = await trackerRequest(
+      tracker(),
+      "/series/1/rating",
+      { method: "DELETE", token: "token-1" },
+      fetchFn,
+    );
+    expect(res).toBeUndefined();
+    expect(calls[0]?.init.method).toBe("DELETE");
+    const headers = calls[0]?.init.headers as Record<string, string>;
+    expect(headers.Authorization).toBe("Bearer token-1");
+  });
+
+  it("waits out a 412, the site's delay between updates", async () => {
+    jest.useFakeTimers();
+    const { calls, fetchFn } = fakeFetch([new Response("", { status: 412 })]);
+    const request = trackerRequest(
+      tracker(0),
+      "/lists/series/update",
+      { method: "POST", body: [] },
+      fetchFn,
+    );
+    await advance(4_900);
+    expect(calls).toHaveLength(1);
+    await advance(200);
+    expect(calls).toHaveLength(2);
+    expect(await request).toEqual({});
+  });
+
+  it("fails once on a 401, without what was sent", async () => {
+    const { calls, fetchFn } = fakeFetch([
+      new Response('{"reason":"secret-1"}', { status: 401 }),
+    ]);
+    const failure = await trackerRequest<never>(
+      tracker(0),
+      "/account/login",
+      { method: "PUT", body: { password: "secret-1" }, token: "token-1" },
+      fetchFn,
+    ).catch((e) => e);
+    expect(failure).toBeInstanceOf(TrackerAuthError);
+    expect(failure.message).not.toMatch(/secret-1|token-1/);
+    expect(calls).toHaveLength(1);
   });
 });

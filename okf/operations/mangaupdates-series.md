@@ -24,7 +24,7 @@ From MangaUpdates' acceptable use policy:
   the contact. Never a person's address.
 - **Spaced**: at most one request every 600 ms from the app (search allows about 2 a
   second per client).
-- **Backs off**: a `429` or `503` holds every MangaUpdates request for `Retry-After`
+- **Backs off**: a `412` (its five seconds between updates), `429` or `503` holds every MangaUpdates request for `Retry-After`
   (at least 5 s) and tries once more; a second one, or a wait over a minute, fails as
   "busy".
 - **Read only**: anipoex never writes to MangaUpdates and never signs in to it.

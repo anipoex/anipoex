@@ -2,7 +2,7 @@
 // Origin): `definitions.ts` in src/features/trackers; a test keeps them equal.
 export const TRACKER_APIS = ["https://api.mangaupdates.com/v1"];
 
-const METHODS = new Set(["GET", "POST"]);
+const METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
 
 /** Whether the main process may send this request for the app's window. */
 export function trackerAllowed(url, method) {

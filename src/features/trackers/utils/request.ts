@@ -9,7 +9,23 @@ const MIN_RETRY_MS = 5_000;
 // A longer wait fails at once: nobody waits on a spinner for minutes.
 const MAX_RETRY_MS = 60_000;
 
-/** The site answered 429 or 503 twice: it asks us to wait. */
+/** The site answered with an error; from 500 up, its server failed. */
+export class TrackerError extends Error {
+  name = "TrackerError";
+  constructor(
+    tracker: TrackerDefinition,
+    readonly status: number,
+  ) {
+    super(`${tracker.name} answered ${status}`);
+  }
+}
+
+/** A 401: the token no longer works, or the sign-in was wrong. */
+export class TrackerAuthError extends TrackerError {
+  name = "TrackerAuthError";
+}
+
+/** The site asked us to wait twice in a row, or for minutes. */
 export class TrackerBusyError extends Error {
   name = "TrackerBusyError";
 }
@@ -18,7 +34,9 @@ const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 /** When each tracker may be asked next; requests queue behind it. */
 const nextSlot = new Map<string, Promise<void>>();
-/** Until when a tracker asked us to wait (429, 503). */
+/** Statuses that ask us to wait; MangaUpdates' 412 is 5 s between updates. */
+const WAIT = new Set([412, 429, 503]);
+/** Until when a tracker asked us to wait. */
 const blockedUntil = new Map<string, number>();
 
 /** Forgets every queue and wait, so a test starts with no tracker blocked. */
@@ -40,7 +58,7 @@ async function takeSlot(tracker: TrackerDefinition) {
   await mine;
 }
 
-/** How long a 429 or 503 asks us to wait: seconds or an HTTP date. */
+/** How long a `WAIT` answer asks us to wait: seconds or an HTTP date. */
 export function retryDelay(retryAfter: string | null, now = Date.now()) {
   const seconds = Number(retryAfter);
   const asked =
@@ -80,12 +98,16 @@ async function send(
 
 /**
  * A request to a REST tracker's API: named by our User-Agent, spaced by the
- * tracker's limit, and retried once after the wait a 429 or 503 asks for.
+ * tracker's limit, and retried once after the wait a `WAIT` answer asks for.
  */
 export async function trackerRequest<T>(
   tracker: TrackerDefinition,
   path: string,
-  init: { method?: "GET" | "POST"; body?: unknown } = {},
+  init: {
+    method?: "GET" | "POST" | "PUT" | "DELETE";
+    body?: unknown;
+    token?: string;
+  } = {},
   fetchFn: typeof fetch = fetchOrNetworkError,
 ): Promise<T> {
   const url = `${tracker.api}${path}`;
@@ -94,13 +116,14 @@ export async function trackerRequest<T>(
     headers: {
       Accept: "application/json",
       ...(init.body !== undefined && { "Content-Type": "application/json" }),
+      ...(init.token && { Authorization: `Bearer ${init.token}` }),
     },
     ...(init.body !== undefined && { body: JSON.stringify(init.body) }),
   };
   for (let attempt = 0; ; attempt++) {
     await takeSlot(tracker);
     const res = await send(url, request, fetchFn);
-    if (res.status === 429 || res.status === 503) {
+    if (WAIT.has(res.status)) {
       const wait = retryDelay(res.retryAfter);
       // Every request to this tracker waits, not only this one.
       blockedUntil.set(tracker.id, Date.now() + wait);
@@ -108,8 +131,10 @@ export async function trackerRequest<T>(
         throw new TrackerBusyError(`${tracker.name} is busy`);
       continue;
     }
+    if (res.status === 401) throw new TrackerAuthError(tracker, res.status);
     if (res.status < 200 || res.status >= 300)
-      throw new Error(`${tracker.name} answered ${res.status}`);
-    return JSON.parse(res.text) as T;
+      throw new TrackerError(tracker, res.status);
+    // A write can answer with no body.
+    return (res.text ? JSON.parse(res.text) : undefined) as T;
   }
 }

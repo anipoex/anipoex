@@ -15,7 +15,9 @@ test("allowsOnlyThoseApis", () => {
   const api = TRACKER_APIS[0];
   expect(trackerAllowed(`${api}/series/1`, "GET")).toBe(true);
   expect(trackerAllowed(`${api}/series/search`, "POST")).toBe(true);
-  expect(trackerAllowed(`${api}/series/1`, "DELETE")).toBe(false);
+  expect(trackerAllowed(`${api}/account/login`, "PUT")).toBe(true);
+  expect(trackerAllowed(`${api}/series/1/rating`, "DELETE")).toBe(true);
+  expect(trackerAllowed(`${api}/series/1`, "PATCH")).toBe(false);
   expect(trackerAllowed(`${api}.example.test/x`, "GET")).toBe(false);
   expect(trackerAllowed("https://example.test/v1/series/1", "GET")).toBe(false);
   expect(trackerAllowed(`${api}/../account/x`, "GET")).toBe(false);
