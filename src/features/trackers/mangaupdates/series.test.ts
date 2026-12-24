@@ -50,12 +50,12 @@ describe("toSeries", () => {
   it("counts chapters only once finished, and survives missing fields", () => {
     expect(toSeries({ ...raw, completed: true })?.chapters).toBe(45);
     expect(toSeries({ ...raw, completed: undefined })?.completed).toBeNull();
-    const bare = toSeries({ series_id: 1, title: "Example" });
+    const bare = toSeries({ series_id: 65634027388, title: "Example" });
     expect(bare).toMatchObject({
       cover: { large: null, medium: null },
       year: null,
       description: null,
-      url: "https://www.mangaupdates.com/series.html?id=1",
+      url: "https://www.mangaupdates.com/series/u5gszng",
     });
     expect(toSeries({ series_id: 1 })).toBeNull();
   });

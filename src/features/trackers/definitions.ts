@@ -41,8 +41,8 @@ export const mangaupdates: TrackerDefinition & { id: "mangaupdates" } = {
   name: "MangaUpdates",
   api: "https://api.mangaupdates.com/v1",
   site: MANGAUPDATES_SITE,
-  mangaUrl: (id) =>
-    `${MANGAUPDATES_SITE}/series.html?id=${encodeURIComponent(id)}`,
+  // Its pages take the API's id in base 36.
+  mangaUrl: (id) => `${MANGAUPDATES_SITE}/series/${BigInt(id).toString(36)}`,
   // Search allows about 2 a second per client.
   minIntervalMs: 600,
   noBrowser: true,
