@@ -1,9 +1,10 @@
 import { Computed, useObservable } from "@legendapp/state/react";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Platform,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -42,6 +43,7 @@ const COLUMN = {
 } as const;
 /** Scroll distance before the header hides: about its own height. */
 const HIDE_AFTER = 80;
+const FOLLOW_FOOTER = { animated: true, on: { footerLayout: true } };
 
 const chapterName = (chapter: Chapter | undefined) =>
   !chapter
@@ -101,6 +103,7 @@ export function ChapterReader() {
     pages: pages.length,
     listRef,
   });
+  const [draggedIn, setDraggedIn] = useState<string>();
   const next = current && nextChapter(chapters, current);
   const name = chapterName(current);
 
@@ -188,7 +191,10 @@ export function ChapterReader() {
             estimatedItemSize={Math.min(width, MAX_COLUMN) / PLACEHOLDER_RATIO}
             initialScrollIndex={start.initialScrollIndex}
             onItemSizeChanged={start.onItemSizeChanged}
-            onScrollBeginDrag={start.onScrollBeginDrag}
+            onScrollBeginDrag={() => {
+              start.onScrollBeginDrag();
+              setDraggedIn(chapterUrl);
+            }}
             contentContainerStyle={COLUMN}
             ListFooterComponentStyle={{ paddingBottom: bottomSpace }}
             renderItem={renderItem}
@@ -198,6 +204,15 @@ export function ChapterReader() {
             onEndReached={onEndReached}
             // Fires once the end block is on screen, not half a screen early.
             onEndReachedThreshold={0.2}
+            // The save's box opens below the end. Only after a drag: a one-page
+            // chapter starts at its end. Not zoomed: `bottomSpace` grows it too.
+            maintainScrollAtEnd={
+              Platform.OS === "android" &&
+              draggedIn === chapterUrl &&
+              progress.save.state !== "none" &&
+              bottomSpace === 0 &&
+              FOLLOW_FOOTER
+            }
             ListFooterComponent={
               <ChapterEnd
                 chapter={name}
