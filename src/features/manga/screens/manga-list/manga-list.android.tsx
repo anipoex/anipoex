@@ -250,7 +250,8 @@ export function MangaList() {
             tabsEdgePadding={Math.max(insets.left, insets.right)}
             onPageChange={(index) => {
               const tab = tabs[index];
-              if (index !== page && tab) select(tab.key);
+              // Even when it's `page`, which can be a render behind.
+              if (tab) select(tab.key);
             }}
             modifiers={[fillMaxSize()]}
           >

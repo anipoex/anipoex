@@ -4,7 +4,8 @@ import {
   type ModifierConfig,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { requireNativeView } from "expo";
-import type { ReactNode } from "react";
+import { unstable_useIsNavigating as useIsNavigating } from "expo-router";
+import { type ReactNode, useState } from "react";
 import type { ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFontFamily } from "@/hooks/use-font";
@@ -34,7 +35,7 @@ export interface TopAppBarProps {
   tabs?: { title: string; count?: number }[];
   /** The page to show; changing it scrolls the pager. */
   page?: number;
-  /** Fires once the pager settles on a page, by swipe or tab tap. */
+  /** Fires once a swipe or tab tap settles on a page, not after `page` moves it. */
   onPageChange?: (index: number) => void;
   /** Start offset of the scrollable tabs, in dp. M3 asks for 52. */
   tabsEdgePadding?: number;
@@ -49,6 +50,7 @@ type NativeProps = Omit<TopAppBarProps, "search" | "onPageChange"> & {
     text?: string;
     clearOnSubmit?: boolean;
   };
+  mostRecentEventCount?: number | null;
   fontFamily?: string;
   tabFontFamily?: string;
   topInset?: number;
@@ -56,7 +58,7 @@ type NativeProps = Omit<TopAppBarProps, "search" | "onPageChange"> & {
   endInset?: number;
 } & ViewEvent<"onSearchTextChange", { text: string }> &
   ViewEvent<"onSearchSubmit", { text: string }> &
-  ViewEvent<"onPageChange", { index: number }>;
+  ViewEvent<"onPageChange", { index: number; eventCount: number }>;
 
 const NativeAppBar = requireNativeView<NativeProps>(
   "TopAppBar",
@@ -67,6 +69,25 @@ const SlotView = requireNativeView<{ slotName: string; children: ReactNode }>(
   "ExpoUI",
   "SlotView",
 );
+
+/** Apart, as every navigation re-renders it. */
+function PagerAppBar({ onPageChange, ...props }: NativeProps) {
+  // As RN's TextInput does: tells native a new `page` from an old one. The
+  // router sets `page` in a later render, so the count waits for it.
+  const [eventCount, setEventCount] = useState(0);
+  const navigating = useIsNavigating();
+
+  return (
+    <NativeAppBar
+      {...props}
+      mostRecentEventCount={navigating ? null : eventCount}
+      onPageChange={(event) => {
+        setEventCount(event.nativeEvent.eventCount);
+        onPageChange?.(event);
+      }}
+    />
+  );
+}
 
 /**
  * M3 top app bar (`modules/top-app-bar`). With content children it fills its
@@ -84,8 +105,10 @@ export function TopAppBar({
   // The bar runs under the status bar; Compose in a Host sees no insets.
   const { top, left, right } = useSafeAreaInsets();
 
+  const AppBar = props.tabs ? PagerAppBar : NativeAppBar;
+
   return (
-    <NativeAppBar
+    <AppBar
       {...props}
       search={
         search && {

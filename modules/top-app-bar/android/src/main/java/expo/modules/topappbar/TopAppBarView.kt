@@ -49,9 +49,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,13 +86,17 @@ import expo.modules.ui.composeOrNull
 import expo.modules.ui.isSlotView
 import expo.modules.ui.isSlotWithName
 import expo.modules.ui.resolveFontFamily
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 data class SearchTextEvent(@Field val text: String = "") : Record
 
-data class PageChangeEvent(@Field val index: Int = 0) : Record
+data class PageChangeEvent(
+  @Field val index: Int = 0,
+  @Field val eventCount: Int = 0
+) : Record
 
 data class TopAppBarSearch(
   @Field val placeholder: String = "Search",
@@ -111,6 +118,8 @@ data class TopAppBarProps(
   val scrollBehavior: String = "pinned",
   val tabs: List<TopAppBarTab> = emptyList(),
   val page: Int = 0,
+  /** The page changes `page` takes into account; null while JS applies one. */
+  val mostRecentEventCount: Int? = 0,
   val tabsEdgePadding: Double = 52.0,
   val topInset: Double = 0.0,
   val startInset: Double = 0.0,
@@ -156,7 +165,9 @@ fun FunctionalComposableScope.TopAppBarContent(
   val pages = content.value
 
   val enterAlways = props.scrollBehavior == "enterAlways"
-  val behavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+  // No snap: the content sits under the bar, so a bar springing back undid
+  // every drag shorter than half its height.
+  val behavior = TopAppBarDefaults.enterAlwaysScrollBehavior(snapAnimationSpec = null)
   val scrolled = enterAlways && behavior.state.overlappedFraction > 0.01f
   val scrolledColor = MaterialTheme.colorScheme.surfaceContainer
   val base = props.containerColor.composeOrNull ?: MaterialTheme.colorScheme.surface
@@ -169,12 +180,21 @@ fun FunctionalComposableScope.TopAppBarContent(
   val pagerState = rememberPagerState(initialPage = props.page.coerceAtLeast(0)) { pages.size }
   val scope = rememberCoroutineScope()
 
-  // JS moved the page (a deep link, the back stack): follow it.
-  LaunchedEffect(props.page, pages.size) {
-    if (hasTabs && props.page in pages.indices && pagerState.settledPage != props.page) {
-      pagerState.animateScrollToPage(props.page)
+  // JS moved the page (a deep link, the back stack): follow it, once it knows
+  // our own changes: chasing an old `page` bounced between two pages forever.
+  var eventCount by remember { mutableIntStateOf(0) }
+  var following by remember { mutableStateOf<Job?>(null) }
+  fun knows(props: TopAppBarProps) = props.mostRecentEventCount.let { it != null && it >= eventCount }
+  LaunchedEffect(props.page, props.mostRecentEventCount, pages.size) {
+    if (!knows(props)) return@LaunchedEffect
+    // A scroll on its way elsewhere still reads as settled on the page it left.
+    val moved = pagerState.settledPage != props.page || following?.isActive == true
+    if (hasTabs && props.page in pages.indices && moved) {
+      // Not in the effect: a new count restarts it, leaving the pager mid-page.
+      following = scope.launch { pagerState.animateScrollToPage(props.page) }
     }
   }
+  val current by rememberUpdatedState(props)
   LaunchedEffect(pagerState) {
     snapshotFlow { pagerState.settledPage }
       .drop(1)
@@ -182,7 +202,9 @@ fun FunctionalComposableScope.TopAppBarContent(
         // The new page may sit anywhere: show the bar again, unscrolled.
         behavior.state.heightOffset = 0f
         behavior.state.contentOffset = 0f
-        onPageChange(PageChangeEvent(it))
+        // JS asked for this page: reporting it would end select mode.
+        val asked = it == current.page && knows(current)
+        if (!asked) onPageChange(PageChangeEvent(it, ++eventCount))
       }
   }
 
