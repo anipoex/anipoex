@@ -1,5 +1,5 @@
 import { requireNativeModule } from "expo";
-import type { FolderEntry, Saf } from "./saf";
+import type { CreatedEntry, FolderEntry, Saf } from "./saf";
 
 const DIR_MIME = "vnd.android.document/directory";
 
@@ -11,7 +11,7 @@ const native = requireNativeModule<{
     name: string,
     mime: string,
     text: string | null,
-  ): Promise<string>;
+  ): Promise<CreatedEntry>;
 }>("ExtensionRuntime");
 
 export const saf: Saf = {

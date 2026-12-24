@@ -230,18 +230,18 @@ class ExtensionRuntimeModule : Module() {
         val parent = documentUri(Uri.parse(folder))
         val uri = DocumentsContract.createDocument(app.contentResolver, parent, mime, name)
           ?: throw IllegalStateException("Can't create $name in $folder")
-        if (text != null) {
-          try {
+        try {
+          if (text != null) {
             checkNotNull(app.contentResolver.openOutputStream(uri, "w")) { "Can't open $uri" }
               .use { it.write(text.toByteArray()) }
-          } catch (e: Throwable) {
-            // A half-written file would stay behind as a broken sync file.
-            runCatching { DocumentsContract.deleteDocument(app.contentResolver, uri) }
-              .exceptionOrNull()?.let(e::addSuppressed)
-            throw e
           }
+          mapOf("uri" to uri.toString(), "name" to (displayName(uri) ?: name))
+        } catch (e: Throwable) {
+          // A half-written file would stay behind as a broken sync file.
+          runCatching { DocumentsContract.deleteDocument(app.contentResolver, uri) }
+            .exceptionOrNull()?.let(e::addSuppressed)
+          throw e
         }
-        uri.toString()
       }
     }
 
@@ -256,6 +256,11 @@ class ExtensionRuntimeModule : Module() {
   private fun documentUri(folder: Uri): Uri =
     if (DocumentsContract.isDocumentUri(app, folder)) folder
     else DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
+
+  private fun displayName(document: Uri): String? =
+    app.contentResolver
+      .query(document, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
+      ?.use { if (it.moveToFirst()) it.getString(0) else null }
 
   private fun listFolder(folder: Uri): List<Map<String, Any>> {
     val id = DocumentsContract.getDocumentId(documentUri(folder))

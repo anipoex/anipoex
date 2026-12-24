@@ -235,8 +235,11 @@ export async function leaveTarget(key: TargetKey) {
   const target = targets.get(key);
   const device = settings$.device.id.peek();
   await requestSync();
+  // A write that failed partway may have taken a file off with its changes.
+  const failed = !!syncState$.targets[key].error.peek();
   setSyncTarget(key, undefined);
   if (!target || !device) return "kept";
+  if (failed) return "failed";
   try {
     return (await retireDevice({ tables: TABLES, device, target }))
       ? "removed"
