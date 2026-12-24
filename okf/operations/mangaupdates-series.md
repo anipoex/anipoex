@@ -27,7 +27,7 @@ From MangaUpdates' acceptable use policy:
 - **Backs off**: a `412` (its five seconds between updates), `429` or `503` holds every MangaUpdates request for `Retry-After`
   (at least 5 s) and tries once more; a second one, or a wait over a minute, fails as
   "busy".
-- **Read only**: anipoex never writes to a MangaUpdates list. The only signed-in requests
-  are the [account](../stores/mangaupdates-account.md)'s sign-in, profile and sign-out.
+- **Signed in only for the user's own data**: the
+  [account](../stores/mangaupdates-account.md) and their [list](mangaupdates-list.md).
 - **Not from a browser**: MangaUpdates refuses requests with a browser `Origin`, so the
   desktop app sends them from its main process.

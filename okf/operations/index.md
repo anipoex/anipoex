@@ -43,4 +43,5 @@ all of them:
 # MangaUpdates requests
 
 * [MangaUpdates series search](mangaupdates-search.md) - Series by title, for manga AniList lacks.
+* [MangaUpdates list](mangaupdates-list.md) - One series on the user's MangaUpdates lists: read, add, change, remove, rate.
 * [MangaUpdates series](mangaupdates-series.md) - One series' details, and the rules every MangaUpdates request follows.
