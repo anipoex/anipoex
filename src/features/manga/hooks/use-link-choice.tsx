@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { Platform } from "react-native";
 import { Dialog, type DialogAction } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { MANGA_STATUSES } from "@/features/manga/constants";
@@ -11,7 +12,10 @@ import {
   type Sides,
 } from "@/features/trackers/state/link-series";
 import type { Tracker } from "@/features/trackers/tracker";
+import { announce } from "@/utils/announce";
 import { failed, succeeded } from "@/utils/haptics";
+
+const LINKING = "Linking…";
 
 interface Pick {
   series: string;
@@ -43,6 +47,7 @@ export function useLinkChoice(
   // Kept while the dialog closes, so its words don't change as it fades.
   const [pick, setPick] = useState<Pick | null>(null);
   const [open, setOpen] = useState(false);
+  const [linking, setLinking] = useState(false);
   // A ref, so a double tap's second press sees the first one running.
   const busy = useRef(false);
 
@@ -75,6 +80,13 @@ export function useLinkChoice(
   ) => {
     if (!link || busy.current) return;
     busy.current = true;
+    // Only theirs waits on a request, the save of it here.
+    if (keep === "theirs") {
+      setLinking(true);
+      // Its alert is already closed; the others say it in the dialog.
+      if (Platform.OS === "ios") onStart(LINKING);
+      else announce(LINKING);
+    }
     try {
       await linkSeries(id, link, series, sides, keep);
       succeeded();
@@ -85,6 +97,7 @@ export function useLinkChoice(
       onError(error instanceof LinkError ? error.message : "Couldn't link it");
     } finally {
       busy.current = false;
+      setLinking(false);
     }
   };
 
@@ -123,6 +136,7 @@ export function useLinkChoice(
         }
         open={open}
         onOpenChange={setOpen}
+        pending={linking ? LINKING : undefined}
         actions={actions}
         alert
       />

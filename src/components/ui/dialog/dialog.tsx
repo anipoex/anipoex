@@ -41,6 +41,11 @@ interface DialogBaseProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   /**
+   * Shown in place of the description while a chosen action runs: the dialog
+   * stays open, its buttons disabled. Not on iOS, where a tap always closes it.
+   */
+  pending?: string;
+  /**
    * A centered `Alert` instead of the action-sheet `ConfirmationDialog`.
    * @platform ios
    */
@@ -78,6 +83,7 @@ function DialogRoot(props: DialogProps) {
     open,
     onOpenChange,
     option,
+    pending,
   } = props;
   const { actions, cancel } = dialogActions(props);
   // Side by side, two long labels ran over each other and swapped their clicks.
@@ -88,9 +94,16 @@ function DialogRoot(props: DialogProps) {
     onOpenChange?.(next);
   };
 
+  const isOpen = !!pending || (open ?? innerOpen);
+  // Kept while it closes, or the question would come back as it fades.
+  const [shown, setShown] = useState(pending);
+  if (isOpen && shown !== pending) setShown(pending);
+  // Focusable, or the pressed button would lose the focus to the page.
+  const busy = { disabled: !!shown, focusableWhenDisabled: true };
+
   const close = (
     <PanelDialog.Close
-      render={<Button variant="outline" />}
+      render={<Button variant="outline" {...busy} />}
       onClick={cancel.onPress}
     >
       {cancel.label}
@@ -100,9 +113,16 @@ function DialogRoot(props: DialogProps) {
   return (
     <>
       {children && extractTrigger(children, () => setOpen(true))}
-      <PanelDialog open={open ?? innerOpen} onOpenChange={setOpen}>
-        <PanelDialog.Content blur className={cn("glass-sheet!", className)}>
-          <PanelDialog.Header title={title} description={description} />
+      <PanelDialog open={isOpen} onOpenChange={setOpen}>
+        <PanelDialog.Content
+          showClose={!shown}
+          blur
+          className={cn("glass-sheet!", className)}
+        >
+          <PanelDialog.Header
+            title={title}
+            description={shown ?? description}
+          />
           {option && (
             // biome-ignore lint/a11y/noLabelWithoutControl: its Checkbox.
             <label className="flex min-h-11 cursor-pointer items-center gap-3">
@@ -121,6 +141,7 @@ function DialogRoot(props: DialogProps) {
                 key={action.label}
                 render={
                   <Button
+                    {...busy}
                     variant={
                       action.role === "destructive" ? "destructive" : "default"
                     }

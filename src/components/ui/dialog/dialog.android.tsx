@@ -27,9 +27,10 @@ const LABEL = { typography: "labelLarge" } as const;
  * @see https://docs.expo.dev/versions/latest/sdk/ui/jetpack-compose/alertdialog/
  */
 function DialogRoot(props: DialogProps) {
-  const { children, title, description, open, onOpenChange, option } = props;
+  const { children, title, description, open, onOpenChange, option, pending } =
+    props;
   const [uncontrolled, setUncontrolled] = useState(false);
-  const isOpen = open ?? uncontrolled;
+  const isOpen = !!pending || (open ?? uncontrolled);
   const setOpen = onOpenChange ?? setUncontrolled;
   const m3 = useThemeM3Colors();
   const { actions, cancel } = dialogActions(props);
@@ -46,15 +47,15 @@ function DialogRoot(props: DialogProps) {
           <AlertDialog.Title>
             <Text style={{ typography: "headlineSmall" }}>{title}</Text>
           </AlertDialog.Title>
-          {(description || option) && (
+          {(pending || description || option) && (
             <AlertDialog.Text>
               <Column verticalArrangement={{ spacedBy: 8 }}>
-                {description && (
+                {(pending || description) && (
                   <Text
                     style={{ typography: "bodyMedium" }}
                     color={m3.onSurfaceVariant}
                   >
-                    {description}
+                    {pending ?? description}
                   </Text>
                 )}
                 {option && (
@@ -81,7 +82,7 @@ function DialogRoot(props: DialogProps) {
             </AlertDialog.Text>
           )}
           <AlertDialog.DismissButton>
-            <TextButton onClick={run(cancel)}>
+            <TextButton enabled={!pending} onClick={run(cancel)}>
               <Text style={LABEL}>{cancel.label}</Text>
             </TextButton>
           </AlertDialog.DismissButton>
@@ -90,6 +91,7 @@ function DialogRoot(props: DialogProps) {
             {actions.map((action) => (
               <TextButton
                 key={action.label}
+                enabled={!pending}
                 onClick={run(action)}
                 colors={
                   action.role === "destructive"
