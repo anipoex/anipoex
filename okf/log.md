@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Every platform reads only exact sync file names**: Android and iOS now ignore a cloud client's conflict copies in the sync folder, as desktop did. Updated [Sync state](stores/sync-state.md).
 * **Renamed copies leave the sync folder**: an Android device ignores and deletes its own `… (1).json` files, and its files in a `sync (1)` folder, left there by earlier builds. Updated [Sync state](stores/sync-state.md).
 * **A saved page can be cleared by hand**: a chapter row that shows one offers Clear page progress in its menu. Updated [Reading positions](stores/reading-positions.md).
 * **A local manga shows its Preferred title**: the form picks English, romaji or native, stored as `userPreferred`, and AniList's title language no longer decides. Updated [Local catalog](stores/local-catalog.md) and [Local manga](concepts/local-manga.md).

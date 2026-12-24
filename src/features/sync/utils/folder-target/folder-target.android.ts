@@ -1,5 +1,6 @@
 import { File } from "expo-file-system";
 import { type CreatedEntry, type FolderEntry, saf } from "@/utils/saf";
+import { isSyncFileName } from "../../../../../desktop/main/sync-file-name";
 import type { SyncTarget } from "../sync-tables";
 import { SYNC_SUBFOLDER } from "./constants";
 import { readCache } from "./utils";
@@ -71,20 +72,16 @@ export function createFolderTarget(
     async list() {
       const root = await native.list(location);
       const files = await filesIn(syncDirIn(root));
-      // Never read: a copy's stale records would bring back what was removed.
-      const copies = files.filter(isOwnCopy);
-      listed = new Map(
-        files
-          .filter((file) => !copies.includes(file))
-          .map((file) => [file.name, file]),
-      );
-      await removeLeftovers(root, copies).catch(() => {});
+      listed = new Map(files.map((file) => [file.name, file]));
+      await removeLeftovers(root, files.filter(isOwnCopy)).catch(() => {});
       return cache.list(
-        [...listed.values()].map(({ name, modified, size }) => ({
-          name,
-          // Size alone would miss a same-length rewrite: read it every time.
-          version: modified ? `${modified}:${size}` : undefined,
-        })),
+        files
+          .filter(({ name }) => isSyncFileName(name))
+          .map(({ name, modified, size }) => ({
+            name,
+            // Size alone would miss a same-length rewrite: read it every time.
+            version: modified ? `${modified}:${size}` : undefined,
+          })),
       );
     },
     read: (name) =>

@@ -1,5 +1,6 @@
 import { requireNativeModule } from "expo";
 import { bookmarkOf } from "@/utils/picked-folder";
+import { isSyncFileName } from "../../../../../desktop/main/sync-file-name";
 import type { SyncTarget } from "../sync-tables";
 import { SYNC_SUBFOLDER } from "./constants";
 import { type ListedFile, readCache } from "./utils";
@@ -20,7 +21,10 @@ export function createFolderTarget(location: string): SyncTarget {
   const bookmark = bookmarkOf(location);
   const cache = readCache();
   return {
-    list: async () => cache.list(await folder.list(bookmark, SYNC_SUBFOLDER)),
+    list: async () => {
+      const files = await folder.list(bookmark, SYNC_SUBFOLDER);
+      return cache.list(files.filter(({ name }) => isSyncFileName(name)));
+    },
     read: (name) =>
       cache.read(
         name,

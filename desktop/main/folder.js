@@ -10,13 +10,11 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { dialog } from "electron";
+import { isSyncFileName } from "./sync-file-name.js";
 
 // Only the sync's own files: a page can't read or write anything else.
-const NAME = /^anipoex-[a-z-]+(\.[a-z0-9]+)?\.json$/;
-
 const checkName = (name) => {
-  if (typeof name !== "string" || !NAME.test(name))
-    throw new Error("Not a sync file");
+  if (!isSyncFileName(name)) throw new Error("Not a sync file");
   return name;
 };
 
@@ -88,9 +86,7 @@ export function registerFolder(ipcMain, window, fromApp) {
       }
       case "list":
         try {
-          return (await readdir(checkDir(dir))).filter((name) =>
-            NAME.test(name),
-          );
+          return (await readdir(checkDir(dir))).filter(isSyncFileName);
         } catch (error) {
           // The sync subfolder appears with the first write.
           if (error.code === "ENOENT") return [];
@@ -117,7 +113,7 @@ export function registerFolder(ipcMain, window, fromApp) {
         if (dir) {
           await mkdir(checkDir(dir), { recursive: true });
           watcher = watch(dir, (_, name) => {
-            if (name && !NAME.test(name)) return;
+            if (name && !isSyncFileName(name)) return;
             // A cloud client writes a file in bursts: one sync for all of it.
             clearTimeout(timer);
             timer = setTimeout(

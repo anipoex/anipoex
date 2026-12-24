@@ -84,20 +84,22 @@ describe("createFolderTarget on Android", () => {
     expect(names()).toEqual([]);
   });
 
-  it("removes its own copies and never lists them", async () => {
+  it("removes its own copies and lists only exact names", async () => {
     const others = [
       "anipoex-x.phone2.json",
       "anipoex-x.phone2 (1).json",
       "anipoex-x.myphone (1).json",
       "notes.phone (1).json",
       "anipoex-x.phone (old).json",
+      "anipoex-x.phone-Someone’s MacBook Pro.json",
+      "anipoex-x.phone.json 2.json",
     ];
     put("sync", FILE, "anipoex-x.phone (1).json", "anipoex-x.phone (12).json");
     for (const name of others)
       entries.push({ uri: `${entries[0].uri}/${++ids}`, name, dir: false });
 
     const target = createFolderTarget("tree", "phone");
-    expect(await target.list()).toEqual([FILE, ...others]);
+    expect(await target.list()).toEqual([FILE, "anipoex-x.phone2.json"]);
     expect(names()).toEqual(["sync", FILE, ...others]);
   });
 

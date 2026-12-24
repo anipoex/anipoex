@@ -3,7 +3,7 @@ import { changedKeys, type Stamp, valueAt } from "./records";
 
 /** A store that syncs, and what one of its records is. */
 export interface SyncTable {
-  /** Its name in file names: `anipoex-<name>.<device>.json`. */
+  /** In file names, `anipoex-<name>.<device>.json`: only a-z and `-`. */
   name: string;
   obs$: ObservableParam;
   /** How many levels down a record sits: 1 for per-manga, 2 per manga and source. */
