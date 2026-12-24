@@ -1,4 +1,7 @@
-import { pendingEntries$ } from "@/features/manga/state/pending-entries";
+import {
+  isWaiting,
+  pendingEntries$,
+} from "@/features/manga/state/pending-entries";
 import { anilistIdOf, type MangaKey } from "@/features/manga/utils/manga-key";
 import { anilist } from "@/features/trackers/definitions";
 import { canReach, trackers } from "@/features/trackers/registry";
@@ -19,9 +22,8 @@ import { logosLabel } from "./label";
  */
 export function kindOf(key: MangaKey, tracker?: Tracker): RowKind | undefined {
   if (!tracker) {
-    const pending = pendingEntries$[key];
-    if (pending.error.get()) return "failed";
-    return pending.at.get() ? "waiting" : "linked";
+    if (pendingEntries$[key].error.get()) return "failed";
+    return isWaiting(key) ? "waiting" : "linked";
   }
   const { id, name } = tracker;
   if (!linkOf(key, id)) return;

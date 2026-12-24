@@ -5,6 +5,7 @@ import {
   describe,
   expect,
   it,
+  jest,
   mock,
 } from "bun:test";
 import { InMemoryCache } from "@apollo/client";
@@ -71,7 +72,7 @@ const { removeTracking, saveTracking } = await import(
   "@/features/manga/utils/save-tracking"
 );
 const { fileDeleted } = await import("@/features/manga/utils/file-entry");
-const { pendingEntries$ } = await import(
+const { pendingEntries$, saving$ } = await import(
   "@/features/manga/state/pending-entries"
 );
 const { MangaMediaFragmentDoc, MangaTrackingFragmentDoc } = await import(
@@ -474,6 +475,12 @@ describe("Activity's rows", () => {
     expect(pendingCount()).toBe(2);
     // A save on its way isn't news for a badge.
     expect(stuckCount()).toBe(1);
+    saving$["5"].set(true);
+    expect(waitingIds()).toBe(`mangaupdates/${KEY}`);
+    expect(stuckCount()).toBe(0);
+    // A sign-out would still lose it.
+    expect(pendingCount()).toBe(2);
+    saving$.set({});
     pendingEntries$.set({});
     await refuse();
     expect(waitingIds()).toBe("");
@@ -960,6 +967,22 @@ describe("AniList manga", () => {
     expect(site.writes).toEqual([]);
     pendingEntries$[30002].delete();
     await sendSaves();
+    expect(site.listed?.chapter).toBe(6);
+  });
+
+  it("goes out by itself once AniList has that change", async () => {
+    await saveAnilist(6);
+    pendingEntries$[30002].set({ at: 1, edits: { score: 80 } });
+    await sendSaves();
+    jest.useFakeTimers();
+    try {
+      // Nothing else starts it: AniList took no change this site keeps.
+      pendingEntries$[30002].delete();
+      jest.advanceTimersByTime(5_000);
+    } finally {
+      jest.useRealTimers();
+    }
+    for (let i = 0; i < 200 && !site.writes.length; i++) await Bun.sleep(1);
     expect(site.listed?.chapter).toBe(6);
   });
 

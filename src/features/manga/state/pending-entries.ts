@@ -55,6 +55,20 @@ syncObservable(pendingEntries$, {
   persist: { name: "pending-progress", plugin: ObservablePersist },
 });
 
+/**
+ * Saves whose first send is out, by media id: on their way, so no mark calls
+ * them waiting yet. Session only.
+ */
+export const saving$ = observable<Record<string, true>>({});
+
+/** Whether a change waits for a later send, or for Retry. Tracked. */
+export const isWaiting = (key: string | number) =>
+  !!pendingEntries$[key].at.get() && !saving$[key].get();
+
+/** The keys of the changes that wait. Tracked. */
+export const waitingKeys = () =>
+  Object.keys(pendingEntries$.get()).filter((key) => !saving$[key].get());
+
 /** The AniList id a table key names; null for junk read back from storage. */
 export function pendingMediaId(key: string) {
   const parsed = parseMangaKey(key);

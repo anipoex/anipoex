@@ -64,6 +64,8 @@ Default empty. Stays on the device; it is not synced.
   - a removal deletes the entry; if it is already gone, nothing is sent;
   - an entry deleted elsewhere drops the edits, unless it was added offline, which is
     created again.
+- **A save just made** isn't shown as waiting while its first send is out: the badge, Activity,
+  the detail's AniList mark and the history count it only once it has to wait.
 - **During a send**: one request at a time per manga. What the user writes meanwhile stays
   on screen and goes out right after, as one change over AniList's answer, without reading
   it again; Discard then puts back that answer.

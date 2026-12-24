@@ -121,6 +121,7 @@ async function sendOne(
   // Discarded, unlinked or linked elsewhere while a request was out.
   const dropped = () =>
     signedOut() || !sends$[key].peek() || linkOf(key, tracker.id) !== series;
+  if (pendingEntries$[key].peek()) return false;
   const theirs = await tracker.read(token, series);
   const mine = await valuesOf(tracker, key);
   // What the cache shows then is a change AniList hasn't taken yet.
@@ -259,8 +260,15 @@ const later = debouncer<void>(() => void sendSaves(), DEBOUNCE_MS);
 
 const reached = trackers.filter(canReach);
 
+const hasSends = () =>
+  reached.some(({ id }) => Object.keys(sendsOf(id).peek()).length);
+
 if (reached.length) {
   void sendSaves();
+  // A send steps aside while AniList hasn't taken the manga's last change.
+  pendingEntries$.onChange(() => {
+    if (hasSends()) later.run();
+  });
   for (const { id } of reached) {
     sendsOf(id).onChange(() => later.run());
     accountOf(id).token.onChange(({ value }) => {
@@ -270,10 +278,7 @@ if (reached.length) {
   onReconnect(() => void sendSaves());
   AppState.addEventListener("change", (state) => {
     if (state === "active") void sendSaves();
-    else if (
-      state === "background" &&
-      reached.some(({ id }) => Object.keys(sendsOf(id).peek()).length)
-    )
+    else if (state === "background" && hasSends())
       void finishOffScreen("Send to trackers", sendSaves);
   });
 }

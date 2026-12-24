@@ -1,4 +1,7 @@
-import { pendingEntries$ } from "@/features/manga/state/pending-entries";
+import {
+  pendingEntries$,
+  waitingKeys,
+} from "@/features/manga/state/pending-entries";
 import { type MangaKey, parseMangaKey } from "@/features/manga/utils/manga-key";
 import { findTracker, trackers } from "@/features/trackers/registry";
 import { accountOf } from "@/features/trackers/state/account";
@@ -28,9 +31,9 @@ const trackerIds = (failed: boolean) =>
 
 const ids = (failed: boolean) =>
   [
-    ...Object.entries(pendingEntries$.get())
-      .filter(([, pending]) => !!pending.error === failed)
-      .map(([id]) => id),
+    ...waitingKeys().filter(
+      (id) => !!pendingEntries$[id].error.get() === failed,
+    ),
     ...trackerIds(failed),
   ].join();
 
@@ -53,5 +56,5 @@ export const pendingCount = () =>
  */
 export const stuckCount = () =>
   network$.online.get()
-    ? Object.keys(pendingEntries$.get()).length + trackerIds(true).length
+    ? waitingKeys().length + trackerIds(true).length
     : pendingCount();

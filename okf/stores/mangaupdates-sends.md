@@ -36,7 +36,8 @@ The record says what changed, not the values, which are read when it is sent:
 About 5 seconds after the last save, as the app leaves the screen, at launch, on return, on
 reconnect and after signing in; one at a time, reading the
 [MangaUpdates entry](../operations/mangaupdates-list.md) first. A manga with a change still
-[waiting for AniList](pending-progress.md) waits for that one.
+[waiting for AniList](pending-progress.md) waits for that one, and goes out about 5 seconds after
+AniList has it.
 
 - **No connection, MangaUpdates busy or failing**: it stays, tried again after a minute.
 - **A `401`**: the token is forgotten, and everything waits for a new sign-in.

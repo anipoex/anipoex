@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **A save on its way isn't waiting**: badges and marks count a change only once it has to wait, and a MangaUpdates save that waited for AniList goes out by itself. Updated [Pending entries](stores/pending-progress.md) and [MangaUpdates sends](stores/mangaupdates-sends.md).
 * **One send per manga**: a change made while another is being sent goes out right after it, over AniList's answer, and adding a manga back while its removal is out creates a new entry. Updated [Pending entries](stores/pending-progress.md).
 * **Sending has its own state**: the tracking sheet's row tells a save on its way from one still waiting. Updated [MangaUpdates sends](stores/mangaupdates-sends.md).
 * **Trackers at a glance**: the detail's tracking card shows the logo of each site a manga is tracked on, marked when a save isn't there. Updated [MangaUpdates sends](stores/mangaupdates-sends.md).

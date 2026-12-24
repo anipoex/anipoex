@@ -19,7 +19,7 @@ mock.module("@/state/observable-persist", () => ({
   },
 }));
 
-const { pendingEntries$ } = await import(
+const { pendingEntries$, saving$ } = await import(
   "@/features/manga/state/pending-entries"
 );
 const { trackerOf } = await import("@/features/trackers/registry");
@@ -46,6 +46,9 @@ test("AniList is marked by its own queue", () => {
   expect(markOf(kindOf(KEY))).toBeUndefined();
   pendingEntries$[KEY].set({ at: 1 });
   expect(markOf(kindOf(KEY))).toBe("warning");
+  saving$[KEY].set(true);
+  expect(markOf(kindOf(KEY))).toBeUndefined();
+  saving$.set({});
   pendingEntries$[KEY].set({ at: 1, error: "Refused" });
   expect(markOf(kindOf(KEY))).toBe("destructive");
 });
