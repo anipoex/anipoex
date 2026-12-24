@@ -10,6 +10,7 @@ const VIEWER = {
   id: 7,
   name: "Viewer",
   avatar: null,
+  options: { titleLanguage: "ENGLISH" },
   mediaListOptions: { scoreFormat: "POINT_100" },
 };
 
@@ -30,7 +31,9 @@ mock.module("@/graphql/client", () =>
 );
 const session$ = observable({
   token: "a" as string | undefined,
-  user: undefined as { id: number; scoreFormat?: string | null } | undefined,
+  user: undefined as
+    | { id: number; scoreFormat?: string | null; titleLanguage?: string }
+    | undefined,
 });
 mock.module("@/state/session", () => ({ session$ }));
 
@@ -154,9 +157,22 @@ describe("refreshViewer", () => {
     session$.token.set(undefined);
     refreshViewer();
     session$.token.set("a");
-    session$.user.set({ id: 7, scoreFormat: "POINT_100" });
+    session$.user.set({
+      id: 7,
+      scoreFormat: "POINT_100",
+      titleLanguage: "ENGLISH",
+    });
     refreshViewer();
     expect(asked).toHaveLength(0);
+  });
+
+  it("fills in a title language the persisted viewer lacks", async () => {
+    session$.user.set({ id: 7, scoreFormat: "POINT_100" });
+    refreshViewer();
+    expect(asked).toHaveLength(1);
+    answer();
+    await settle();
+    expect(session$.user.peek()?.titleLanguage).toBe("ENGLISH");
   });
 
   it("loads once when the connection comes back", async () => {

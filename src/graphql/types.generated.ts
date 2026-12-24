@@ -616,6 +616,8 @@ export type FollowRequestNotification = {
   createdAt?: Maybe<Scalars["Int"]["output"]>;
   /** The id of the Notification */
   id: Scalars["Int"]["output"];
+  /** The note sent with the request, while it is waiting for an answer */
+  note?: Maybe<Scalars["String"]["output"]>;
   /** If the request is still waiting for an answer */
   pending?: Maybe<Scalars["Boolean"]["output"]>;
   /** The type of notification */
@@ -1017,6 +1019,7 @@ export type InternalPageModActionsArgs = {
   modId_in?: InputMaybe<Array<InputMaybe<Scalars["Int"]["input"]>>>;
   modId_not?: InputMaybe<Scalars["Int"]["input"]>;
   modId_not_in?: InputMaybe<Array<InputMaybe<Scalars["Int"]["input"]>>>;
+  search?: InputMaybe<Scalars["String"]["input"]>;
   userId?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
@@ -1283,6 +1286,8 @@ export type Media = {
   nextAiringEpisode?: Maybe<AiringSchedule>;
   /** The number of users with the media on their list */
   popularity?: Maybe<Scalars["Int"]["output"]>;
+  /** The media's most recently aired episode airing schedule */
+  previousAiringEpisode?: Maybe<AiringSchedule>;
   /** The ranking of the media in a particular time span and format compared to other media */
   rankings?: Maybe<Array<Maybe<MediaRank>>>;
   /** User recommendations for similar media */
@@ -1704,7 +1709,7 @@ export type MediaListOptionsInput = {
   advancedScoring?: InputMaybe<Array<InputMaybe<Scalars["String"]["input"]>>>;
   /** If advanced scoring is enabled */
   advancedScoringEnabled?: InputMaybe<Scalars["Boolean"]["input"]>;
-  /** The names of the user's custom lists */
+  /** The names of the user's custom lists. Entries stay with each position unless the existing names are only reordered, so rename and reorder lists in separate requests. Use DeleteCustomList to remove a list. */
   customLists?: InputMaybe<Array<InputMaybe<Scalars["String"]["input"]>>>;
   /** The order each list should be displayed in */
   sectionOrder?: InputMaybe<Array<InputMaybe<Scalars["String"]["input"]>>>;
@@ -2284,6 +2289,7 @@ export type ModAction = {
   __typename?: "ModAction";
   createdAt: Scalars["Int"]["output"];
   data?: Maybe<Scalars["String"]["output"]>;
+  displayText?: Maybe<Scalars["String"]["output"]>;
   /** The id of the action */
   id: Scalars["Int"]["output"];
   mod?: Maybe<User>;
@@ -2557,6 +2563,7 @@ export type MutationToggleFavouriteArgs = {
 };
 
 export type MutationToggleFollowArgs = {
+  note?: InputMaybe<Scalars["String"]["input"]>;
   userId?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
@@ -2635,6 +2642,7 @@ export type MutationUpdateUserArgs = {
   scoreFormat?: InputMaybe<ScoreFormat>;
   staffNameLanguage?: InputMaybe<UserStaffNameLanguage>;
   timezone?: InputMaybe<Scalars["String"]["input"]>;
+  timezoneName?: InputMaybe<Scalars["String"]["input"]>;
   titleLanguage?: InputMaybe<UserTitleLanguage>;
 };
 
@@ -4474,6 +4482,8 @@ export type User = {
   donatorTier?: Maybe<Scalars["Int"]["output"]>;
   /** The users favourites */
   favourites?: Maybe<Favourites>;
+  /** The note sent with a pending follow request. Only set when the user comes from the authenticated user's own requests (FollowRequest, SentFollowRequest, or Page's followRequests and sentFollowRequests). */
+  followRequestNote?: Maybe<Scalars["String"]["output"]>;
   /** The id of the user */
   id: Scalars["Int"]["output"];
   /** If the user is blocked by the authenticated user */
@@ -4625,8 +4635,10 @@ export type UserOptions = {
   restrictMessagesToFollowing?: Maybe<Scalars["Boolean"]["output"]>;
   /** The language the user wants to see staff and character names in */
   staffNameLanguage?: Maybe<UserStaffNameLanguage>;
-  /** The user's timezone offset (Auth user only) */
+  /** The user's timezone offset. When timezoneName is set, this is that zone's current offset, which changes with daylight saving (Auth user only) */
   timezone?: Maybe<Scalars["String"]["output"]>;
+  /** The user's IANA timezone name, e.g. America/New_York (Auth user only) */
+  timezoneName?: Maybe<Scalars["String"]["output"]>;
   /** The language the user wants to see media titles in */
   titleLanguage?: Maybe<UserTitleLanguage>;
 };

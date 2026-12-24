@@ -55,12 +55,13 @@ export function loadViewer(): Promise<void> {
 }
 
 /**
- * Loads a viewer that's missing (the first sign-in failed) or was persisted
- * before `scoreFormat` existed: without it the score stays disabled. A refused
- * token waits for a new sign-in or launch: asking again gets the same answer.
+ * Loads a viewer that's missing, or persisted before a field it now needs. A
+ * refused token waits for a new sign-in or launch: the answer would be the same.
  */
 export function refreshViewer() {
-  if (!session$.token.peek() || session$.user.peek()?.scoreFormat) return;
+  const user = session$.user.peek();
+  if (!session$.token.peek() || (user?.scoreFormat && user.titleLanguage))
+    return;
   if (viewer$.failed.peek() === "refused") return;
   loadViewer().catch(noop);
 }

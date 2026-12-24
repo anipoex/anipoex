@@ -987,6 +987,10 @@ type FollowRequestNotification {
   """
   id: Int!
   """
+  The note sent with the request, while it is waiting for an answer
+  """
+  note: String
+  """
   If the request is still waiting for an answer
   """
   pending: Boolean
@@ -1991,6 +1995,10 @@ type InternalPage {
     (max 10,000 items)
     """
     modId_not_in: [Int]
+    """
+    Filter by search query
+    """
+    search: String
     userId: Int
   ): [ModAction]
   mutualFollowers(
@@ -2545,6 +2553,10 @@ type Media {
   The number of users with the media on their list
   """
   popularity: Int
+  """
+  The media's most recently aired episode airing schedule
+  """
+  previousAiringEpisode: AiringSchedule
   """
   The ranking of the media in a particular time span and format compared to other media
   """
@@ -3153,7 +3165,7 @@ input MediaListOptionsInput {
   """
   advancedScoringEnabled: Boolean
   """
-  The names of the user's custom lists
+  The names of the user's custom lists. Entries stay with each position unless the existing names are only reordered, so rename and reorder lists in separate requests. Use DeleteCustomList to remove a list.
   """
   customLists: [String]
   """
@@ -4049,6 +4061,7 @@ type MessageActivity {
 type ModAction {
   createdAt: Int!
   data: String
+  displayText: String
   """
   The id of the action
   """
@@ -4564,6 +4577,10 @@ type Mutation {
   """
   ToggleFollow(
     """
+    Text shown to the user with the follow request. Ignored unless this sends a new follow request. (Max: 400)
+    """
+    note: String
+    """
     The id of the user to un/follow
     """
     userId: Int
@@ -4788,9 +4805,13 @@ type Mutation {
     """
     staffNameLanguage: UserStaffNameLanguage
     """
-    Timezone offset format: -?HH:MM
+    Timezone offset format: -?HH:MM. Rejected if the user has a timezoneName that doesn't use this offset this year.
     """
     timezone: String
+    """
+    IANA timezone name, e.g. America/New_York. Replaces any timezone offset.
+    """
+    timezoneName: String
     """
     User's title language
     """
@@ -8782,6 +8803,10 @@ type User {
     page: Int
   ): Favourites
   """
+  The note sent with a pending follow request. Only set when the user comes from the authenticated user's own requests (FollowRequest, SentFollowRequest, or Page's followRequests and sentFollowRequests).
+  """
+  followRequestNote: String
+  """
   The id of the user
   """
   id: Int!
@@ -8986,9 +9011,13 @@ type UserOptions {
   """
   staffNameLanguage: UserStaffNameLanguage
   """
-  The user's timezone offset (Auth user only)
+  The user's timezone offset. When timezoneName is set, this is that zone's current offset, which changes with daylight saving (Auth user only)
   """
   timezone: String
+  """
+  The user's IANA timezone name, e.g. America/New_York (Auth user only)
+  """
+  timezoneName: String
   """
   The language the user wants to see media titles in
   """

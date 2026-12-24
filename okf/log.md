@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **The viewer keeps their title language**: read with the score format, and filled in once for a viewer saved before. Updated [Viewer](concepts/viewer.md) and its [query](operations/viewer.md).
 * **Every AniList save is kept first**: a change is written on the device before it is sent, so closing the app mid-save doesn't lose it; lists show it at once, and a refusal puts the old value back. Updated [Pending entries](stores/pending-progress.md), [Offline](concepts/offline.md), [SaveMangaTracking](operations/save-manga-tracking.md) and [DeleteMangaTracking](operations/delete-manga-tracking.md).
 * **A save on its way isn't waiting**: badges and marks count a change only once it has to wait, and a MangaUpdates save that waited for AniList goes out by itself. Updated [Pending entries](stores/pending-progress.md) and [MangaUpdates sends](stores/mangaupdates-sends.md).
 * **One send per manga**: a change made while another is being sent goes out right after it, over AniList's answer, and adding a manga back while its removal is out creates a new entry. Updated [Pending entries](stores/pending-progress.md).

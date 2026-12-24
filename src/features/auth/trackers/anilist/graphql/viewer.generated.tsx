@@ -22,6 +22,21 @@ export type ScoreFormat =
   /** An integer from 0-100 */
   | "POINT_100";
 
+/** The language the user wants to see media titles in */
+export type UserTitleLanguage =
+  /** The official english title */
+  | "ENGLISH"
+  /** The official english title, stylised by media creator */
+  | "ENGLISH_STYLISED"
+  /** Official title in it's native language */
+  | "NATIVE"
+  /** Official title in it's native language, stylised by media creator */
+  | "NATIVE_STYLISED"
+  /** The romanization of the native language title */
+  | "ROMAJI"
+  /** The romanization of the native language title, stylised by media creator */
+  | "ROMAJI_STYLISED";
+
 export type ViewerQueryVariables = Exact<{ [key: string]: never }>;
 
 export type ViewerQuery = {
@@ -30,6 +45,10 @@ export type ViewerQuery = {
     id: number;
     name: string;
     avatar: { __typename: "UserAvatar"; large: string | null } | null;
+    options: {
+      __typename: "UserOptions";
+      titleLanguage: Types.UserTitleLanguage | null;
+    } | null;
     mediaListOptions: {
       __typename: "MediaListOptions";
       scoreFormat: Types.ScoreFormat | null;
@@ -62,6 +81,19 @@ export const ViewerDocument = {
                     kind: "SelectionSet",
                     selections: [
                       { kind: "Field", name: { kind: "Name", value: "large" } },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "options" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "titleLanguage" },
+                      },
                     ],
                   },
                 },
