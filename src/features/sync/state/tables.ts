@@ -13,6 +13,7 @@ import {
 } from "@/features/manga/state/season-offsets";
 import { source$ } from "@/features/manga/state/source";
 import { deadStoredPosition } from "@/features/manga/utils/reading-position";
+import { trackerLinks$ } from "@/features/trackers/state/tracker-links";
 import { settings$ } from "@/state/settings";
 import { normalizeSettings } from "@/state/settings/utils/migrate";
 import type { SyncTable } from "../utils/watch-table";
@@ -60,6 +61,7 @@ export const TABLES: SyncTable[] = [
     local: (value) => field(value, "reason") === "error-found",
   }),
   table("pins", pins$, 2),
+  table("tracker-links", trackerLinks$, 2),
   table("probes", probes$, 2, {
     local: (value) => field(value, "errored") === true,
   }),

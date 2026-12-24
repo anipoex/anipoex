@@ -28,6 +28,7 @@ import {
 import { seenReach$ } from "@/features/manga/state/seen-reach";
 import { source$ } from "@/features/manga/state/source";
 import { readMatch } from "@/features/manga/utils/source-match";
+import { moveLink } from "@/features/trackers/state/links";
 import { ObservablePersist } from "@/state/observable-persist";
 import { noop } from "@/utils/utils";
 import {
@@ -153,7 +154,7 @@ export function commitMove(
   docs: Parameters<typeof setLocalDocs>[0],
 ) {
   started.add(move.from);
-  setLocalDocs(docs);
+  moveLink(move, "mangaupdates", () => setLocalDocs(docs));
   return carry(move, true);
 }
 

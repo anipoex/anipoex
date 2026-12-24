@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+* **Tracker links**: an AniList manga can be linked to its series on MangaUpdates, in a new synced table; catalog manga keep theirs in `trackers`, and a move to AniList takes the link along. New [Tracker links](stores/tracker-links.md); updated [Sync stamps](stores/sync-meta.md).
 * **MangaUpdates account**: a device can hold a MangaUpdates session token beside AniList's, its password never kept; AniList's sign-out clears it. New [MangaUpdates account](stores/mangaupdates-account.md); updated [Tracker](concepts/tracker.md).
 * **Moves in older builds**: a build from before moves hides moved rows, shows the new entry and shows a moved tracker key in no list (checked against its code). Updated [Local catalog](stores/local-catalog.md).
 * **Move to AniList**: a catalog or MangaUpdates manga moves to its AniList entry, saving its list data there first (missing custom lists created) unless AniList's is kept. Updated [Local manga](concepts/local-manga.md).

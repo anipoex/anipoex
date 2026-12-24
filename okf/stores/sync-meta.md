@@ -21,6 +21,7 @@ The synced stores and what one record of each is:
 | `sequel-marks` | [Next seasons](next-seasons.md) | one field of a sequel |
 | `exclusions` | [Source exclusions](source-exclusions.md) | one manga on one source |
 | `pins` | [Source pins](source-pins.md) | one manga on one source |
+| `tracker-links` | [Tracker links](tracker-links.md) | one AniList manga on one tracking site |
 | `probes` | [Source probes](source-probes.md) | one manga on one source |
 | `search-history` | [Search history](search-history.md) | the whole list |
 | `extensions` | [Extension installs](extension-installs.md) | one extension |

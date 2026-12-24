@@ -147,6 +147,46 @@ describe("syncTables", () => {
     });
   });
 
+  it("merges links two devices made, and an unlink stays", async () => {
+    const { target } = memoryTarget();
+    const linker = (id: string) => {
+      const links$ = observable<Record<string, Record<string, string>>>({});
+      const meta$ = observable<Record<string, Record<string, Stamp>>>({});
+      const pushed$ = observable<Record<string, string>>({});
+      let clock = 1000;
+      const now = () => clock++;
+      const table = { name: "tracker-links", obs$: links$, depth: 2 };
+      watchTable(table, meta$["tracker-links"], now);
+      const sync = () =>
+        syncTables({
+          tables: [table],
+          meta$,
+          pushed$,
+          device: id,
+          target,
+          now,
+        });
+      return { links$, sync };
+    };
+    const mac = linker("mac");
+    const phone = linker("phone");
+    mac.links$[21].mangaupdates.set("9");
+    phone.links$[22].mangaupdates.set("8");
+    await mac.sync();
+    await phone.sync();
+    await mac.sync();
+    const both = { 21: { mangaupdates: "9" }, 22: { mangaupdates: "8" } };
+    expect(mac.links$.peek()).toEqual(both);
+    expect(phone.links$.peek()).toEqual(both);
+
+    phone.links$[21].mangaupdates.delete();
+    await phone.sync();
+    await mac.sync();
+    await phone.sync();
+    expect(mac.links$[21].mangaupdates.peek()).toBeUndefined();
+    expect(phone.links$[21].mangaupdates.peek()).toBeUndefined();
+  });
+
   it("lists the devices on the target with their names and kinds", async () => {
     const { target } = memoryTarget();
     const mac = device("mac", target);
