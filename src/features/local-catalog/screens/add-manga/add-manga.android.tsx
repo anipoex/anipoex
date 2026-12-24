@@ -290,7 +290,7 @@ export function AddManga() {
                           onChange={(text) =>
                             add.set(key, { ...add.form[key], [part]: text })
                           }
-                          modifiers={[weight(part === "year" ? 1.4 : 1)]}
+                          modifiers={[weight(1)]}
                         />
                       ))}
                     </Row>
