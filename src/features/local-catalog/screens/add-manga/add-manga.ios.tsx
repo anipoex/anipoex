@@ -11,6 +11,7 @@ import {
   VStack,
 } from "@expo/ui/swift-ui";
 import {
+  accessibilityHidden,
   accessibilityLabel,
   accessibilityValue,
   autocorrectionDisabled,
@@ -18,6 +19,7 @@ import {
   foregroundStyle,
   keyboardType,
   lineLimit,
+  multilineTextAlignment,
   pickerStyle,
   tag,
   textInputAutocapitalization,
@@ -62,6 +64,7 @@ function Problem({ error }: { error?: string }) {
 /** One text field: typing flows native → JS; nothing writes back. */
 function Row({
   label,
+  labeled,
   placeholder,
   initial,
   input,
@@ -69,6 +72,8 @@ function Row({
   onChange,
 }: {
   label: string;
+  /** Draws `label` beside the field, when the example alone is ambiguous. */
+  labeled?: boolean;
   /** Shown in the empty field; `label` is what VoiceOver reads. */
   placeholder: string;
   initial: string;
@@ -80,25 +85,31 @@ function Row({
   const font = useFont();
   return (
     <VStack alignment="leading" spacing={4}>
-      <TextField
-        text={text}
-        placeholder={placeholder}
-        axis={input === "lines" ? "vertical" : undefined}
-        onTextChange={onChange}
-        modifiers={[
-          font,
-          accessibilityLabel(label),
-          ...(input === "lines" ? [lineLimit(2, { reservesSpace: true })] : []),
-          ...(input === "url"
-            ? [
-                keyboardType("url"),
-                textInputAutocapitalization("never"),
-                autocorrectionDisabled(),
-              ]
-            : []),
-          ...(input === "number" ? [keyboardType("numeric")] : []),
-        ]}
-      />
+      <HStack spacing={8}>
+        {labeled && <Text modifiers={[accessibilityHidden()]}>{label}</Text>}
+        <TextField
+          text={text}
+          placeholder={placeholder}
+          axis={input === "lines" ? "vertical" : undefined}
+          onTextChange={onChange}
+          modifiers={[
+            font,
+            accessibilityLabel(label),
+            ...(labeled ? [multilineTextAlignment("trailing")] : []),
+            ...(input === "lines"
+              ? [lineLimit(2, { reservesSpace: true })]
+              : []),
+            ...(input === "url"
+              ? [
+                  keyboardType("url"),
+                  textInputAutocapitalization("never"),
+                  autocorrectionDisabled(),
+                ]
+              : []),
+            ...(input === "number" ? [keyboardType("numeric")] : []),
+          ]}
+        />
+      </HStack>
       <Problem error={error} />
     </VStack>
   );
@@ -108,6 +119,7 @@ const textRow = (field: Field, add: AddManga) => (
   <Row
     key={field.key}
     label={field.label}
+    labeled={field.input === "url" || field.input === "number"}
     placeholder={field.placeholder}
     initial={add.form[field.key]}
     input={field.input}
