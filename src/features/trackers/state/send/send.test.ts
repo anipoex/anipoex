@@ -604,11 +604,12 @@ describe("linking", () => {
     expect(site.rating).toBe(8);
   });
 
-  it("drops what waited for the series it was linked to before", async () => {
+  it("sends the removal of the series it was linked to before", async () => {
     setLink(KEY, "mangaupdates", "5");
     await localCatalog.remove(KEY, 0);
     expect(sends$[KEY].peek()?.series).toBe("5");
     await link("mine");
+    expect(site.writes).toEqual(["POST /lists/series/delete"]);
     expect(sends$.peek()).toEqual({});
   });
 
@@ -635,6 +636,93 @@ describe("linking", () => {
     await sendSaves();
     expect(linked()).toBeUndefined();
     expect(site.writes).toEqual([]);
+  });
+
+  describe("unlinking with the removal too", () => {
+    const REMOVED = ["POST /lists/series/delete"];
+    const unlink = () => unlinkSeries(ID, KEY, { remove: true });
+
+    it("takes the series off the list once unlinked, its rating kept", async () => {
+      await link("theirs");
+      await save(6);
+      unlink();
+      expect(linked()).toBeUndefined();
+      await sendSaves();
+      expect(site.writes).toEqual(REMOVED);
+      expect(site.rating).toBe(8);
+      expect(sends$.peek()).toEqual({});
+    });
+
+    it("removes one whose first save never settled", async () => {
+      await link("theirs");
+      sent$[KEY].set(0);
+      unlink();
+      await sendSaves();
+      expect(site.writes).toEqual(REMOVED);
+    });
+
+    it("waits offline, and for a new sign-in", async () => {
+      await link("theirs");
+      setSystem(false);
+      unlink();
+      await sendSaves();
+      expect(site.writes).toEqual([]);
+      setSystem(true);
+      networkAnswered();
+      mangaupdatesAccount$.token.set(undefined);
+      await sendSaves();
+      expect(site.writes).toEqual([]);
+      mangaupdatesAccount$.token.set("token-2");
+      await sendSaves();
+      expect(site.writes).toEqual(REMOVED);
+    });
+
+    it("goes out before another series is linked, or holds the link", async () => {
+      await link("theirs");
+      unlink();
+      site.fail = (call) => (call.endsWith("/delete") ? 500 : undefined);
+      await expect(readSides(ID, KEY, "8")).rejects.toThrow("removal");
+      expect(sends$[KEY].peek()).toMatchObject({ remove: true });
+      site.fail = undefined;
+      await readSides(ID, KEY, "8");
+      expect(site.writes).toEqual(REMOVED);
+    });
+
+    it("goes out before the same series is linked again", async () => {
+      await link("theirs");
+      unlink();
+      expect((await readSides(ID, KEY, "9")).theirs).toBeUndefined();
+      expect(site.writes).toEqual(REMOVED);
+      await link("mine");
+      await sendSaves();
+      expect(site.listed).toEqual({ list_id: 0, chapter: 5 });
+    });
+
+    it("goes out before another manga takes the series", async () => {
+      await link("theirs");
+      unlink();
+      await readSides(ID, "local:8", "9");
+      expect(site.writes).toEqual(REMOVED);
+    });
+
+    it("never replaces a save of the manga it moves to", async () => {
+      for (const [series, waits] of [
+        ["5", true],
+        ["9", undefined],
+      ] as const) {
+        await link("theirs");
+        unlink();
+        setLink("30002", ID, series);
+        const save = { at: 1, series };
+        sends$["30002"].set({ ...save });
+        moveSends({ from: KEY, to: "30002" });
+        expect(sends$["30002"].peek()).toEqual(save);
+        // The same series is still tracked there, so it isn't removed.
+        expect(sends$[KEY].peek()?.remove).toBe(waits);
+        setLink("30002", ID, null);
+        sends$.set({});
+      }
+    });
   });
 });
 

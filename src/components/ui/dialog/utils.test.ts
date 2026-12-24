@@ -18,6 +18,26 @@ describe("dialogActions", () => {
     expect([cancel.label, cancel.role]).toEqual(["Cancel", "cancel"]);
   });
 
+  test("the confirm hands over whether its option is on", () => {
+    const confirmed: boolean[] = [];
+    const confirm = (option?: { checked: boolean }) =>
+      dialogActions({
+        ...base,
+        confirmLabel: "OK",
+        onConfirm: (on) => confirmed.push(on),
+        option: option && {
+          label: "Also",
+          confirmLabel: "OK and also",
+          onCheckedChange: noop,
+          ...option,
+        },
+      }).actions[0].onPress();
+    confirm();
+    confirm({ checked: false });
+    confirm({ checked: true });
+    expect(confirmed).toEqual([false, false, true]);
+  });
+
   test("a cancel action replaces the built-in Cancel", () => {
     const keep = { label: "Keep", onPress: noop, role: "cancel" as const };
     const { actions, cancel } = dialogActions({

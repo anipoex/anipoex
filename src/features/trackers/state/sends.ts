@@ -168,6 +168,12 @@ export function moveSends({ from, to }: { from: MangaKey; to: MangaKey }) {
     }
     const send = sends$[from].peek();
     if (!send) continue;
+    // The new key has its own link: that series stays, another still goes.
+    const linked = linkOf(to, id);
+    if (send.remove && linked) {
+      if (linked === send.series) sends$[from].delete();
+      continue;
+    }
     sends$[to].set({ ...send });
     sends$[from].delete();
   }

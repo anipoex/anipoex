@@ -1,6 +1,8 @@
 import type { ButtonRole } from "@expo/ui/swift-ui";
+import { Typography } from "panelui-native/components/typography";
 import { cn } from "panelui-native/utils/cn";
 import { Button } from "panelui-web/button";
+import { Checkbox } from "panelui-web/checkbox";
 import { Dialog as PanelDialog } from "panelui-web/dialog";
 import { type ReactElement, useState } from "react";
 import { extractTrigger, Trigger } from "./trigger";
@@ -14,6 +16,18 @@ export interface DialogAction {
    * normal actions.
    */
   role?: ButtonRole;
+}
+
+/** A choice added to the confirm, handed to `onConfirm`. */
+export interface DialogOption {
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  /**
+   * Confirms with it on: an alert holds only buttons, so no checkbox.
+   * @platform ios
+   */
+  confirmLabel: string;
 }
 
 interface DialogBaseProps {
@@ -41,7 +55,8 @@ export type DialogProps = DialogBaseProps &
   (
     | {
         confirmLabel: string;
-        onConfirm: () => void;
+        onConfirm: (option: boolean) => void;
+        option?: DialogOption;
         role?: ButtonRole;
         actions?: never;
       }
@@ -49,12 +64,21 @@ export type DialogProps = DialogBaseProps &
         actions: DialogAction[];
         confirmLabel?: never;
         onConfirm?: never;
+        option?: never;
         role?: never;
       }
   );
 
 function DialogRoot(props: DialogProps) {
-  const { children, title, description, className, open, onOpenChange } = props;
+  const {
+    children,
+    title,
+    description,
+    className,
+    open,
+    onOpenChange,
+    option,
+  } = props;
   const { actions, cancel } = dialogActions(props);
   // Side by side, two long labels ran over each other and swapped their clicks.
   const stacked = actions.length > 1;
@@ -79,6 +103,17 @@ function DialogRoot(props: DialogProps) {
       <PanelDialog open={open ?? innerOpen} onOpenChange={setOpen}>
         <PanelDialog.Content blur className={cn("glass-sheet!", className)}>
           <PanelDialog.Header title={title} description={description} />
+          {option && (
+            // biome-ignore lint/a11y/noLabelWithoutControl: its Checkbox.
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <Checkbox
+                label={option.label}
+                checked={option.checked}
+                onCheckedChange={option.onCheckedChange}
+              />
+              <Typography type="body-sm">{option.label}</Typography>
+            </label>
+          )}
           <PanelDialog.Footer className={cn(stacked && "grid! grid-cols-1")}>
             {!stacked && close}
             {actions.map((action) => (

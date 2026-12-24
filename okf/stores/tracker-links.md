@@ -26,4 +26,6 @@ list data and it isn't the same, they choose which to keep: MangaUpdates' values
 AniList or the catalog before the link is made, or this manga's are
 [sent](mangaupdates-sends.md), a lower chapter too. A missing score never erases the other
 side's. It can't be linked while a change still waits for AniList. Unlinking asks
-first and changes neither list.
+first and changes neither list, unless the user also picks to remove the series from
+MangaUpdates: that goes out as a [removal](mangaupdates-sends.md) after the unlink. Linking
+first sends a removal still waiting for that manga or series, or refuses until it can.

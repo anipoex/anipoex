@@ -24,6 +24,13 @@ function DialogRoot(props: DialogProps) {
   const setOpen = onOpenChange ?? setUncontrolled;
   const Root = alert ? Alert : ConfirmationDialog;
   const { actions, cancel } = dialogActions(props);
+  const { option, onConfirm, role } = props;
+  if (option)
+    actions.push({
+      label: option.confirmLabel,
+      onPress: () => onConfirm(true),
+      role,
+    });
 
   return (
     <EnsureHost matchContents>

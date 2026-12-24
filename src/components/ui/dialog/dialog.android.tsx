@@ -1,4 +1,15 @@
-import { AlertDialog, TextButton } from "@expo/ui/jetpack-compose";
+import {
+  AlertDialog,
+  Checkbox,
+  Column,
+  Row,
+  TextButton,
+} from "@expo/ui/jetpack-compose";
+import {
+  fillMaxWidth,
+  padding,
+  toggleable,
+} from "@expo/ui/jetpack-compose/modifiers";
 import { useState } from "react";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
@@ -16,7 +27,7 @@ const LABEL = { typography: "labelLarge" } as const;
  * @see https://docs.expo.dev/versions/latest/sdk/ui/jetpack-compose/alertdialog/
  */
 function DialogRoot(props: DialogProps) {
-  const { children, title, description, open, onOpenChange } = props;
+  const { children, title, description, open, onOpenChange, option } = props;
   const [uncontrolled, setUncontrolled] = useState(false);
   const isOpen = open ?? uncontrolled;
   const setOpen = onOpenChange ?? setUncontrolled;
@@ -35,14 +46,38 @@ function DialogRoot(props: DialogProps) {
           <AlertDialog.Title>
             <Text style={{ typography: "headlineSmall" }}>{title}</Text>
           </AlertDialog.Title>
-          {description && (
+          {(description || option) && (
             <AlertDialog.Text>
-              <Text
-                style={{ typography: "bodyMedium" }}
-                color={m3.onSurfaceVariant}
-              >
-                {description}
-              </Text>
+              <Column verticalArrangement={{ spacedBy: 8 }}>
+                {description && (
+                  <Text
+                    style={{ typography: "bodyMedium" }}
+                    color={m3.onSurfaceVariant}
+                  >
+                    {description}
+                  </Text>
+                )}
+                {option && (
+                  <Row
+                    verticalAlignment="center"
+                    horizontalArrangement={{ spacedBy: 12 }}
+                    modifiers={[
+                      fillMaxWidth(),
+                      toggleable(
+                        option.checked,
+                        () => option.onCheckedChange(!option.checked),
+                        { role: "checkbox" },
+                      ),
+                      padding(0, 12, 0, 12),
+                    ]}
+                  >
+                    <Checkbox value={option.checked} />
+                    <Text style={{ typography: "bodyMedium" }}>
+                      {option.label}
+                    </Text>
+                  </Row>
+                )}
+              </Column>
             </AlertDialog.Text>
           )}
           <AlertDialog.DismissButton>

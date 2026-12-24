@@ -1,6 +1,7 @@
 import { useValue } from "@legendapp/state/react";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
+import { Dialog } from "@/components/ui/dialog";
 import { Icons } from "@/components/ui/icon";
 import type { MenuAction } from "@/components/ui/menu";
 import { useLinkChoice } from "@/features/manga/hooks/use-link-choice";
@@ -80,6 +81,7 @@ export function useTrackerRow({
     onRead: () => setNote(undefined),
     onLinked: onLeave,
   });
+  const [unlinking, setUnlinking] = useState({ open: false, remove: false });
   const [wasPresented, setWasPresented] = useState(isPresented);
   if (isPresented !== wasPresented) {
     setWasPresented(isPresented);
@@ -115,6 +117,8 @@ export function useTrackerRow({
   const signedOut = kind === "signed-out" || kind === "expired";
   // Tracked from the site itself: its series is the manga.
   const own = keyParts(key).source === id;
+  // With no account here, no list is known to remove it from.
+  const removable = reachable && user;
 
   const menu: MenuAction[] = [
     ...(signedOut
@@ -159,16 +163,7 @@ export function useTrackerRow({
             label: "Unlink",
             icon: Icons.close,
             destructive: true,
-            onPressMode: "dialog" as const,
-            dialogConfig: {
-              title: `Unlink from ${tracker.name}?`,
-              description: "Your list there stays as it is.",
-              confirmLabel: "Unlink",
-            },
-            onPress: () => {
-              setNote(undefined);
-              unlinkSeries(id, key);
-            },
+            onPress: () => setUnlinking({ open: true, remove: false }),
           },
         ]
       : []),
@@ -181,6 +176,38 @@ export function useTrackerRow({
     /** With no link there is one thing to do, so the row does it. */
     onPress: series ? undefined : signedOut ? signIn : search,
     menu,
-    dialog,
+    dialog: (
+      <>
+        {dialog}
+        <Dialog
+          title={`Unlink from ${tracker.name}?`}
+          description={
+            removable
+              ? "Your saves of this manga stop going there. Your rating there stays."
+              : "Your list there stays as it is."
+          }
+          open={unlinking.open}
+          onOpenChange={(open) => setUnlinking((now) => ({ ...now, open }))}
+          confirmLabel="Unlink"
+          role="destructive"
+          onConfirm={(remove) => {
+            setNote(undefined);
+            unlinkSeries(id, key, { remove });
+          }}
+          option={
+            removable
+              ? {
+                  label: `Also remove from ${tracker.name}`,
+                  checked: unlinking.remove,
+                  onCheckedChange: (remove) =>
+                    setUnlinking((now) => ({ ...now, remove })),
+                  confirmLabel: `Unlink and remove from ${tracker.name}`,
+                }
+              : undefined
+          }
+          alert
+        />
+      </>
+    ),
   };
 }

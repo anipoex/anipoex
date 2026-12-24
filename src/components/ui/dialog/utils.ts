@@ -2,8 +2,13 @@ import type { DialogAction, DialogProps } from "./dialog";
 
 function listActions(props: DialogProps): DialogAction[] {
   if (props.actions) return props.actions;
+  const { confirmLabel, onConfirm, role, option } = props;
   return [
-    { label: props.confirmLabel, onPress: props.onConfirm, role: props.role },
+    {
+      label: confirmLabel,
+      onPress: () => onConfirm(!!option?.checked),
+      role,
+    },
   ];
 }
 

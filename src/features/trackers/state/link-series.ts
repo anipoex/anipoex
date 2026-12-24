@@ -8,9 +8,9 @@ import type { Tracker, TrackerId } from "../tracker";
 import { TrackerAuthError } from "../utils/request";
 import { fromSiteScore } from "../utils/score";
 import { accountOf } from "./account";
-import { setLink } from "./links";
-import { forgetToken, valuesOf } from "./send";
-import { forgetSends, queueSend } from "./sends";
+import { linkOf, setLink } from "./links";
+import { forgetToken, retrySend, valuesOf } from "./send";
+import { forgetSends, queueSend, sendsOf } from "./sends";
 
 /** A side's list data; the rating is in the site's scale. */
 export interface Side {
@@ -35,6 +35,23 @@ function checkSent(key: MangaKey) {
     throw new LinkError("Your last change hasn't reached AniList yet");
 }
 
+/** A removal still waiting would be lost to the link, or undo it later. */
+async function sendRemovals(
+  { id, name }: Tracker,
+  key: MangaKey,
+  series: string,
+) {
+  const waiting = () =>
+    Object.entries(sendsOf(id).peek()).flatMap(([other, send]) =>
+      send.remove && (other === key || send.series === series)
+        ? [other as MangaKey]
+        : [],
+    );
+  await Promise.all(waiting().map((other) => retrySend(id, other)));
+  if (waiting().length)
+    throw new LinkError(`The last removal hasn't reached ${name} yet`);
+}
+
 /** The manga's list data here and the series' on the site. */
 export async function readSides(
   id: TrackerId,
@@ -45,6 +62,7 @@ export async function readSides(
   const tracker = trackerOf(id);
   const token = accountOf(id).token.peek();
   if (!token) throw new LinkError(`Sign in to ${tracker.name} again`);
+  await sendRemovals(tracker, key, series);
   try {
     return await compare(tracker, key, series, token);
   } catch (error) {
@@ -115,8 +133,19 @@ export async function linkSeries(
     queueSend(id, key, { lower: true, ...(mine.rating && { score: true }) });
 }
 
-/** Stops sending the manga's saves; its entry on the site stays as it is. */
-export function unlinkSeries(id: TrackerId, key: MangaKey) {
+/**
+ * Stops sending the manga's saves. Its entry on the site stays as it is, or
+ * with `remove` leaves the user's list there.
+ * @see https://github.com/mihonapp/mihon/blob/main/app/src/main/java/eu/kanade/tachiyomi/ui/manga/track/TrackInfoDialog.kt#L882-L1004
+ */
+export function unlinkSeries(
+  id: TrackerId,
+  key: MangaKey,
+  { remove = false } = {},
+) {
+  const series = linkOf(key, id);
   setLink(key, id, null);
   forgetSends(id, key);
+  // After the reset: asked for by name, it also removes an unsettled one.
+  if (remove) queueSend(id, key, { remove: true }, series);
 }

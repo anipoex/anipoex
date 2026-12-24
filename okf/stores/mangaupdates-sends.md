@@ -24,8 +24,9 @@ The record says what changed, not the values, which are read when it is sent:
 - `lower`: the user lowered the progress by hand or with Undo. Without it, a send never lowers
   the chapter on MangaUpdates.
 - `score`: the score changed. Without it, the rating isn't sent.
-- `remove`: the manga left the user's list, or was deleted. The series leaves the MangaUpdates
-  list and its rating stays. One still `added` is only forgotten: nothing was sent.
+- `remove`: the manga left the user's list, was deleted, or was unlinked with "Also remove".
+  The series leaves the MangaUpdates list and its rating stays. One still `added` is only
+  forgotten, as nothing was sent, but "Also remove" takes it off all the same.
   A deleted manga leaves its `title`, for its row in Activity.
 - `added`: it was new to the user's list. If MangaUpdates already has the series with another
   list or chapter, nothing is written and the record waits for the user to pick a side.
@@ -58,8 +59,9 @@ device's copy may be old; a manga with no score leaves the rating there alone.
 - **Removing or deleting a manga** says it leaves the MangaUpdates list too, its rating staying.
 
 Key `mangaupdates-sent`: `{ [key]: ms }`, when each manga's last save landed, for that row; 0
-marks a discarded `added` one. A new link and an unlink drop it, and so does a removal,
-except the 0.
+marks a discarded `added` one. A new link and an unlink drop it, with any save
+still waiting, and so does a removal, except the 0.
 
 Signing out of MangaUpdates or AniList empties both, and so does signing in as
-someone else. A move takes both records to the new key.
+someone else. A move takes both records to the new key, but if that one is linked
+already, a removal of the same series is dropped and any other stays under the old key.
