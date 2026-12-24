@@ -1,7 +1,6 @@
 import {
   Box,
   Column,
-  IconButton,
   LazyColumn,
   OutlinedTextField,
   Row,
@@ -25,6 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
+import { IconButton } from "@/components/native/jetpack-compose/icon-button";
 import { nestedScrollInteropConnection } from "@/components/native/jetpack-compose/nested-scroll-interop-connection";
 import {
   SEGMENTED_GAP,

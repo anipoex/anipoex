@@ -1,12 +1,11 @@
-import {
-  Column,
-  IconButton,
-  IconToggleButton,
-  Row,
-} from "@expo/ui/jetpack-compose";
+import { Column, Row } from "@expo/ui/jetpack-compose";
 import { padding, semantics, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { CountedTitle } from "@/components/native/jetpack-compose/counted-title";
 import { heading } from "@/components/native/jetpack-compose/heading";
+import {
+  IconButton,
+  IconToggleButton,
+} from "@/components/native/jetpack-compose/icon-button";
 import { stateDescription } from "@/components/native/jetpack-compose/state-description";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon } from "@/components/ui/icon";
@@ -111,7 +110,7 @@ function ActionButton({
     <IconButton
       enabled={!disabled && !loading}
       onClick={onPress}
-      colors={selected ? { contentColor: m3.primary } : {}}
+      colors={{ contentColor: selected ? m3.primary : m3.onSurface }}
       modifiers={description}
     >
       {glyph}
@@ -121,6 +120,7 @@ function ActionButton({
       checked={selected}
       enabled={!disabled && !loading}
       onCheckedChange={() => onPress?.()}
+      colors={{ contentColor: m3.onSurface }}
       modifiers={description}
     >
       {glyph}

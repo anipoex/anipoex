@@ -1,5 +1,5 @@
 import ArrowForward from "@expo/material-symbols/arrow_forward.xml";
-import { IconButton, Row } from "@expo/ui/jetpack-compose";
+import { Row } from "@expo/ui/jetpack-compose";
 import {
   defaultMinSize,
   padding,
@@ -9,6 +9,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GUTTER } from "@/components/native/constants";
 import { heading } from "@/components/native/jetpack-compose/heading";
+import { IconButton } from "@/components/native/jetpack-compose/icon-button";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon } from "@/components/ui/icon";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
@@ -46,7 +47,10 @@ export function SectionHeader({
       {onShowAll && (
         <IconButton
           onClick={onShowAll}
-          colors={{ containerColor: m3.surfaceContainerHigh }}
+          colors={{
+            containerColor: m3.surfaceContainerHigh,
+            contentColor: m3.onSurface,
+          }}
           modifiers={[semantics({ contentDescription: `Show all ${title}` })]}
         >
           <Icon name={ArrowForward} color="inherit" />

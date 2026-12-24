@@ -1,8 +1,9 @@
-import { IconButton, Row } from "@expo/ui/jetpack-compose";
+import { Row } from "@expo/ui/jetpack-compose";
 import { alpha, semantics } from "@expo/ui/jetpack-compose/modifiers";
 import { Computed } from "@legendapp/state/react";
 import { useRouter } from "expo-router";
 import { memo } from "react";
+import { IconButton } from "@/components/native/jetpack-compose/icon-button";
 import { SegmentedListItem } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Badge } from "@/components/ui/badge";

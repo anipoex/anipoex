@@ -1,7 +1,8 @@
-import { Box, IconButton } from "@expo/ui/jetpack-compose";
+import { Box } from "@expo/ui/jetpack-compose";
 import { padding } from "@expo/ui/jetpack-compose/modifiers";
 import { memo } from "react";
 import { GUTTER } from "@/components/native/constants";
+import { IconButton } from "@/components/native/jetpack-compose/icon-button";
 import {
   SEGMENTED_GAP,
   SegmentedListItem,

@@ -1,10 +1,4 @@
-import {
-  Box,
-  Column,
-  IconButton,
-  LazyColumn,
-  Row,
-} from "@expo/ui/jetpack-compose";
+import { Box, Column, LazyColumn, Row } from "@expo/ui/jetpack-compose";
 import {
   align,
   background,
@@ -22,10 +16,10 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { Computed } from "@legendapp/state/react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
 import { EmptyState } from "@/components/blocks/empty-state";
 import { SheetHeader } from "@/components/blocks/sheet-header";
 import { GUTTER } from "@/components/native/constants";
+import { IconButton } from "@/components/native/jetpack-compose/icon-button";
 import { nestedScrollInteropConnection } from "@/components/native/jetpack-compose/nested-scroll-interop-connection";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Badge } from "@/components/ui/badge";

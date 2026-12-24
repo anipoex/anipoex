@@ -1,8 +1,9 @@
-import { IconButton, Row, Spacer } from "@expo/ui/jetpack-compose";
+import { Row, Spacer } from "@expo/ui/jetpack-compose";
 import { padding, semantics, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { Computed } from "@legendapp/state/react";
 import { GUTTER } from "@/components/native/constants";
 import { CountedTitle } from "@/components/native/jetpack-compose/counted-title";
+import { IconButton } from "@/components/native/jetpack-compose/icon-button";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";

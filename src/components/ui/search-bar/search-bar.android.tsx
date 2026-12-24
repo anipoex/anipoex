@@ -1,5 +1,4 @@
 import {
-  IconButton,
   Row,
   Shape,
   TextField,
@@ -8,6 +7,7 @@ import {
 } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, semantics } from "@expo/ui/jetpack-compose/modifiers";
 import { useEffect, useRef, useState } from "react";
+import { IconButton } from "@/components/native/jetpack-compose/icon-button";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
 import { useFontFamily } from "@/hooks/use-font";

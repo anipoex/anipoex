@@ -2,7 +2,6 @@ import {
   Box,
   Column,
   FilledTonalButton,
-  IconButton,
   Row,
   Spacer,
 } from "@expo/ui/jetpack-compose";
@@ -21,6 +20,7 @@ import {
 import { useRouter } from "expo-router";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { heading as asHeading } from "@/components/native/jetpack-compose/heading";
+import { IconButton } from "@/components/native/jetpack-compose/icon-button";
 import { Image } from "@/components/native/jetpack-compose/image";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";

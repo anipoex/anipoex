@@ -1,5 +1,4 @@
 import {
-  IconButton,
   OutlinedTextField,
   Row,
   TextButton,
@@ -8,6 +7,7 @@ import {
 } from "@expo/ui/jetpack-compose";
 import { semantics, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { useEffect, useRef } from "react";
+import { IconButton } from "@/components/native/jetpack-compose/icon-button";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Loader } from "@/components/ui/loader";

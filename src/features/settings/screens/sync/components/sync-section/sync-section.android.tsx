@@ -1,17 +1,12 @@
 import ScheduleIcon from "@expo/material-symbols/schedule.xml";
-import {
-  Box,
-  Column,
-  FilledTonalButton,
-  IconButton,
-  Row,
-} from "@expo/ui/jetpack-compose";
+import { Box, Column, FilledTonalButton, Row } from "@expo/ui/jetpack-compose";
 import {
   fillMaxWidth,
   padding,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useWindowDimensions } from "react-native";
+import { IconButton } from "@/components/native/jetpack-compose/icon-button";
 import {
   SEGMENTED_GAP,
   SegmentedListItem,

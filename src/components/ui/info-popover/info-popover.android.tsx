@@ -1,5 +1,4 @@
 import {
-  IconButton,
   Row,
   TextButton,
   TooltipBox,
@@ -7,8 +6,10 @@ import {
 } from "@expo/ui/jetpack-compose";
 import { useRef } from "react";
 import { AccessibilityInfo } from "react-native";
+import { IconButton } from "@/components/native/jetpack-compose/icon-button";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
+import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { InfoPopoverProps } from "./info-popover";
 
@@ -23,6 +24,7 @@ export function InfoPopover({
 }: InfoPopoverProps) {
   const tooltip = useRef<TooltipBoxRef>(null);
   const tint = useThemeColor("warning-foreground");
+  const m3 = useThemeM3Colors();
   const body = [text, items?.map((item) => `• ${item}`).join("\n"), note]
     .filter(Boolean)
     .join("\n\n");
@@ -64,7 +66,7 @@ export function InfoPopover({
           </Row>
         </TextButton>
       ) : (
-        <IconButton onClick={show}>
+        <IconButton onClick={show} colors={{ contentColor: m3.onSurface }}>
           <Icon name={Icons.info} accessibilityLabel={label} color="inherit" />
         </IconButton>
       )}
