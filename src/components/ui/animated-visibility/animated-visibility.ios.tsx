@@ -4,10 +4,10 @@ import {
   accessibilityHidden,
   animation,
   clipped,
-  frame,
   opacity,
 } from "@expo/ui/swift-ui/modifiers";
 import { useRef } from "react";
+import { fold } from "@/components/native/swift-ui/fold";
 import type { AnimatedVisibilityProps } from "./animated-visibility";
 
 /**
@@ -26,7 +26,7 @@ export function AnimatedVisibility({
       alignment="leading"
       spacing={0}
       modifiers={[
-        frame({ maxHeight: visible ? Infinity : 0, alignment: "topLeading" }),
+        fold(visible),
         clipped(),
         // Two of these open and close at once; the fade blends the overlap.
         opacity(visible ? 1 : 0),

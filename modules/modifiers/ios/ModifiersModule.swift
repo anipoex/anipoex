@@ -17,11 +17,15 @@ public class ModifiersModule: Module {
           fallback: params["fallback"] as? String
         )
       }
+      ViewModifierRegistry.register("fold") { params, _, _ in
+        FoldModifier(open: params["open"] as? Bool ?? true)
+      }
     }
 
     OnDestroy {
       ViewModifierRegistry.unregister("buttonRepeatBehavior")
       ViewModifierRegistry.unregister("accessibilityFocus")
+      ViewModifierRegistry.unregister("fold")
     }
   }
 }
@@ -35,6 +39,35 @@ struct ButtonRepeatBehaviorModifier: ViewModifier {
     } else {
       content
     }
+  }
+}
+
+/// The content at its full height or at none, under the `animation` after it.
+struct FoldModifier: ViewModifier {
+  let open: Bool
+
+  func body(content: Content) -> some View {
+    FoldLayout(openness: open ? 1 : 0) { content }
+  }
+}
+
+/// A `frame` reports its final height at once and what is below jumps there. A
+/// layout with animatable data is measured again on each frame.
+struct FoldLayout: Layout {
+  var openness: CGFloat
+
+  var animatableData: CGFloat {
+    get { openness }
+    set { openness = newValue }
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let size = subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) ?? .zero
+    return CGSize(width: size.width, height: size.height * openness)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: proposal.width, height: nil))
   }
 }
 
