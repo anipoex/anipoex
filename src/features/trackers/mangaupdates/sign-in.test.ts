@@ -107,7 +107,8 @@ it("ends a sign-in that a sign-out overtook", async () => {
   const signingIn = signIn("typed", "password-1", fetchFn);
   signOut(fetchFn);
   await expect(signingIn).rejects.toThrow("Signed out");
-  await settle();
+  // The logout waits for the tracker's spacing between requests.
+  while (calls.length < 3) await settle();
   expect(mangaupdatesAccount$.token.peek()).toBeUndefined();
   expect(mangaupdatesAccount$.user.peek()).toBeUndefined();
   expect(calls.at(-1)?.path).toBe("/v1/account/logout");
