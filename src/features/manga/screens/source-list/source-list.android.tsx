@@ -121,18 +121,12 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
         const progress = scanProgress$[key].get();
 
         return progress ? (
-          <Column
-            verticalArrangement={{ spacedBy: 8 }}
-            modifiers={[padding(0, 4, 0, 0)]}
+          <Text
+            style={{ typography: "bodyMedium" }}
+            color={m3.onSurfaceVariant}
           >
-            <Text
-              style={{ typography: "bodyMedium" }}
-              color={m3.onSurfaceVariant}
-            >
-              Scanning {progress.done} of {progress.total}
-            </Text>
-            <Progress value={progress.done} maxValue={progress.total} />
-          </Column>
+            Scanning {progress.done} of {progress.total}
+          </Text>
         ) : (
           <Row
             verticalAlignment="center"
@@ -206,7 +200,19 @@ function ListBody({ manga, read, selectedId, onSelect }: ListBodyProps) {
               </SheetHeader>
             )}
           </Computed>
-          <Column modifiers={[padding(GUTTER, 0, GUTTER, 0)]}>
+          <Column
+            verticalArrangement={{ spacedBy: 16 }}
+            modifiers={[padding(GUTTER, 0, GUTTER, 0)]}
+          >
+            <Computed>
+              {() => {
+                const progress = scanProgress$[key].get();
+
+                return progress ? (
+                  <Progress value={progress.done} maxValue={progress.total} />
+                ) : null;
+              }}
+            </Computed>
             {title.searching ? (
               <SearchBar
                 key={title.fieldKey}
