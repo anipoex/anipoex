@@ -38,13 +38,7 @@ type UniwindClassNameProps = Omit<
 
 export type LegendListProps<T> = LegendListBaseProps<T> &
   UniwindClassNameProps &
-  Pick<AnimatedLegendListProps<T>, "itemLayoutAnimation"> & {
-    /**
-     * Keeps the list on show while a transparent modal covers its screen.
-     * @platform web
-     */
-    visibleWhenBlurred?: boolean;
-  };
+  Pick<AnimatedLegendListProps<T>, "itemLayoutAnimation">;
 
 export function LegendList<T>({
   style,
@@ -56,7 +50,6 @@ export function LegendList<T>({
   // Not forwarded: its gap handling would stack on the padding below
   columnWrapperStyle,
   itemLayoutAnimation,
-  visibleWhenBlurred: _,
   ref,
   ...props
 }: LegendListProps<T>) {

@@ -1,11 +1,13 @@
 import { LegendList as LegendListBase } from "@legendapp/list/react";
-import { useIsFocused } from "expo-router";
+import { useIsFocused, useRoute } from "expo-router";
+import { useNavigationState } from "expo-router/react-navigation";
 import { cn } from "panelui-native/utils/cn";
 import { createElement, isValidElement, type ReactNode } from "react";
 import { View } from "react-native";
 import { AnimatedLegendList } from "../animated-legend-list";
 import { Frozen } from "../frozen";
 import type { LegendListProps } from "./legend-list";
+import { isUnderSheet } from "./utils";
 
 /** There is no class prop for a header or footer: wrap it in a classed View. */
 function classedSlot(
@@ -21,6 +23,16 @@ function classedSlot(
   );
 }
 
+/** Its own component, so a navigation doesn't re-render the list's rows. */
+function FrozenWhenHidden({ children }: { children: ReactNode }) {
+  const focused = useIsFocused();
+  const { key } = useRoute();
+  const covered = useNavigationState((state) => isUnderSheet(state, key));
+
+  // Hidden screens are display: none: rows measure 0 and the list keeps adding
+  return <Frozen frozen={!focused && !covered}>{children}</Frozen>;
+}
+
 export function LegendList<T>({
   className,
   contentContainerClassName,
@@ -32,18 +44,15 @@ export function LegendList<T>({
   // A <div> would take it as an unknown attribute
   keyboardShouldPersistTaps: _,
   itemLayoutAnimation,
-  visibleWhenBlurred = false,
   ...props
 }: LegendListProps<T>) {
   const Root = (itemLayoutAnimation
     ? AnimatedLegendList
     : LegendListBase) as unknown as (props: LegendListProps<T>) => ReactNode;
   const horizontal = props.horizontal === true;
-  const focused = useIsFocused();
 
   return (
-    // Blurred screens are display: none: rows measure 0 and the list keeps adding
-    <Frozen frozen={!focused && !visibleWhenBlurred}>
+    <FrozenWhenHidden>
       <Root
         {...(itemLayoutAnimation && { itemLayoutAnimation })}
         className={cn(
@@ -73,6 +82,6 @@ export function LegendList<T>({
         }
         {...props}
       />
-    </Frozen>
+    </FrozenWhenHidden>
   );
 }

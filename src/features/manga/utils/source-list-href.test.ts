@@ -4,8 +4,6 @@ import {
   DETAIL_ROUTE,
   DETAIL_SHEETS,
   isOverDetail,
-  isSheetOverDetail,
-  READER_ROUTE,
   readerHref,
   sourceListHref,
   sourceListKey,
@@ -63,23 +61,6 @@ describe("isOverDetail", () => {
     expect(isOverDetail(routes(detail("anilist", "7")), KEY)).toBe(false);
     // Same id, other source.
     expect(isOverDetail(routes(detail("local", "12")), KEY)).toBe(false);
-  });
-});
-
-describe("isSheetOverDetail", () => {
-  const detail = { name: DETAIL_ROUTE, params: params("anilist", "12") };
-  const top = (name: string) => ({
-    routes: [detail, { name, params: params("anilist", "12") }],
-    index: 1,
-  });
-
-  it("counts every sheet over the detail", () => {
-    for (const sheet of Object.values(DETAIL_SHEETS))
-      expect(isSheetOverDetail(top(sheet), KEY)).toBe(true);
-  });
-
-  it("is false for a page pushed over it", () => {
-    expect(isSheetOverDetail(top(READER_ROUTE), KEY)).toBe(false);
   });
 });
 

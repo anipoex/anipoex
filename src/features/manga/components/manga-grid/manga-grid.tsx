@@ -39,11 +39,6 @@ export interface MangaGridProps {
   /** @platform web */
   className?: string;
   /**
-   * Stays drawn while a sheet route covers its screen.
-   * @platform web
-   */
-  visibleWhenBlurred?: boolean;
-  /**
    * Scrolls together with another scroller of the same key (a sidebar).
    * @platform web
    */
@@ -74,7 +69,6 @@ export function MangaGrid({
   scrollKey,
   onEndReached,
   className,
-  visibleWhenBlurred,
   scrollSync,
   selectable,
   community,
@@ -101,7 +95,6 @@ export function MangaGrid({
       key={listKey}
       recycleItems
       itemLayoutAnimation={LinearTransition}
-      visibleWhenBlurred={visibleWhenBlurred}
       data={loading ? [] : manga}
       numColumns={numColumns}
       // Recycled cells redraw only on this; `renderItem` reads the title mode.

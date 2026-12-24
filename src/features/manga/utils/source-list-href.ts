@@ -43,18 +43,6 @@ export function isOverDetail(
   return below?.name === DETAIL_ROUTE && paramsKey(below.params) === key;
 }
 
-/** Whether the stack's top is a sheet over the manga's detail. */
-export function isSheetOverDetail(
-  state: { routes: { name: string; params?: object }[]; index: number },
-  key: MangaKey,
-) {
-  const top = state.routes[state.index]?.name;
-  return (
-    Object.values<string>(DETAIL_SHEETS).includes(top) &&
-    isOverDetail(state, key)
-  );
-}
-
 /** The manga whose source list `pathname` shows, if any. */
 export function sourceListKey(pathname: string) {
   const [, source, id] = PATH.exec(pathname) ?? [];

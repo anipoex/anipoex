@@ -1,10 +1,5 @@
 import { useObservable } from "@legendapp/state/react";
-import {
-  Stack,
-  useLocalSearchParams,
-  usePathname,
-  useRouter,
-} from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { useEffect } from "react";
 import { HeaderInsetView } from "@/components/layout/header-inset-view";
@@ -39,7 +34,6 @@ export function MangaList() {
   const genre$ = list$.genre;
   const mangaList = useMangaList(status, query$, list$);
   const large = height > 640;
-  const covered = usePathname() === "/manga/custom-lists";
 
   // A genre picked in one list may not exist in the next.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs per list.
@@ -70,7 +64,6 @@ export function MangaList() {
         list={mangaList}
         query$={query$}
         genre$={genre$}
-        covered={covered}
         header={
           <HeaderInsetView>
             <ListHeader genre$={genre$} list={mangaList} />

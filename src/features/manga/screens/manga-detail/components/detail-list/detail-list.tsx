@@ -1,9 +1,6 @@
 import type { Observable } from "@legendapp/state";
 import { useFocusEffect } from "expo-router";
-import {
-  useHeaderHeight,
-  useNavigationState,
-} from "expo-router/react-navigation";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { cn } from "panelui-native/utils/cn";
 import { Frame } from "panelui-web/frame";
@@ -26,7 +23,6 @@ import {
 } from "@/components/layout/legend-list";
 import { ListFooter } from "@/features/manga/components/list-footer";
 import { RowsSkeleton } from "@/features/manga/components/rows-skeleton";
-import { isSheetOverDetail } from "@/features/manga/utils/source-list-href";
 import type { ThreadSummary } from "@/features/manga/utils/threads";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
@@ -134,9 +130,6 @@ export function DetailList({
   );
   const entryId = manga.mediaListEntry?.id;
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
-  const covered = useNavigationState((state) =>
-    isSheetOverDetail(state, manga.key),
-  );
   const [earlierOpen, setEarlierOpen] = useState(false);
   const [nextOpen, setNextOpen] = useState(false);
   const hero = <Hero manga={manga} maxHeaderHeight={maxHeaderHeight} />;
@@ -291,7 +284,6 @@ export function DetailList({
         <View className="flex-1">
           <LegendList
             ref={list}
-            visibleWhenBlurred={covered}
             refScrollView={listSync.ref}
             {...headerScroll}
             onScroll={(event) => {

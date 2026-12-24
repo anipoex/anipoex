@@ -28,7 +28,6 @@ export function ListGrid({
   query$,
   genre$,
   header,
-  covered,
   selectable = true,
 }: {
   /** The list shown, which Add files a new manga in. */
@@ -38,11 +37,6 @@ export function ListGrid({
   genre$: ObservablePrimitive<string>;
   /** Scrolls with the grid, above it (the genre and view controls). */
   header?: ReactElement;
-  /**
-   * A sheet route is over the screen: the grid stays drawn under it.
-   * @platform web
-   */
-  covered?: boolean;
   /** The list select mode acts on; false for a pager's other pages. */
   selectable?: boolean;
 }) {
@@ -76,7 +70,6 @@ export function ListGrid({
       loading={list.loading && !list.refetching}
       empty={<ListEmpty status={status} genre$={genre$} query$={query$} />}
       header={header}
-      visibleWhenBlurred={covered}
       scrollKey={scrollKey}
       refreshing={list.refetching}
       selectable={selectable}
