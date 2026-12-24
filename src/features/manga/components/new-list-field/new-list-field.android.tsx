@@ -22,11 +22,13 @@ export function NewListField({
   label = "New list",
   initial = "",
   onCancel,
+  failedText,
 }: NewListFieldProps) {
   const { name, setName, busy, shownError, canAdd, add } = useNewList(
     names,
     onSubmit,
     initial,
+    failedText,
   );
   const text = useNativeState(initial);
   // A rename starts with the name selected, as on web: typing replaces it.

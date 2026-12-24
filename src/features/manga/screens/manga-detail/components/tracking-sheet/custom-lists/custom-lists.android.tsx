@@ -20,7 +20,8 @@ import { useCustomLists } from "./hooks/use-custom-lists";
 
 export function CustomLists({ form, onCancel, onConfirm }: CustomListsProps) {
   const { isLandscape } = useBreakpoint();
-  const { names, selected, toggle, next, dirty, create } = useCustomLists(form);
+  const { names, selected, toggle, next, dirty, create, createFailure } =
+    useCustomLists(form);
 
   return (
     <Column>
@@ -58,7 +59,11 @@ export function CustomLists({ form, onCancel, onConfirm }: CustomListsProps) {
             description="Name a list, then add this manga to it."
           />
         )}
-        <NewListField names={names} onSubmit={create} />
+        <NewListField
+          names={names}
+          onSubmit={create}
+          failedText={createFailure}
+        />
       </Column>
 
       <Footer

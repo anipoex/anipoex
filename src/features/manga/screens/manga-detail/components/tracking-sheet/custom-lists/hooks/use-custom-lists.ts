@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useManageCustomLists } from "@/features/manga/hooks/use-manage-custom-lists";
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
+import { network$ } from "@/state/network";
+
+/** Why a list wasn't made, for the native sheets, which cover its toast. */
+const createFailure = () =>
+  network$.online.peek() ? "Couldn't create the list" : "You're offline";
 
 /** The lists picked for the manga; a list made here starts picked. */
 export function useCustomLists(form: TrackingForm) {
@@ -30,6 +35,7 @@ export function useCustomLists(form: TrackingForm) {
       ),
     next: { ...form, customLists },
     dirty,
+    createFailure,
     create: async (name: string) => {
       const ok = await create(name);
       if (ok) setSelected((current) => [...current, name.trim()]);

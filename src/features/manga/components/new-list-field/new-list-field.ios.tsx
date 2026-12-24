@@ -34,11 +34,13 @@ export function NewListField({
   label = "New list",
   initial = "",
   onCancel,
+  failedText,
 }: NewListFieldProps) {
   const { name, setName, busy, shownError, canAdd, add } = useNewList(
     names,
     onSubmit,
     initial,
+    failedText,
   );
   const destructive = useThemeColor("destructive");
   const text = useNativeState(initial);

@@ -26,7 +26,8 @@ import { useCustomLists } from "./hooks/use-custom-lists";
 
 /** The custom lists as rows, like the manga list's Filter options. */
 export function CustomLists({ form, onCancel, onConfirm }: CustomListsProps) {
-  const { names, selected, toggle, next, dirty, create } = useCustomLists(form);
+  const { names, selected, toggle, next, dirty, create, createFailure } =
+    useCustomLists(form);
   const [primary, cell] = useThemeColor(["primary", "muted"]);
   const font = useFont();
 
@@ -41,7 +42,11 @@ export function CustomLists({ form, onCancel, onConfirm }: CustomListsProps) {
 
       {/* A glass field sits above the List: a row would crop its shadow. */}
       <VStack modifiers={[padding({ horizontal: 16 })]}>
-        <NewListField names={names} onSubmit={create} />
+        <NewListField
+          names={names}
+          onSubmit={create}
+          failedText={createFailure}
+        />
       </VStack>
 
       {names.length > 0 ? (

@@ -18,6 +18,12 @@ export interface NewListFieldProps {
   initial?: string;
   /** Shows a Cancel button beside the field; the ✕ inside only empties it. */
   onCancel?: () => void;
+  /**
+   * Said under the field after a failure, in a sheet that covers the toast.
+   * @platform android
+   * @platform ios
+   */
+  failedText?: () => string;
 }
 
 /** Names a custom list. Its own component, so typing redraws only it. */
