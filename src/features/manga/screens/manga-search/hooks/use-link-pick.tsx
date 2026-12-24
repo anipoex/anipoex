@@ -2,14 +2,17 @@ import { useNavigation } from "expo-router";
 import { useCallback } from "react";
 import { toast } from "@/components/ui/toast";
 import { useLinkChoice } from "@/features/manga/hooks/use-link-choice";
-import { keyParts, type MangaKey } from "@/features/manga/utils/manga-key";
+import { keyParts } from "@/features/manga/utils/manga-key";
+import type { SearchParams } from "@/features/manga/utils/search-params";
 import type { MangaEntry } from "@/features/manga/utils/to-entries";
-import { trackerOf } from "@/features/trackers/registry";
+import { trackerOf, trackers } from "@/features/trackers/registry";
 
 /** Links `link` to the pressed result, then leaves the search. */
-export function useLinkPick(link: MangaKey | undefined) {
+export function useLinkPick({ link, source }: SearchParams) {
   const navigation = useNavigation();
-  const { choose, dialog } = useLinkChoice(trackerOf("mangaupdates"), link, {
+  // With no link there's nothing to pick, whichever tracker it is.
+  const tracker = source ? trackerOf(source) : trackers[0];
+  const { choose, dialog } = useLinkChoice(tracker, link, {
     onStart: toast,
     onError: toast.error,
     onLinked: () => {

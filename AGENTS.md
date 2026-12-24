@@ -156,7 +156,8 @@ Legend State gotchas:
 
 # Trackers
 
-- A tracking site's API address, website, page links and request limits live only in its definition (`src/features/trackers/definitions.ts`): Apollo's endpoint, the network ping and every AniList link read it, so a new tracker is one more definition. A REST tracker's client calls `trackerRequest` (`utils/request.ts`), which names the app with the repo URL (never an email), spaces requests by the site's limit and holds them all through a 429 or 503's `Retry-After`, retrying once. A site that refuses browser origins (`noBrowser`) must not be offered in the web build, and goes through the desktop main process, whose allowlist a test keeps equal to the definitions (`desktop/main/requests/trackers.js`).
+- A new tracker is a definition in `PARALLEL` (`definitions.ts`) plus a module implementing `Tracker` (`src/features/trackers/tracker.ts`, as `mangaupdates/tracker.ts` does), added to `registry.ts`: the account, send queue, links, series cache and screens work by tracker id. Code outside goes through the registry, never a tracker's folder (a lint rule), and persisted names are `<id>-…`. AniList isn't one: it's the main copy, through Apollo.
+- A tracking site's API address, website, page links and request limits live only in its definition (`src/features/trackers/definitions.ts`): Apollo's endpoint, the network ping and every AniList link read it. A REST tracker's client calls `trackerRequest` (`utils/request.ts`), which names the app with the repo URL (never an email), spaces requests by the site's limit and holds them all through a 429 or 503's `Retry-After`, retrying once. A site that refuses browser origins (`noBrowser`) must not be offered in the web build, and goes through the desktop main process, whose allowlist a test keeps equal to the definitions (`desktop/main/requests/trackers.js`).
 
 # Persistence
 

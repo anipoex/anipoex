@@ -20,11 +20,11 @@ const cached: CachedSeries = {
 
 describe("seriesManga", () => {
   it("keys the series, with no list entry, and keeps one object per copy", () => {
-    const manga = seriesManga(cached);
+    const manga = seriesManga("mangaupdates", cached);
     expect(manga.key).toBe("mangaupdates:55808135203");
     expect(manga.media.mediaListEntry).toBeNull();
-    expect(seriesManga(cached)).toBe(manga);
-    expect(seriesManga({ ...cached })).not.toBe(manga);
+    expect(seriesManga("mangaupdates", cached)).toBe(manga);
+    expect(seriesManga("mangaupdates", { ...cached })).not.toBe(manga);
   });
 });
 

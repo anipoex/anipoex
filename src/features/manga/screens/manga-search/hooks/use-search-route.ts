@@ -6,7 +6,7 @@ import {
   type SearchParams,
   toSetParams,
 } from "@/features/manga/utils/search-params";
-import { canReachMangaUpdates } from "@/features/trackers/mangaupdates/state/series";
+import { canReach, trackerOf } from "@/features/trackers/registry";
 import { useRecommended } from "./use-recommended";
 import { useSeriesSearch } from "./use-series-search";
 
@@ -16,19 +16,18 @@ export function useSearchRoute() {
   const { source, link, ...anilist } = parseSearchParams(
     useLocalSearchParams(),
   );
-  // A browser can't reach MangaUpdates: a link to it searches AniList.
-  const params: SearchParams = !canReachMangaUpdates
-    ? anilist
-    : link
-      ? { q: anilist.q, source: "mangaupdates", link }
-      : source
-        ? { ...anilist, source }
-        : anilist;
+  // A site this app can't reach: a link to it searches AniList.
+  const params: SearchParams =
+    !source || !canReach(trackerOf(source))
+      ? anilist
+      : link
+        ? { q: anilist.q, source, link }
+        : { ...anilist, source };
   const recommended = !!params.recommended;
   const other = !!params.source;
   const all = useMangaSearch(params, { skip: recommended || other });
   const suggested = useRecommended(params, recommended);
-  const series = useSeriesSearch(params.q, !other, !!params.link);
+  const series = useSeriesSearch(params.source, params.q, !!params.link);
   const search = other
     ? { ...series, error: !!series.error }
     : recommended

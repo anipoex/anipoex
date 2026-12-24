@@ -106,7 +106,10 @@ export function useTrackerRow({
     open();
   };
   const search = leaveTo(() =>
-    router.push({ pathname: "/search", params: { link: key, q: title } }),
+    router.push({
+      pathname: "/search",
+      params: { source: id, link: key, q: title },
+    }),
   );
   const signIn = leaveTo(openAccount);
   const signedOut = kind === "signed-out" || kind === "expired";

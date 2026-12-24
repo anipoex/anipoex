@@ -1,5 +1,6 @@
 import type { MangaSource } from "@/features/manga/utils/manga-key";
 import { ANILIST_LOGO, MANGAUPDATES_LOGO } from "./logos";
+import type { TrackerId } from "./tracker";
 
 /**
  * A tracking site anipoex talks to: the one place its addresses and limits
@@ -35,7 +36,7 @@ export const anilist: TrackerDefinition = {
 };
 
 /** Docs and acceptable use: https://api.mangaupdates.com/ */
-export const mangaupdates: TrackerDefinition = {
+export const mangaupdates: TrackerDefinition & { id: "mangaupdates" } = {
   id: "mangaupdates",
   name: "MangaUpdates",
   api: "https://api.mangaupdates.com/v1",
@@ -48,4 +49,9 @@ export const mangaupdates: TrackerDefinition = {
   logo: MANGAUPDATES_LOGO,
 };
 
-export const TRACKERS = [anilist, mangaupdates];
+/** The sites besides AniList: a save goes to them too. */
+export const PARALLEL: (TrackerDefinition & { id: TrackerId })[] = [
+  mangaupdates,
+];
+
+export const TRACKERS = [anilist, ...PARALLEL];

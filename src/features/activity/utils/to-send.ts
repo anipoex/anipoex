@@ -1,6 +1,6 @@
 import { pendingEntries$ } from "@/features/manga/state/pending-entries";
 import { type MangaKey, parseMangaKey } from "@/features/manga/utils/manga-key";
-import { trackers } from "@/features/trackers/registry";
+import { findTracker, trackers } from "@/features/trackers/registry";
 import { accountOf } from "@/features/trackers/state/account";
 import { sendsOf } from "@/features/trackers/state/sends";
 import type { Tracker } from "@/features/trackers/tracker";
@@ -13,7 +13,7 @@ export function sendItem(id: string): {
 } {
   // A tracker's save is `<tracker>/<key>`; a key has no slash.
   const [site, key] = id.split("/");
-  const tracker = key ? trackers.find((t) => t.id === site) : undefined;
+  const tracker = key ? findTracker(site) : undefined;
   return { key: parseMangaKey(tracker ? key : id), tracker };
 }
 

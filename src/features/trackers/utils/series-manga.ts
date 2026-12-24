@@ -4,6 +4,7 @@ import {
 } from "@/features/local-catalog/utils/to-manga";
 import { mangaKey } from "@/features/manga/utils/manga-key";
 import type { CachedSeries } from "../state/series";
+import type { TrackerId } from "../tracker";
 import { seriesEntry } from "./to-entry";
 
 /** How long a cached series stands before opening it reads it again. */
@@ -18,10 +19,13 @@ const made = new WeakMap<CachedSeries, LocalManga>();
  * A series not in your lists, as the detail reads a local manga: the same
  * object while its cached copy is unchanged.
  */
-export function seriesManga(cached: CachedSeries): LocalManga {
+export function seriesManga(
+  tracker: TrackerId,
+  cached: CachedSeries,
+): LocalManga {
   let manga = made.get(cached);
   if (!manga) {
-    const key = mangaKey("mangaupdates", cached.id);
+    const key = mangaKey(tracker, cached.id);
     manga = toLocalManga(seriesEntry(cached), undefined, key);
     made.set(cached, manga);
   }

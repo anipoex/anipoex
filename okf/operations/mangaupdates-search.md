@@ -2,7 +2,7 @@
 type: REST Request
 title: MangaUpdates series search
 description: Finds MangaUpdates series by title, for manga AniList doesn't have.
-resource: ../../src/features/trackers/mangaupdates/mangaupdates.ts
+resource: ../../src/features/trackers/mangaupdates/series.ts
 tags: [mangaupdates, search, tracker]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T00:00:00Z }
 ---

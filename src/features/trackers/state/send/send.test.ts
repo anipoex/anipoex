@@ -75,7 +75,7 @@ const { pendingEntries$ } = await import(
 const { MangaMediaFragmentDoc, MangaTrackingFragmentDoc } = await import(
   "@/features/manga/graphql/manga-fragments.generated"
 );
-const { mangaupdates } = await import("../../definitions");
+const { mangaupdates, PARALLEL } = await import("../../definitions");
 const { trackerLinks$ } = await import("../tracker-links");
 const { trackers } = await import("../../registry");
 const { resetTrackerRequests, TrackerBusyError } = await import(
@@ -85,6 +85,7 @@ const { signIn, signOut } = await import("../sign-in");
 const { accountOf } = await import("../account");
 const { linkSeries, readSides, unlinkSeries } = await import("../link-series");
 const { sendNow, sendSaves } = await import("./send");
+const { fetchSeries, seriesOf } = await import("../series");
 const { leaves, moveSends, sendsOf, sentOf } = await import("../sends");
 const { unsentAction, unsentError } = await import(
   "@/features/activity/utils/unsent"
@@ -807,6 +808,10 @@ describe("AniList manga", () => {
   });
 });
 
+it("has a client for every site but AniList", () => {
+  expect(trackers.map((t) => t.id)).toEqual(PARALLEL.map((t) => t.id));
+});
+
 describe("a second tracker", () => {
   const FAKE = "myanimelist";
   let held: Listed | null = null;
@@ -822,6 +827,21 @@ describe("a second tracker", () => {
     mangaUrl: (id) => `https://example.com/${id}`,
     signIn: async (name) => ({ token: "token-f", name }),
     signOut: async () => {},
+    search: async () => ({ series: [], hasNextPage: false }),
+    getSeries: async (id) => ({
+      id,
+      title: `Example ${id}`,
+      synonyms: [],
+      cover: { large: null, medium: null },
+      type: null,
+      completed: null,
+      status: null,
+      chapters: null,
+      year: null,
+      genres: [],
+      description: null,
+      url: "",
+    }),
     read: async () => {
       await slow;
       if (busy) throw new TrackerBusyError("busy");
@@ -912,6 +932,12 @@ describe("a second tracker", () => {
     expect(linkOf(to, FAKE)).toBe("4");
     setLink(to, FAKE, null);
     expect(linkOf(to, FAKE)).toBeUndefined();
+  });
+
+  it("names a manga tracked from it, once its series is read", async () => {
+    await fetchSeries(FAKE, "12");
+    expect(seriesOf(FAKE).byId.peek()?.["12"]?.title).toBe("Example 12");
+    expect(seriesOf(ID).byId.peek()?.["12"]).toBeUndefined();
   });
 
   it("links and unlinks on its own", async () => {

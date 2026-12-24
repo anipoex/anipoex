@@ -138,19 +138,17 @@ export function toLocalManga(
   };
 }
 
-/** Tracker entries' metadata: `source` changes whenever an entry does. */
+/** Tracker entries' metadata: one of `sources` changes when an entry does. */
 export interface TrackedEntries {
-  source: unknown;
+  sources: unknown[];
   /** The entry of `id` on `tracker`, or a stand-in until it's read. */
   entry(tracker: string, id: string): CatalogEntry;
 }
 
-const UNTRACKED = Symbol("untracked");
-
 let last: {
   catalog?: CatalogDoc;
   progress?: ProgressDoc;
-  tracked?: unknown;
+  tracked?: unknown[];
   list: LocalManga[];
 } = { list: [] };
 
@@ -176,7 +174,8 @@ export function localMangas(
   if (
     catalog === last.catalog &&
     progress === last.progress &&
-    (tracked ? tracked.source : UNTRACKED) === last.tracked
+    tracked?.sources.length === last.tracked?.length &&
+    (tracked?.sources ?? []).every((source, i) => source === last.tracked?.[i])
   )
     return last.list;
   const before = new Map(last.list.map((m) => [m.key, m]));
@@ -209,7 +208,7 @@ export function localMangas(
   last = {
     catalog,
     progress,
-    tracked: tracked ? tracked.source : UNTRACKED,
+    tracked: tracked?.sources,
     list: same ? last.list : list,
   };
   return last.list;

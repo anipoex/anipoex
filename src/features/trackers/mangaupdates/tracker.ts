@@ -10,13 +10,15 @@ import {
   saveRating,
   statusOf,
 } from "./list";
+import { getSeries, searchSeries } from "./series";
 import { signIn, signOut } from "./sign-in";
 
 export const mangaupdatesTracker: Tracker = {
   ...mangaupdates,
-  id: "mangaupdates",
   signIn,
   signOut,
+  search: searchSeries,
+  getSeries,
   read: async (token, series) => {
     const listed = await readListed(token, series);
     return listed && { ...listed, status: statusOf(listed.list) };

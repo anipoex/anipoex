@@ -1,4 +1,5 @@
-import { mangaupdates } from "@/features/trackers/definitions";
+import { PARALLEL } from "@/features/trackers/definitions";
+import type { TrackerId } from "@/features/trackers/tracker";
 import { MediaFormat, MediaSort, MediaStatus } from "@/graphql/types.generated";
 import type { MangaSearchQueryVariables } from "../graphql/manga-search.generated";
 import { keyParts, type MangaKey, parseMangaKey } from "./manga-key";
@@ -23,14 +24,14 @@ const STATUSES = [
 ] as const;
 const COUNTRIES = ["JP", "KR", "CN", "TW"] as const;
 /** Sites searched besides AniList, which a missing `source` means. */
-const SOURCES = ["mangaupdates"] as const;
+const SOURCES = PARALLEL.map((site) => site.id);
 export const RANGE_KEYS = ["years", "chapters", "volumes"] as const;
 
 export type SearchFormat = (typeof FORMATS)[number];
 export type SearchSort = (typeof SORTS)[number];
 export type SearchStatus = (typeof STATUSES)[number];
 export type SearchCountry = (typeof COUNTRIES)[number];
-export type SearchSource = (typeof SOURCES)[number];
+export type SearchSource = TrackerId;
 export type RangeKey = (typeof RANGE_KEYS)[number];
 /** Inclusive; a side left out is open. */
 export type Range = { min?: number; max?: number };
@@ -125,7 +126,7 @@ export function normalizeRange(key: RangeKey, range: Range | undefined) {
 
 export const formatRange = ({ min, max }: Range) => `${min ?? ""}-${max ?? ""}`;
 
-/** One tracked from MangaUpdates is its own link. */
+/** One tracked from another site is its own link. */
 function linkable(raw: string | undefined) {
   const key = raw && parseMangaKey(raw);
   if (!key || !["anilist", "local"].includes(keyParts(key).source))
@@ -259,7 +260,7 @@ export const placeholderOf = (p: SearchParams) =>
   p.recommended
     ? "Search recommendations"
     : p.source
-      ? `Search ${mangaupdates.name}`
+      ? `Search ${PARALLEL.find((site) => site.id === p.source)?.name}`
       : undefined;
 
 /** Another site keeps only the text: AniList's filters mean nothing there. */

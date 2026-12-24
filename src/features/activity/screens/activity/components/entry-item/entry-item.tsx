@@ -25,7 +25,7 @@ export interface EntryItemProps {
   count?: number;
 }
 
-/** A change that waits to be sent to AniList or MangaUpdates. */
+/** A change that waits to be sent to AniList or a tracker. */
 export const EntryItem = memo(function EntryItem({ id }: EntryItemProps) {
   const { title, cover, summary, open } = useEntryItem(id);
   const [discarding, setDiscarding] = useState(false);

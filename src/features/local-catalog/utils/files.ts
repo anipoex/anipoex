@@ -1,3 +1,5 @@
+import { PARALLEL } from "@/features/trackers/definitions";
+
 /**
  * The shared gist's two files, in the format an open-source media app's
  * extension writes, so either app can write last and the other reads it back.
@@ -93,7 +95,7 @@ export function newLocalId(
 export const isLocalKey = (key: string) => Number.isFinite(Number(key));
 
 /** Trackers whose `<source>:<id>` entries anipoex saves in the progress file. */
-export const TRACKED_SOURCES: readonly string[] = ["mangaupdates"];
+export const TRACKED_SOURCES: readonly string[] = PARALLEL.map((t) => t.id);
 
 /** Whether anipoex writes this progress key: a catalog id or a tracked one. */
 export const isOwnKey = (key: string) =>

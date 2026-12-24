@@ -84,7 +84,7 @@ describe("localMangas", () => {
     };
     const named = { "55808135203": "Example Tracked" };
     const list = localMangas(catalog, withTracked, {
-      source: named,
+      sources: [named],
       entry: (tracker, id) => ({
         id: Number(id),
         title: { userPreferred: `${tracker} ${named[id as "55808135203"]}` },
@@ -108,7 +108,7 @@ describe("localMangas", () => {
       },
     };
     const named = (title: string) => ({
-      source: { title },
+      sources: [{ title }],
       entry: (_: string, id: string) => ({
         id: Number(id),
         title: { userPreferred: title },
@@ -162,7 +162,7 @@ describe("holderOf", () => {
     }),
   );
   const list = localMangas(catalog, progress, {
-    source: {},
+    sources: [{}],
     entry: (_tracker, id) => ({
       id: Number(id),
       title: { english: `Series ${id}` },

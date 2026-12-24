@@ -13,6 +13,6 @@ describe("missingSeries", () => {
       "mangaupdates:x": on,
       "myanimelist:4": on,
     };
-    expect(missingSeries(progress, { "2": {} })).toEqual(["1"]);
+    expect(missingSeries("mangaupdates", progress, { "2": {} })).toEqual(["1"]);
   });
 });

@@ -23,13 +23,18 @@ import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
 import { startTitleSearch } from "@/features/manga/state/title-search";
 import { localCatalog } from "@/features/manga/utils/catalog";
-import { anilistIdOf, mangaHref } from "@/features/manga/utils/manga-key";
+import {
+  anilistIdOf,
+  keyParts,
+  mangaHref,
+} from "@/features/manga/utils/manga-key";
 import { clearNewChapters } from "@/features/manga/utils/new-chapter-notifications";
 import {
   readerHref,
   sourceListHref,
 } from "@/features/manga/utils/source-list-href";
 import { searchTitles } from "@/features/manga/utils/source-match";
+import { findTracker } from "@/features/trackers/registry";
 import { client } from "@/graphql/client";
 import { useMaxHeaderHeight } from "@/hooks/use-max-header-height";
 import { noop } from "@/utils/utils";
@@ -184,7 +189,7 @@ export function MangaDetail() {
               }
               description={
                 unreachable
-                  ? "MangaUpdates didn't answer. Check your connection."
+                  ? `${findTracker(key && keyParts(key).source)?.name} didn't answer. Check your connection.`
                   : anilistId == null
                     ? "It isn't in your local catalog."
                     : "We couldn't find this manga on AniList."

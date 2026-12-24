@@ -1,6 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
 import { mangaKey } from "@/features/manga/utils/manga-key";
-import type { Series } from "@/features/trackers/mangaupdates/mangaupdates";
+import type { Series } from "@/features/trackers/tracker";
 import { findTwin, type Owned } from "./find-twin";
 
 const hit = (id: number, english: string, onList = false) =>
@@ -62,21 +62,26 @@ describe("findTwin", () => {
       await findTwin(["Ex B"], {
         ...none,
         anilist: async () => [hit(30002, "Something Else")],
-        mangaupdates,
+        sites: [{ id: "mangaupdates", search: mangaupdates }],
       }),
     ).toEqual({ kind: "mangaupdates", id: "77", title: "Example B" });
     expect(
       await findTwin(["Ex B"], {
         ...none,
         anilist: () => Promise.reject(new Error("down")),
-        mangaupdates,
+        sites: [{ id: "mangaupdates", search: mangaupdates }],
       }),
     ).toEqual({ kind: "mangaupdates", id: "77", title: "Example B" });
     expect(
       await findTwin(["Example C"], {
         ...none,
         anilist: async () => [],
-        mangaupdates: () => Promise.reject(new Error("down")),
+        sites: [
+          {
+            id: "mangaupdates",
+            search: () => Promise.reject(new Error("down")),
+          },
+        ],
       }),
     ).toBeUndefined();
   });
@@ -86,7 +91,12 @@ describe("findTwin", () => {
       await findTwin(["Example D"], {
         ...none,
         anilist: () => new Promise(() => {}),
-        mangaupdates: async () => [series("78", "Example D2")],
+        sites: [
+          {
+            id: "mangaupdates",
+            search: async () => [series("78", "Example D2")],
+          },
+        ],
         waitMs: 10,
       }),
     ).toBeUndefined();
@@ -94,7 +104,7 @@ describe("findTwin", () => {
       await findTwin(["Example D"], {
         ...none,
         anilist: async () => [],
-        mangaupdates: () => new Promise(() => {}),
+        sites: [{ id: "mangaupdates", search: () => new Promise(() => {}) }],
         waitMs: 10,
       }),
     ).toBeUndefined();
@@ -108,7 +118,7 @@ describe("findTwin", () => {
         owned: [],
         online: false,
         anilist,
-        mangaupdates,
+        sites: [{ id: "mangaupdates", search: mangaupdates }],
       }),
     ).toBeUndefined();
     expect(anilist).not.toHaveBeenCalled();

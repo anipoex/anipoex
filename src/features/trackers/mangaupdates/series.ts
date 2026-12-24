@@ -1,27 +1,6 @@
 import { mangaupdates } from "../definitions";
+import type { Series, SeriesPage } from "../tracker";
 import { trackerRequest } from "../utils/request";
-
-/** A MangaUpdates series as anipoex keeps it: ids as strings, text plain. */
-export interface Series {
-  id: string;
-  title: string;
-  /** Its other titles. */
-  synonyms: string[];
-  cover: { large: string | null; medium: string | null };
-  /** MangaUpdates' own type: Manga, Manhwa, Novel… */
-  type: string | null;
-  /** Unknown in a search's results, which leave it out. */
-  completed: boolean | null;
-  /** Its publishing status as MangaUpdates writes it, free text. */
-  status: string | null;
-  /** The latest chapter, as a total only once it's finished. */
-  chapters: number | null;
-  year: number | null;
-  genres: string[];
-  description: string | null;
-  /** Its page on MangaUpdates, for the credit link. */
-  url: string;
-}
 
 /** What `GET /series/{id}` and a search hit's `record` send, in part. */
 interface RawSeries {
@@ -82,11 +61,6 @@ export function toSeries(raw: RawSeries): Series | null {
     description: plainText(raw.description),
     url: text(raw.url) ?? mangaupdates.mangaUrl(raw.series_id),
   };
-}
-
-export interface SeriesPage {
-  series: Series[];
-  hasNextPage: boolean;
 }
 
 const PER_PAGE = 25;

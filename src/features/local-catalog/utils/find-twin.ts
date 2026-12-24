@@ -1,7 +1,7 @@
 import type { MangaSearchQuery } from "@/features/manga/graphql/manga-search.generated";
 import { anilistTwin, sameTitle } from "@/features/manga/utils/anilist-twin";
 import { type MangaKey, mangaKey } from "@/features/manga/utils/manga-key";
-import type { Series } from "@/features/trackers/mangaupdates/mangaupdates";
+import type { Series, TrackerId } from "@/features/trackers/tracker";
 
 type Hit = NonNullable<NonNullable<MangaSearchQuery["Page"]>["media"]>[number];
 type Titles = (string | null | undefined)[];
@@ -9,7 +9,7 @@ type Titles = (string | null | undefined)[];
 /** The manga a new one may already be: yours, or one a tracker has. */
 export type Twin =
   | { kind: "yours"; key: MangaKey; title: string }
-  | { kind: "anilist" | "mangaupdates"; id: string; title: string };
+  | { kind: "anilist" | TrackerId; id: string; title: string };
 
 /** A manga in your lists, by its titles. */
 export type Owned = { key: MangaKey; title: string; titles: Titles };
@@ -26,8 +26,8 @@ const within = <T>(read: Promise<T>, ms: number) =>
   ]);
 
 /**
- * The first match, in order: your own manga, AniList's top hit, then
- * MangaUpdates'. Reads only, and none offline; a site that fails is skipped.
+ * The first match, in order: your own manga, AniList's top hit, then each
+ * other site's. Reads only, and none offline; a site that fails is skipped.
  */
 export async function findTwin(
   titles: Titles,
@@ -35,14 +35,14 @@ export async function findTwin(
     owned,
     online,
     anilist,
-    mangaupdates,
+    sites = [],
     waitMs = WAIT_MS,
   }: {
     owned: Owned[];
     online: boolean;
     anilist: (search: string) => Promise<Hit[] | null | undefined>;
-    /** Left out where MangaUpdates can't be reached (the browser build). */
-    mangaupdates?: (search: string) => Promise<Series[]>;
+    /** The trackers in reach. */
+    sites?: { id: TrackerId; search: (search: string) => Promise<Series[]> }[];
     waitMs?: number;
   },
 ): Promise<Twin | undefined> {
@@ -62,13 +62,13 @@ export async function findTwin(
       : { kind: "anilist", id: String(hit.id), title };
   }
 
-  const top = await (
-    mangaupdates && within(mangaupdates(search), waitMs)
-  )?.then(
-    (series) => series[0],
-    () => undefined,
-  );
-  return top && sameTitle([top.title, ...top.synonyms], titles)
-    ? { kind: "mangaupdates", id: top.id, title: top.title }
-    : undefined;
+  for (const site of sites) {
+    const top = await within(site.search(search), waitMs).then(
+      (series) => series[0],
+      () => undefined,
+    );
+    if (top && sameTitle([top.title, ...top.synonyms], titles))
+      return { kind: site.id, id: top.id, title: top.title };
+  }
+  return undefined;
 }

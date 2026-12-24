@@ -2,7 +2,7 @@
 type: REST Request
 title: MangaUpdates series
 description: One MangaUpdates series' details, and the rules every MangaUpdates request follows.
-resource: ../../src/features/trackers/mangaupdates/mangaupdates.ts
+resource: ../../src/features/trackers/mangaupdates/series.ts
 tags: [mangaupdates, tracker]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T00:00:00Z }
 ---

@@ -12,13 +12,14 @@ import {
   mangaKey,
 } from "@/features/manga/utils/manga-key";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
+import { findTracker } from "@/features/trackers/registry";
 import { MediaSort } from "@/graphql/types.generated";
 import { network$ } from "@/state/network";
 
 type Twin = { id: number; title: string };
 
 /**
- * Before a MangaUpdates series is first added: one AniList title search, as
+ * Before a tracker's series is first added: one AniList title search, as
  * AniList stays the base. Only a read; nothing is saved to AniList.
  */
 export function useAddCheck(manga: MangaDetail, open: () => void) {
@@ -26,10 +27,8 @@ export function useAddCheck(manga: MangaDetail, open: () => void) {
   const [twin, setTwin] = useState<Twin | null>(null);
   // A ref, so a double tap's second press sees the first one running.
   const checking = useRef(false);
-  const fromSeries =
-    !!manga.key &&
-    keyParts(manga.key).source === "mangaupdates" &&
-    !manga.mediaListEntry;
+  const site = findTracker(manga.key && keyParts(manga.key).source);
+  const fromSeries = !!site && !manga.mediaListEntry;
 
   const add = async () => {
     const search = manga.title?.userPreferred;
@@ -65,7 +64,7 @@ export function useAddCheck(manga: MangaDetail, open: () => void) {
   const dialog = (
     <Dialog
       title="Also on AniList"
-      description={`AniList has “${twin?.title ?? ""}”. Track it there, or keep this MangaUpdates entry.`}
+      description={`AniList has “${twin?.title ?? ""}”. Track it there, or keep this ${site?.name} entry.`}
       open={!!twin}
       onOpenChange={(isOpen) => !isOpen && setTwin(null)}
       actions={[
@@ -75,7 +74,7 @@ export function useAddCheck(manga: MangaDetail, open: () => void) {
             twin && router.push(mangaHref(mangaKey("anilist", twin.id))),
         },
         {
-          label: "Keep MangaUpdates",
+          label: `Keep ${site?.name}`,
           onPress: () => {
             if (twin && manga.key)
               localCatalog.linkOnSave(manga.key, { anilist: String(twin.id) });

@@ -2,8 +2,9 @@ import { EmptyState } from "@/components/blocks/empty-state";
 import {
   narrowsRecommended,
   type SearchParams,
+  type SearchSource,
 } from "@/features/manga/utils/search-params";
-import { mangaupdates } from "@/features/trackers/definitions";
+import { canReach, trackerOf, trackers } from "@/features/trackers/registry";
 
 export function SearchEmpty({
   params,
@@ -21,17 +22,18 @@ export function SearchEmpty({
   onRetry: () => void;
   /** Leaves the recommendations, keeping the text and filters. */
   onSearchAll: () => void;
-  /** Searches the same text on MangaUpdates, where it can be reached. */
-  onSearchOther?: () => void;
+  /** Searches the same text on another site. */
+  onSearchOther: (source: SearchSource) => void;
   /** Opens the form to add the manga by hand. */
   onAdd?: () => void;
 }) {
   const add = onAdd ? [{ label: "Add manually", onPress: onAdd }] : [];
   if (params.source) {
+    const { name } = trackerOf(params.source);
     if (!params.q)
       return (
         <EmptyState
-          title={`Search ${mangaupdates.name}`}
+          title={`Search ${name}`}
           description={
             params.link
               ? "Type a title to find its series."
@@ -42,18 +44,14 @@ export function SearchEmpty({
     if (error)
       return (
         <EmptyState
-          title={
-            busy
-              ? `${mangaupdates.name} is busy`
-              : `Couldn't search ${mangaupdates.name}`
-          }
+          title={busy ? `${name} is busy` : `Couldn't search ${name}`}
           description={busy ? "Try again in a minute." : undefined}
           actions={[{ label: "Retry", onPress: onRetry }]}
         />
       );
     return (
       <EmptyState
-        title={`Nothing on ${mangaupdates.name}`}
+        title={`Nothing on ${name}`}
         description={`No series match “${params.q}”.`}
         actions={add}
       />
@@ -96,14 +94,10 @@ export function SearchEmpty({
       actions={
         params.q
           ? [
-              ...(onSearchOther
-                ? [
-                    {
-                      label: `Search ${mangaupdates.name}`,
-                      onPress: onSearchOther,
-                    },
-                  ]
-                : []),
+              ...trackers.filter(canReach).map(({ id, name }) => ({
+                label: `Search ${name}`,
+                onPress: () => onSearchOther(id),
+              })),
               ...add,
             ]
           : undefined

@@ -1,7 +1,6 @@
 import type { CatalogEntry } from "@/features/local-catalog/utils/files";
 import { MediaFormat, MediaStatus } from "@/graphql/types.generated";
-import { mangaupdates } from "../../definitions";
-import type { Series } from "../mangaupdates";
+import type { Series } from "../tracker";
 
 const COUNTRIES: Record<string, string> = {
   Manga: "JP",
@@ -10,7 +9,7 @@ const COUNTRIES: Record<string, string> = {
 };
 
 /**
- * A MangaUpdates series in AniList's media shape, as the catalog keeps its
+ * A site's series in AniList's media shape, as the catalog keeps its
  * own manga, so every screen reads a tracked manga as it reads a local one.
  */
 export function seriesEntry(series: Series): CatalogEntry {
@@ -40,7 +39,7 @@ export function seriesEntry(series: Series): CatalogEntry {
 }
 
 /** What a tracked manga shows until its series is read once. */
-export const placeholderEntry = (id: string): CatalogEntry => ({
+export const placeholderEntry = (site: string, id: string): CatalogEntry => ({
   id: Number(id),
-  title: { userPreferred: `${mangaupdates.name} ${id}` },
+  title: { userPreferred: `${site} ${id}` },
 });

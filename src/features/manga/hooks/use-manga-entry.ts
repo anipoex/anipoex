@@ -7,15 +7,9 @@ import {
 import { useValue } from "@legendapp/state/react";
 import { useCallback, useEffect, useState } from "react";
 import { requestSync } from "@/features/sync/state/engine";
-import {
-  canReachMangaUpdates,
-  fetchSeries,
-  series$,
-} from "@/features/trackers/mangaupdates/state/series";
-import {
-  isStale,
-  seriesManga,
-} from "@/features/trackers/mangaupdates/utils/series-manga";
+import { canReach, findTracker } from "@/features/trackers/registry";
+import { fetchSeries, seriesOf } from "@/features/trackers/state/series";
+import { isStale, seriesManga } from "@/features/trackers/utils/series-manga";
 import { session$ } from "@/state/session";
 import { MangaDetailDocument } from "../graphql/manga-detail.generated";
 import { MangaDetailFragmentDoc } from "../graphql/manga-fragments.generated";
@@ -30,28 +24,32 @@ const CONTEXT = { errorMessage: "Couldn't load this manga" };
 
 /**
  * The manga's AniList detail, or one from the catalog gist's copy (local or
- * tracked elsewhere) with no AniList request; a MangaUpdates series not in
+ * tracked elsewhere) with no AniList request; a tracker's series not in
  * your lists comes from the device's cache of it.
  */
 export function useMangaEntry(key: MangaKey | null) {
   const mediaId = key && anilistIdOf(key);
   const parts = key ? keyParts(key) : undefined;
   const isLocal = !!parts && parts.source !== "anilist";
-  const seriesId = parts?.source === "mangaupdates" ? parts.id : undefined;
+  const tracker = findTracker(parts?.source);
+  const trackerId = tracker?.id;
+  const reachable = !!tracker && canReach(tracker);
+  const seriesId = trackerId && parts?.id;
   // The same object while the gist's or the cache's copy is unchanged.
   const local = useValue(() => {
     if (!isLocal || !key) return undefined;
     const listed = localCatalog.entry(key);
-    if (listed || !seriesId) return listed;
-    const cached = series$.byId.get()?.[seriesId];
-    return cached && seriesManga(cached);
+    if (listed || !trackerId || !seriesId) return listed;
+    const cached = seriesOf(trackerId).byId.get()?.[seriesId];
+    return cached && seriesManga(trackerId, cached);
   });
   // True from the first render, or an uncached series flashes "not found".
   const [fetchingSeries, setFetchingSeries] = useState(
     () =>
+      !!trackerId &&
       !!seriesId &&
-      canReachMangaUpdates &&
-      isStale(series$.byId.peek()?.[seriesId], Date.now()),
+      reachable &&
+      isStale(seriesOf(trackerId).byId.peek()?.[seriesId], Date.now()),
   );
   const [seriesFailed, setSeriesFailed] = useState(false);
   const client = useApolloClient();
@@ -76,17 +74,17 @@ export function useMangaEntry(key: MangaKey | null) {
 
   const loadSeries = useCallback(
     (force: boolean) => {
-      if (!seriesId || !canReachMangaUpdates) return;
-      if (!force && !isStale(series$.byId.peek()?.[seriesId], Date.now()))
-        return;
+      if (!trackerId || !seriesId || !reachable) return;
+      const cached = seriesOf(trackerId).byId.peek()?.[seriesId];
+      if (!force && !isStale(cached, Date.now())) return;
       setFetchingSeries(true);
       setSeriesFailed(false);
       // A failure keeps the cached copy; a missing series reads as not found.
-      return fetchSeries(seriesId)
+      return fetchSeries(trackerId, seriesId)
         .catch(() => setSeriesFailed(true))
         .finally(() => setFetchingSeries(false));
     },
-    [seriesId],
+    [trackerId, seriesId, reachable],
   );
 
   useEffect(() => {
@@ -144,7 +142,7 @@ export function useMangaEntry(key: MangaKey | null) {
     fetching: loading || refreshing || fetchingSeries,
     refreshing,
     refresh,
-    /** MangaUpdates couldn't be reached and nothing of the series is cached. */
+    /** The tracker couldn't be reached and nothing of the series is cached. */
     unreachable: seriesFailed && !local,
     /** A change to this entry waits to be sent. */
     queued,

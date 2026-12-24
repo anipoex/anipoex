@@ -52,7 +52,7 @@ import {
 } from "@/features/manga/utils/manga-key";
 import { toProgress } from "@/features/manga/utils/progress";
 import { entryKey, type MangaEntry } from "@/features/manga/utils/to-entries";
-import { anilist, mangaupdates } from "@/features/trackers/definitions";
+import { anilist, PARALLEL } from "@/features/trackers/definitions";
 import { MediaStatus } from "@/graphql/types.generated";
 import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
@@ -63,10 +63,12 @@ const SOURCE_MARKS: Partial<
   Record<MangaSource, { mark: CornerMark; label: string }>
 > = {
   local: { mark: { icon: Icons.device, color: "info" }, label: "Local" },
-  mangaupdates: {
-    mark: { icon: Icons.website, logo: mangaupdates.logo, color: "info" },
-    label: mangaupdates.name,
-  },
+  ...Object.fromEntries(
+    PARALLEL.map(({ id, name, logo }) => [
+      id,
+      { mark: { icon: Icons.website, logo, color: "info" }, label: name },
+    ]),
+  ),
 };
 
 /**

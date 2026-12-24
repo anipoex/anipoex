@@ -43,12 +43,9 @@ import {
 import { saveTracking } from "@/features/manga/utils/save-tracking";
 import { accountNames } from "@/features/manga/utils/to-counts";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
-import { searchSeries } from "@/features/trackers/mangaupdates/mangaupdates";
-import {
-  canReachMangaUpdates,
-  series$,
-  storeSeries,
-} from "@/features/trackers/mangaupdates/state/series";
+import { canReach, findTracker, trackers } from "@/features/trackers/registry";
+import { seriesOf, storeSeries } from "@/features/trackers/state/series";
+import type { Tracker } from "@/features/trackers/tracker";
 import { client } from "@/graphql/client";
 import { type MediaListStatus, MediaSort } from "@/graphql/types.generated";
 import { network$ } from "@/state/network";
@@ -91,19 +88,19 @@ function movable(key: MangaKey) {
   return !!row && isLive(row);
 }
 
-/** MangaUpdates' id for the manga: the confirmed one, or a title search's. */
-async function findOnMangaUpdates(manga: MangaDetail, from: MangaKey) {
+/** The site's id for the manga: the confirmed one, or a title search's. */
+async function findOn(tracker: Tracker, manga: MangaDetail, from: MangaKey) {
   const docs = localCatalog$.docs.peek();
-  const stored = docs && confirmedMatch(docs, from, "mangaupdates");
+  const stored = docs && confirmedMatch(docs, from, tracker.id);
   if (stored) return stored;
   const search = manga.title?.userPreferred;
   if (!search) return undefined;
-  const { series } = await searchSeries(search);
+  const { series } = await tracker.search(search);
   const top = series[0];
   if (!top || !sameTitle([top.title, ...top.synonyms], titlesOf(manga)))
     return undefined;
   // The moved entry shows its title at once, not a stand-in until a read.
-  storeSeries(top);
+  storeSeries(tracker.id, top);
   return top.id;
 }
 
@@ -204,7 +201,7 @@ async function apply(plan: Plan, keep: MoveKeep) {
   }
 }
 
-/** Moves a manga of the user's catalog to MangaUpdates or AniList. */
+/** Moves a manga of the user's catalog to another tracker or AniList. */
 export function useMoveMenu(manga: MangaDetail) {
   const key = manga.key;
   const source = key && keyParts(key).source;
@@ -234,19 +231,21 @@ export function useMoveMenu(manga: MangaDetail) {
     }
   };
 
-  const toMangaUpdates = (from: MangaKey) =>
-    find("MangaUpdates", async () => {
-      const id = await findOnMangaUpdates(manga, from);
+  const toTracker = (tracker: Tracker, from: MangaKey) =>
+    find(tracker.name, async () => {
+      const id = await findOn(tracker, manga, from);
       if (!id) return undefined;
-      const to = mangaKey("mangaupdates", id);
+      const to = mangaKey(tracker.id, id);
       const files = localCatalog$.docs.peek()?.progress.manga;
       const existing = files?.[to];
       return {
         from,
         to,
-        site: "MangaUpdates",
+        site: tracker.name,
         title:
-          series$.byId.peek()?.[id]?.title ?? manga.title?.userPreferred ?? "",
+          seriesOf(tracker.id).byId.peek()?.[id]?.title ??
+          manga.title?.userPreferred ??
+          "",
         own: files?.[fileOf(from)],
         existing: isLiveEntry(existing) ? existing : undefined,
       };
@@ -297,19 +296,15 @@ export function useMoveMenu(manga: MangaDetail) {
   };
 
   const items: MenuAction[] = [];
-  if (can && key && source === "local" && canReachMangaUpdates)
-    items.push({
-      label: "Move to MangaUpdates",
-      icon: Icons.move,
-      disabled: !online,
-      onPress: () => void toMangaUpdates(key),
-    });
-  if (
-    can &&
-    key &&
-    signedIn &&
-    (source === "local" || source === "mangaupdates")
-  )
+  if (can && key && source === "local")
+    for (const tracker of trackers.filter(canReach))
+      items.push({
+        label: `Move to ${tracker.name}`,
+        icon: Icons.move,
+        disabled: !online,
+        onPress: () => void toTracker(tracker, key),
+      });
+  if (can && key && signedIn && (source === "local" || findTracker(source)))
     items.push({
       label: "Move to AniList",
       icon: Icons.move,

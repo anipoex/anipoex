@@ -4,7 +4,6 @@ import {
   type SearchParams,
   withSource,
 } from "@/features/manga/utils/search-params";
-import { canReachMangaUpdates } from "@/features/trackers/mangaupdates/state/series";
 import { SOURCES } from "./constants";
 
 export interface SearchSourceProps {
@@ -14,14 +13,13 @@ export interface SearchSourceProps {
   children?: ReactNode;
 }
 
-/** Which site the text searches; none where MangaUpdates is out of reach. */
+/** Which site the text searches; none when only AniList is in reach. */
 export function SearchSource({
   params,
   onChange,
   children,
 }: SearchSourceProps) {
-  if (!canReachMangaUpdates || params.recommended || params.link)
-    return children;
+  if (SOURCES.length < 2 || params.recommended || params.link) return children;
   return (
     <>
       <Tabs

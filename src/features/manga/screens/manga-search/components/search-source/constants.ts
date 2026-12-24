@@ -1,11 +1,15 @@
 import type { SearchSource } from "@/features/manga/utils/search-params";
-import { anilist, mangaupdates } from "@/features/trackers/definitions";
+import { anilist } from "@/features/trackers/definitions";
+import { canReach, trackers } from "@/features/trackers/registry";
 
+/** AniList, then the sites this app can reach. */
 export const SOURCES: {
   value: string;
   label: string;
   source: SearchSource | undefined;
 }[] = [
   { value: "anilist", label: anilist.name, source: undefined },
-  { value: "mangaupdates", label: mangaupdates.name, source: "mangaupdates" },
+  ...trackers
+    .filter(canReach)
+    .map(({ id, name }) => ({ value: id, label: name, source: id })),
 ];

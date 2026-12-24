@@ -94,6 +94,10 @@
             },
             "patterns": [
               {
+                "group": ["@/features/trackers/mangaupdates/**"],
+                "message": "Use the tracker by id from @/features/trackers/registry"
+              },
+              {
                 "group": ["@expo/ui"],
                 "importNamePattern": "BottomSheet",
                 "message": "Use BottomSheet from @/components/ui/bottom-sheet"

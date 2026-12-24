@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { Series } from "../mangaupdates";
+import type { Series } from "../tracker";
 import { placeholderEntry, seriesEntry } from "./to-entry";
 
 const series: Series = {
@@ -46,6 +46,8 @@ describe("seriesEntry", () => {
   });
 
   it("names a series not read yet by its site and id", () => {
-    expect(placeholderEntry("12").title.userPreferred).toBe("MangaUpdates 12");
+    expect(placeholderEntry("MangaUpdates", "12").title.userPreferred).toBe(
+      "MangaUpdates 12",
+    );
   });
 });

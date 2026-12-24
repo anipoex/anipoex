@@ -9,7 +9,7 @@ import {
   withRecommended,
   withSource,
 } from "@/features/manga/utils/search-params";
-import { canReachMangaUpdates } from "@/features/trackers/mangaupdates/state/series";
+import { trackerOf } from "@/features/trackers/registry";
 import { SearchEmpty } from "./components/search-empty";
 import {
   FiltersPanel,
@@ -28,7 +28,7 @@ import { useSearchRoute } from "./hooks/use-search-route";
 export function MangaSearch() {
   const { params, search, busy, update, submit, clear } = useSearchRoute();
   const adding = !params.recommended && !params.link;
-  const pick = useLinkPick(params.link);
+  const pick = useLinkPick(params);
   const headerHeight = useHeaderHeight();
   const anilist = !params.source;
   const filters = anilist && (
@@ -41,8 +41,8 @@ export function MangaSearch() {
     <>
       <SearchHeader
         title={
-          params.link
-            ? "Link to MangaUpdates"
+          params.link && params.source
+            ? `Link to ${trackerOf(params.source).name}`
             : params.recommended
               ? "For you"
               : undefined
@@ -72,11 +72,7 @@ export function MangaSearch() {
               onRetry={search.refetch}
               busy={busy}
               onSearchAll={() => update(withRecommended(params, false))}
-              onSearchOther={
-                canReachMangaUpdates
-                  ? () => update(withSource(params, "mangaupdates"))
-                  : undefined
-              }
+              onSearchOther={(source) => update(withSource(params, source))}
               onAdd={adding ? () => openAdd({ title: params.q }) : undefined}
             />
           }

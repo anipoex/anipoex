@@ -6,8 +6,12 @@ import type { Tracker, TrackerId } from "./tracker";
 /** Every site saves can also go to. */
 export const trackers: Tracker[] = [mangaupdatesTracker];
 
+/** The tracker a key or a row names; none for AniList and local ones. */
+export const findTracker = (id: string | null | undefined) =>
+  trackers.find((t) => t.id === id);
+
 export function trackerOf(id: TrackerId): Tracker {
-  const tracker = trackers.find((t) => t.id === id);
+  const tracker = findTracker(id);
   if (!tracker) throw new Error(`No tracker for ${id}`);
   return tracker;
 }

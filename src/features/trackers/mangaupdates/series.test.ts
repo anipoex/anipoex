@@ -3,7 +3,7 @@ import { describe, expect, it, mock } from "bun:test";
 mock.module("expo-constants", () => ({ default: { expoConfig: {} } }));
 
 const { getSeries, plainText, searchSeries, toSeries } = await import(
-  "./mangaupdates"
+  "./series"
 );
 
 const raw = {

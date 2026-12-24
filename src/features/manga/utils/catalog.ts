@@ -26,12 +26,14 @@ import {
   type LocalManga,
   localMangas,
 } from "@/features/local-catalog/utils/to-manga";
-import { series$ } from "@/features/trackers/mangaupdates/state/series";
+import { trackerOf, trackers } from "@/features/trackers/registry";
+import { linksOf, noteSave, queueAll } from "@/features/trackers/state/sends";
+import { seriesOf } from "@/features/trackers/state/series";
+import type { TrackerId } from "@/features/trackers/tracker";
 import {
   placeholderEntry,
   seriesEntry,
-} from "@/features/trackers/mangaupdates/utils/to-entry";
-import { linksOf, noteSave, queueAll } from "@/features/trackers/state/sends";
+} from "@/features/trackers/utils/to-entry";
 import type { MediaListStatus } from "@/graphql/types.generated";
 import { session$ } from "@/state/session";
 import { succeeded } from "@/utils/haptics";
@@ -149,17 +151,17 @@ export const localCatalog: Catalog & {
 } = {
   list: () => {
     const docs = localCatalog$.docs.get();
-    const series = series$.byId.get();
     const unsaved = Object.values(unsaved$.get());
     const catalog =
       docs && unsaved.length
         ? { ...docs.catalog, manga: [...docs.catalog.manga, ...unsaved] }
         : docs?.catalog;
     return localMangas(catalog, docs?.progress, {
-      source: series,
-      entry: (_tracker, id) => {
-        const cached = series?.[id];
-        return cached ? seriesEntry(cached) : placeholderEntry(id);
+      sources: trackers.map((t) => seriesOf(t.id).byId.get()),
+      entry: (tracker, id) => {
+        const site = trackerOf(tracker as TrackerId);
+        const cached = seriesOf(site.id).byId.get()?.[id];
+        return cached ? seriesEntry(cached) : placeholderEntry(site.name, id);
       },
     });
   },

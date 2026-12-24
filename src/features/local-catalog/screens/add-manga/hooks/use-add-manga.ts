@@ -34,8 +34,7 @@ import {
 } from "@/features/manga/utils/manga-key";
 import { customName, parseList } from "@/features/manga/utils/parse-list";
 import { isOverDetail } from "@/features/manga/utils/source-list-href";
-import { searchSeries } from "@/features/trackers/mangaupdates/mangaupdates";
-import { canReachMangaUpdates } from "@/features/trackers/mangaupdates/state/series";
+import { canReach, trackers } from "@/features/trackers/registry";
 import { MediaListStatus, MediaSort } from "@/graphql/types.generated";
 import { network$ } from "@/state/network";
 import { announce } from "@/utils/announce";
@@ -162,9 +161,10 @@ export function useAddManga() {
             context: { silent: true },
           })
           .then(({ data }) => data?.Page?.media),
-      mangaupdates: canReachMangaUpdates
-        ? (search) => searchSeries(search).then(({ series }) => series)
-        : undefined,
+      sites: trackers.filter(canReach).map((tracker) => ({
+        id: tracker.id,
+        search: (text) => tracker.search(text).then(({ series }) => series),
+      })),
     });
     if (!open.current) return;
     setBusy(false);
