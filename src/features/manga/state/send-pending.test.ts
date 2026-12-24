@@ -19,6 +19,7 @@ import { mockClient } from "@/graphql/client.mock";
 import { MediaListStatus } from "@/graphql/types.generated";
 import { mockReactNative } from "@/utils/react-native.mock";
 import type { ReadingSave } from "../utils/reading-save";
+import type { CachedFields } from "./pending-entries";
 
 const MEDIA_ID = 10;
 const ENTRY_ID = 7;
@@ -233,11 +234,16 @@ const { cachedEntry, cachedFields, fileEdited } = await import(
   "../utils/file-entry"
 );
 const { toTrackingForm } = await import("../utils/tracking-form");
-const { discardPending, queueEdit, queueProgress, queueRemoval } = await import(
-  "./queue-entry"
-);
-const { isWaiting, keepEdits, pendingEntries$, saving$, waitingKeys } =
-  await import("./pending-entries");
+const { discardPending, queueEdit, queueProgress, queueRemoval, showPending } =
+  await import("./queue-entry");
+const {
+  isWaiting,
+  keepEdits,
+  keepRemoval,
+  pendingEntries$,
+  saving$,
+  waitingKeys,
+} = await import("./pending-entries");
 const { saveEntry, undoReading } = await import("./save-entry");
 const { fetchCounts, launchSent$, sendPending } = await import(
   "./send-pending"
@@ -275,9 +281,19 @@ beforeEach(() => {
 
 // First: the launch runs once per import.
 describe("at launch", () => {
-  it("fetches the counts only once the queue is sent", async () => {
-    remote = detail(MediaListStatus.Planning);
-    queue(MediaListStatus.Paused);
+  it("shows the queue, sends it, and only then fetches the counts", async () => {
+    // Killed before the cache's snapshot had it: the entry shows the old value
+    keepEdits(
+      MEDIA_ID,
+      ENTRY_ID,
+      { status: MediaListStatus.Paused },
+      cachedFields(cache, ENTRY_ID),
+    );
+    let shownAtRead: unknown;
+    duringRead = () => {
+      shownAtRead = statusShown();
+    };
+    expect(statusShown()).toBe(MediaListStatus.Planning);
     expect(launchSent$.peek()).toBe(false);
 
     restoreCache();
@@ -289,7 +305,57 @@ describe("at launch", () => {
       "SaveMangaTracking",
       "MangaListCounts",
     ]);
+    expect(shownAtRead).toBe(MediaListStatus.Paused);
     expect(launchSent$.peek()).toBe(true);
+  });
+
+  it("shows a removal and the reader's progress again too", () => {
+    keepEdits(MEDIA_ID, ENTRY_ID, { score: 8 }, cachedFields(cache, ENTRY_ID));
+    pendingEntries$[MEDIA_ID].progress.set(4);
+    showPending();
+    expect(cachedFields(cache, ENTRY_ID)).toMatchObject({
+      score: 8,
+      progress: 4,
+    });
+
+    keepRemoval(MEDIA_ID, ENTRY_ID);
+    showPending();
+    expect(cachedEntry(cache, MEDIA_ID)).toBeNull();
+  });
+
+  it("never shows less than what the cache has read since", () => {
+    queueProgress(MEDIA_ID, ENTRY_ID, { progress: 4 });
+    fileEdited(cache, userId, MEDIA_ID, ENTRY_ID, { progress: 50 });
+    showPending();
+    expect(cachedFields(cache, ENTRY_ID)?.progress).toBe(50);
+  });
+
+  it("doesn't tie an add to the entry removed before it", () => {
+    queueRemoval(MEDIA_ID, ENTRY_ID);
+    queueEdit(MEDIA_ID, undefined, toTrackingForm(null), {
+      ...toTrackingForm(null),
+      status: MediaListStatus.Dropped,
+    });
+    showPending();
+    expect(cachedEntry(cache, MEDIA_ID)).toBeNull();
+  });
+
+  it("doesn't show a change a discard couldn't take back", () => {
+    const score = cachedFields(cache, ENTRY_ID)?.score;
+    keepEdits(MEDIA_ID, ENTRY_ID, { score: 8 });
+    showPending();
+    expect(cachedFields(cache, ENTRY_ID)?.score).toBe(score);
+  });
+
+  it("leaves the media alone when its entry isn't cached", () => {
+    keepEdits(
+      MEDIA_ID,
+      999,
+      { score: 8 },
+      { ...(cachedFields(cache, ENTRY_ID) as CachedFields), entryId: 999 },
+    );
+    showPending();
+    expect(cachedEntry(cache, MEDIA_ID)?.id).toBe(ENTRY_ID);
   });
 
   it("skips the counts signed out or offline", async () => {

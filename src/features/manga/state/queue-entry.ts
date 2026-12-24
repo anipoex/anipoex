@@ -18,6 +18,7 @@ import {
   type PendingEdits,
   type PendingEntry,
   pendingEntries$,
+  pendingMediaId,
   restorePending,
 } from "./pending-entries";
 
@@ -126,11 +127,42 @@ export function rebasePending(mediaId: number, sent: PendingEntry) {
           edits: { status: change.status ?? MediaListStatus.Current },
         }),
     });
-  if (entryId == null) return;
+  if (entryId != null) show(mediaId, entryId, { ...change, before });
+}
+
+/** Writes a kept change over the cached entry. */
+function show(
+  mediaId: number,
+  entryId: number,
+  { remove, edits, progress, before }: Omit<PendingEntry, "at">,
+) {
   const userId = session$.user.peek()?.id;
-  if (change.remove) return fileRemoved(cache, userId, mediaId, entryId);
-  if (change.edits) fileEdited(cache, userId, mediaId, entryId, change.edits);
-  if (change.progress !== undefined) showProgress(mediaId, before);
+  if (remove) return fileRemoved(cache, userId, mediaId, entryId);
+  if (edits) fileEdited(cache, userId, mediaId, entryId, edits);
+  if (progress !== undefined) showProgress(mediaId, before);
+}
+
+/**
+ * Shows what waits over the cache read back at launch: its snapshot is written
+ * a moment after each change, so a killed app loses the last ones there.
+ */
+export function showPending() {
+  cache.batch({
+    update: () => {
+      for (const [key, pending] of Object.entries(pendingEntries$.peek())) {
+        const mediaId = pendingMediaId(key);
+        // With no `before`, a discard couldn't take it off the screen
+        if (mediaId == null || !pending.before) continue;
+        // Edits with no entry are an add: the one in `before` was removed
+        const entryId =
+          pending.entryId ??
+          (pending.edits ? undefined : pending.before.entryId);
+        const now = entryId == null ? undefined : cachedFields(cache, entryId);
+        // What the cache has now: `before` can predate a later refresh
+        if (now) show(mediaId, now.entryId, { ...pending, before: now });
+      }
+    },
+  });
 }
 
 export function discardPending(mediaId: number) {

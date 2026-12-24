@@ -30,7 +30,7 @@ import {
   type Remote,
   saving$,
 } from "./pending-entries";
-import { rebasePending } from "./queue-entry";
+import { rebasePending, showPending } from "./queue-entry";
 
 const contextOf = (mediaId: number, { remove }: PendingEntry) => ({
   queueOffline: true,
@@ -194,10 +194,15 @@ export const fetchCounts = () => {
     .catch(() => {});
 };
 
-void cacheRestored.then(sendPending).finally(() => {
-  launchSent$.set(true);
-  fetchCounts();
-});
+void cacheRestored
+  .then(() => {
+    showPending();
+    return sendPending();
+  })
+  .finally(() => {
+    launchSent$.set(true);
+    fetchCounts();
+  });
 AppState.addEventListener("change", (state) => {
   // After the queue; offline, onReconnect refetches once it's sent
   if (state === "active")

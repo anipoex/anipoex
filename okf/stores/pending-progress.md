@@ -41,6 +41,9 @@ Default empty. Stays on the device; it is not synced.
 - **Shown at once**: a kept edit, removal or read is written to the cache, so the entry,
   its list, the counts and the unread badges show it before it is sent. Shown progress is the higher of
   AniList's and the pending one; a progress set by hand is shown as it is.
+- **At launch**: what waits is shown again over the saved copy of the lists, which can be a
+  moment older when the app was killed, and then sent. A change kept without `before` is only
+  sent: Discard couldn't put the old value back.
 - **Reader's progress**: the higher wins, and a lower one never replaces the kept one.
   Over a progress set by hand it only raises that one. Reading a manga queued for removal
   cancels the removal.
