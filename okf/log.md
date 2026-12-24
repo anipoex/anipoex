@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+* **MangaUpdates, checked on the real site**: adding, changing, rating and removing a series work as written; a chapter change was seen to reset its date added. Updated [MangaUpdates list](operations/mangaupdates-list.md).
 * **Trackers by id**: no change in meaning; the account, sends and series tables of MangaUpdates keep their names, now made as `<tracker>-…` by shared code. Updated the `resource` of [MangaUpdates account](stores/mangaupdates-account.md), [MangaUpdates sends](stores/mangaupdates-sends.md), [MangaUpdates series](stores/mangaupdates-series.md) and its two operations.
 * **MangaUpdates on screen**: Settings › Account signs in, the tracking sheet shows whether a manga's saves reach MangaUpdates, Activity lists what waits, and removals say what they do there. Updated [MangaUpdates sends](stores/mangaupdates-sends.md), [MangaUpdates account](stores/mangaupdates-account.md) and [Offline](concepts/offline.md).
 * **Picking the series to link**: when both sides have data, the user keeps one: MangaUpdates' is saved to AniList or the catalog, or this one's is sent. Updated [Tracker links](stores/tracker-links.md).

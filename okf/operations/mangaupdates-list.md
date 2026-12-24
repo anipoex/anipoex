@@ -15,7 +15,9 @@ Signed-in requests, with the [account](../stores/mangaupdates-account.md)'s toke
   list or the chapter differs.
 - **Remove**: `POST /lists/series/delete`. The rating stays.
 - **Rating**: `GET`, `PUT` or `DELETE /series/{id}/rating`, apart from the list; a `404`
-  means none.
+  means none. A `PUT` of 75 was seen to answer `400`; 7.5 was accepted.
+
+A chapter change was seen to reset the series' `time_added` there to that moment.
 
 # Fields
 
