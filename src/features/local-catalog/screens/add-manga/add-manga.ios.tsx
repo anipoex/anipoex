@@ -25,6 +25,7 @@ import {
   textInputAutocapitalization,
 } from "@expo/ui/swift-ui/modifiers";
 import { useState } from "react";
+import { useWindowDimensions } from "react-native";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import { Dialog } from "@/components/ui/dialog";
@@ -72,7 +73,7 @@ function Row({
   onChange,
 }: {
   label: string;
-  /** Draws `label` beside the field, when the example alone is ambiguous. */
+  /** Draws `label` by the field, when the example alone is ambiguous. */
   labeled?: boolean;
   /** Shown in the empty field; `label` is what VoiceOver reads. */
   placeholder: string;
@@ -83,10 +84,16 @@ function Row({
 }) {
   const text = useNativeState(initial);
   const font = useFont();
+  // At accessibility sizes the label goes above the field, which gets the width
+  const stacked = useWindowDimensions().fontScale >= 1.5;
+  const name = labeled && (
+    <Text modifiers={[accessibilityHidden()]}>{label}</Text>
+  );
   return (
     <VStack alignment="leading" spacing={4}>
+      {stacked && name}
       <HStack spacing={8}>
-        {labeled && <Text modifiers={[accessibilityHidden()]}>{label}</Text>}
+        {!stacked && name}
         <TextField
           text={text}
           placeholder={placeholder}
@@ -95,7 +102,9 @@ function Row({
           modifiers={[
             font,
             accessibilityLabel(label),
-            ...(labeled ? [multilineTextAlignment("trailing")] : []),
+            ...(labeled && !stacked
+              ? [multilineTextAlignment("trailing")]
+              : []),
             ...(input === "lines"
               ? [lineLimit(2, { reservesSpace: true })]
               : []),
