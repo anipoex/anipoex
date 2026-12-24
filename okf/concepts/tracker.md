@@ -39,6 +39,12 @@ whether AniList has it.
 - After the token, `fetchViewer()` loads the [viewer](viewer.md). Both end up in the
   [session](../stores/session.md).
 
+# MangaUpdates account
+
+A second, optional sign-in ([account](../stores/mangaupdates-account.md)). MangaUpdates
+has no browser sign-in: the username and password are sent once to its API, which
+answers a session token. Only the token is kept.
+
 # Access
 
 Every route except `/sign-in` is guarded by the presence of a token; with one,
@@ -47,4 +53,5 @@ Every route except `/sign-in` is guarded by the presence of a token; with one,
 # Signing out
 
 Clears the [session](../stores/session.md) and the [Apollo cache](../stores/apollo-cache.md),
-memory and disk. A failure in either is toasted, not swallowed.
+memory and disk. A failure in either is toasted, not swallowed. It signs out of
+MangaUpdates too, so the next AniList account can't write to this person's list there.

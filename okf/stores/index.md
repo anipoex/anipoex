@@ -7,6 +7,7 @@ IndexedDB), and nothing persists during web's server render.
 # Identity
 
 * [Session](session.md) - The AniList token and the cached viewer; what sign-out clears.
+* [MangaUpdates account](mangaupdates-account.md) - The MangaUpdates session token and username, on this device only.
 
 # Data
 

@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+* **MangaUpdates account**: a device can hold a MangaUpdates session token beside AniList's, its password never kept; AniList's sign-out clears it. New [MangaUpdates account](stores/mangaupdates-account.md); updated [Tracker](concepts/tracker.md).
 * **Moves in older builds**: a build from before moves hides moved rows, shows the new entry and shows a moved tracker key in no list (checked against its code). Updated [Local catalog](stores/local-catalog.md).
 * **Move to AniList**: a catalog or MangaUpdates manga moves to its AniList entry, saving its list data there first (missing custom lists created) unless AniList's is kept. Updated [Local manga](concepts/local-manga.md).
 * **Move to MangaUpdates**: a catalog manga's detail moves it to its MangaUpdates entry, confirmed first, asking which list data to keep when that series is already tracked; old links open the new key. Updated [Local manga](concepts/local-manga.md).
