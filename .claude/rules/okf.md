@@ -6,7 +6,7 @@ paths:
   - "src/features/*/sources/**"
   - "src/features/*/utils/**"
   - "src/features/*/constants.ts"
-  - "src/features/auth/trackers/**"
+  - "src/features/auth/anilist/**"
   - "src/graphql/client.ts"
   - "okf/**"
 ---

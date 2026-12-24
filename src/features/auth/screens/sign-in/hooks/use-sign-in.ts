@@ -2,8 +2,8 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { session$ } from "@/state/session";
+import { anilist } from "../../../anilist";
 import { loadViewer } from "../../../state/viewer";
-import { anilist } from "../../../trackers/anilist";
 
 function close() {
   if (router.canGoBack()) router.back();

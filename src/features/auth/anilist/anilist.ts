@@ -2,8 +2,8 @@ import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 import { client } from "@/graphql/client";
 import { desktop } from "@/utils/desktop";
-import type { User } from "../../types/user";
-import { parseFragment } from "../../utils/parse-fragment";
+import type { User } from "../types/user";
+import { parseFragment } from "../utils/parse-fragment";
 import { CLIENT_ID, REDIRECT_URI } from "./constants";
 import { ViewerDocument } from "./graphql/viewer.generated";
 

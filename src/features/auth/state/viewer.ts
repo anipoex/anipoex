@@ -3,7 +3,7 @@ import { observable } from "@legendapp/state";
 import { onReconnect } from "@/state/network";
 import { session$ } from "@/state/session";
 import { noop } from "@/utils/utils";
-import { anilist } from "../trackers/anilist";
+import { anilist } from "../anilist";
 
 /**
  * The viewer's load. `failed` is "refused" when AniList turned the token
