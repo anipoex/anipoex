@@ -51,6 +51,7 @@ const session$ = observable({
 });
 mock.module("@/state/session", () => ({ session$ }));
 
+const { linkOf, setLink } = await import("../../state/links");
 const { networkAnswered, setSystem } = await import("@/state/network");
 const { resetLocalCatalog, setLocalDocs, localCatalog$ } = await import(
   "@/features/local-catalog/state/local-catalog"
@@ -70,6 +71,7 @@ const { trackerLinks$ } = await import("../../state/tracker-links");
 const { resetTrackerRequests } = await import("../../utils/request");
 const { signOut } = await import("../sign-in");
 const { mangaupdatesAccount$ } = await import("./account");
+const { linkSeries, readSides, unlinkSeries } = await import("./link");
 const { sendSaves } = await import("./send");
 const { DIFFERS, sends$ } = await import("./sends");
 
@@ -100,6 +102,10 @@ const answer = async (url: string, init: RequestInit = {}) => {
           list_id: site.listed.list_id,
           status: { chapter: site.listed.chapter },
         })
+      : new Response("", { status: 404 });
+  if (init.method === "GET" || !init.method)
+    return site.rating
+      ? Response.json({ rating: site.rating })
       : new Response("", { status: 404 });
   site.during?.();
   site.writes.push(call);
@@ -336,6 +342,95 @@ describe("what is sent", () => {
     expect(sends$[KEY].peek()).toBeDefined();
     await sendSaves();
     expect(site.listed?.chapter).toBe(7);
+  });
+});
+
+describe("linking", () => {
+  const link = async (keep: "mine" | "theirs") =>
+    linkSeries(KEY, "9", await readSides(KEY, "9"), keep);
+  const linked = () => linkOf(KEY, "mangaupdates");
+
+  beforeEach(() => setLink(KEY, "mangaupdates", null));
+
+  it("asks only when both sides have data that isn't the same", async () => {
+    const differ = async () => (await readSides(KEY, "9")).differ;
+    expect(await differ()).toBe(false);
+    site.rating = undefined;
+    expect(await differ()).toBe(false);
+    site.rating = 7;
+    expect(await differ()).toBe(true);
+    site.rating = 8;
+    site.listed = { list_id: 2, chapter: 5 };
+    expect(await differ()).toBe(true);
+    site.listed = undefined;
+    expect(await differ()).toBe(false);
+    expect(linked()).toBeUndefined();
+    expect(site.writes).toEqual([]);
+    site.listed = { list_id: 2, chapter: 5 };
+    setEntry(undefined);
+    expect(await differ()).toBe(false);
+  });
+
+  it("takes MangaUpdates' values and sends nothing back", async () => {
+    site.listed = { list_id: 2, chapter: 100 };
+    site.rating = 9.5;
+    await link("theirs");
+    expect(localCatalog.saved(KEY)).toMatchObject({
+      status: "COMPLETED",
+      progress: 100,
+      score: 95,
+    });
+    expect(linked()).toBe("9");
+    expect(sends$.peek()).toEqual({});
+  });
+
+  it("keeps its own score when MangaUpdates has none", async () => {
+    site.listed = { list_id: 0, chapter: 9 };
+    site.rating = undefined;
+    await link("theirs");
+    expect(localCatalog.saved(KEY)).toMatchObject({ progress: 9, score: 80 });
+  });
+
+  it("sends its own values, a lower chapter too", async () => {
+    site.listed = { list_id: 2, chapter: 100 };
+    site.rating = 9.5;
+    await link("mine");
+    await sendSaves();
+    expect(listed()).toEqual({ list_id: 0, chapter: 5 });
+    expect(site.rating).toBe(8);
+  });
+
+  it("drops what waited for the series it was linked to before", async () => {
+    setLink(KEY, "mangaupdates", "5");
+    await localCatalog.remove(KEY, 0);
+    expect(sends$[KEY].peek()?.series).toBe("5");
+    await link("mine");
+    expect(sends$.peek()).toEqual({});
+  });
+
+  it("waits for a change still to reach AniList", async () => {
+    trackerLinks$.set({});
+    pendingEntries$[30002].set({ at: 1, progress: 8 });
+    await expect(readSides("30002", "9")).rejects.toThrow("hasn't reached");
+    await expect(
+      linkSeries("30002", "9", { differ: false }, "mine"),
+    ).rejects.toThrow("hasn't reached");
+    expect(linkOf("30002", "mangaupdates")).toBeUndefined();
+  });
+
+  it("asks to sign in again when the token is refused", async () => {
+    site.fail = () => 401;
+    await expect(readSides(KEY, "9")).rejects.toThrow("Sign in");
+    expect(mangaupdatesAccount$.token.peek()).toBeUndefined();
+  });
+
+  it("unlinks without touching the MangaUpdates list", async () => {
+    await link("mine");
+    await save(6);
+    unlinkSeries(KEY);
+    await sendSaves();
+    expect(linked()).toBeUndefined();
+    expect(site.writes).toEqual([]);
   });
 });
 

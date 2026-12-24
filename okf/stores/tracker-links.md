@@ -18,3 +18,12 @@ to it by its own key. `linkOf` reads all three.
 
 Moving a manga to AniList links the AniList entry to the MangaUpdates series the old one
 had, unless it has a link already.
+
+# Linking
+
+The user picks the series from a MangaUpdates search. If the manga and the series both have
+list data and it isn't the same, they choose which to keep: MangaUpdates' values are saved to
+AniList or the catalog before the link is made, or this manga's are
+[sent](mangaupdates-sends.md), a lower chapter too. A missing score never erases the other
+side's. It can't be linked while a change still waits for AniList. Unlinking changes neither
+list.

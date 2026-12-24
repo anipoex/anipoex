@@ -51,6 +51,8 @@ export interface MangaGridProps {
   selectable?: boolean;
   /** Its cards show AniList's score, rank and members, not the viewer's. */
   community?: boolean;
+  /** Its cards are choices: a press picks one instead of opening it. */
+  onPick?: (item: MangaEntry) => void;
   /**
    * Room under the last row for a toolbar floating over it, in dp.
    * @platform ios
@@ -73,6 +75,7 @@ export function MangaGrid({
   scrollSync,
   selectable,
   community,
+  onPick,
 }: MangaGridProps) {
   const headerScroll = useHeaderScroll();
   const {
@@ -117,6 +120,7 @@ export function MangaGrid({
           titlePosition={titlePosition}
           selectable={selectable}
           community={community}
+          onPick={onPick}
           compact={numColumns >= 4}
         />
       )}

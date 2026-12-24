@@ -296,6 +296,14 @@ describe("source", () => {
     });
     expect(toSetParams({ q: "x" }).source).toBeUndefined();
   });
+
+  test("reads the manga a series is picked for", () => {
+    expect(parseSearchParams({ q: "x", link: "local:7" }).link).toBe("local:7");
+    expect(parseSearchParams({ q: "x", link: "junk" })).toEqual({ q: "x" });
+    expect(
+      parseSearchParams({ q: "x", link: "mangaupdates:5" }).link,
+    ).toBeUndefined();
+  });
 });
 
 describe("toSetParams", () => {
@@ -313,6 +321,7 @@ describe("toSetParams", () => {
       volumes: undefined,
       recommended: undefined,
       source: undefined,
+      link: undefined,
     });
   });
 });

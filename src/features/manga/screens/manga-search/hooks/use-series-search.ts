@@ -9,8 +9,15 @@ import { seriesResults } from "../utils/series-results";
 
 type Failure = "busy" | "failed";
 
-/** MangaUpdates' series for `query`, a page at a time; nothing without one. */
-export function useSeriesSearch(query: string | undefined, skip: boolean) {
+/**
+ * MangaUpdates' series for `query`, a page at a time; nothing without one.
+ * `plain` shows each as itself, never as the manga of yours that holds it.
+ */
+export function useSeriesSearch(
+  query: string | undefined,
+  skip: boolean,
+  plain = false,
+) {
   const manga$ = useObservable<MangaEntry[]>([]);
   const [state, setState] = useState({
     /** The query this state answers; another one is loading. */
@@ -36,7 +43,7 @@ export function useSeriesSearch(query: string | undefined, skip: boolean) {
       const before = page === 1 ? [] : manga$.peek();
       const found = seriesResults(
         result.series,
-        (key) => localCatalog.holder(key)?.media,
+        (key) => (plain ? undefined : localCatalog.holder(key)?.media),
         new Set(before.flatMap((m) => m.key ?? [])),
       );
       manga$.set([...before, ...found]);

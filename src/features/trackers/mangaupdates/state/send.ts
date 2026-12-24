@@ -130,6 +130,12 @@ async function sendOne(key: MangaKey, send: Send, token: string) {
   return true;
 }
 
+/** Drops a refused token; the account stays, so its row can ask again. */
+export function forgetToken(token: string) {
+  if (mangaupdatesAccount$.token.peek() === token)
+    mangaupdatesAccount$.token.set(undefined);
+}
+
 const isTemporary = (error: unknown) =>
   isTransient(error) ||
   error instanceof TrackerBusyError ||
@@ -150,9 +156,7 @@ async function sendAll() {
       if (sent && sends$[key].peek()?.at === send.at) sends$[key].delete();
     } catch (error) {
       if (error instanceof TrackerAuthError) {
-        // The account stays, so its row can ask to sign in again.
-        if (mangaupdatesAccount$.token.peek() === token)
-          mangaupdatesAccount$.token.set(undefined);
+        forgetToken(token);
         return;
       }
       if (isTemporary(error)) return retry.run();

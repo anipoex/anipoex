@@ -115,6 +115,7 @@ export const GridItem = memo(function GridItem({
   selectable: listSelectable = false,
   community = false,
   compact = false,
+  onPick,
 }: {
   item: MangaEntry;
   titlePosition?: TitlePosition;
@@ -129,6 +130,8 @@ export const GridItem = memo(function GridItem({
   community?: boolean;
   /** A dense grid (4 columns): the score drops its "%". */
   compact?: boolean;
+  /** A press picks it instead of opening it, and it has no menu. */
+  onPick?: (item: MangaEntry) => void;
 }) {
   const router = useRouter();
   const local = !!item.key;
@@ -211,7 +214,13 @@ export const GridItem = memo(function GridItem({
       tilt
       accessibilityLabel={spoken}
       testID={testID}
-      onPress={selecting ? toggle : () => router.push(mangaHref(key))}
+      onPress={
+        selecting
+          ? toggle
+          : onPick
+            ? () => onPick(item)
+            : () => router.push(mangaHref(key))
+      }
     />
   );
 
@@ -320,7 +329,10 @@ export const GridItem = memo(function GridItem({
       alert
     >
       <Dialog.Trigger>
-        <ContextMenu items={items} disabled={selecting || !items.length}>
+        <ContextMenu
+          items={items}
+          disabled={selecting || !!onPick || !items.length}
+        >
           {card}
         </ContextMenu>
       </Dialog.Trigger>

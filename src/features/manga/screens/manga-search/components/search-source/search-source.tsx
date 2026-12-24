@@ -20,7 +20,8 @@ export function SearchSource({
   onChange,
   children,
 }: SearchSourceProps) {
-  if (!canReachMangaUpdates || params.recommended) return children;
+  if (!canReachMangaUpdates || params.recommended || params.link)
+    return children;
   return (
     <>
       <Tabs

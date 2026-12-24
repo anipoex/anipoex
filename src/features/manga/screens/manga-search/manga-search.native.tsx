@@ -18,6 +18,7 @@ import {
 } from "./components/search-filters";
 import { SearchHeader } from "./components/search-header";
 import { SearchSource } from "./components/search-source";
+import { useLinkPick } from "./hooks/use-link-pick";
 import { useSearchRoute } from "./hooks/use-search-route";
 
 /**
@@ -26,7 +27,8 @@ import { useSearchRoute } from "./hooks/use-search-route";
  */
 export function MangaSearch() {
   const { params, search, busy, update, submit, clear } = useSearchRoute();
-  const adding = !params.recommended;
+  const adding = !params.recommended && !params.link;
+  const pick = useLinkPick(params.link);
   const headerHeight = useHeaderHeight();
   const anilist = !params.source;
   const filters = anilist && (
@@ -38,7 +40,13 @@ export function MangaSearch() {
   return (
     <>
       <SearchHeader
-        title={params.recommended ? "For you" : undefined}
+        title={
+          params.link
+            ? "Link to MangaUpdates"
+            : params.recommended
+              ? "For you"
+              : undefined
+        }
         placeholder={placeholderOf(params)}
         query={params.q}
         onSubmit={submit}
@@ -54,6 +62,7 @@ export function MangaSearch() {
       >
         <MangaGrid
           community
+          onPick={pick.onPick}
           manga$={search.manga$}
           loading={search.loading}
           empty={
@@ -88,6 +97,7 @@ export function MangaSearch() {
           onEndReached={search.hasMore ? search.loadMore : undefined}
         />
       </Host>
+      {pick.dialog}
       {anilist && <FiltersPanel params={params} onChange={update} />}
     </>
   );

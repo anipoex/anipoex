@@ -14,7 +14,7 @@ export function SearchSource({
   children,
 }: SearchSourceProps) {
   const insets = useSafeAreaInsets();
-  if (params.recommended) return children;
+  if (params.recommended || params.link) return children;
   const selected = SOURCES.findIndex((s) => s.source === params.source);
   return (
     <Column verticalArrangement={{ spacedBy: 8 }}>

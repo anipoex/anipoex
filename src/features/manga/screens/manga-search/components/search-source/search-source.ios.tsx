@@ -17,7 +17,7 @@ export function SearchSource({
   onChange,
   children,
 }: SearchSourceProps) {
-  if (params.recommended) return children;
+  if (params.recommended || params.link) return children;
   return (
     <VStack alignment="leading" spacing={0}>
       <Picker

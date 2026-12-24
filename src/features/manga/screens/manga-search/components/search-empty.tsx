@@ -32,7 +32,11 @@ export function SearchEmpty({
       return (
         <EmptyState
           title={`Search ${mangaupdates.name}`}
-          description="Type a title to find manga AniList doesn't have."
+          description={
+            params.link
+              ? "Type a title to find its series."
+              : "Type a title to find manga AniList doesn't have."
+          }
         />
       );
     if (error)

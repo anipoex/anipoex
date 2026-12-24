@@ -34,9 +34,9 @@ export const listOf = (status: MediaListStatus): ListKind =>
 export const toRating = (score: number, format: ScoreFormat) =>
   toHundred(score, format) / 10;
 
-/** A MangaUpdates rating in the viewer's format. */
+/** A MangaUpdates rating in the viewer's format; a low one never becomes none. */
 export const fromRating = (rating: number, format: ScoreFormat) =>
-  fromHundred(rating * 10, format);
+  rating ? fromHundred(rating * 10, format) || 1 : 0;
 
 /** The series as the user's MangaUpdates lists have it. */
 export interface Listed {

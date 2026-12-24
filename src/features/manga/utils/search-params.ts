@@ -1,6 +1,7 @@
 import { mangaupdates } from "@/features/trackers/definitions";
 import { MediaFormat, MediaSort, MediaStatus } from "@/graphql/types.generated";
 import type { MangaSearchQueryVariables } from "../graphql/manga-search.generated";
+import { keyParts, type MangaKey, parseMangaKey } from "./manga-key";
 
 const FORMATS = ["manga", "one-shot"] as const;
 const SORTS = [
@@ -50,6 +51,8 @@ export type SearchParams = {
   recommended?: true;
   /** Searched on another site, by title only. */
   source?: SearchSource;
+  /** Picks the series to link this manga to, instead of opening results. */
+  link?: MangaKey;
 };
 
 /** The ends of each range control, as AniList's: a value at one is open. */
@@ -122,6 +125,14 @@ export function normalizeRange(key: RangeKey, range: Range | undefined) {
 
 export const formatRange = ({ min, max }: Range) => `${min ?? ""}-${max ?? ""}`;
 
+/** One tracked from MangaUpdates is its own link. */
+function linkable(raw: string | undefined) {
+  const key = raw && parseMangaKey(raw);
+  if (!key || !["anilist", "local"].includes(keyParts(key).source))
+    return undefined;
+  return key;
+}
+
 /** The URL's params, without any value AniList wouldn't take. */
 export function parseSearchParams(raw: RawParams): SearchParams {
   const year = Number(first(raw.year));
@@ -142,6 +153,7 @@ export function parseSearchParams(raw: RawParams): SearchParams {
     volumes: parseRange("volumes", first(raw.volumes)),
     recommended: first(raw.recommended) === "true" || undefined,
     source: oneOf(SOURCES, first(raw.source)),
+    link: linkable(first(raw.link)),
   };
   return Object.fromEntries(
     Object.entries(params).filter(([, v]) => v !== undefined),
@@ -229,6 +241,7 @@ export const toSetParams = (
   volumes: undefined,
   recommended: undefined,
   source: undefined,
+  link: undefined,
   ...toRouteParams(p),
 });
 

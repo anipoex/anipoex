@@ -66,6 +66,8 @@ describe("fromRating", () => {
     expect(fromRating(8.7, ScoreFormat.Point_10Decimal)).toBe(8.7);
     expect(fromRating(8, ScoreFormat.Point_5)).toBe(4);
     expect(fromRating(0, ScoreFormat.Point_3)).toBe(0);
+    // Rounded to 0 it would clear the score.
+    expect(fromRating(1, ScoreFormat.Point_3)).toBe(1);
   });
 });
 

@@ -13,15 +13,22 @@ import { useSeriesSearch } from "./use-series-search";
 /** The search lives in the URL: every change replaces its params. */
 export function useSearchRoute() {
   const router = useRouter();
-  const { source, ...anilist } = parseSearchParams(useLocalSearchParams());
+  const { source, link, ...anilist } = parseSearchParams(
+    useLocalSearchParams(),
+  );
   // A browser can't reach MangaUpdates: a link to it searches AniList.
-  const params: SearchParams =
-    source && canReachMangaUpdates ? { ...anilist, source } : anilist;
+  const params: SearchParams = !canReachMangaUpdates
+    ? anilist
+    : link
+      ? { q: anilist.q, source: "mangaupdates", link }
+      : source
+        ? { ...anilist, source }
+        : anilist;
   const recommended = !!params.recommended;
   const other = !!params.source;
   const all = useMangaSearch(params, { skip: recommended || other });
   const suggested = useRecommended(params, recommended);
-  const series = useSeriesSearch(params.q, !other);
+  const series = useSeriesSearch(params.q, !other, !!params.link);
   const search = other
     ? { ...series, error: !!series.error }
     : recommended
@@ -33,7 +40,7 @@ export function useSearchRoute() {
   // In recommended mode the text narrows the suggestions, as a filter does.
   const submit = (text: string) => {
     const q = text.trim() || undefined;
-    if (q) rememberSearch(q);
+    if (q && !params.link) rememberSearch(q);
     update({ ...params, q });
   };
 
