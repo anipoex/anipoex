@@ -63,5 +63,9 @@ marks a discarded `added` one. A new link and an unlink drop it, with any save
 still waiting, and so does a removal, except the 0.
 
 Signing out of MangaUpdates or AniList empties both, and so does signing in as
-someone else. A move takes both records to the new key, but if that one is linked
-already, a removal of the same series is dropped and any other stays under the old key.
+someone else. A move takes both records to the new key, except a removal of a series
+the new key isn't linked to, which waits under the old one.
+
+A removal is dropped, not sent, when this device has its manga in a list again by then, still
+linked to that series, or when another manga linked to it is saved: that save then replaces what
+the site holds, as adding the same manga back does.

@@ -82,6 +82,12 @@ export const leaves = (...keys: MangaKey[]) =>
 export const removalNote = (names: string) =>
   `It also leaves your ${names} list; your rating there stays.`;
 
+/** The mangas whose waiting removal takes `series` off the site's list. */
+export const removalsOf = (id: TrackerId, series: string) =>
+  Object.entries(sendsOf(id).peek()).flatMap(([key, send]) =>
+    send.remove && send.series === series ? [key as MangaKey] : [],
+  );
+
 /** Queues a change of the manga for one tracker, when it's signed in to. */
 export function queueSend(
   id: TrackerId,
@@ -100,13 +106,22 @@ export function queueSend(
     at: Math.max(Date.now(), (prev?.at ?? 0) + 1),
     series,
   };
+  // Another manga's removal of it would take off what this one saves.
+  const replaced = change.remove
+    ? []
+    : removalsOf(id, series).filter((other) => other !== key);
+  for (const other of replaced) sendsOf(id)[other].delete();
+  // What the site holds was that manga's, so nothing is left to compare.
+  if (replaced.length) sentOf(id)[key].delete();
   // Added back after a removal: it starts from what it has now.
-  if (change.lower || prev?.lower || prev?.remove) next.lower = true;
+  const isBack = !!prev?.remove || replaced.length > 0;
+  if (change.lower || prev?.lower || isBack) next.lower = true;
   if (change.score || prev?.score) next.score = true;
   if (change.remove) {
     next.remove = true;
     if (change.title) next.title = change.title;
-  } else if (unsettled || (!prev && change.added)) next.added = true;
+  } else if (!isBack && (unsettled || (!prev && change.added)))
+    next.added = true;
   send$.set(next);
 }
 
@@ -168,13 +183,14 @@ export function moveSends({ from, to }: { from: MangaKey; to: MangaKey }) {
     }
     const send = sends$[from].peek();
     if (!send) continue;
-    // The new key has its own link: that series stays, another still goes.
     const linked = linkOf(to, id);
-    if (send.remove && linked) {
-      if (linked === send.series) sends$[from].delete();
-      continue;
-    }
-    sends$[to].set({ ...send });
-    sends$[from].delete();
+    // Under the new key, a save there would replace it and it'd never go.
+    const isStray = (s: Send) => !!s.remove && s.series !== linked;
+    if (isStray(send)) continue;
+    const waiting = sends$[to].peek();
+    const prior = waiting && { ...waiting };
+    if (!send.remove || !prior || isStray(prior)) sends$[to].set({ ...send });
+    if (prior && isStray(prior)) sends$[from].set(prior);
+    else sends$[from].delete();
   }
 }

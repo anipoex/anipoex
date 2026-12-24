@@ -85,6 +85,13 @@ export async function valuesOf(
   };
 }
 
+/** Whether this device has it in a list; a removal never waits on AniList. */
+async function isListed(tracker: Tracker, key: MangaKey) {
+  const mediaId = anilistIdOf(key);
+  if (mediaId != null) return !!cachedEntry(cache, mediaId)?.status;
+  return !!(await valuesOf(tracker, key));
+}
+
 /** Resolves to false when it has to wait for something else first. */
 async function sendOne(
   tracker: Tracker,
@@ -96,6 +103,12 @@ async function sendOne(
   // The account can change while a request is out: nothing more is written.
   const signedOut = () => accountOf(tracker.id).token.peek() !== token;
   if (send.remove) {
+    // Moved, or added back elsewhere, it can be in a list with no save here.
+    if (
+      linkOf(key, tracker.id) === send.series &&
+      (await isListed(tracker, key))
+    )
+      return !pendingEntries$[key].peek();
     const theirs = await tracker.read(token, send.series);
     // Added back during the read, it is a save now.
     if (signedOut() || !sends$[key].remove.peek()) return false;

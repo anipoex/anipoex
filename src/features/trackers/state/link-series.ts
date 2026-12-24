@@ -10,7 +10,7 @@ import { fromSiteScore } from "../utils/score";
 import { accountOf } from "./account";
 import { linkOf, setLink } from "./links";
 import { forgetToken, retrySend, valuesOf } from "./send";
-import { forgetSends, queueSend, sendsOf } from "./sends";
+import { forgetSends, queueSend, removalsOf, sendsOf } from "./sends";
 
 /** A side's list data; the rating is in the site's scale. */
 export interface Side {
@@ -29,6 +29,8 @@ export interface Sides {
 /** Why it can't be linked now, in words for the user. */
 export class LinkError extends Error {}
 
+const signInAgain = (name: string) => new LinkError(`Sign in to ${name} again`);
+
 /** A change still queued would go out after the link and undo the choice. */
 function checkSent(key: MangaKey) {
   if (pendingEntries$[key].peek())
@@ -41,15 +43,15 @@ async function sendRemovals(
   key: MangaKey,
   series: string,
 ) {
-  const waiting = () =>
-    Object.entries(sendsOf(id).peek()).flatMap(([other, send]) =>
-      send.remove && (other === key || send.series === series)
-        ? [other as MangaKey]
-        : [],
-    );
+  const waiting = () => [
+    ...removalsOf(id, series),
+    ...(sendsOf(id)[key].remove.peek() ? [key] : []),
+  ];
   await Promise.all(waiting().map((other) => retrySend(id, other)));
-  if (waiting().length)
-    throw new LinkError(`The last removal hasn't reached ${name} yet`);
+  if (!waiting().length) return;
+  // A refused token is forgotten by the send.
+  if (!accountOf(id).token.peek()) throw signInAgain(name);
+  throw new LinkError(`The last removal hasn't reached ${name} yet`);
 }
 
 /** The manga's list data here and the series' on the site. */
@@ -61,14 +63,14 @@ export async function readSides(
   checkSent(key);
   const tracker = trackerOf(id);
   const token = accountOf(id).token.peek();
-  if (!token) throw new LinkError(`Sign in to ${tracker.name} again`);
+  if (!token) throw signInAgain(tracker.name);
   await sendRemovals(tracker, key, series);
   try {
     return await compare(tracker, key, series, token);
   } catch (error) {
     if (!(error instanceof TrackerAuthError)) throw error;
     forgetToken(id, token);
-    throw new LinkError(`Sign in to ${tracker.name} again`);
+    throw signInAgain(tracker.name);
   }
 }
 

@@ -43,13 +43,14 @@ mock.module("@/state/observable-persist", () => ({
 const cache = new InMemoryCache();
 /** What AniList answers a save with; throws when it refuses. */
 let mutate = async (): Promise<{ data: unknown }> => ({ data: {} });
+let query = async (): Promise<{ data: unknown }> => ({ data: {} });
 mock.module("@/graphql/client", () =>
   mockClient({
     cache,
     // Coming back online also wakes send-pending, when another test loaded it.
     client: {
       mutate: () => mutate(),
-      query: async () => ({ data: {} }),
+      query: () => query(),
       refetchQueries: async () => [],
     },
   }),
@@ -69,6 +70,7 @@ const { localCatalog } = await import("@/features/manga/utils/catalog");
 const { removeTracking, saveTracking } = await import(
   "@/features/manga/utils/save-tracking"
 );
+const { fileDeleted } = await import("@/features/manga/utils/file-entry");
 const { pendingEntries$ } = await import(
   "@/features/manga/state/pending-entries"
 );
@@ -86,7 +88,9 @@ const { accountOf } = await import("../account");
 const { linkSeries, readSides, unlinkSeries } = await import("../link-series");
 const { sendNow, sendSaves } = await import("./send");
 const { fetchSeries, seriesOf } = await import("../series");
-const { leaves, moveSends, sendsOf, sentOf } = await import("../sends");
+const { leaves, moveSends, queueSend, sendsOf, sentOf } = await import(
+  "../sends"
+);
 const { unsentAction, unsentError } = await import(
   "@/features/activity/utils/unsent"
 );
@@ -705,24 +709,77 @@ describe("linking", () => {
       expect(site.writes).toEqual(REMOVED);
     });
 
-    it("never replaces a save of the manga it moves to", async () => {
-      for (const [series, waits] of [
-        ["5", true],
-        ["9", undefined],
-      ] as const) {
+    it("asks to sign in when the token is refused", async () => {
+      await link("theirs");
+      unlink();
+      site.fail = () => 401;
+      await expect(readSides(ID, KEY, "9")).rejects.toThrow("Sign in");
+    });
+
+    it.each(["new", "waiting", "discarded"])(
+      "is called off by a save of a %s manga with the series",
+      async (other) => {
+        if (other === "waiting")
+          queueSend(ID, "mangaupdates:9", { added: true });
+        if (other === "discarded") sent$["mangaupdates:9"].set(0);
         await link("theirs");
         unlink();
-        setLink("30002", ID, series);
-        const save = { at: 1, series };
-        sends$["30002"].set({ ...save });
-        moveSends({ from: KEY, to: "30002" });
-        expect(sends$["30002"].peek()).toEqual(save);
-        // The same series is still tracked there, so it isn't removed.
-        expect(sends$[KEY].peek()?.remove).toBe(waits);
-        setLink("30002", ID, null);
-        sends$.set({});
-      }
-    });
+        queueSend(ID, "mangaupdates:9", { added: true });
+        expect(Object.keys(sends$.peek())).toEqual(["mangaupdates:9"]);
+        // What the site holds is the first one's: no conflict, and it can go.
+        expect(sends$["mangaupdates:9"].peek()).toMatchObject({ lower: true });
+        expect(sends$["mangaupdates:9"].added.peek()).toBeUndefined();
+        queueSend(ID, "mangaupdates:9", { remove: true });
+        await sendSaves();
+        expect(site.writes).toEqual(REMOVED);
+      },
+    );
+  });
+});
+
+describe("a removal when its manga moves", () => {
+  const TO = "mangaupdates:9";
+  const removal = (series: string) =>
+    ({ at: 1, series, remove: true }) as const;
+  const track = (status: string | undefined) => {
+    const docs = localCatalog$.docs.peek();
+    if (!docs) throw new Error("No docs");
+    const manga = { ...docs.progress.manga, [TO]: { updatedAt: 1, status } };
+    setLocalDocs({ ...docs, progress: { ...docs.progress, manga } });
+  };
+
+  it("still goes when the manga is in no list there", async () => {
+    sends$[KEY].set(removal("9"));
+    moveSends({ from: KEY, to: TO });
+    await sendSaves();
+    expect(site.writes).toEqual(["POST /lists/series/delete"]);
+    expect(sends$.peek()).toEqual({});
+  });
+
+  it("is dropped when the manga is in a list there", async () => {
+    track("CURRENT");
+    sends$[KEY].set(removal("9"));
+    moveSends({ from: KEY, to: TO });
+    await sendSaves();
+    expect(site.writes).toEqual([]);
+    expect(sends$.peek()).toEqual({});
+  });
+
+  it("never replaces a save, nor is replaced when of another series", () => {
+    const save = { at: 1, series: "9" };
+    // [waiting at the old key, at the new one, left at the old, at the new]
+    for (const [from, to, left, moved] of [
+      [removal("9"), save, undefined, save],
+      [removal("5"), save, removal("5"), save],
+      [save, removal("5"), removal("5"), save],
+      [removal("9"), removal("5"), removal("5"), removal("9")],
+      [save, removal("9"), undefined, save],
+    ] as const) {
+      sends$.set({ [KEY]: { ...from }, [TO]: { ...to } });
+      moveSends({ from: KEY, to: TO });
+      expect<unknown>(sends$[KEY].peek()).toEqual(left);
+      expect(sends$[TO].peek()).toEqual(moved);
+    }
   });
 });
 
@@ -887,11 +944,17 @@ describe("AniList manga", () => {
   });
 
   it("removes the series with the entry", async () => {
-    mutate = async () => ({
-      data: { DeleteMediaListEntry: { deleted: true } },
-    });
+    mutate = async () => {
+      fileDeleted(cache, 1, 30002, 70);
+      return { data: { DeleteMediaListEntry: { deleted: true } } };
+    };
+    const answered = query;
+    query = async () => {
+      throw new Error("Refused");
+    };
     await removeTracking(30002, 70);
     await sendSaves();
+    query = answered;
     expect(site.writes).toEqual(["POST /lists/series/delete"]);
   });
 });
