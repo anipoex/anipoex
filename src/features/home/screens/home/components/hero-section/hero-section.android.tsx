@@ -59,9 +59,13 @@ export function HeroSection({ title, media, params }: HeroSectionProps) {
       <HorizontalMultiBrowseCarousel
         preferredItemWidth={width - sides.start - sides.end - PEEK}
         itemSpacing={8}
-        contentPadding={sides}
         autoAdvanceInterval={still || !focused ? 0 : ROTATE_MS}
-        modifiers={[fillMaxWidth(), height(HEIGHT)]}
+        // Not `contentPadding`: M3 applies it only at the row's two ends.
+        modifiers={[
+          fillMaxWidth(),
+          padding(sides.start, 0, sides.end, 0),
+          height(HEIGHT),
+        ]}
       >
         {media.map((item, i) => {
           const name = item.title?.userPreferred ?? "";
