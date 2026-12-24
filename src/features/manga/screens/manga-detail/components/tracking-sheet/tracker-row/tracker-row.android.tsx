@@ -7,6 +7,7 @@ import { RNHostView } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
+import { useThemeColor } from "@/hooks/use-theme-color";
 import { useTrackerRow } from "./hooks/use-tracker-row";
 import type { TrackerRowProps } from "./tracker-row";
 
@@ -16,6 +17,7 @@ export function TrackerRow(props: TrackerRowProps) {
   const { name, logo } = props.tracker;
   const row = useTrackerRow(props);
   const m3 = useThemeM3Colors();
+  const warning = useThemeColor("warning-foreground");
   if (!row) return null;
 
   const item = (
@@ -36,7 +38,7 @@ export function TrackerRow(props: TrackerRowProps) {
       <SegmentedListItem.Supporting>
         <Text
           style={{ typography: "bodyMedium" }}
-          color={row.failed ? m3.error : undefined}
+          color={row.tone && { warning, destructive: m3.error }[row.tone]}
         >
           {row.text}
         </Text>

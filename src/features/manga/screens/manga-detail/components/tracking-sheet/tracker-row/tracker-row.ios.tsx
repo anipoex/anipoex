@@ -23,7 +23,11 @@ const LOGO = { width: 16, height: 16 };
 export function TrackerRow(props: TrackerRowProps) {
   const { name, logo } = props.tracker;
   const row = useTrackerRow(props);
-  const [muted, destructive] = useThemeColor(["muted", "destructive"]);
+  const [muted, warning, destructive] = useThemeColor([
+    "muted",
+    "warning-foreground",
+    "destructive",
+  ]);
   if (!row) return null;
 
   const content = (
@@ -49,7 +53,9 @@ export function TrackerRow(props: TrackerRowProps) {
       <Text
         textStyle="subheadline"
         modifiers={[
-          foregroundStyle(row.failed ? destructive : "secondary"),
+          foregroundStyle(
+            row.tone ? { warning, destructive }[row.tone] : "secondary",
+          ),
           multilineTextAlignment("trailing"),
         ]}
       >

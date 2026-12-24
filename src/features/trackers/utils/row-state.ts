@@ -31,6 +31,13 @@ export type RowKind =
   | "sent"
   | "linked";
 
+/** Red only when a save failed or can't go; amber waits for the user. */
+export const ROW_TONE: Partial<Record<RowKind, "warning" | "destructive">> = {
+  differs: "warning",
+  expired: "destructive",
+  failed: "destructive",
+};
+
 export interface RowState {
   kind: RowKind;
   text: string;

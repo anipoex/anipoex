@@ -1,11 +1,17 @@
 import { Image } from "expo-image";
 import { Typography } from "panelui-native/components/typography";
+import { cn } from "panelui-native/utils/cn";
 import { Button } from "panelui-web/button";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import type { Tracker } from "@/features/trackers/tracker";
 import { useTrackerRow } from "./hooks/use-tracker-row";
+
+const TONE = {
+  warning: "text-warning-foreground",
+  destructive: "text-destructive",
+};
 
 export interface TrackerRowProps {
   tracker: Tracker;
@@ -36,12 +42,8 @@ export function TrackerRow(props: TrackerRowProps) {
       </Typography>
       <Typography
         type="body-sm"
-        muted={!row.failed}
-        className={
-          row.failed
-            ? "text-destructive min-w-0 flex-1 text-right"
-            : "min-w-0 flex-1 text-right"
-        }
+        muted={!row.tone}
+        className={cn("min-w-0 flex-1 text-right", row.tone && TONE[row.tone])}
       >
         {row.text}
       </Typography>

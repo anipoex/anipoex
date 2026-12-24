@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Differs is amber**: the tracking sheet keeps red for a failed save or an ended session. Updated [MangaUpdates sends](stores/mangaupdates-sends.md).
 * **Tracking a series again calls off its removal**: one still waiting for MangaUpdates is dropped when this device tracks the series again, and a move no longer loses one. Updated [MangaUpdates sends](stores/mangaupdates-sends.md).
 * **Unlink can also remove**: its question offers to take the series off the MangaUpdates list, sent later like any removal, its rating kept. Updated [Tracker links](stores/tracker-links.md) and [MangaUpdates sends](stores/mangaupdates-sends.md).
 * **Unlink asks first**: the tracking sheet confirms before it unlinks a series. Updated [Tracker links](stores/tracker-links.md).

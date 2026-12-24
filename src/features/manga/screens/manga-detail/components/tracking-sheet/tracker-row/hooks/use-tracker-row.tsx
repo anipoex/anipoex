@@ -13,7 +13,11 @@ import { linkOf } from "@/features/trackers/state/links";
 import { sendNow } from "@/features/trackers/state/send";
 import { sendsOf, sentOf } from "@/features/trackers/state/sends";
 import { openAccount } from "@/features/trackers/utils/open-account";
-import { type RowKind, rowState } from "@/features/trackers/utils/row-state";
+import {
+  ROW_TONE,
+  type RowKind,
+  rowState,
+} from "@/features/trackers/utils/row-state";
 import { announce } from "@/utils/announce";
 import { openExternal } from "@/utils/open-external";
 import type { TrackerRowProps } from "../tracker-row";
@@ -23,10 +27,8 @@ const ANNOUNCED = new Set<RowKind>(["sent", "failed", "differs", "expired"]);
 interface Note {
   text: string;
   kind?: RowKind;
-  failed?: boolean;
+  tone?: "destructive";
 }
-
-const FAILED = new Set<RowKind>(["expired", "differs", "failed"]);
 
 /** The manga's state on the tracker and what can be done; null shows no row. */
 export function useTrackerRow({
@@ -77,7 +79,7 @@ export function useTrackerRow({
   if (note && note.kind !== kind) setNote(undefined);
   const { choose, dialog } = useLinkChoice(tracker, key, {
     onStart: (text) => setNote({ text, kind }),
-    onError: (text) => setNote({ text, kind, failed: true }),
+    onError: (text) => setNote({ text, kind, tone: "destructive" }),
     onRead: () => setNote(undefined),
     onLinked: onLeave,
   });
@@ -172,7 +174,7 @@ export function useTrackerRow({
   return {
     text: note?.text ?? state.text,
     spoken,
-    failed: note ? !!note.failed : FAILED.has(state.kind),
+    tone: note ? note.tone : ROW_TONE[state.kind],
     /** With no link there is one thing to do, so the row does it. */
     onPress: series ? undefined : signedOut ? signIn : search,
     menu,

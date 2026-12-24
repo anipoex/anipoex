@@ -50,7 +50,8 @@ device's copy may be old; a manga with no score leaves the rating there alone.
 - **The tracking sheet's MangaUpdates row**, for a linked manga, or a listed one on a
   signed-in device: Not linked, Linked, Waiting to send, Sent with how long ago, Not sent with
   the reason, Sign in again, or Not signed in on this device. An `added` one that differs is
-  settled there, choosing which side to keep. A browser only shows the link.
+  settled there, choosing which side to keep. A browser only shows the link. Red is a save that
+  failed or a session that ended; one that differs is amber, waiting for the user.
 - **Activity (To send)** lists each record beside [AniList's changes](pending-progress.md);
   Retry and Discard act on that site alone. Discarding an `added` one keeps it
   so: the next save asks again and a removal leaves MangaUpdates alone. With no session, all of
