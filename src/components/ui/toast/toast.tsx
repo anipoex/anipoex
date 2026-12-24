@@ -107,7 +107,8 @@ export function ToastHost({
   const offset: ToasterProps["offset"] = {
     // What floats at the foot (select mode's bar, the detail's Continue) sets
     // its room to clear itself.
-    bottom: "var(--toast-room, var(--select-bar-room, var(--spacing-gb)))",
+    bottom:
+      "var(--sheet-room, var(--toast-room, var(--select-bar-room, var(--spacing-gb))))",
     left: "var(--spacing-gx)",
     right: "var(--spacing-gx)",
   };
@@ -130,7 +131,12 @@ export function ToastHost({
         loading: <Loader size="sm" />,
         ...icons,
       }}
-      className={cn("gutters", className)}
+      className={cn(
+        "gutters",
+        // Clears an open sheet's footer, and the reply field at one line (101px).
+        "in-[body:has([data-sheet])]:[--sheet-room:--spacing(28)]",
+        className,
+      )}
       offset={offset}
       mobileOffset={offset}
       position="bottom-right"

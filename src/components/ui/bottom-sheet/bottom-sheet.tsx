@@ -94,6 +94,7 @@ function BottomSheetRoot({
         showGrabber={showDragIndicator && side === "bottom"}
         showClose={false}
         data-testid={testID}
+        data-sheet=""
         className={cn(
           "glass-sheet! *:min-h-0 *:shrink",
           "sheet-next:glass-sheet sheet-next:*:min-h-0 sheet-next:*:shrink",
