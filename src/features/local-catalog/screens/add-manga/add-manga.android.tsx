@@ -2,13 +2,14 @@ import {
   Box,
   Button,
   Column,
+  FilledTonalButton,
   IconButton,
   OutlinedTextField,
   Row,
-  TextButton,
   useNativeState,
 } from "@expo/ui/jetpack-compose";
 import {
+  align,
   fillMaxSize,
   fillMaxWidth,
   padding,
@@ -54,6 +55,7 @@ const KEYBOARD = { url: "uri", number: "number", lines: "text" } as const;
 /** One text field: typing flows native → JS; nothing writes back. */
 function Field({
   label,
+  spoken,
   initial,
   input,
   hint,
@@ -62,6 +64,8 @@ function Field({
   modifiers = [fillMaxWidth()],
 }: {
   label: string;
+  /** What TalkBack reads when `label` says too little on its own. */
+  spoken?: string;
   initial: string;
   input?: TextField["input"];
   hint?: string;
@@ -89,7 +93,13 @@ function Field({
       modifiers={modifiers}
     >
       <OutlinedTextField.Label>
-        <Text>{label}</Text>
+        <Text
+          modifiers={
+            spoken ? [semantics({ contentDescription: spoken })] : undefined
+          }
+        >
+          {label}
+        </Text>
       </OutlinedTextField.Label>
       {/* Kept mounted: a slot added later doesn't show. */}
       <OutlinedTextField.SupportingText>
@@ -207,16 +217,19 @@ export function AddManga() {
             {TITLE_FIELDS.map((field, i) =>
               textField(field, add, i === 0 ? REQUIRED_HINT : undefined),
             )}
-            <TextButton
+            <FilledTonalButton
               onClick={() => setMore(!more)}
-              modifiers={[stateDescription(more ? "Expanded" : "Collapsed")]}
+              modifiers={[
+                align("end"),
+                stateDescription(more ? "Expanded" : "Collapsed"),
+              ]}
             >
               <Text style={{ typography: "labelLarge" }}>More details</Text>
               <Icon
                 name={more ? Icons.collapse : Icons.expand}
                 color="inherit"
               />
-            </TextButton>
+            </FilledTonalButton>
             {more && (
               <Column verticalArrangement={{ spacedBy: 12 }}>
                 {textField(COVER_FIELD, add)}
@@ -263,21 +276,25 @@ export function AddManga() {
                   ))}
                 </Row>
                 {DATE_FIELDS.map(({ key, label }) => (
-                  <Row key={key} horizontalArrangement={{ spacedBy: 8 }}>
-                    {DATE_PARTS.map(({ part, label: name }) => (
-                      <Field
-                        key={part}
-                        label={`${label} ${name.toLowerCase()}`}
-                        initial={add.form[key][part]}
-                        input="number"
-                        error={part === "year" ? add.errors[key] : undefined}
-                        onChange={(text) =>
-                          add.set(key, { ...add.form[key], [part]: text })
-                        }
-                        modifiers={[weight(part === "year" ? 1.4 : 1)]}
-                      />
-                    ))}
-                  </Row>
+                  <Column key={key} verticalArrangement={{ spacedBy: 4 }}>
+                    <Text style={{ typography: "labelLarge" }}>{label}</Text>
+                    <Row horizontalArrangement={{ spacedBy: 8 }}>
+                      {DATE_PARTS.map(({ part, label: name }) => (
+                        <Field
+                          key={part}
+                          label={name}
+                          spoken={`${label} ${name.toLowerCase()}`}
+                          initial={add.form[key][part]}
+                          input="number"
+                          error={part === "year" ? add.errors[key] : undefined}
+                          onChange={(text) =>
+                            add.set(key, { ...add.form[key], [part]: text })
+                          }
+                          modifiers={[weight(part === "year" ? 1.4 : 1)]}
+                        />
+                      ))}
+                    </Row>
+                  </Column>
                 ))}
                 {MORE_FIELDS.map((field) => textField(field, add))}
               </Column>

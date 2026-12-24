@@ -148,10 +148,10 @@ export function AddManga() {
           ))}
           <Button
             type="button"
-            variant="ghost"
+            variant="secondary"
             aria-expanded={more}
             onClick={() => setMore(!more)}
-            className="self-start"
+            className="self-end"
           >
             More details
             <Icon name={more ? Icons.collapse : Icons.expand} inline />
@@ -201,7 +201,7 @@ export function AddManga() {
                               [part]: event.target.value,
                             })
                           }
-                          className={part === "year" ? "w-24" : "w-18"}
+                          className="flex-1"
                         />
                       ))}
                     </View>
