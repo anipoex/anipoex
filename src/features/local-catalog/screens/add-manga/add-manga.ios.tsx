@@ -39,6 +39,7 @@ import {
   type TextField as Field,
   KINDS,
   MORE_FIELDS,
+  PREFERRED,
   RELEASES,
   REQUIRED_HINT,
   SYNONYMS_FIELD,
@@ -163,6 +164,17 @@ export function AddManga() {
           <Form>
             <Section footer={<Text>{REQUIRED_HINT}</Text>}>
               {TITLE_FIELDS.map((field) => textRow(field, add))}
+              <Choice
+                label="Preferred title"
+                value={add.form.preferred}
+                items={PREFERRED}
+                onChange={(preferred) =>
+                  add.set(
+                    "preferred",
+                    preferred as AddManga["form"]["preferred"],
+                  )
+                }
+              />
             </Section>
             <Section>
               <Button

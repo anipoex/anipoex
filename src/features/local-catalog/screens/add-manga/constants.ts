@@ -25,7 +25,7 @@ type TextKey = {
 
 /** A text field of the form. */
 export type TextField = {
-  key: Exclude<TextKey, "kind" | "status">;
+  key: Exclude<TextKey, "preferred" | "kind" | "status">;
   label: string;
   input?: "url" | "number" | "lines";
 };
@@ -40,6 +40,12 @@ export const TITLE_FIELDS: TextField[] = [
   { key: "english", label: "English title" },
   { key: "romaji", label: "Romaji title" },
   { key: "native", label: "Native title" },
+];
+
+export const PREFERRED: { value: MangaForm["preferred"]; label: string }[] = [
+  { value: "english", label: "English" },
+  { value: "romaji", label: "Romaji" },
+  { value: "native", label: "Native" },
 ];
 
 export const SYNONYMS_FIELD: TextField = {

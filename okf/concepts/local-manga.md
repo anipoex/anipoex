@@ -52,8 +52,10 @@ queue, each opening its own detail or reader.
 
 A manga added by hand (the Add manga form: an English, romaji or
 native title is needed) gets a new
-catalog id and opens its detail. Add opens from a search, its text in the
-field of the viewer's title language,
+catalog id and opens its detail. The form's Preferred title picks which of the
+three is shown everywhere, English at first; a blank one falls back to English,
+romaji, then native. AniList's title language plays no part. Add opens from a
+search, its text as the English title,
 and from the Manga tab, for the list shown; with no catalog chosen it opens
 Settings › Sync. Before it adds, Save looks for the same manga, stopping at
 the first match: one of yours with the same title or synonym (open it or add

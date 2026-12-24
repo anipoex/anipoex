@@ -1,6 +1,6 @@
-import { MediaStatus, type UserTitleLanguage } from "@/graphql/types.generated";
+import { MediaStatus } from "@/graphql/types.generated";
 import type { CatalogEntry } from "./files";
-import { shownTitle, titleField } from "./shown-title";
+import { preferredOf, shownTitle, TITLES, type TitleKey } from "./shown-title";
 
 /** What a manga is, as the form asks: its format and, for manga, its country. */
 export type MangaKind =
@@ -21,6 +21,8 @@ export interface MangaForm {
   english: string;
   romaji: string;
   native: string;
+  /** Which of the three is shown; a blank one falls back to the others. */
+  preferred: TitleKey;
   /** One per line: a title can hold a comma. */
   synonyms: string;
   cover: string;
@@ -40,8 +42,6 @@ export interface MangaForm {
 }
 
 type Field = keyof MangaForm;
-const TITLES = ["english", "romaji", "native"] as const;
-type TitleKey = (typeof TITLES)[number];
 const isTitle = (key: Field): key is TitleKey =>
   (TITLES as readonly Field[]).includes(key);
 export type FormErrors = Partial<Record<Field, string>>;
@@ -58,14 +58,12 @@ const STATUSES: string[] = Object.values(MediaStatus);
 
 const noDate = (): DateFields => ({ year: "", month: "", day: "" });
 
-/** A new form, `title` (a search's text) in the title language's field. */
-export const emptyForm = (
-  title = "",
-  language?: UserTitleLanguage,
-): MangaForm => ({
-  english: "",
+/** A new form, `title` (a search's text) in its first field. */
+export const emptyForm = (title = ""): MangaForm => ({
+  english: title,
   romaji: "",
   native: "",
+  preferred: "english",
   synonyms: "",
   cover: "",
   banner: "",
@@ -79,7 +77,6 @@ export const emptyForm = (
   end: noDate(),
   adult: false,
   siteUrl: "",
-  [titleField(language)]: title,
 });
 
 const str = (value: unknown) =>
@@ -110,6 +107,7 @@ export function formFrom(entry: CatalogEntry): MangaForm {
     english: str(title.english),
     romaji: str(title.romaji),
     native: str(title.native),
+    preferred: preferredOf(title),
     synonyms: list(entry.synonyms, "\n"),
     cover: str(cover.extraLarge ?? cover.large ?? cover.medium),
     banner: str(entry.bannerImage),
@@ -160,6 +158,7 @@ const WRITERS: { [K in Field]: (form: MangaForm) => Record<string, unknown> } =
     english: () => ({}),
     romaji: () => ({}),
     native: () => ({}),
+    preferred: () => ({}),
     synonyms: (f) => ({ synonyms: items(f.synonyms, "\n") }),
     // A new cover drops the old one's other sizes and color.
     cover: (f) => {
@@ -182,20 +181,24 @@ const WRITERS: { [K in Field]: (form: MangaForm) => Record<string, unknown> } =
     siteUrl: (f) => ({ siteUrl: url(f.siteUrl) }),
   };
 
-/** `old` with the changed titles, and the one to show for the gist's readers. */
+/** `old` with the changed titles, showing the preferred one. */
 function titleOf(
   form: MangaForm,
-  changed: TitleKey[],
+  changed: Field[],
   old?: CatalogEntry["title"],
-  language?: UserTitleLanguage,
 ): CatalogEntry["title"] {
   const out = { ...old };
-  for (const key of changed) {
+  for (const key of changed.filter(isTitle)) {
     const value = text(form[key]);
     if (value) out[key] = value;
     else delete out[key];
   }
-  return { ...out, userPreferred: shownTitle(out, language) };
+  // Unchanged, the choice is the entry's own, which a sync may have moved.
+  const preferred =
+    old && !changed.includes("preferred") ? preferredOf(old) : form.preferred;
+  const userPreferred =
+    shownTitle({ ...out, userPreferred: out[preferred] }) ?? old?.userPreferred;
+  return { ...out, userPreferred };
 }
 
 /**
@@ -208,13 +211,11 @@ export function entryFrom(
     id,
     existing,
     base = existing,
-    language,
     now = Date.now(),
   }: {
     id: number;
     existing?: CatalogEntry;
     base?: CatalogEntry;
-    language?: UserTitleLanguage;
     now?: number;
   },
 ): CatalogEntry {
@@ -224,16 +225,16 @@ export function entryFrom(
     for (const [k, v] of Object.entries(WRITERS[key](form)))
       if (v === undefined) delete out[k];
       else out[k] = v;
-  const titles = changed.filter(isTitle);
-  if (titles.length > 0) {
+  if (changed.includes("preferred") || changed.some(isTitle)) {
     const old = existing?.title;
-    const title = titleOf(form, titles, old, language);
+    const title = titleOf(form, changed, old);
     out.title = title;
     const shown = old?.userPreferred;
     const others = Array.isArray(out.synonyms) ? out.synonyms : [];
     // A shown title that was in no field would be lost with the new one.
     if (
       shown &&
+      title.userPreferred !== shown &&
       !others.includes(shown) &&
       !TITLES.some((key) => old[key] === shown || title[key] === shown)
     )

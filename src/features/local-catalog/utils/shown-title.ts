@@ -1,22 +1,20 @@
-import { UserTitleLanguage } from "@/graphql/types.generated";
+export const TITLES = ["english", "romaji", "native"] as const;
+export type TitleKey = (typeof TITLES)[number];
 
-const FIELDS = ["english", "romaji", "native"] as const;
-type TitleField = (typeof FIELDS)[number];
-
-/** The title field a language names; its stylised variant reads the same one. */
-export const titleField = (
-  language: UserTitleLanguage = UserTitleLanguage.Romaji,
-) => language.replace("_STYLISED", "").toLowerCase() as TitleField;
-
-/**
- * The title to show in the viewer's title language, else the first one there
- * is; `userPreferred` alone names a title whose language isn't known.
- */
-export function shownTitle(
-  title: Record<string, unknown>,
-  language?: UserTitleLanguage,
-) {
-  return [titleField(language), ...FIELDS, "userPreferred"]
+/** The stored title to show, else the first one there is. */
+export const shownTitle = (title: Record<string, unknown>) =>
+  ["userPreferred", ...TITLES]
     .map((field) => title[field])
     .find((t): t is string => typeof t === "string" && !!t.trim());
+
+/**
+ * The choice an entry's shown title reads back as, like the catalog's other
+ * form; English when it is in no field.
+ * @see https://github.com/Carloss616/seanime-extensions/blob/main/src/plugins/local-catalog-manager/utils/form-entry.ts
+ */
+export function preferredOf(title: Record<string, unknown>): TitleKey {
+  const shown = title.userPreferred;
+  if (shown && shown === title.romaji) return "romaji";
+  if (shown && shown === title.native) return "native";
+  return "english";
 }

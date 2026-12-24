@@ -19,6 +19,7 @@ import {
   DATE_PARTS,
   KINDS,
   MORE_FIELDS,
+  PREFERRED,
   RELEASES,
   REQUIRED_HINT,
   SYNONYMS_FIELD,
@@ -146,6 +147,14 @@ export function AddManga() {
               autoFocus={i === 0}
             />
           ))}
+          <Choice
+            label="Preferred title"
+            value={add.form.preferred}
+            items={PREFERRED}
+            onChange={(preferred) =>
+              add.set("preferred", preferred as AddManga["form"]["preferred"])
+            }
+          />
           <Button
             type="button"
             variant="secondary"

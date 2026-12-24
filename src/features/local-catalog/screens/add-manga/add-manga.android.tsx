@@ -40,6 +40,7 @@ import {
   DATE_PARTS,
   KINDS,
   MORE_FIELDS,
+  PREFERRED,
   RELEASES,
   REQUIRED_HINT,
   SYNONYMS_FIELD,
@@ -125,13 +126,15 @@ function Choice({
   label,
   value,
   items,
-  index,
+  index = 0,
+  count = 1,
   onChange,
 }: {
   label: string;
   value: string;
   items: { value: string; label: string }[];
-  index: number;
+  index?: number;
+  count?: number;
   onChange: (value: string) => void;
 }) {
   const m3 = useThemeM3Colors();
@@ -146,7 +149,7 @@ function Choice({
     >
       <SegmentedListItem
         index={index}
-        count={3}
+        count={count}
         colors={{ containerColor: m3.surfaceContainer }}
         verticalAlignment="center"
       >
@@ -217,6 +220,14 @@ export function AddManga() {
             {TITLE_FIELDS.map((field, i) =>
               textField(field, add, i === 0 ? REQUIRED_HINT : undefined),
             )}
+            <Choice
+              label="Preferred title"
+              value={add.form.preferred}
+              items={PREFERRED}
+              onChange={(preferred) =>
+                add.set("preferred", preferred as AddManga["form"]["preferred"])
+              }
+            />
             <FilledTonalButton
               onClick={() => setMore(!more)}
               modifiers={[
@@ -240,6 +251,7 @@ export function AddManga() {
                     value={add.form.kind}
                     items={KINDS}
                     index={0}
+                    count={3}
                     onChange={(kind) =>
                       add.set("kind", kind as AddManga["form"]["kind"])
                     }
@@ -249,6 +261,7 @@ export function AddManga() {
                     value={add.form.status}
                     items={RELEASES}
                     index={1}
+                    count={3}
                     onChange={(status) => add.set("status", status)}
                   />
                   <SegmentedListItem

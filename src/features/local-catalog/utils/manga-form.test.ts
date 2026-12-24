@@ -1,5 +1,4 @@
 import { describe, expect, it } from "bun:test";
-import { UserTitleLanguage } from "@/graphql/types.generated";
 import type { CatalogEntry } from "./files";
 import { emptyForm, entryFrom, formErrors, formFrom } from "./manga-form";
 
@@ -9,26 +8,56 @@ describe("manga form", () => {
     expect(entry).toEqual({
       id: 7,
       type: "MANGA",
-      title: { userPreferred: "Example Title", romaji: "Example Title" },
+      title: { userPreferred: "Example Title", english: "Example Title" },
       updatedAt: 5,
     });
     expect(formErrors(emptyForm("Example Title"))).toEqual({});
   });
 
-  it("puts a search's text in the title language's field", () => {
-    const { NativeStylised, English } = UserTitleLanguage;
-    expect(emptyForm("Example").romaji).toBe("Example");
-    expect(emptyForm("Example", English).english).toBe("Example");
-    expect(emptyForm("Example", NativeStylised).native).toBe("Example");
+  it("shows the preferred title, and reads the choice back", () => {
+    const form = { ...emptyForm("E"), romaji: "R" };
+    const saved = (preferred: "english" | "romaji" | "native") =>
+      entryFrom({ ...form, preferred }, { id: 1 });
+    expect(saved("english").title.userPreferred).toBe("E");
+    expect(saved("romaji").title.userPreferred).toBe("R");
+    expect(formFrom(saved("romaji")).preferred).toBe("romaji");
+    // Blank, it falls back to the first title there is.
+    expect(saved("native").title.userPreferred).toBe("E");
   });
 
-  it("writes the title to show for the gist's other readers", () => {
-    const form = { ...emptyForm("R"), english: "E" };
-    const shown = (language?: UserTitleLanguage) =>
-      entryFrom(form, { id: 1, language }).title.userPreferred;
-    expect(shown()).toBe("R");
-    expect(shown(UserTitleLanguage.English)).toBe("E");
-    expect(shown(UserTitleLanguage.Native)).toBe("E");
+  it("changes only the shown title when only the choice changes", () => {
+    const title = { userPreferred: "E", english: "E", native: "N" };
+    const existing = { id: 1, title };
+    const form = { ...formFrom(existing), preferred: "native" as const };
+    const entry = entryFrom(form, { id: 1, existing });
+    expect(entry.title).toEqual({ ...title, userPreferred: "N" });
+    expect(entry.synonyms).toBeUndefined();
+    const untitled = { id: 2, title: { userPreferred: "Old" } };
+    const kept = entryFrom(
+      { ...formFrom(untitled), preferred: "native" },
+      { id: 2, existing: untitled },
+    );
+    expect(kept.title).toEqual(untitled.title);
+    expect(kept.synonyms).toBeUndefined();
+    const unplaced = { id: 3, title: { userPreferred: "Old", native: "N" } };
+    const moved = entryFrom(
+      { ...formFrom(unplaced), preferred: "native" },
+      { id: 3, existing: unplaced },
+    );
+    expect(moved.title.userPreferred).toBe("N");
+    expect(moved.synonyms).toEqual(["Old"]);
+  });
+
+  it("keeps the choice a sync brought while the titles were edited", () => {
+    const title = { userPreferred: "E", english: "E", romaji: "R" };
+    const base = { id: 1, title };
+    const existing = { id: 1, title: { ...title, userPreferred: "R" } };
+    const form = { ...formFrom(base), english: "E2" };
+    expect(entryFrom(form, { id: 1, existing, base }).title).toEqual({
+      userPreferred: "R",
+      english: "E2",
+      romaji: "R",
+    });
   });
 
   it("shows an entry's titles as stored, and lets one with none stay so", () => {
@@ -53,9 +82,10 @@ describe("manga form", () => {
       updatedAt: 1,
     } as CatalogEntry;
     const form = {
-      ...emptyForm("Example Romaji"),
-      english: "Example English",
+      ...emptyForm("Example English"),
+      romaji: "Example Romaji",
       native: "Example Native",
+      preferred: "native" as const,
       synonyms: "Example A, the B\nExample C",
       cover: "https://example.com/cover.jpg",
       banner: "https://example.com/banner.jpg",

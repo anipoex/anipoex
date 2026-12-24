@@ -9,11 +9,7 @@ import type {
   EntryFields,
   MangaEntry,
 } from "@/features/manga/utils/to-entries";
-import {
-  MediaListStatus,
-  MediaStatus,
-  type UserTitleLanguage,
-} from "@/graphql/types.generated";
+import { MediaListStatus, MediaStatus } from "@/graphql/types.generated";
 import {
   asObject,
   type CatalogDoc,
@@ -76,7 +72,6 @@ export function toLocalManga(
   entry: CatalogEntry,
   progress?: ProgressEntry,
   key: SourceKey = mangaKey("local", String(entry.id)),
-  language?: UserTitleLanguage,
 ): LocalManga {
   const title = asObject(entry.title) ?? {};
   const cover = asObject(entry.coverImage) ?? {};
@@ -93,7 +88,7 @@ export function toLocalManga(
       key,
       title: {
         __typename: "MediaTitle",
-        userPreferred: shownTitle(title, language) ?? null,
+        userPreferred: shownTitle(title) ?? null,
         english: str(title.english),
         romaji: str(title.romaji),
         native: str(title.native),
@@ -155,7 +150,6 @@ let last: {
   catalog?: CatalogDoc;
   progress?: ProgressDoc;
   tracked?: unknown[];
-  language?: UserTitleLanguage;
   list: LocalManga[];
 } = { list: [] };
 
@@ -177,12 +171,10 @@ export function localMangas(
   catalog?: CatalogDoc,
   progress?: ProgressDoc,
   tracked?: TrackedEntries,
-  language?: UserTitleLanguage,
 ) {
   if (
     catalog === last.catalog &&
     progress === last.progress &&
-    language === last.language &&
     tracked?.sources.length === last.tracked?.length &&
     (tracked?.sources ?? []).every((source, i) => source === last.tracked?.[i])
   )
@@ -196,14 +188,7 @@ export function localMangas(
     ...(catalog?.manga ?? [])
       .filter(isLive)
       .map((entry) =>
-        keep(
-          toLocalManga(
-            entry,
-            progress?.manga[String(entry.id)],
-            undefined,
-            language,
-          ),
-        ),
+        keep(toLocalManga(entry, progress?.manga[String(entry.id)])),
       ),
     ...(tracked
       ? trackedKeys(progress).map(({ file, key }) => {
@@ -213,7 +198,6 @@ export function localMangas(
               tracked.entry(tracker, id),
               progress?.manga[file],
               key as SourceKey,
-              language,
             ),
           );
         })
@@ -226,7 +210,6 @@ export function localMangas(
     catalog,
     progress,
     tracked: tracked?.sources,
-    language,
     list: same ? last.list : list,
   };
   return last.list;

@@ -1,43 +1,29 @@
 import { describe, expect, it } from "bun:test";
-import { UserTitleLanguage } from "@/graphql/types.generated";
-import { shownTitle } from "./shown-title";
+import { preferredOf, shownTitle } from "./shown-title";
 
-const title = {
-  userPreferred: "Stored",
-  english: "English",
-  romaji: "Romaji",
-  native: "Native",
-};
+const title = { english: "English", romaji: "Romaji", native: "Native" };
 
 describe("shownTitle", () => {
-  it("follows the title language, stylised or not", () => {
-    expect(shownTitle(title, UserTitleLanguage.English)).toBe("English");
-    expect(shownTitle(title, UserTitleLanguage.EnglishStylised)).toBe(
-      "English",
-    );
-    expect(shownTitle(title, UserTitleLanguage.Romaji)).toBe("Romaji");
-    expect(shownTitle(title, UserTitleLanguage.RomajiStylised)).toBe("Romaji");
-    expect(shownTitle(title, UserTitleLanguage.Native)).toBe("Native");
-    expect(shownTitle(title, UserTitleLanguage.NativeStylised)).toBe("Native");
-  });
-
-  it("is romaji when the language isn't known", () => {
-    expect(shownTitle(title)).toBe("Romaji");
+  it("is the stored title", () => {
+    expect(shownTitle({ ...title, userPreferred: "Stored" })).toBe("Stored");
   });
 
   it("falls back to English, romaji, then native", () => {
-    const { Native, English } = UserTitleLanguage;
-    expect(shownTitle({ ...title, native: "" }, Native)).toBe("English");
-    expect(shownTitle({ romaji: "Romaji", native: "N" }, English)).toBe(
-      "Romaji",
-    );
-    expect(shownTitle({ native: "Native" }, English)).toBe("Native");
-  });
-
-  it("uses the stored title only when no field has one", () => {
-    expect(shownTitle({ userPreferred: "Stored", english: " " })).toBe(
-      "Stored",
-    );
+    expect(shownTitle({ ...title, userPreferred: " " })).toBe("English");
+    expect(shownTitle({ ...title, english: "" })).toBe("Romaji");
+    expect(shownTitle({ native: "Native" })).toBe("Native");
     expect(shownTitle({})).toBeUndefined();
+  });
+});
+
+describe("preferredOf", () => {
+  it("names the field the stored title is in, else English", () => {
+    const of = (userPreferred?: string) =>
+      preferredOf({ ...title, userPreferred });
+    expect(of("English")).toBe("english");
+    expect(of("Romaji")).toBe("romaji");
+    expect(of("Native")).toBe("native");
+    expect(of("Other")).toBe("english");
+    expect(preferredOf({})).toBe("english");
   });
 });

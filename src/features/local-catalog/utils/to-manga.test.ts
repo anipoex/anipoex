@@ -1,5 +1,4 @@
 import { describe, expect, it } from "bun:test";
-import { UserTitleLanguage } from "@/graphql/types.generated";
 import { isLive, parseCatalog, parseProgress } from "./files";
 import catalogFile from "./fixtures/catalog.json";
 import progressFile from "./fixtures/progress.json";
@@ -58,19 +57,6 @@ describe("toLocalManga", () => {
 });
 
 describe("localMangas", () => {
-  it("shows the titles again when the title language changes", () => {
-    const doc = parseCatalog(
-      JSON.stringify({
-        manga: [{ id: 1, title: { english: "E", romaji: "R" } }],
-      }),
-    );
-    const shown = (language?: UserTitleLanguage) =>
-      localMangas(doc, undefined, undefined, language)[0]?.media.title
-        ?.userPreferred;
-    expect(shown()).toBe("R");
-    expect(shown(UserTitleLanguage.English)).toBe("E");
-  });
-
   it("lists every catalog manga, leaving other apps' progress keys out", () => {
     const withTracker = {
       ...progress,
