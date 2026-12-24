@@ -51,7 +51,9 @@ through a temporary file. On Android it is picked with the system's folder picke
 permission persists; Drive and OneDrive don't sync folders there, so a separate sync app
 keeps it in sync, and the app reads it on the usual triggers (Android can't watch it). Each
 file is replaced by a new one on write, since some providers don't shorten a rewritten
-file. On Android and iOS a sync reads again only the files whose modified time or size
+file. A provider can name that new file `… (1).json`, or the subfolder `sync (1)`: each
+Android device never reads its own such copies and deletes them once the real file is
+there, leaving other devices' copies to them. On Android and iOS a sync reads again only the files whose modified time or size
 changed since it last read them. On iOS it is picked with the Files picker (iCloud Drive, OneDrive, Google Drive), and a
 bookmark iOS gives for it keeps the access across launches; reads wait for iCloud to
 download a file, and, as on Android, the folder is read on the usual triggers. A plain

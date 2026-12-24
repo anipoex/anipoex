@@ -127,6 +127,10 @@ export async function stopFolder() {
 // Syncs through the folder while one is set, and at once when it changes.
 observe((e) => {
   const location = canUseFolder ? settings$.device.folder.get() : undefined;
-  setSyncTarget("folder", location ? createFolderTarget(location) : undefined);
+  const device = settings$.device.id.peek();
+  setSyncTarget(
+    "folder",
+    location && device ? createFolderTarget(location, device) : undefined,
+  );
   if (location) e.onCleanup = watchFolder(location, () => void requestSync());
 });
