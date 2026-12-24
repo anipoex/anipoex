@@ -22,9 +22,11 @@ const LOGO = { width: 12, height: 12 };
 
 export function Meta({ manga }: { manga: MangaDetail }) {
   const { titles, state, source, kind, country } = metaLines(manga);
-  // `secondary` fills with a faint tint, which a glyph can't be read in.
   const tone = manga.status ? STATUS_COLOR[manga.status] : "secondary";
-  const color = useThemeColor(SEMANTIC_COLOR[tone].token.fill);
+  const color = useThemeColor(
+    // Moon's `info` fill is 2.5:1 on white, too pale for a glyph.
+    tone === "info" ? "info-foreground" : SEMANTIC_COLOR[tone].token.fill,
+  );
 
   return (
     <VStack alignment="leading" spacing={8}>
@@ -43,7 +45,6 @@ export function Meta({ manga }: { manga: MangaDetail }) {
             name={manga.status ? STATUS_ICON[manga.status] : Icons.calendar}
             size={12}
             color={color}
-            muted={tone === "secondary"}
             // VoiceOver would read the symbol's own name: "Play", "Close".
             modifiers={[accessibilityHidden()]}
           />

@@ -20,9 +20,11 @@ export function Meta({
   className?: string;
 }) {
   const { titles, state, source, kind, country } = metaLines(manga);
-  // `secondary` fills with a faint tint, which a glyph can't be read in.
   const tone = manga.status ? STATUS_COLOR[manga.status] : "secondary";
-  const color = useThemeColor(SEMANTIC_COLOR[tone].token.fill);
+  const color = useThemeColor(
+    // Moon's `info` fill is 2.5:1 on white, too pale for a glyph.
+    tone === "info" ? "info-foreground" : SEMANTIC_COLOR[tone].token.fill,
+  );
 
   return (
     <View className={cn("items-start gap-2", className)}>
@@ -41,7 +43,6 @@ export function Meta({
             name={manga.status ? STATUS_ICON[manga.status] : Icons.calendar}
             size={12}
             color={color}
-            muted={tone === "secondary"}
           />
           <Typography type="body-sm" muted>
             {state}

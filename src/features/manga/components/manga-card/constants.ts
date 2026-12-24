@@ -15,7 +15,7 @@ export const CURRENT_MARK: CornerMark = {
 export const STATUS_COLOR: Record<MediaStatus, SemanticColor> = {
   FINISHED: "primary",
   RELEASING: "success",
-  NOT_YET_RELEASED: "secondary",
+  NOT_YET_RELEASED: "info",
   CANCELLED: "destructive",
   HIATUS: "warning",
 };

@@ -19,7 +19,6 @@ const LOGO = { width: 12, height: 12 };
 export function Meta({ manga }: { manga: MangaDetail }) {
   const m3 = useThemeM3Colors();
   const { titles, state, source, kind, country } = metaLines(manga);
-  // `secondary` fills with a faint tint, which a glyph can't be read in.
   const tone = manga.status ? STATUS_COLOR[manga.status] : "secondary";
   const color = useColors(tone).container;
 
@@ -38,7 +37,6 @@ export function Meta({ manga }: { manga: MangaDetail }) {
             name={manga.status ? STATUS_ICON[manga.status] : Icons.calendar}
             size={12}
             color={color}
-            muted={tone === "secondary"}
           />
           <Text style={BODY} color={m3.onSurfaceVariant}>
             {state}
