@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { LinearTransition } from "react-native-reanimated";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { LegendList } from "@/components/layout/legend-list";
+import type { MangaKey } from "@/features/manga/utils/manga-key";
 import { entryKey, type MangaEntry } from "@/features/manga/utils/to-entries";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
 import type { useScrollSync } from "@/hooks/use-scroll-sync";
@@ -53,6 +54,8 @@ export interface MangaGridProps {
   community?: boolean;
   /** Its cards are choices: a press picks one instead of opening it. */
   onPick?: (item: MangaEntry) => void;
+  /** The manga a pick links: the series it has now is marked. */
+  link?: MangaKey;
   /**
    * Room under the last row for a toolbar floating over it, in dp.
    * @platform ios
@@ -76,6 +79,7 @@ export function MangaGrid({
   selectable,
   community,
   onPick,
+  link,
 }: MangaGridProps) {
   const headerScroll = useHeaderScroll();
   const {
@@ -121,6 +125,7 @@ export function MangaGrid({
           selectable={selectable}
           community={community}
           onPick={onPick}
+          link={link}
           compact={numColumns >= 4}
         />
       )}

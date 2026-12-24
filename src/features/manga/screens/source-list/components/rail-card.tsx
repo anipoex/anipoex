@@ -1,5 +1,6 @@
 import { MangaCard } from "@/features/manga/components/manga-card";
-import { BY_TITLE_MARK, COVER, CURRENT_MARK, SIMILAR_MARK } from "../constants";
+import { CURRENT_MARK } from "@/features/manga/components/manga-card/constants";
+import { BY_TITLE_MARK, COVER, SIMILAR_MARK } from "../constants";
 import type { RailItem } from "../utils/rail-items";
 
 export interface RailCardProps {

@@ -21,7 +21,7 @@ had, unless it has a link already.
 
 # Linking
 
-The user picks the series from a MangaUpdates search. If the manga and the series both have
+The user picks the series from a MangaUpdates search, where the one linked now is marked. If the manga and the series both have
 list data and it isn't the same, they choose which to keep: MangaUpdates' values are saved to
 AniList or the catalog before the link is made, or this manga's are
 [sent](mangaupdates-sends.md), a lower chapter too. A missing score never erases the other

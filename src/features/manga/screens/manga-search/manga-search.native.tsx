@@ -63,6 +63,7 @@ export function MangaSearch() {
         <MangaGrid
           community
           onPick={pick.onPick}
+          link={params.link}
           manga$={search.manga$}
           loading={search.loading}
           empty={

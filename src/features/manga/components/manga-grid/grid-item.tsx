@@ -16,6 +16,7 @@ import {
   MangaCard,
   type TitlePosition,
 } from "@/features/manga/components/manga-card";
+import { CURRENT_MARK } from "@/features/manga/components/manga-card/constants";
 import type { CornerMark } from "@/features/manga/components/manga-card/utils/badges";
 import { PUBLICATION_STATUSES } from "@/features/manga/constants";
 import {
@@ -47,12 +48,14 @@ import {
 } from "@/features/manga/utils/latest-chapter";
 import {
   keyParts,
+  type MangaKey,
   type MangaSource,
   mangaHref,
 } from "@/features/manga/utils/manga-key";
 import { toProgress } from "@/features/manga/utils/progress";
 import { entryKey, type MangaEntry } from "@/features/manga/utils/to-entries";
 import { anilist, PARALLEL } from "@/features/trackers/definitions";
+import { linkOf } from "@/features/trackers/state/links";
 import { MediaStatus } from "@/graphql/types.generated";
 import { shareUrl } from "@/utils/copy-url";
 import { openExternal } from "@/utils/open-external";
@@ -118,6 +121,7 @@ export const GridItem = memo(function GridItem({
   community = false,
   compact = false,
   onPick,
+  link,
 }: {
   item: MangaEntry;
   titlePosition?: TitlePosition;
@@ -134,6 +138,8 @@ export const GridItem = memo(function GridItem({
   compact?: boolean;
   /** A press picks it instead of opening it, and it has no menu. */
   onPick?: (item: MangaEntry) => void;
+  /** The manga a pick links: the series it has now is marked. */
+  link?: MangaKey;
 }) {
   const router = useRouter();
   const local = !!item.key;
@@ -147,6 +153,11 @@ export const GridItem = memo(function GridItem({
   const flags = useValue(() => downloadFlags(key, progress.read));
   const ahead = useValue(() => chaptersAheadOf(key, progress.read));
   const selecting = useValue(() => selectable && select$.active.get());
+  const linked = useValue(() => {
+    if (!link || !item.key) return false;
+    const { source, id } = keyParts(item.key);
+    return linkOf(link, source) === id;
+  });
   // One added offline has no entry until it's sent.
   const queued = useValue(() => !local && !!pendingEntries$[item.id].get());
   // A row's dialog is known only once pressed, so the menu can't arm it.
@@ -175,6 +186,7 @@ export const GridItem = memo(function GridItem({
         downloads > 0 && `${downloads} downloaded`,
         scanning && "scanning sources",
         origin?.label,
+        linked && "linked now",
       ];
   const spoken = [
     title,
@@ -194,7 +206,7 @@ export const GridItem = memo(function GridItem({
       coverColor={item.coverImage?.color}
       // Most of a list is still releasing: only the exceptions get a tag.
       status={item.status === MediaStatus.Releasing ? undefined : item.status}
-      mark={origin?.mark}
+      mark={linked ? CURRENT_MARK : origin?.mark}
       selecting={selecting}
       overlay={
         selecting ? (

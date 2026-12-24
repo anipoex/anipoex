@@ -41,6 +41,7 @@ export function MangaSearch() {
         manga$={search.manga$}
         community
         onPick={pick.onPick}
+        link={params.link}
         loading={search.loading}
         empty={
           <SearchEmpty

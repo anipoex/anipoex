@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-24
+
+* **The linked series is marked**: Change series marks the result the manga is linked to now. Updated [Tracker links](stores/tracker-links.md).
+
 ## 2026-12-23
 
 * **MangaUpdates, checked on the real site**: adding, changing, rating and removing a series work as written; a chapter change was seen to reset its date added. Updated [MangaUpdates list](operations/mangaupdates-list.md).
