@@ -1,5 +1,7 @@
 package anipoex.server
 
+import com.squareup.zstd.okio.zstdCompress
+import com.squareup.zstd.okio.zstdDecompress
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -13,6 +15,8 @@ import okhttp3.Request
 import okhttp3.zstd.Zstd
 import okio.Buffer
 import okio.GzipSink
+import okio.Sink
+import okio.Source
 import okio.buffer
 
 class ZstdStubTest {
@@ -45,5 +49,12 @@ class ZstdStubTest {
         val gzipped = Buffer().also { GzipSink(it).buffer().use { sink -> sink.writeUtf8("hello") } }
         server.enqueue(MockResponse.Builder().addHeader("Content-Encoding", "gzip").body(gzipped).build())
         assertEquals("hello", get())
+    }
+
+    @Test
+    fun extensionCacheReadsBack() {
+        val file = Buffer()
+        (file as Sink).zstdCompress().buffer().use { it.writeUtf8("cached") }
+        assertEquals("cached", (file as Source).zstdDecompress().buffer().readUtf8())
     }
 }
