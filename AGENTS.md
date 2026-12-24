@@ -48,6 +48,7 @@ Legend State gotchas:
 # React Compiler
 
 - A ref written during render (`ref.current = x`) makes the Compiler skip the whole hook or component: everything it returns is new on each render and breaks `memo` downstream. Sync refs in an effect.
+- Destructure a hook that returns a ref beside other values (`const { ref, within } = …`): read as `x.ref`, the whole object counts as a ref, and any other use of it in render makes the Compiler skip the component (`chapter-item/hooks/use-kept-focus.ts`).
 
 # Lists
 

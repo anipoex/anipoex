@@ -22,6 +22,7 @@ import { useChapterDownload } from "./hooks/use-chapter-download";
 import { useChapterPage } from "./hooks/use-chapter-page";
 import { useChapterRead } from "./hooks/use-chapter-read";
 import { useIsNext } from "./hooks/use-is-next";
+import { useKeptFocus } from "./hooks/use-kept-focus";
 import { downloadLabel, STATE_ICONS } from "./utils/download-items";
 
 export interface ChapterItemProps {
@@ -69,8 +70,10 @@ export const ChapterItem = memo(function ChapterItem({
   const [keepsMenu, setKeepsMenu] = useState(needsMenu);
   if (needsMenu && !keepsMenu) setKeepsMenu(true);
   const press = keepsMenu ? undefined : download.press;
+  const { ref, within } = useKeptFocus();
   const button = (
     <Button
+      ref={ref}
       size="icon"
       variant="ghost"
       onClick={press}
@@ -136,7 +139,7 @@ export const ChapterItem = memo(function ChapterItem({
         </Frame.Content>
       </Frame.Row>
       {/* Over the row, not in it: a <button> can't hold buttons. */}
-      <Frame.Actions className="absolute inset-y-0 inset-e-4">
+      <Frame.Actions {...within} className="absolute inset-y-0 inset-e-4">
         {next && <Badge color="primary">Next</Badge>}
         {source &&
           (press === undefined ? (
