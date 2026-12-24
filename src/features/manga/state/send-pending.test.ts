@@ -349,6 +349,14 @@ describe("at launch", () => {
     expect(cachedFields(cache, ENTRY_ID)).toEqual(shown);
   });
 
+  it("keeps showing an entry created elsewhere while an add waited", () => {
+    keepEdits(MEDIA_ID, undefined, { status: MediaListStatus.Paused });
+    queueProgress(MEDIA_ID, ENTRY_ID, { progress: 4 });
+    showPending();
+    expect(cachedEntry(cache, MEDIA_ID)?.id).toBe(ENTRY_ID);
+    expect(statusShown()).toBe(MediaListStatus.Paused);
+  });
+
   it("doesn't tie an add to the entry removed before it", () => {
     queueRemoval(MEDIA_ID, ENTRY_ID);
     queueEdit(MEDIA_ID, undefined, toTrackingForm(null), {

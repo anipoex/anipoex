@@ -112,6 +112,8 @@ export function keepPending(
     const first = previous?.before ?? before;
     if (first) kept.before = first;
     const edits = previous?.edits;
+    // An add whose entry was created elsewhere since: no longer an add
+    if (edits && before && !previous.before) kept.entryId = before.entryId;
     if (edits?.progress !== undefined) {
       if (edits.progress < next.progress)
         kept.edits = { ...edits, progress: next.progress };
