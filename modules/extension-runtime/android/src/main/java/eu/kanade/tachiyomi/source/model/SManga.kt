@@ -47,6 +47,14 @@ interface SManga {
 
     enum class Tracker
 
+    class Rating(val score: Int, val votes: Int? = null)
+
+    class ExternalLink(val label: String, val url: String, val language: String? = null)
+
+    class ExtraInfo(val label: String, val value: String)
+
+    data class Stats(val views: Long? = null, val likes: Long? = null, val followers: Long? = null)
+
     companion object {
         const val UNKNOWN = 0
         const val ONGOING = 1

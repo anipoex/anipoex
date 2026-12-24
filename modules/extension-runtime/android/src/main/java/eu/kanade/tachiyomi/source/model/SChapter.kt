@@ -2,6 +2,8 @@
 package eu.kanade.tachiyomi.source.model
 
 import kotlinx.serialization.json.JsonObject
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 @Suppress("UNUSED", "PropertyName")
 interface SChapter {
@@ -29,8 +31,21 @@ interface SChapter {
      */
     var memo: JsonObject
 
-    /** A 1.7 type without its property: see [SManga.ContentRating]. */
+    // 1.7 types without their properties: see [SManga.ContentRating].
     class Thumbnail(val url: String, val aspectRatio: Double = 1.0)
+
+    data class Stats(val views: Long? = null, val likes: Long? = null)
+
+    sealed interface ContentAccess {
+        data object Open : ContentAccess
+
+        data object Unlocked : ContentAccess
+
+        data object Locked : ContentAccess
+
+        @OptIn(ExperimentalTime::class)
+        data class Scheduled(val unlockAt: Instant) : ContentAccess
+    }
 
     companion object {
         fun create(): SChapter = SChapterImpl()
