@@ -1,5 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
+import { mockReactNative } from "@/utils/react-native.mock";
 
+mock.module("react-native", () => mockReactNative({}));
+mock.module("expo-constants", () => ({ default: { expoConfig: {} } }));
 mock.module("@/state/observable-persist", () => ({
   ObservablePersist: class {
     getTable = () => undefined;
@@ -15,7 +18,7 @@ const { localCatalog$, resetLocalCatalog, setLocalDocs } = await import(
   "@/features/local-catalog/state/local-catalog"
 );
 const { trackerLinks$ } = await import("./tracker-links");
-const { linkOf, moveLink, setLink } = await import("./links");
+const { linkOf, moveLinks, setLink } = await import("./links");
 
 const row = { id: 7, title: { userPreferred: "Example" }, updatedAt: 1 };
 
@@ -104,23 +107,23 @@ describe("linkOf", () => {
   });
 });
 
-describe("moveLink", () => {
+describe("moveLinks", () => {
   const forget = () => resetLocalCatalog();
 
   it("links the AniList entry a manga moved to", () => {
-    moveLink({ from: "mangaupdates:9", to: "30002" }, "mangaupdates", forget);
+    moveLinks({ from: "mangaupdates:9", to: "30002" }, forget);
     expect(linkOf("30002", "mangaupdates")).toBe("9");
   });
 
   it("reads a local manga's link before the move takes it", () => {
     setLink("local:7", "mangaupdates", "8");
-    moveLink({ from: "local:7", to: "30002" }, "mangaupdates", forget);
+    moveLinks({ from: "local:7", to: "30002" }, forget);
     expect(linkOf("30002", "mangaupdates")).toBe("8");
   });
 
   it("keeps the link the target has", () => {
     setLink("30002", "mangaupdates", "1");
-    moveLink({ from: "mangaupdates:9", to: "30002" }, "mangaupdates", forget);
+    moveLinks({ from: "mangaupdates:9", to: "30002" }, forget);
     expect(linkOf("30002", "mangaupdates")).toBe("1");
   });
 });

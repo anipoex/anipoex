@@ -1,4 +1,10 @@
-import { asObject, type CatalogDoc, isLive, type ProgressDoc } from "./files";
+import {
+  asObject,
+  type CatalogDoc,
+  isLive,
+  isLiveEntry,
+  type ProgressDoc,
+} from "./files";
 
 type Docs = { catalog: CatalogDoc; progress: ProgressDoc };
 
@@ -39,5 +45,29 @@ export function linkManga(
               [id]: { ...entry, trackers: rest, updatedAt: now },
             },
           },
+  };
+}
+
+/** `linkManga` for one tracked from another site, which has only an entry. */
+export function linkEntry(
+  { catalog, progress }: Docs,
+  file: string,
+  site: string,
+  series: string | null,
+  now: number,
+): Docs | undefined {
+  const entry = progress.manga[file];
+  if (!entry || !isLiveEntry(entry)) return undefined;
+  const { [site]: _, ...others } = asObject(entry.trackers) ?? {};
+  const trackers = series === null ? others : { ...others, [site]: series };
+  return {
+    catalog,
+    progress: {
+      ...progress,
+      manga: {
+        ...progress.manga,
+        [file]: { ...entry, trackers, updatedAt: now },
+      },
+    },
   };
 }

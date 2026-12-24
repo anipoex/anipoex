@@ -1,5 +1,4 @@
-import { fromHundred, toHundred } from "@/features/manga/utils/score-scale";
-import { MediaListStatus, type ScoreFormat } from "@/graphql/types.generated";
+import { MediaListStatus } from "@/graphql/types.generated";
 import { mangaupdates } from "../definitions";
 import { TrackerError, trackerRequest } from "../utils/request";
 
@@ -29,14 +28,6 @@ export const statusOf = (list: ListKind) => STATUSES[list];
 /** Rereading goes to Reading: MangaUpdates has no list for it. */
 export const listOf = (status: MediaListStatus): ListKind =>
   KINDS.find((kind) => STATUSES[kind] === status) ?? "read";
-
-/** A score in the viewer's format as MangaUpdates' 0 to 10; 0 is none. */
-export const toRating = (score: number, format: ScoreFormat) =>
-  toHundred(score, format) / 10;
-
-/** A MangaUpdates rating in the viewer's format; a low one never becomes none. */
-export const fromRating = (rating: number, format: ScoreFormat) =>
-  rating ? fromHundred(rating * 10, format) || 1 : 0;
 
 /** The series as the user's MangaUpdates lists have it. */
 export interface Listed {
@@ -144,7 +135,7 @@ export async function readRating(
   }
 }
 
-/** Sets the user's rating (see `toRating`); 0 clears it. */
+/** Sets the user's rating, 0 to 10; 0 clears it. */
 export async function saveRating(
   token: string,
   series: string,

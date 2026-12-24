@@ -2,17 +2,18 @@ import { Image } from "expo-image";
 import { Button } from "panelui-web/button";
 import { Frame } from "panelui-web/frame";
 import { Dialog } from "@/components/ui/dialog";
-import { mangaupdates } from "@/features/trackers/definitions";
-import { useMangaUpdatesSection } from "./hooks/use-mangaupdates-section";
+import type { Tracker } from "@/features/trackers/tracker";
+import { useTrackerSection } from "./hooks/use-tracker-section";
 
-export interface MangaUpdatesSectionProps {
+export interface TrackerSectionProps {
+  tracker: Tracker;
   /** Opens the sign-in form, which sits outside the page's list. */
   onSignIn: () => void;
 }
 
-/** The MangaUpdates account that this device's saves also go to. */
-export function MangaUpdatesSection({ onSignIn }: MangaUpdatesSectionProps) {
-  const account = useMangaUpdatesSection();
+/** The tracker's account that this device's saves also go to. */
+export function TrackerSection({ tracker, onSignIn }: TrackerSectionProps) {
+  const account = useTrackerSection(tracker);
 
   return (
     <Frame>
@@ -22,10 +23,10 @@ export function MangaUpdatesSection({ onSignIn }: MangaUpdatesSectionProps) {
       <Frame.Panel data-attached="column">
         <Frame.Row>
           <Frame.Media>
-            <Image source={mangaupdates.logo} className="size-6" aria-hidden />
+            <Image source={tracker.logo} className="size-6" aria-hidden />
           </Frame.Media>
           <Frame.Content>
-            <Frame.Title as="p">{mangaupdates.name}</Frame.Title>
+            <Frame.Title as="p">{tracker.name}</Frame.Title>
             <Frame.Description
               className={
                 account.expired
@@ -41,7 +42,7 @@ export function MangaUpdatesSection({ onSignIn }: MangaUpdatesSectionProps) {
               <Button
                 variant="ghost"
                 onClick={account.signOut}
-                aria-label="Sign out of MangaUpdates"
+                aria-label={`Sign out of ${tracker.name}`}
               >
                 Sign out
               </Button>
@@ -50,7 +51,7 @@ export function MangaUpdatesSection({ onSignIn }: MangaUpdatesSectionProps) {
               <Button
                 variant="outline"
                 onClick={onSignIn}
-                aria-label="Sign in to MangaUpdates"
+                aria-label={`Sign in to ${tracker.name}`}
               >
                 Sign in
               </Button>

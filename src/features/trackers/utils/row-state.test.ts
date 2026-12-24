@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import { DIFFERS, type RowFacts, rowState } from "./row-state";
+import { differs, type RowFacts, rowState } from "./row-state";
 
 const NOW = 1_000_000_000;
 const facts: RowFacts = {
+  site: "Example",
   tracked: true,
   linked: true,
   user: true,
@@ -21,7 +22,9 @@ test("each state shows its text", () => {
   expect(text({ waiting: true, error: "MangaUpdates answered 400" })).toBe(
     "Not sent: MangaUpdates answered 400",
   );
-  expect(text({ waiting: true, error: DIFFERS })).toBe(DIFFERS);
+  expect(text({ waiting: true, error: differs("Example") })).toBe(
+    differs("Example"),
+  );
   expect(text({ token: false, waiting: true })).toBe("Sign in again");
   expect(text({ user: false, token: false })).toBe(
     "Not signed in on this device",

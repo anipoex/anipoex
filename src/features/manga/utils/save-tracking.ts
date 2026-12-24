@@ -1,9 +1,5 @@
 import type { ApolloCache } from "@apollo/client";
-import {
-  isSent,
-  noteSave,
-  queueSend,
-} from "@/features/trackers/mangaupdates/state/sends";
+import { isSent, noteSave, queueAll } from "@/features/trackers/state/sends";
 import { cache, client } from "@/graphql/client";
 import { isTransient } from "@/graphql/utils";
 import { session$ } from "@/state/session";
@@ -106,5 +102,5 @@ export async function removeTracking(
     }),
     queueOffline,
   );
-  queueSend(mangaKey("anilist", mediaId), { remove: true });
+  queueAll(mangaKey("anilist", mediaId), { remove: true });
 }

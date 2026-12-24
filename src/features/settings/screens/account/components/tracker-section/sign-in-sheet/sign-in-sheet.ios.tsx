@@ -28,13 +28,14 @@ import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import { TextFieldGroup } from "@/components/native/swift-ui/text-field-group";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import type { Tracker } from "@/features/trackers/tracker";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { SIGN_IN_HINT, SIGN_IN_TITLE } from "./constants";
+import { signInHint, signInTitle } from "./constants";
 import { useSignIn } from "./hooks/use-sign-in";
 import type { SignInSheetProps } from "./sign-in-sheet";
 
-function Form({ onDone }: { onDone: () => void }) {
-  const form = useSignIn(onDone);
+function Form({ tracker, onDone }: { tracker: Tracker; onDone: () => void }) {
+  const form = useSignIn(tracker, onDone);
   const username = useNativeState("");
   const password = useNativeState("");
   const passwordField = useRef<SecureFieldRef>(null);
@@ -57,7 +58,7 @@ function Form({ onDone }: { onDone: () => void }) {
           fixedSize({ horizontal: false, vertical: true }),
         ]}
       >
-        {SIGN_IN_HINT}
+        {signInHint(tracker.name)}
       </Text>
       <TextFieldGroup>
         <TextField
@@ -117,12 +118,16 @@ function Form({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function SignInSheet({ isPresented, onDismiss }: SignInSheetProps) {
+export function SignInSheet({
+  tracker,
+  isPresented,
+  onDismiss,
+}: SignInSheetProps) {
   return (
     <BottomSheet isPresented={isPresented} onDismiss={onDismiss}>
-      <SheetHeader title={SIGN_IN_TITLE} />
+      <SheetHeader title={signInTitle(tracker.name)} />
       {/* Remade as it closes: a mounted sheet would keep the password. */}
-      <Form key={String(isPresented)} onDone={onDismiss} />
+      <Form tracker={tracker} key={String(isPresented)} onDone={onDismiss} />
     </BottomSheet>
   );
 }

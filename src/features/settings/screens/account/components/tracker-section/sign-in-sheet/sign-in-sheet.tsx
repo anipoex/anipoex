@@ -5,16 +5,18 @@ import { Input } from "panelui-web/input";
 import { Sheet } from "panelui-web/sheet";
 import { SheetHeader } from "@/components/blocks/sheet-header";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { SIGN_IN_HINT, SIGN_IN_TITLE } from "./constants";
+import type { Tracker } from "@/features/trackers/tracker";
+import { signInHint, signInTitle } from "./constants";
 import { useSignIn } from "./hooks/use-sign-in";
 
 export interface SignInSheetProps {
+  tracker: Tracker;
   isPresented: boolean;
   onDismiss: () => void;
 }
 
-function Form({ onDone }: { onDone: () => void }) {
-  const form = useSignIn(onDone);
+function Form({ tracker, onDone }: { tracker: Tracker; onDone: () => void }) {
+  const form = useSignIn(tracker, onDone);
 
   return (
     <form
@@ -26,7 +28,7 @@ function Form({ onDone }: { onDone: () => void }) {
       }}
     >
       <Typography type="body-sm" muted>
-        {SIGN_IN_HINT}
+        {signInHint(tracker.name)}
       </Typography>
       <Field>
         <Field.Label>Username</Field.Label>
@@ -54,13 +56,17 @@ function Form({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** MangaUpdates has no browser sign-in: its username and password, once. */
-export function SignInSheet({ isPresented, onDismiss }: SignInSheetProps) {
+/** For a site with no browser sign-in: its username and password, once. */
+export function SignInSheet({
+  tracker,
+  isPresented,
+  onDismiss,
+}: SignInSheetProps) {
   return (
     <BottomSheet isPresented={isPresented} onDismiss={onDismiss}>
-      <SheetHeader title={SIGN_IN_TITLE} />
+      <SheetHeader title={signInTitle(tracker.name)} />
       <Sheet.Body className="px-4 pb-4">
-        <Form onDone={onDismiss} />
+        <Form tracker={tracker} onDone={onDismiss} />
       </Sheet.Body>
     </BottomSheet>
   );

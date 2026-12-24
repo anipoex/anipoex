@@ -15,10 +15,7 @@ import {
   toSaveVariables,
   toTrackingForm,
 } from "@/features/manga/utils/tracking-form";
-import {
-  REMOVAL_NOTE,
-  removesSent,
-} from "@/features/trackers/mangaupdates/state/sends";
+import { leaves, removalNote } from "@/features/trackers/state/sends";
 import { isTransient } from "@/graphql/utils";
 import { network$ } from "@/state/network";
 import { session$ } from "@/state/session";
@@ -61,7 +58,7 @@ export function useTrackingSheet({
   const { save, remove, removing } = useSaveTracking(manga.key);
   const canScore = useValue(session$.user)?.scoreFormat != null;
   const unsent = useValue(localCatalog$.dirty);
-  const sent = useValue(() => !!manga.key && removesSent(manga.key));
+  const sites = useValue(() => (manga.key ? leaves(manga.key) : ""));
   // Said only after a save in this opening of the sheet.
   const [savedLocally, setSavedLocally] = useState(false);
   // What a save that fails late is compared with
@@ -161,6 +158,6 @@ export function useTrackingSheet({
     total: manga.chapters,
     /** Where a local manga's last save is; AniList's say nothing. */
     saved,
-    removalNote: sent ? REMOVAL_NOTE : undefined,
+    removalNote: sites ? removalNote(sites) : undefined,
   };
 }

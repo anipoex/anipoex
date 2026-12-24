@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
-import { MediaListStatus, ScoreFormat } from "@/graphql/types.generated";
+import { MediaListStatus } from "@/graphql/types.generated";
 
 mock.module("expo-constants", () => ({ default: { expoConfig: {} } }));
 
 const {
-  fromRating,
   listOf,
   readListed,
   readRating,
@@ -12,7 +11,6 @@ const {
   saveListed,
   saveRating,
   statusOf,
-  toRating,
 } = await import("./list");
 const { resetTrackerRequests } = await import("../utils/request");
 
@@ -46,28 +44,6 @@ describe("statuses", () => {
       expect(statusOf(list)).toBe(status);
     }
     expect(listOf(MediaListStatus.Repeating)).toBe("read");
-  });
-});
-
-describe("toRating", () => {
-  it("reads every score format as 0 to 10 with one decimal", () => {
-    expect(toRating(85, ScoreFormat.Point_100)).toBe(8.5);
-    expect(toRating(8.7, ScoreFormat.Point_10Decimal)).toBe(8.7);
-    expect(toRating(9, ScoreFormat.Point_10)).toBe(9);
-    expect(toRating(4, ScoreFormat.Point_5)).toBe(8);
-    expect(toRating(2, ScoreFormat.Point_3)).toBe(6.7);
-    expect(toRating(0, ScoreFormat.Point_100)).toBe(0);
-  });
-});
-
-describe("fromRating", () => {
-  it("reads a rating in the viewer's format", () => {
-    expect(fromRating(8.5, ScoreFormat.Point_100)).toBe(85);
-    expect(fromRating(8.7, ScoreFormat.Point_10Decimal)).toBe(8.7);
-    expect(fromRating(8, ScoreFormat.Point_5)).toBe(4);
-    expect(fromRating(0, ScoreFormat.Point_3)).toBe(0);
-    // Rounded to 0 it would clear the score.
-    expect(fromRating(1, ScoreFormat.Point_3)).toBe(1);
   });
 });
 

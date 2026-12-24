@@ -6,7 +6,6 @@ import { Text } from "@/components/native/jetpack-compose/text";
 import { RNHostView } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
-import { mangaupdates } from "@/features/trackers/definitions";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useTrackerRow } from "./hooks/use-tracker-row";
 import type { TrackerRowProps } from "./tracker-row";
@@ -14,6 +13,7 @@ import type { TrackerRowProps } from "./tracker-row";
 const LOGO = { width: 24, height: 24 };
 
 export function TrackerRow(props: TrackerRowProps) {
+  const { name, logo } = props.tracker;
   const row = useTrackerRow(props);
   const m3 = useThemeM3Colors();
   if (!row) return null;
@@ -25,14 +25,14 @@ export function TrackerRow(props: TrackerRowProps) {
       colors={{ containerColor: m3.surfaceContainerHighest }}
       verticalAlignment="center"
       onPress={row.onPress}
-      accessibilityLabel={`${mangaupdates.name}, ${row.spoken}`}
+      accessibilityLabel={`${name}, ${row.spoken}`}
     >
       <SegmentedListItem.Leading>
         <RNHostView matchContents>
-          <Image source={mangaupdates.logo} style={LOGO} />
+          <Image source={logo} style={LOGO} />
         </RNHostView>
       </SegmentedListItem.Leading>
-      <Text>{mangaupdates.name}</Text>
+      <Text>{name}</Text>
       <SegmentedListItem.Supporting>
         <Text
           style={{ typography: "bodyMedium" }}

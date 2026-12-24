@@ -3,14 +3,16 @@ import { catalogFor } from "@/features/manga/utils/catalog";
 import { anilistIdOf, type MangaKey } from "@/features/manga/utils/manga-key";
 import type { MediaListStatus } from "@/graphql/types.generated";
 import { session$ } from "@/state/session";
-import { setLink } from "../../state/links";
-import { TrackerAuthError } from "../../utils/request";
-import { fromRating, listOf, readListed, readRating, statusOf } from "../list";
-import { mangaupdatesAccount$ } from "./account";
+import { trackerOf } from "../registry";
+import type { Tracker, TrackerId } from "../tracker";
+import { TrackerAuthError } from "../utils/request";
+import { fromSiteScore } from "../utils/score";
+import { accountOf } from "./account";
+import { setLink } from "./links";
 import { forgetToken, valuesOf } from "./send";
 import { forgetSends, queueSend } from "./sends";
 
-/** A side's list data; the rating is MangaUpdates' 0 to 10. */
+/** A side's list data; the rating is in the site's scale. */
 export interface Side {
   status: MediaListStatus;
   progress: number;
@@ -33,36 +35,42 @@ function checkSent(key: MangaKey) {
     throw new LinkError("Your last change hasn't reached AniList yet");
 }
 
-/** The manga's list data here and the series' on MangaUpdates. */
-export async function readSides(key: MangaKey, series: string): Promise<Sides> {
+/** The manga's list data here and the series' on the site. */
+export async function readSides(
+  id: TrackerId,
+  key: MangaKey,
+  series: string,
+): Promise<Sides> {
   checkSent(key);
-  const token = mangaupdatesAccount$.token.peek();
-  if (!token) throw new LinkError("Sign in to MangaUpdates again");
+  const tracker = trackerOf(id);
+  const token = accountOf(id).token.peek();
+  if (!token) throw new LinkError(`Sign in to ${tracker.name} again`);
   try {
-    return await compare(key, series, token);
+    return await compare(tracker, key, series, token);
   } catch (error) {
     if (!(error instanceof TrackerAuthError)) throw error;
-    forgetToken(token);
-    throw new LinkError("Sign in to MangaUpdates again");
+    forgetToken(id, token);
+    throw new LinkError(`Sign in to ${tracker.name} again`);
   }
 }
 
 async function compare(
+  tracker: Tracker,
   key: MangaKey,
   series: string,
   token: string,
 ): Promise<Sides> {
-  const mine = await valuesOf(key);
-  const listed = await readListed(token, series);
+  const mine = await valuesOf(tracker, key);
+  const listed = await tracker.read(token, series);
   if (!listed) return { mine, differ: false };
   const theirs = {
-    // Rereading is Reading there: equal lists keep the status it has here.
+    // Kept as one status there (Rereading as Reading), it stays as it is here.
     status:
-      mine && listOf(mine.status) === listed.list
+      mine && tracker.statusFor(mine.status) === listed.status
         ? mine.status
-        : statusOf(listed.list),
+        : listed.status,
     progress: listed.chapter,
-    rating: await readRating(token, series),
+    rating: await tracker.readScore(token, series),
   };
   return {
     mine,
@@ -78,6 +86,7 @@ async function compare(
 
 /** Links the manga to `series` and makes both sides hold what `keep` has. */
 export async function linkSeries(
+  id: TrackerId,
   key: MangaKey,
   series: string,
   { mine, theirs }: Sides,
@@ -92,18 +101,22 @@ export async function linkSeries(
       mediaId: anilistIdOf(key) ?? 0,
       status: theirs.status,
       progress: theirs.progress,
-      score: fromRating(theirs.rating || mine?.rating || 0, format),
+      score: fromSiteScore(
+        trackerOf(id),
+        theirs.rating || mine?.rating || 0,
+        format,
+      ),
     });
   }
-  setLink(key, "mangaupdates", series);
+  setLink(key, id, series);
   // What waited was for the series it was linked to before.
-  forgetSends(key);
+  forgetSends(id, key);
   if (keep === "mine" && mine)
-    queueSend(key, { lower: true, ...(mine.rating && { score: true }) });
+    queueSend(id, key, { lower: true, ...(mine.rating && { score: true }) });
 }
 
-/** Stops sending the manga's saves; its MangaUpdates entry stays as it is. */
-export function unlinkSeries(key: MangaKey) {
-  setLink(key, "mangaupdates", null);
-  forgetSends(key);
+/** Stops sending the manga's saves; its entry on the site stays as it is. */
+export function unlinkSeries(id: TrackerId, key: MangaKey) {
+  setLink(key, id, null);
+  forgetSends(id, key);
 }

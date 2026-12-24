@@ -13,14 +13,15 @@ import {
 import { SheetHeader } from "@/components/blocks/sheet-header";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import type { Tracker } from "@/features/trackers/tracker";
 import { useFontFamily } from "@/hooks/use-font";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
-import { SIGN_IN_HINT, SIGN_IN_TITLE } from "./constants";
+import { signInHint, signInTitle } from "./constants";
 import { useSignIn } from "./hooks/use-sign-in";
 import type { SignInSheetProps } from "./sign-in-sheet";
 
-function Form({ onDone }: { onDone: () => void }) {
-  const form = useSignIn(onDone);
+function Form({ tracker, onDone }: { tracker: Tracker; onDone: () => void }) {
+  const form = useSignIn(tracker, onDone);
   const username = useNativeState("");
   const password = useNativeState("");
   const fontFamily = useFontFamily("normal");
@@ -32,7 +33,7 @@ function Form({ onDone }: { onDone: () => void }) {
       modifiers={[fillMaxWidth(), verticalScroll(), padding(16, 0, 16, 16)]}
     >
       <Text style={{ typography: "bodyMedium" }} color={m3.onSurfaceVariant}>
-        {SIGN_IN_HINT}
+        {signInHint(tracker.name)}
       </Text>
       <OutlinedTextField
         value={username}
@@ -87,12 +88,16 @@ function Form({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function SignInSheet({ isPresented, onDismiss }: SignInSheetProps) {
+export function SignInSheet({
+  tracker,
+  isPresented,
+  onDismiss,
+}: SignInSheetProps) {
   return (
     <BottomSheet isPresented={isPresented} onDismiss={onDismiss} expanded>
-      <SheetHeader title={SIGN_IN_TITLE} />
+      <SheetHeader title={signInTitle(tracker.name)} />
       {/* Remade as it closes: a mounted sheet would keep the password. */}
-      <Form key={String(isPresented)} onDone={onDismiss} />
+      <Form tracker={tracker} key={String(isPresented)} onDone={onDismiss} />
     </BottomSheet>
   );
 }

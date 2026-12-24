@@ -5,6 +5,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { MangaTracking } from "@/features/manga/hooks/use-tracking-entry";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
+import { trackers } from "@/features/trackers/registry";
 import { CustomLists } from "./custom-lists";
 import { DateView } from "./date-view";
 import { useTrackingSheet } from "./hooks/use-tracking-sheet";
@@ -119,14 +120,16 @@ export function TrackingSheet({
           canScore={sheet.canScore}
           saved={sheet.saved}
           removalNote={sheet.removalNote}
-          tracker={
+          trackers={trackers.map((tracker) => (
             <TrackerRow
+              key={tracker.id}
+              tracker={tracker}
               manga={manga}
               tracked={!!form.status}
               isPresented={isPresented}
               onLeave={onDismiss}
             />
-          }
+          ))}
         />
       )}
     </BottomSheet>

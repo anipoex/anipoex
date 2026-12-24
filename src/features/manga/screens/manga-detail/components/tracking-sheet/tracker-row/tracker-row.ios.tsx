@@ -14,7 +14,6 @@ import { Text } from "@/components/native/swift-ui/text";
 import { RNHostView } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
-import { mangaupdates } from "@/features/trackers/definitions";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useTrackerRow } from "./hooks/use-tracker-row";
 import type { TrackerRowProps } from "./tracker-row";
@@ -22,6 +21,7 @@ import type { TrackerRowProps } from "./tracker-row";
 const LOGO = { width: 16, height: 16 };
 
 export function TrackerRow(props: TrackerRowProps) {
+  const { name, logo } = props.tracker;
   const row = useTrackerRow(props);
   const [muted, destructive] = useThemeColor(["muted", "destructive"]);
   if (!row) return null;
@@ -38,13 +38,13 @@ export function TrackerRow(props: TrackerRowProps) {
           cornerRadius: 24,
         }),
         accessibilityElement("ignore"),
-        accessibilityLabel(`${mangaupdates.name}, ${row.spoken}`),
+        accessibilityLabel(`${name}, ${row.spoken}`),
       ]}
     >
       <RNHostView matchContents>
-        <Image source={mangaupdates.logo} style={LOGO} />
+        <Image source={logo} style={LOGO} />
       </RNHostView>
-      <Text modifiers={[foregroundStyle("primary")]}>{mangaupdates.name}</Text>
+      <Text modifiers={[foregroundStyle("primary")]}>{name}</Text>
       <Spacer />
       <Text
         textStyle="subheadline"

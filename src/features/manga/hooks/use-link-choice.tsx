@@ -9,7 +9,8 @@ import {
   readSides,
   type Side,
   type Sides,
-} from "@/features/trackers/mangaupdates/state/link";
+} from "@/features/trackers/state/link-series";
+import type { Tracker } from "@/features/trackers/tracker";
 import { failed, succeeded } from "@/utils/haptics";
 
 interface Pick {
@@ -23,8 +24,9 @@ const summary = ({ status, progress, rating }: Side) =>
     .filter(Boolean)
     .join(", ");
 
-/** Links `link` to a series, asking first which side's data to keep. */
+/** Links `link` to a series on `tracker`, asking which side's data to keep. */
 export function useLinkChoice(
+  { id, name }: Tracker,
   link: MangaKey | undefined,
   {
     onStart,
@@ -48,9 +50,9 @@ export function useLinkChoice(
     async (series: string, title: string) => {
       if (!link || busy.current) return;
       busy.current = true;
-      onStart("Reading your MangaUpdates list…");
+      onStart(`Reading your ${name} list…`);
       try {
-        setPick({ series, title, sides: await readSides(link, series) });
+        setPick({ series, title, sides: await readSides(id, link, series) });
         onRead?.();
         setOpen(true);
       } catch (error) {
@@ -58,13 +60,13 @@ export function useLinkChoice(
         onError(
           error instanceof LinkError
             ? error.message
-            : "Couldn't read your MangaUpdates list",
+            : `Couldn't read your ${name} list`,
         );
       } finally {
         busy.current = false;
       }
     },
-    [link, onStart, onRead, onError],
+    [id, name, link, onStart, onRead, onError],
   );
 
   const confirm = async (
@@ -74,7 +76,7 @@ export function useLinkChoice(
     if (!link || busy.current) return;
     busy.current = true;
     try {
-      await linkSeries(link, series, sides, keep);
+      await linkSeries(id, link, series, sides, keep);
       succeeded();
       toast(`Linked to “${title}”`);
       onLinked();
@@ -95,7 +97,7 @@ export function useLinkChoice(
             onPress: () => void confirm(pick, "mine"),
           },
           {
-            label: `Keep MangaUpdates' (${summary(theirs)})`,
+            label: `Keep ${name}${name.endsWith("s") ? "'" : "'s"} (${summary(theirs)})`,
             onPress: () => void confirm(pick, "theirs"),
           },
         ]
@@ -116,8 +118,8 @@ export function useLinkChoice(
         title={`Link to “${pick?.title ?? ""}”?`}
         description={
           differ
-            ? "It's already on your MangaUpdates list with other values. Keep which?"
-            : "Your saves of this manga go to your MangaUpdates list too."
+            ? `It's already on your ${name} list with other values. Keep which?`
+            : `Your saves of this manga go to your ${name} list too.`
         }
         open={open}
         onOpenChange={setOpen}

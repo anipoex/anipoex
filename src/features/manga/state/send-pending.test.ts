@@ -332,15 +332,13 @@ describe("sendPending", () => {
   });
 
   it("passes MangaUpdates a change AniList had already taken", async () => {
-    const { mangaupdatesAccount$ } = await import(
-      "@/features/trackers/mangaupdates/state/account"
-    );
-    const { sends$ } = await import(
-      "@/features/trackers/mangaupdates/state/sends"
-    );
+    const { accountOf } = await import("@/features/trackers/state/account");
+    const { sendsOf } = await import("@/features/trackers/state/sends");
     const { trackerLinks$ } = await import(
       "@/features/trackers/state/tracker-links"
     );
+    const mangaupdatesAccount$ = accountOf("mangaupdates");
+    const sends$ = sendsOf("mangaupdates");
     mangaupdatesAccount$.user.set({ name: "Example" });
     trackerLinks$.set({ [MEDIA_ID]: { mangaupdates: "9" } });
     cache.writeQuery({

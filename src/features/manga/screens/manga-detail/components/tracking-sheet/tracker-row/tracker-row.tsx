@@ -4,10 +4,11 @@ import { Button } from "panelui-web/button";
 import { Icon, Icons } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
-import { mangaupdates } from "@/features/trackers/definitions";
+import type { Tracker } from "@/features/trackers/tracker";
 import { useTrackerRow } from "./hooks/use-tracker-row";
 
 export interface TrackerRowProps {
+  tracker: Tracker;
   manga: MangaDetail;
   /** In one of the user's lists. */
   tracked: boolean;
@@ -16,8 +17,9 @@ export interface TrackerRowProps {
   onLeave: () => void;
 }
 
-/** Whether the manga's saves reach the user's MangaUpdates list. */
+/** Whether the manga's saves reach the user's list on the tracker. */
 export function TrackerRow(props: TrackerRowProps) {
+  const { name, logo } = props.tracker;
   const row = useTrackerRow(props);
   if (!row) return null;
 
@@ -28,9 +30,9 @@ export function TrackerRow(props: TrackerRowProps) {
       className="mt-3 h-auto min-h-11 w-full justify-start gap-3 py-2 whitespace-normal"
       onClick={row.onPress}
     >
-      <Image source={mangaupdates.logo} className="size-4" aria-hidden />
+      <Image source={logo} className="size-4" aria-hidden />
       <Typography type="body-sm" weight="medium">
-        {mangaupdates.name}
+        {name}
       </Typography>
       <Typography
         type="body-sm"

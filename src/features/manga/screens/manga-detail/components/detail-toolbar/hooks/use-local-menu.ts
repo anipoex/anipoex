@@ -15,10 +15,7 @@ import { isLive } from "@/features/local-catalog/utils/files";
 import { localCatalog } from "@/features/manga/utils/catalog";
 import { keyParts, type MangaKey } from "@/features/manga/utils/manga-key";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
-import {
-  REMOVAL_NOTE,
-  removesSent,
-} from "@/features/trackers/mangaupdates/state/sends";
+import { leaves, removalNote } from "@/features/trackers/state/sends";
 import { failed } from "@/utils/haptics";
 
 function remove(key: MangaKey, title: string, goBack: () => void) {
@@ -62,7 +59,7 @@ export function useLocalMenu(manga: MangaDetail): MenuAction[] {
       ?.catalog.manga.find((e) => e.id === id);
     return !!row && isLive(row);
   });
-  const sent = useValue(() => !!key && removesSent(key));
+  const sites = useValue(() => (key ? leaves(key) : ""));
   if (!own || !key) return [];
   const title = manga.title?.userPreferred ?? "this manga";
   return [
@@ -86,7 +83,7 @@ export function useLocalMenu(manga: MangaDetail): MenuAction[] {
         title: `Delete “${title}”?`,
         description: [
           "It leaves your lists and its progress goes, on every device that syncs this catalog.",
-          sent && REMOVAL_NOTE,
+          sites && removalNote(sites),
         ]
           .filter(Boolean)
           .join(" "),

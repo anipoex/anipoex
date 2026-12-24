@@ -102,7 +102,7 @@ export function Overview({
   canScore,
   saved,
   removalNote,
-  tracker,
+  trackers,
 }: OverviewProps) {
   const { isLandscape } = useBreakpoint();
   const m3 = useThemeM3Colors();
@@ -198,7 +198,7 @@ export function Overview({
             {saved}
           </Text>
         )}
-        {tracker}
+        {trackers}
       </Column>
     </Column>
   );

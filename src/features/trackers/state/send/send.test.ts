@@ -12,6 +12,7 @@ import { observable } from "@legendapp/state";
 import { mockClient } from "@/graphql/client.mock";
 import { MediaListStatus, ScoreFormat } from "@/graphql/types.generated";
 import { mockReactNative } from "@/utils/react-native.mock";
+import type { Listed, Tracker } from "../../tracker";
 
 mock.module("expo-constants", () => ({ default: { expoConfig: {} } }));
 mock.module("expo-haptics", () => ({
@@ -59,7 +60,7 @@ const session$ = observable({
 });
 mock.module("@/state/session", () => ({ session$ }));
 
-const { linkOf, setLink } = await import("../../state/links");
+const { linkOf, moveLinks, setLink } = await import("../links");
 const { networkAnswered, setSystem } = await import("@/state/network");
 const { resetLocalCatalog, setLocalDocs, localCatalog$ } = await import(
   "@/features/local-catalog/state/local-catalog"
@@ -75,17 +76,20 @@ const { MangaMediaFragmentDoc, MangaTrackingFragmentDoc } = await import(
   "@/features/manga/graphql/manga-fragments.generated"
 );
 const { mangaupdates } = await import("../../definitions");
-const { trackerLinks$ } = await import("../../state/tracker-links");
-const { resetTrackerRequests } = await import("../../utils/request");
-const { signOut } = await import("../sign-in");
-const { mangaupdatesAccount$ } = await import("./account");
-const { linkSeries, readSides, unlinkSeries } = await import("./link");
+const { trackerLinks$ } = await import("../tracker-links");
+const { trackers } = await import("../../registry");
+const { resetTrackerRequests, TrackerBusyError } = await import(
+  "../../utils/request"
+);
+const { signIn, signOut } = await import("../sign-in");
+const { accountOf } = await import("../account");
+const { linkSeries, readSides, unlinkSeries } = await import("../link-series");
 const { sendNow, sendSaves } = await import("./send");
-const { moveSend, removesSent, sends$, sent$ } = await import("./sends");
+const { leaves, moveSends, sendsOf, sentOf } = await import("../sends");
 const { unsentAction, unsentError } = await import(
   "@/features/activity/utils/unsent"
 );
-const { DIFFERS } = await import("../utils/row-state");
+const { differs } = await import("../../utils/row-state");
 const { discardPending, retryUnsent } = await import(
   "@/features/activity/utils/actions"
 );
@@ -94,6 +98,10 @@ const { pendingCount, stuckCount, unsentIds, waitingIds } = await import(
 );
 
 const KEY = "local:7";
+const ID = "mangaupdates";
+const DIFFERS = differs("MangaUpdates");
+const mangaupdatesAccount$ = accountOf(ID);
+const [sends$, sent$] = [sendsOf(ID), sentOf(ID)];
 
 /** MangaUpdates' side: what it holds, what it was asked, how it fails. */
 let site: {
@@ -239,7 +247,7 @@ describe("what is queued", () => {
 
   it("forgets everything on sign-out", async () => {
     await save(6);
-    signOut();
+    signOut(ID);
     expect(sends$.peek()).toEqual({});
   });
 });
@@ -370,16 +378,16 @@ describe("the last send", () => {
     expect(sent$[KEY].peek()).toBeUndefined();
     await sendSaves();
     expect(sent$[KEY].peek()).toBeGreaterThan(0);
-    unlinkSeries(KEY);
+    unlinkSeries(ID, KEY);
     expect(sent$[KEY].peek()).toBeUndefined();
     sent$[KEY].set(1);
-    signOut();
+    signOut(ID);
     expect(sent$.peek()).toEqual({});
   });
 
   it("moves with the manga", () => {
     sent$[KEY].set(5);
-    moveSend({ from: KEY, to: "5" as never });
+    moveSends({ from: KEY, to: "5" as never });
     expect(sent$.peek()).toEqual({ "5": 5 });
   });
 
@@ -394,14 +402,14 @@ describe("the last send", () => {
 describe("Send now", () => {
   it("sends what changed elsewhere, the score too", async () => {
     setEntry({ status: "CURRENT", progress: 9, score: 90 });
-    await sendNow(KEY);
+    await sendNow(ID, KEY);
     expect(listed()).toEqual({ list_id: 0, chapter: 9 });
     expect(site.rating).toBe(9);
   });
 
   it("leaves a rating alone when there is no score here", async () => {
     setEntry({ status: "CURRENT", progress: 9, score: 0 });
-    await sendNow(KEY);
+    await sendNow(ID, KEY);
     expect(site.rating).toBe(8);
   });
 
@@ -411,7 +419,7 @@ describe("Send now", () => {
     await sendSaves();
     expect(sends$[KEY].error.peek()).toBeTruthy();
     site.fail = undefined;
-    await sendNow(KEY);
+    await sendNow(ID, KEY);
     expect(listed()).toBeUndefined();
   });
 });
@@ -470,7 +478,7 @@ describe("Activity's rows", () => {
     await sendSaves();
     expect(sends$[KEY].error.peek()).toBe(DIFFERS);
     discardPending(`mangaupdates/${KEY}`);
-    expect(removesSent(KEY)).toBe(false);
+    expect(leaves(KEY)).toBe("");
 
     await save(7);
     await sendSaves();
@@ -479,7 +487,7 @@ describe("Activity's rows", () => {
     await localCatalog.remove(KEY, 0);
     // Tracked again on another device, which queues nothing here.
     setEntry({ status: "CURRENT", progress: 9, score: 80 });
-    expect(removesSent(KEY)).toBe(false);
+    expect(leaves(KEY)).toBe("");
     await localCatalog.remove(KEY, 0);
     await sendSaves();
     expect(site.writes).toEqual([]);
@@ -502,7 +510,7 @@ describe("Activity's rows", () => {
   it("writes nothing once discarded or unlinked during the read", async () => {
     for (const drop of [
       () => discardPending(`mangaupdates/${KEY}`),
-      () => unlinkSeries(KEY),
+      () => unlinkSeries(ID, KEY),
     ]) {
       setEntry({ status: "CURRENT", progress: 5, score: 80 });
       await save(6);
@@ -542,13 +550,13 @@ describe("Activity's rows", () => {
 
 describe("linking", () => {
   const link = async (keep: "mine" | "theirs") =>
-    linkSeries(KEY, "9", await readSides(KEY, "9"), keep);
+    linkSeries(ID, KEY, "9", await readSides(ID, KEY, "9"), keep);
   const linked = () => linkOf(KEY, "mangaupdates");
 
   beforeEach(() => setLink(KEY, "mangaupdates", null));
 
   it("asks only when both sides have data that isn't the same", async () => {
-    const differ = async () => (await readSides(KEY, "9")).differ;
+    const differ = async () => (await readSides(ID, KEY, "9")).differ;
     expect(await differ()).toBe(false);
     site.rating = undefined;
     expect(await differ()).toBe(false);
@@ -606,23 +614,23 @@ describe("linking", () => {
   it("waits for a change still to reach AniList", async () => {
     trackerLinks$.set({});
     pendingEntries$[30002].set({ at: 1, progress: 8 });
-    await expect(readSides("30002", "9")).rejects.toThrow("hasn't reached");
+    await expect(readSides(ID, "30002", "9")).rejects.toThrow("hasn't reached");
     await expect(
-      linkSeries("30002", "9", { differ: false }, "mine"),
+      linkSeries(ID, "30002", "9", { differ: false }, "mine"),
     ).rejects.toThrow("hasn't reached");
     expect(linkOf("30002", "mangaupdates")).toBeUndefined();
   });
 
   it("asks to sign in again when the token is refused", async () => {
     site.fail = () => 401;
-    await expect(readSides(KEY, "9")).rejects.toThrow("Sign in");
+    await expect(readSides(ID, KEY, "9")).rejects.toThrow("Sign in");
     expect(mangaupdatesAccount$.token.peek()).toBeUndefined();
   });
 
   it("unlinks without touching the MangaUpdates list", async () => {
     await link("mine");
     await save(6);
-    unlinkSeries(KEY);
+    unlinkSeries(ID, KEY);
     await sendSaves();
     expect(linked()).toBeUndefined();
     expect(site.writes).toEqual([]);
@@ -796,5 +804,122 @@ describe("AniList manga", () => {
     await removeTracking(30002, 70);
     await sendSaves();
     expect(site.writes).toEqual(["POST /lists/series/delete"]);
+  });
+});
+
+describe("a second tracker", () => {
+  const FAKE = "myanimelist";
+  let held: Listed | null = null;
+  let score = 0;
+  let busy = false;
+  let slow: Promise<void> | undefined;
+  /** Scores 0 to 10 with no decimals. */
+  const fake: Tracker = {
+    id: FAKE,
+    name: "Example",
+    api: "",
+    site: "",
+    mangaUrl: (id) => `https://example.com/${id}`,
+    signIn: async (name) => ({ token: "token-f", name }),
+    signOut: async () => {},
+    read: async () => {
+      await slow;
+      if (busy) throw new TrackerBusyError("busy");
+      return held;
+    },
+    save: async (_token, _series, next) => {
+      held = next;
+    },
+    remove: async () => {
+      held = null;
+    },
+    readScore: async () => score,
+    saveScore: async (_token, _series, next) => {
+      score = next;
+    },
+    statusFor: (status) => status,
+    toScore: (hundred) => Math.round(hundred / 10),
+    fromScore: (own) => own * 10,
+  };
+
+  beforeEach(async () => {
+    [held, score, busy] = [null, 0, false];
+    trackers.push(fake);
+    await signIn(FAKE, "typed", "password-1");
+    setLink(KEY, FAKE, "4");
+  });
+  afterEach(() => {
+    signOut(FAKE);
+    trackers.splice(trackers.indexOf(fake), 1);
+  });
+
+  it("gets each save too, in its own scale", async () => {
+    await save(6, 85);
+    await sendSaves();
+    expect(held).toEqual({ status: MediaListStatus.Current, chapter: 6 });
+    expect(score).toBe(9);
+    expect(site.listed?.chapter).toBe(6);
+    expect(site.rating).toBe(8.5);
+    expect(leaves(KEY)).toBe("MangaUpdates and Example");
+    await localCatalog.remove(KEY, 0);
+    await sendSaves();
+    expect(held).toBeNull();
+    expect(listed()).toBeUndefined();
+  });
+
+  it("keeps what it's too busy for, holding back no other", async () => {
+    busy = true;
+    await save(6);
+    await sendSaves();
+    expect(site.listed?.chapter).toBe(6);
+    expect(waitingIds()).toBe(`${FAKE}/${KEY}`);
+    busy = false;
+    await sendSaves();
+    expect(waitingIds()).toBe("");
+  });
+
+  it("holds back no other while it answers slowly", async () => {
+    let answerNow = () => {};
+    slow = new Promise((done) => {
+      answerNow = done;
+    });
+    await save(6);
+    const sending = sendSaves();
+    await Bun.sleep(5);
+    await save(7);
+    void sendSaves();
+    await Bun.sleep(5);
+    expect(site.listed?.chapter).toBe(7);
+    slow = undefined;
+    answerNow();
+    await sending;
+    expect(held?.chapter).toBe(7);
+  });
+
+  it("links a manga tracked on another site, kept as it moves there", () => {
+    const docs = localCatalog$.docs.peek();
+    if (!docs) throw new Error("No docs");
+    const to = "mangaupdates:9";
+    moveLinks({ from: KEY, to }, () =>
+      setLocalDocs({
+        ...docs,
+        progress: {
+          ...docs.progress,
+          manga: { [to]: { status: "CURRENT", updatedAt: 1 } },
+        },
+      }),
+    );
+    expect(linkOf(to, FAKE)).toBe("4");
+    setLink(to, FAKE, null);
+    expect(linkOf(to, FAKE)).toBeUndefined();
+  });
+
+  it("links and unlinks on its own", async () => {
+    const sides = await readSides(FAKE, KEY, "5");
+    await linkSeries(FAKE, KEY, "5", sides, "mine");
+    expect(sendsOf(FAKE)[KEY].peek()?.series).toBe("5");
+    unlinkSeries(FAKE, KEY);
+    expect(sendsOf(FAKE).peek()).toEqual({});
+    expect([linkOf(KEY, FAKE), linkOf(KEY, ID)]).toEqual([undefined, "9"]);
   });
 });

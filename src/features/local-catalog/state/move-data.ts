@@ -28,8 +28,8 @@ import {
 import { seenReach$ } from "@/features/manga/state/seen-reach";
 import { source$ } from "@/features/manga/state/source";
 import { readMatch } from "@/features/manga/utils/source-match";
-import { moveSend } from "@/features/trackers/mangaupdates/state/sends";
-import { moveLink } from "@/features/trackers/state/links";
+import { moveLinks } from "@/features/trackers/state/links";
+import { moveSends } from "@/features/trackers/state/sends";
 import { ObservablePersist } from "@/state/observable-persist";
 import { noop } from "@/utils/utils";
 import {
@@ -155,8 +155,8 @@ export function commitMove(
   docs: Parameters<typeof setLocalDocs>[0],
 ) {
   started.add(move.from);
-  moveLink(move, "mangaupdates", () => setLocalDocs(docs));
-  moveSend(move);
+  moveLinks(move, () => setLocalDocs(docs));
+  moveSends(move);
   return carry(move, true);
 }
 
@@ -170,7 +170,7 @@ observe(() => {
     if (!live.has(from as Move["from"])) carried$[from].delete();
   for (const move of moves) {
     if (carried$[move.from].peek() || started.has(move.from)) continue;
-    moveSend(move);
+    moveSends(move);
     void carry(move, false);
   }
 });

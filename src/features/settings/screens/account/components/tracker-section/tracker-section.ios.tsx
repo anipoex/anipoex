@@ -5,15 +5,14 @@ import { Text, useFont } from "@/components/native/swift-ui/text";
 import { Dialog } from "@/components/ui/dialog";
 import { RNHostView } from "@/components/ui/host";
 import { useRowBackground } from "@/features/settings/hooks/use-row-background";
-import { mangaupdates } from "@/features/trackers/definitions";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { useMangaUpdatesSection } from "./hooks/use-mangaupdates-section";
-import type { MangaUpdatesSectionProps } from "./mangaupdates-section";
+import { useTrackerSection } from "./hooks/use-tracker-section";
+import type { TrackerSectionProps } from "./tracker-section";
 
 const LOGO = { width: 24, height: 24 };
 
-export function MangaUpdatesSection({ onSignIn }: MangaUpdatesSectionProps) {
-  const account = useMangaUpdatesSection();
+export function TrackerSection({ tracker, onSignIn }: TrackerSectionProps) {
+  const account = useTrackerSection(tracker);
   const rowBackground = useRowBackground();
   const destructive = useThemeColor("destructive");
   const font = useFont("body");
@@ -25,10 +24,10 @@ export function MangaUpdatesSection({ onSignIn }: MangaUpdatesSectionProps) {
     >
       <HStack spacing={12}>
         <RNHostView matchContents>
-          <Image source={mangaupdates.logo} style={LOGO} />
+          <Image source={tracker.logo} style={LOGO} />
         </RNHostView>
         <VStack alignment="leading" spacing={2}>
-          <Text>{mangaupdates.name}</Text>
+          <Text>{tracker.name}</Text>
           <Text
             textStyle="subheadline"
             modifiers={[
@@ -43,14 +42,14 @@ export function MangaUpdatesSection({ onSignIn }: MangaUpdatesSectionProps) {
       </HStack>
       {account.canSignIn && (
         <Button
-          label="Sign in to MangaUpdates"
+          label={`Sign in to ${tracker.name}`}
           onPress={onSignIn}
           modifiers={[font]}
         />
       )}
       {account.canSignOut && (
         <Button
-          label="Sign out of MangaUpdates"
+          label={`Sign out of ${tracker.name}`}
           role="destructive"
           onPress={account.signOut}
           modifiers={[font]}

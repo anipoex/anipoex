@@ -1,6 +1,6 @@
 import { observable } from "@legendapp/state";
 import { AppState } from "react-native";
-import { noteSave } from "@/features/trackers/mangaupdates/state/sends";
+import { noteSave } from "@/features/trackers/state/sends";
 import { cache, cacheRestored, client, onAnswered } from "@/graphql/client";
 import { endHold, heldUntil, holdFor, rateLimitWait } from "@/graphql/utils";
 import { network$, onReconnect } from "@/state/network";

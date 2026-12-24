@@ -7,8 +7,9 @@ import {
   keyParts,
   type MangaKey,
 } from "@/features/manga/utils/manga-key";
-import { sends$ } from "@/features/trackers/mangaupdates/state/sends";
 import { series$ } from "@/features/trackers/mangaupdates/state/series";
+import { trackers } from "@/features/trackers/registry";
+import { sendsOf } from "@/features/trackers/state/sends";
 
 /** A manga's cached title and cover, wherever it's kept. */
 export function useMangaTitle(key: MangaKey | null) {
@@ -19,8 +20,9 @@ export function useMangaTitle(key: MangaKey | null) {
     () =>
       local()?.title?.userPreferred ??
       (key
-        ? (sends$[key].title.get() ??
-          series$.byId.get()?.[keyParts(key).id]?.title)
+        ? (trackers
+            .map(({ id }) => sendsOf(id)[key].title.get())
+            .find(Boolean) ?? series$.byId.get()?.[keyParts(key).id]?.title)
         : undefined),
   );
   const localCover = useValue(() => local()?.coverImage?.medium);

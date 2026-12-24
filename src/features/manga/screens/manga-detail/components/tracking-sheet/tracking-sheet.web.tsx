@@ -1,5 +1,6 @@
 import { Sheet } from "panelui-web/sheet";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { trackers } from "@/features/trackers/registry";
 import { noop } from "@/utils/utils";
 import { CustomLists } from "./custom-lists";
 import { DateView } from "./date-view";
@@ -49,14 +50,16 @@ export function TrackingSheet({
         canScore={sheet.canScore}
         saved={sheet.saved}
         removalNote={sheet.removalNote}
-        tracker={
+        trackers={trackers.map((tracker) => (
           <TrackerRow
+            key={tracker.id}
+            tracker={tracker}
             manga={manga}
             tracked={!!form.status}
             isPresented={isPresented}
             onLeave={onDismiss}
           />
-        }
+        ))}
       />
       <Sheet.Next name="status" showClose={false}>
         <Status

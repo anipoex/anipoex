@@ -11,16 +11,15 @@ import { Dialog } from "@/components/ui/dialog";
 import { RNHostView } from "@/components/ui/host";
 import { Label } from "@/features/settings/components/label";
 import { useRowProps } from "@/features/settings/hooks/use-row-props";
-import { mangaupdates } from "@/features/trackers/definitions";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
-import { useMangaUpdatesSection } from "./hooks/use-mangaupdates-section";
-import type { MangaUpdatesSectionProps } from "./mangaupdates-section";
+import { useTrackerSection } from "./hooks/use-tracker-section";
+import type { TrackerSectionProps } from "./tracker-section";
 
 const LOGO = { width: 24, height: 24 };
 const LABEL = { typography: "labelLarge" } as const;
 
-export function MangaUpdatesSection({ onSignIn }: MangaUpdatesSectionProps) {
-  const account = useMangaUpdatesSection();
+export function TrackerSection({ tracker, onSignIn }: TrackerSectionProps) {
+  const account = useTrackerSection(tracker);
   const m3 = useThemeM3Colors();
   const row = useRowProps();
 
@@ -30,10 +29,10 @@ export function MangaUpdatesSection({ onSignIn }: MangaUpdatesSectionProps) {
       <SegmentedListItem index={0} count={1} {...row}>
         <SegmentedListItem.Leading>
           <RNHostView matchContents>
-            <Image source={mangaupdates.logo} style={LOGO} />
+            <Image source={tracker.logo} style={LOGO} />
           </RNHostView>
         </SegmentedListItem.Leading>
-        <Text>{mangaupdates.name}</Text>
+        <Text>{tracker.name}</Text>
         <SegmentedListItem.Supporting>
           <Text
             style={{ typography: "bodyMedium" }}
@@ -50,7 +49,7 @@ export function MangaUpdatesSection({ onSignIn }: MangaUpdatesSectionProps) {
                   style={LABEL}
                   modifiers={[
                     semantics({
-                      contentDescription: "Sign in to MangaUpdates",
+                      contentDescription: `Sign in to ${tracker.name}`,
                     }),
                   ]}
                 >
@@ -67,7 +66,7 @@ export function MangaUpdatesSection({ onSignIn }: MangaUpdatesSectionProps) {
                   style={LABEL}
                   modifiers={[
                     semantics({
-                      contentDescription: "Sign out of MangaUpdates",
+                      contentDescription: `Sign out of ${tracker.name}`,
                     }),
                   ]}
                 >

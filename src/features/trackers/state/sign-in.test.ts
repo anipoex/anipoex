@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, expect, it, mock } from "bun:test";
+import { mockReactNative } from "@/utils/react-native.mock";
 
+mock.module("react-native", () => mockReactNative({}));
 mock.module("expo-constants", () => ({ default: { expoConfig: {} } }));
 const secure = new Map<string, string>();
 mock.module("expo-secure-store", () => ({
@@ -12,7 +14,7 @@ mock.module("expo-secure-store", () => ({
   },
 }));
 const tables: Record<string, unknown> = {};
-mock.module("@/state/observable-persist", () => ({
+mock.module("./observable-persist", () => ({
   ObservablePersist: class {
     getTable = (name: string) => tables[name];
     getMetadata = () => undefined;
@@ -25,7 +27,8 @@ mock.module("@/state/observable-persist", () => ({
   },
 }));
 
-const { mangaupdatesAccount$ } = await import("./state/account");
+const { accountOf } = await import("./account");
+const mangaupdatesAccount$ = accountOf("mangaupdates");
 const { signIn, signOut } = await import("./sign-in");
 const { TrackerAuthError, resetTrackerRequests } = await import(
   "../utils/request"
@@ -54,6 +57,7 @@ afterAll(resetTrackerRequests);
 
 it("keeps the token and the profile's name, never the password", async () => {
   await signIn(
+    "mangaupdates",
     "typed",
     "password-1",
     answering(loggedIn(), Response.json({ username: "Example" })),
@@ -72,6 +76,7 @@ it("keeps the token and the profile's name, never the password", async () => {
 
 it("keeps nothing after a wrong password", async () => {
   const failure = await signIn(
+    "mangaupdates",
     "typed",
     "password-1",
     answering(new Response("", { status: 401 })),
@@ -83,27 +88,29 @@ it("keeps nothing after a wrong password", async () => {
 });
 
 it("drops what waited for another account, and keeps its own", async () => {
-  const { sends$ } = await import("./state/sends");
+  const { sendsOf } = await import("./sends");
+  const sends$ = sendsOf("mangaupdates");
   const session = () =>
     answering(loggedIn(), Response.json({ username: "Example" }));
   const waiting = { "local:7": { at: 1, series: "9" } };
   mangaupdatesAccount$.user.set({ name: "example" });
   sends$.set(structuredClone(waiting));
-  await signIn("typed", "password-1", session());
+  await signIn("mangaupdates", "typed", "password-1", session());
   expect(sends$.peek()).toEqual(waiting);
   mangaupdatesAccount$.user.set({ name: "Someone" });
-  await signIn("typed", "password-1", session());
+  await signIn("mangaupdates", "typed", "password-1", session());
   expect(sends$.peek()).toEqual({});
 });
 
 it("fails when the answer has no token", async () => {
   await expect(
-    signIn("typed", "password-1", answering(Response.json({}))),
+    signIn("mangaupdates", "typed", "password-1", answering(Response.json({}))),
   ).rejects.toThrow("MangaUpdates sent no session");
 });
 
 it("keeps the sign-in when the profile can't be read", async () => {
   await signIn(
+    "mangaupdates",
     "typed",
     "password-1",
     answering(loggedIn(), new Response("", { status: 500 })),
@@ -118,8 +125,8 @@ it("ends a sign-in that a sign-out overtook", async () => {
     Response.json({ username: "Example" }),
     new Response(""),
   );
-  const signingIn = signIn("typed", "password-1", fetchFn);
-  signOut(fetchFn);
+  const signingIn = signIn("mangaupdates", "typed", "password-1", fetchFn);
+  signOut("mangaupdates", fetchFn);
   await expect(signingIn).rejects.toThrow("Signed out");
   // The logout waits for the tracker's spacing between requests.
   while (calls.length < 3) await settle();
@@ -131,7 +138,7 @@ it("ends a sign-in that a sign-out overtook", async () => {
 it("signs out at once, even if the site doesn't answer", async () => {
   mangaupdatesAccount$.token.set("token-1");
   mangaupdatesAccount$.user.set({ name: "Example" });
-  signOut(answering(new Error("offline")));
+  signOut("mangaupdates", answering(new Error("offline")));
   expect(mangaupdatesAccount$.token.peek()).toBeUndefined();
   expect(mangaupdatesAccount$.user.peek()).toBeUndefined();
   await settle();
@@ -143,7 +150,7 @@ it("signs out at once, even if the site doesn't answer", async () => {
 });
 
 it("asks nothing of the site when not signed in", async () => {
-  signOut(answering());
+  signOut("mangaupdates", answering());
   await settle();
   expect(calls).toHaveLength(0);
 });

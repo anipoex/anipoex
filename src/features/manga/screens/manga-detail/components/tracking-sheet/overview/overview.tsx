@@ -36,8 +36,8 @@ export interface OverviewProps {
   saved?: string;
   /** What else a removal does, said in its question. */
   removalNote?: string;
-  /** The row of the tracker the saves also go to. */
-  tracker: ReactNode;
+  /** The rows of the trackers the saves also go to. */
+  trackers: ReactNode;
 }
 
 /** A cell that opens its field's Sheet.Next. */
@@ -71,7 +71,7 @@ export function Overview({
   canScore,
   saved,
   removalNote,
-  tracker,
+  trackers,
 }: OverviewProps) {
   const status = form.status && MANGA_STATUSES[form.status];
 
@@ -123,7 +123,7 @@ export function Overview({
             {saved}
           </Typography>
         )}
-        {tracker}
+        {trackers}
       </Sheet.Body>
     </>
   );

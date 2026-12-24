@@ -2,7 +2,7 @@
 type: Persisted Store
 title: MangaUpdates sends
 description: Saves waiting to be sent to the user's MangaUpdates list, and when and how each goes out.
-resource: ../../src/features/trackers/mangaupdates/state/sends.ts
+resource: ../../src/features/trackers/state/sends.ts
 tags: [persistence, mangaupdates, tracker, offline]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T00:00:00Z }
 ---

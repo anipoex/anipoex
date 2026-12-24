@@ -63,7 +63,7 @@ export function Overview({
   canScore,
   saved,
   removalNote,
-  tracker,
+  trackers,
 }: OverviewProps) {
   const { isLandscape } = useBreakpoint();
   const muted = useThemeColor("muted");
@@ -151,7 +151,7 @@ export function Overview({
             {saved}
           </Text>
         )}
-        {tracker}
+        {trackers}
       </ScrollView>
     </VStack>
   );

@@ -5,18 +5,18 @@ import { sendItem } from "@/features/activity/utils/to-send";
 import { pendingEntries$ } from "@/features/manga/state/pending-entries";
 import { remoteOf } from "@/features/manga/state/send-pending";
 import { anilistIdOf, mangaHref } from "@/features/manga/utils/manga-key";
-import { sends$ } from "@/features/trackers/mangaupdates/state/sends";
+import { sendsOf } from "@/features/trackers/state/sends";
 import { pendingSummary, remoteProgress } from "../../../utils/summary";
 
 /** The manga's cached title and cover, and one line for what waits. */
 export function useEntryItem(id: string) {
-  const { key, mangaupdates } = sendItem(id);
+  const { key, tracker } = sendItem(id);
   const summary = useValue(() => {
     if (!key) return "";
-    if (mangaupdates)
-      return sends$[key].remove.get()
-        ? "Remove from your MangaUpdates list"
-        : "Send to MangaUpdates";
+    if (tracker)
+      return sendsOf(tracker.id)[key].remove.get()
+        ? `Remove from your ${tracker.name} list`
+        : `Send to ${tracker.name}`;
     const pending = pendingEntries$[key].get();
     const mediaId = anilistIdOf(key);
     if (!pending || mediaId == null) return "";

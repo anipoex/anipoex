@@ -26,16 +26,12 @@ import {
   type LocalManga,
   localMangas,
 } from "@/features/local-catalog/utils/to-manga";
-import {
-  noteSave,
-  queueSend,
-} from "@/features/trackers/mangaupdates/state/sends";
 import { series$ } from "@/features/trackers/mangaupdates/state/series";
 import {
   placeholderEntry,
   seriesEntry,
 } from "@/features/trackers/mangaupdates/utils/to-entry";
-import { linkOf } from "@/features/trackers/state/links";
+import { linksOf, noteSave, queueAll } from "@/features/trackers/state/sends";
 import type { MediaListStatus } from "@/graphql/types.generated";
 import { session$ } from "@/state/session";
 import { succeeded } from "@/utils/haptics";
@@ -191,13 +187,13 @@ export const localCatalog: Catalog & {
     const deleted = deleteManga(docs, Number(fileKey(key)), Date.now());
     if (!deleted) return undefined;
     const { removed, ...next } = deleted;
-    const series = linkOf(key, "mangaupdates");
+    const links = linksOf(key);
     setLocalDocs(next);
     if (removed.progress?.status)
-      queueSend(
+      queueAll(
         key,
         { remove: true, title: removed.row.title?.userPreferred ?? undefined },
-        series,
+        links,
       );
     return removed;
   },
@@ -207,7 +203,7 @@ export const localCatalog: Catalog & {
     if (!next) return false;
     setLocalDocs(next);
     if (removed.progress?.status)
-      queueSend(mangaKey("local", String(removed.row.id)), { added: true });
+      queueAll(mangaKey("local", String(removed.row.id)), { added: true });
     return true;
   },
   undo: (key, before, after) => {

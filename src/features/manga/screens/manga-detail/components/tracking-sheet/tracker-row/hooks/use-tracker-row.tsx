@@ -5,18 +5,14 @@ import { Icons } from "@/components/ui/icon";
 import type { MenuAction } from "@/components/ui/menu";
 import { useLinkChoice } from "@/features/manga/hooks/use-link-choice";
 import { keyParts } from "@/features/manga/utils/manga-key";
-import { mangaupdates } from "@/features/trackers/definitions";
-import { mangaupdatesAccount$ } from "@/features/trackers/mangaupdates/state/account";
-import { unlinkSeries } from "@/features/trackers/mangaupdates/state/link";
-import { sendNow } from "@/features/trackers/mangaupdates/state/send";
-import { sends$, sent$ } from "@/features/trackers/mangaupdates/state/sends";
-import { canReachMangaUpdates } from "@/features/trackers/mangaupdates/state/series";
-import {
-  type RowKind,
-  rowState,
-} from "@/features/trackers/mangaupdates/utils/row-state";
+import { canReach } from "@/features/trackers/registry";
+import { accountOf } from "@/features/trackers/state/account";
+import { unlinkSeries } from "@/features/trackers/state/link-series";
 import { linkOf } from "@/features/trackers/state/links";
+import { sendNow } from "@/features/trackers/state/send";
+import { sendsOf, sentOf } from "@/features/trackers/state/sends";
 import { openAccount } from "@/features/trackers/utils/open-account";
+import { type RowKind, rowState } from "@/features/trackers/utils/row-state";
 import { announce } from "@/utils/announce";
 import { openExternal } from "@/utils/open-external";
 import type { TrackerRowProps } from "../tracker-row";
@@ -31,22 +27,25 @@ interface Note {
 
 const FAILED = new Set<RowKind>(["expired", "differs", "failed"]);
 
-/** The manga's MangaUpdates state and what can be done; null shows no row. */
+/** The manga's state on the tracker and what can be done; null shows no row. */
 export function useTrackerRow({
+  tracker,
   manga: { key, title: titles },
   tracked,
   isPresented,
   onLeave,
 }: TrackerRowProps) {
+  const { id } = tracker;
+  const reachable = canReach(tracker);
   const title = titles?.userPreferred ?? "";
-  const user = useValue(() => !!mangaupdatesAccount$.user.get());
-  const token = useValue(() => !!mangaupdatesAccount$.token.get());
-  const series = useValue(() =>
-    key ? linkOf(key, "mangaupdates") : undefined,
+  const user = useValue(() => !!accountOf(id).user.get());
+  const token = useValue(() => !!accountOf(id).token.get());
+  const series = useValue(() => (key ? linkOf(key, id) : undefined));
+  const waiting = useValue(() => !!key && !!sendsOf(id)[key].get());
+  const error = useValue(() =>
+    key ? sendsOf(id)[key].error.get() : undefined,
   );
-  const waiting = useValue(() => !!key && !!sends$[key].get());
-  const error = useValue(() => (key ? sends$[key].error.get() : undefined));
-  const sentAt = useValue(() => (key ? sent$[key].get() : undefined));
+  const sentAt = useValue(() => (key ? sentOf(id)[key].get() : undefined));
 
   // "Sent 2m ago" moves on while the sheet is open.
   const [now, setNow] = useState(Date.now);
@@ -59,11 +58,12 @@ export function useTrackerRow({
 
   const state = rowState(
     {
+      site: tracker.name,
       tracked,
       linked: !!series,
       user,
       token,
-      canReach: canReachMangaUpdates,
+      canReach: reachable,
       waiting,
       error,
       sentAt,
@@ -74,7 +74,7 @@ export function useTrackerRow({
   // In the row: a toast would sit under the sheet. Gone once the state changes.
   const [note, setNote] = useState<Note>();
   if (note && note.kind !== kind) setNote(undefined);
-  const { choose, dialog } = useLinkChoice(key, {
+  const { choose, dialog } = useLinkChoice(tracker, key, {
     onStart: (text) => setNote({ text, kind }),
     onError: (text) => setNote({ text, kind, failed: true }),
     onRead: () => setNote(undefined),
@@ -95,8 +95,8 @@ export function useTrackerRow({
     if (!isPresented) return;
     const news = kind !== before.kind && kind && ANNOUNCED.has(kind);
     if ((note && note !== before.note) || news)
-      announce(`${mangaupdates.name}, ${spoken}`);
-  }, [kind, note, isPresented, spoken]);
+      announce(`${tracker.name}, ${spoken}`);
+  }, [tracker.name, kind, note, isPresented, spoken]);
 
   if (!key || !state) return null;
 
@@ -110,8 +110,8 @@ export function useTrackerRow({
   );
   const signIn = leaveTo(openAccount);
   const signedOut = kind === "signed-out" || kind === "expired";
-  // Tracked from MangaUpdates itself: its series is the manga.
-  const own = keyParts(key).source === "mangaupdates";
+  // Tracked from the site itself: its series is the manga.
+  const own = keyParts(key).source === id;
 
   const menu: MenuAction[] = [
     ...(signedOut
@@ -126,17 +126,14 @@ export function useTrackerRow({
           },
         ]
       : []),
-    ...(canReachMangaUpdates &&
-    !signedOut &&
-    kind !== "differs" &&
-    (tracked || waiting)
+    ...(reachable && !signedOut && kind !== "differs" && (tracked || waiting)
       ? [
           {
             label: "Send now",
             icon: Icons.send,
             onPress: () => {
               setNote(undefined);
-              void sendNow(key);
+              void sendNow(id, key);
             },
           },
         ]
@@ -144,13 +141,13 @@ export function useTrackerRow({
     ...(series
       ? [
           {
-            label: "Open on MangaUpdates",
+            label: `Open on ${tracker.name}`,
             icon: Icons.openExternal,
-            onPress: () => void openExternal(mangaupdates.mangaUrl(series)),
+            onPress: () => void openExternal(tracker.mangaUrl(series)),
           },
         ]
       : []),
-    ...(series && !own && canReachMangaUpdates && !signedOut
+    ...(series && !own && reachable && !signedOut
       ? [{ label: "Change series", icon: Icons.swap, onPress: search }]
       : []),
     ...(series && !own
@@ -160,7 +157,7 @@ export function useTrackerRow({
             icon: Icons.close,
             onPress: () => {
               setNote(undefined);
-              unlinkSeries(key);
+              unlinkSeries(id, key);
             },
           },
         ]
