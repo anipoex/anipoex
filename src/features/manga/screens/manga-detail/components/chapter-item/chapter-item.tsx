@@ -63,11 +63,12 @@ export const ChapterItem = memo(function ChapterItem({
   const next = useIsNext(continue$, chapter.id);
   const download = useChapterDownload(manga, source, chapter, page);
   const { state } = download;
-  // Clearing the page is in the button's menu, which stays once it's cleared:
+  // The menu stays after it clears the page or deletes the download:
   // unmounted, it would drop the keyboard's focus.
-  const [hadPage, setHadPage] = useState(!!page);
-  if (page && !hadPage) setHadPage(true);
-  const press = hadPage ? undefined : download.press;
+  const needsMenu = !!page || state === "local" || state === "cloud";
+  const [keepsMenu, setKeepsMenu] = useState(needsMenu);
+  if (needsMenu && !keepsMenu) setKeepsMenu(true);
+  const press = keepsMenu ? undefined : download.press;
   const button = (
     <Button
       size="icon"
@@ -76,7 +77,7 @@ export const ChapterItem = memo(function ChapterItem({
       shape="pill"
       aria-label={
         // It opens a menu where the state's label names a press.
-        hadPage && download.press
+        keepsMenu && download.press
           ? `Options for ${chapter.title}`
           : downloadLabel(state, chapter.title)
       }
