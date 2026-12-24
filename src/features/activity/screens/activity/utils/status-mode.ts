@@ -1,4 +1,5 @@
-import { downloadsPending, waitingIds } from "@/features/activity/utils/state";
+import { downloadsPending } from "@/features/activity/utils/state";
+import { waitingIds } from "@/features/activity/utils/to-send";
 import { downloadsPaused$ } from "@/features/downloads";
 import { activeScans$ } from "@/features/manga/state/active-scans";
 import { readingRun$ } from "@/features/manga/state/reading-queue";

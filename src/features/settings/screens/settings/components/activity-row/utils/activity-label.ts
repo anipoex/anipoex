@@ -1,4 +1,5 @@
-import { split, waitingIds } from "@/features/activity/utils/state";
+import { split } from "@/features/activity/utils/state";
+import { waitingIds } from "@/features/activity/utils/to-send";
 import { downloadQueue$, downloadsPaused$ } from "@/features/downloads";
 import { activeScans$ } from "@/features/manga/state/active-scans";
 import { network$ } from "@/state/network";

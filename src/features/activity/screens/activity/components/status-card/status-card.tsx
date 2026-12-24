@@ -3,7 +3,7 @@ import { Memo } from "@legendapp/state/react";
 import { Button } from "panelui-web/button";
 import { Frame } from "panelui-web/frame";
 import { Icon } from "@/components/ui/icon";
-import { waitingIds } from "@/features/activity/utils/state";
+import { waitingIds } from "@/features/activity/utils/to-send";
 import { resumeDownloads } from "@/features/downloads";
 import type { StatusMode } from "../../utils/status";
 import { Overview } from "../overview";

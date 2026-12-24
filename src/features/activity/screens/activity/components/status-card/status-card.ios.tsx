@@ -9,7 +9,7 @@ import { useWindowDimensions } from "react-native";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text } from "@/components/native/swift-ui/text";
 import { Icon } from "@/components/ui/icon";
-import { waitingIds } from "@/features/activity/utils/state";
+import { waitingIds } from "@/features/activity/utils/to-send";
 import { resumeDownloads } from "@/features/downloads";
 import { Overview } from "../overview";
 import { COPY } from "./constants";

@@ -34,6 +34,7 @@ import { editLocal, localMembership } from "@/features/manga/utils/local-edit";
 import { type MangaKey, mangaKey } from "@/features/manga/utils/manga-key";
 import type { MangaEntry } from "@/features/manga/utils/to-entries";
 import { setStatus as withStatus } from "@/features/manga/utils/tracking-form";
+import { removesSent } from "@/features/trackers/mangaupdates/state/sends";
 import { network$ } from "@/state/network";
 import { session$ } from "@/state/session";
 import { succeeded } from "@/utils/haptics";
@@ -295,14 +296,24 @@ export function useSelectActions(confirm: Confirm): SelectActions {
       const entries = listed(picked.anilist);
       const total = entries.length + local.length;
       if (!total) return;
+      const sent = [
+        ...local,
+        ...entries.map(({ m }) => mangaKey("anilist", m.id)),
+      ].some(removesSent);
       confirm(
         {
           title: `Remove ${plural(total, "manga", "manga")} from your list?`,
-          description: !local.length
-            ? "Their progress, score and dates on AniList go too."
-            : entries.length
-              ? "AniList's lose their progress, score and dates; local ones keep theirs."
-              : "Their progress, score and dates stay for when you add them back.",
+          description: [
+            !local.length
+              ? "Their progress, score and dates on AniList go too."
+              : entries.length
+                ? "AniList's lose their progress, score and dates; local ones keep theirs."
+                : "Their progress, score and dates stay for when you add them back.",
+            sent &&
+              "Linked ones also leave your MangaUpdates list; ratings there stay.",
+          ]
+            .filter(Boolean)
+            .join(" "),
           confirmLabel: "Remove",
           destructive: true,
         },

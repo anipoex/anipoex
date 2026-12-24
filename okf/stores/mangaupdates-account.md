@@ -14,5 +14,8 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T00:00:00Z }
 - **The password is never stored**: it is sent once, to get the token.
 - **A user with no token** was signed out by the site and has to sign in again.
 
+The user signs in and out in Settings › Account, on the phone and desktop apps only. Signing
+out with saves waiting asks first, AniList's sign-out too.
+
 Signing out forgets both and the [waiting saves](mangaupdates-sends.md) at once, then ends the session on MangaUpdates if it answers.
 Signing out of [AniList](../concepts/tracker.md) does the same.

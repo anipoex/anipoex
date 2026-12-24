@@ -1,5 +1,4 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
 import { Button } from "panelui-web/button";
 import { Frame } from "panelui-web/frame";
 import { memo, useState } from "react";
@@ -12,12 +11,11 @@ import {
   DISCARD_DIALOG,
   discardItem,
 } from "@/features/activity/utils/row-menu";
-import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { useEntryItem } from "./hooks/use-entry-item";
 
 export interface EntryItemProps {
-  /** The AniList media id the change is kept under. */
-  id: number;
+  /** Its id in the section: the manga, and the site it goes to. */
+  id: string;
   /**
    * Its place in the section, for its corners.
    * @platform android
@@ -27,18 +25,15 @@ export interface EntryItemProps {
   count?: number;
 }
 
-/** A change to an AniList entry that waits for a connection. */
+/** A change that waits to be sent to AniList or MangaUpdates. */
 export const EntryItem = memo(function EntryItem({ id }: EntryItemProps) {
-  const { title, cover, summary } = useEntryItem(id);
+  const { title, cover, summary, open } = useEntryItem(id);
   const [discarding, setDiscarding] = useState(false);
 
   return (
     <View>
-      <ContextMenu items={[discardItem(id)]}>
-        <Frame.Row
-          onClick={() => router.navigate(mangaHref(mangaKey("anilist", id)))}
-          className="pe-17"
-        >
+      <ContextMenu items={[discardItem(() => discardPending(id))]}>
+        <Frame.Row onClick={open} className="pe-17">
           <Frame.Media>
             <Image
               source={cover}

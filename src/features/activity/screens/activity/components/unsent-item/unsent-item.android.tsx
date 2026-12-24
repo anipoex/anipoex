@@ -7,9 +7,9 @@ import {
   SegmentedListItem,
 } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
-import { Icon, Icons } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
-import { retryUnsent } from "@/features/activity/utils/actions";
+import { discardPending } from "@/features/activity/utils/actions";
 import { unsentMenu } from "@/features/activity/utils/row-menu";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useUnsentItem } from "./hooks/use-unsent-item";
@@ -20,14 +20,14 @@ export const UnsentItem = memo(function UnsentItem({
   index = 0,
   count = 1,
 }: UnsentItemProps) {
-  const { title, error } = useUnsentItem(id);
+  const { title, error, action } = useUnsentItem(id);
   const m3 = useThemeM3Colors();
 
   return (
     <Box
       modifiers={[padding(GUTTER, index > 0 ? SEGMENTED_GAP : 0, GUTTER, 0)]}
     >
-      <ContextMenu items={unsentMenu(id)}>
+      <ContextMenu items={unsentMenu(action, () => discardPending(id))}>
         <SegmentedListItem
           index={index}
           count={count}
@@ -47,10 +47,10 @@ export const UnsentItem = memo(function UnsentItem({
             </Text>
           </SegmentedListItem.Supporting>
           <SegmentedListItem.Trailing>
-            <IconButton onClick={() => retryUnsent(id)}>
+            <IconButton onClick={action.onPress}>
               <Icon
-                name={Icons.refresh}
-                accessibilityLabel={`Retry ${title}`}
+                name={action.icon}
+                accessibilityLabel={`${action.label} ${title}`}
                 color="inherit"
               />
             </IconButton>

@@ -193,7 +193,12 @@ export const localCatalog: Catalog & {
     const { removed, ...next } = deleted;
     const series = linkOf(key, "mangaupdates");
     setLocalDocs(next);
-    if (removed.progress?.status) queueSend(key, { remove: true }, series);
+    if (removed.progress?.status)
+      queueSend(
+        key,
+        { remove: true, title: removed.row.title?.userPreferred ?? undefined },
+        series,
+      );
     return removed;
   },
   restore: (removed) => {

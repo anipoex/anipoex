@@ -1,16 +1,15 @@
-import { useFragment } from "@apollo/client/react";
 import { useValue } from "@legendapp/state/react";
-import { MangaBaseFragmentDoc } from "@/features/manga/graphql/manga-fragments.generated";
-import { pendingEntries$ } from "@/features/manga/state/pending-entries";
+import { useMangaTitle } from "@/features/activity/hooks/use-manga-title";
+import { sendItem } from "@/features/activity/utils/to-send";
+import { unsentAction, unsentError } from "@/features/activity/utils/unsent";
 
-/** The manga's cached title and why AniList turned its progress down. */
-export function useUnsentItem(mediaId: number) {
-  const error = useValue(pendingEntries$[mediaId].error) ?? "";
-  const { data } = useFragment({
-    fragment: MangaBaseFragmentDoc,
-    fragmentName: "MangaBase",
-    from: { __typename: "Media", id: mediaId },
-  });
+/** The manga's cached title, why its change wasn't sent and what fixes it. */
+export function useUnsentItem(id: string) {
+  const error = useValue(() => unsentError(id));
 
-  return { title: data?.title?.userPreferred ?? `Manga ${mediaId}`, error };
+  return {
+    title: useMangaTitle(sendItem(id).key).title,
+    error,
+    action: unsentAction(id, error),
+  };
 }

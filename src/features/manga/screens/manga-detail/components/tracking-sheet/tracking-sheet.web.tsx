@@ -8,6 +8,7 @@ import { Overview } from "./overview";
 import { Progress } from "./progress";
 import { Score } from "./score";
 import { Status } from "./status";
+import { TrackerRow } from "./tracker-row";
 import type { TrackingSheetProps } from "./tracking-sheet";
 
 /**
@@ -47,6 +48,15 @@ export function TrackingSheet({
         removing={sheet.removing}
         canScore={sheet.canScore}
         saved={sheet.saved}
+        removalNote={sheet.removalNote}
+        tracker={
+          <TrackerRow
+            manga={manga}
+            tracked={!!form.status}
+            isPresented={isPresented}
+            onLeave={onDismiss}
+          />
+        }
       />
       <Sheet.Next name="status" showClose={false}>
         <Status

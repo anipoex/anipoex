@@ -8,7 +8,7 @@ import { TrackerAuthError } from "../../utils/request";
 import { fromRating, listOf, readListed, readRating, statusOf } from "../list";
 import { mangaupdatesAccount$ } from "./account";
 import { forgetToken, valuesOf } from "./send";
-import { queueSend, sends$ } from "./sends";
+import { forgetSends, queueSend } from "./sends";
 
 /** A side's list data; the rating is MangaUpdates' 0 to 10. */
 export interface Side {
@@ -97,7 +97,7 @@ export async function linkSeries(
   }
   setLink(key, "mangaupdates", series);
   // What waited was for the series it was linked to before.
-  sends$[key].delete();
+  forgetSends(key);
   if (keep === "mine" && mine)
     queueSend(key, { lower: true, ...(mine.rating && { score: true }) });
 }
@@ -105,5 +105,5 @@ export async function linkSeries(
 /** Stops sending the manga's saves; its MangaUpdates entry stays as it is. */
 export function unlinkSeries(key: MangaKey) {
   setLink(key, "mangaupdates", null);
-  sends$[key].delete();
+  forgetSends(key);
 }

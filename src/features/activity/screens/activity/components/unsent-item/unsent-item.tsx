@@ -5,13 +5,13 @@ import { View } from "react-native";
 import { Dialog } from "@/components/ui/dialog";
 import { Icon, Icons } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
-import { discardPending, retryUnsent } from "@/features/activity/utils/actions";
+import { discardPending } from "@/features/activity/utils/actions";
 import { DISCARD_DIALOG, unsentMenu } from "@/features/activity/utils/row-menu";
 import { useUnsentItem } from "./hooks/use-unsent-item";
 
 export interface UnsentItemProps {
-  /** The AniList media id the progress is kept under. */
-  id: number;
+  /** Its id in the section: the manga, and the site it goes to. */
+  id: string;
   /**
    * Its place in the section, for its corners.
    * @platform android
@@ -21,14 +21,14 @@ export interface UnsentItemProps {
   count?: number;
 }
 
-/** Progress kept offline that AniList turned down, and why. */
+/** A change a site turned down, and why. */
 export const UnsentItem = memo(function UnsentItem({ id }: UnsentItemProps) {
-  const { title, error } = useUnsentItem(id);
+  const { title, error, action } = useUnsentItem(id);
   const [discarding, setDiscarding] = useState(false);
 
   return (
     <View>
-      <ContextMenu items={unsentMenu(id)}>
+      <ContextMenu items={unsentMenu(action, () => discardPending(id))}>
         <Frame.Row className="pe-27">
           <Frame.Content>
             <Frame.Title as="p">{title}</Frame.Title>
@@ -42,10 +42,10 @@ export const UnsentItem = memo(function UnsentItem({ id }: UnsentItemProps) {
         <Button
           size="icon"
           variant="ghost"
-          onClick={() => retryUnsent(id)}
-          aria-label={`Retry ${title}`}
+          onClick={action.onPress}
+          aria-label={`${action.label} ${title}`}
         >
-          <Icon name={Icons.refresh} />
+          <Icon name={action.icon} />
         </Button>
         <Button
           size="icon"

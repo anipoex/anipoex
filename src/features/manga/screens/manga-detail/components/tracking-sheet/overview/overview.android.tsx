@@ -101,6 +101,8 @@ export function Overview({
   removing,
   canScore,
   saved,
+  removalNote,
+  tracker,
 }: OverviewProps) {
   const { isLandscape } = useBreakpoint();
   const m3 = useThemeM3Colors();
@@ -113,7 +115,7 @@ export function Overview({
           {
             icon: Icons.more,
             label: "More actions",
-            menu: [removeItem(onRemove, !canRemove || removing)],
+            menu: [removeItem(onRemove, !canRemove || removing, removalNote)],
           },
         ]}
       />
@@ -196,6 +198,7 @@ export function Overview({
             {saved}
           </Text>
         )}
+        {tracker}
       </Column>
     </Column>
   );

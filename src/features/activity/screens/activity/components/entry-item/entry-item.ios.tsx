@@ -7,7 +7,6 @@ import {
   lineLimit,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import { router } from "expo-router";
 import { memo, useState } from "react";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Image } from "@/components/native/swift-ui/image";
@@ -20,13 +19,12 @@ import {
   DISCARD_DIALOG,
   discardItem,
 } from "@/features/activity/utils/row-menu";
-import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { EntryItemProps } from "./entry-item";
 import { useEntryItem } from "./hooks/use-entry-item";
 
 export const EntryItem = memo(function EntryItem({ id }: EntryItemProps) {
-  const { title, cover, summary } = useEntryItem(id);
+  const { title, cover, summary, open } = useEntryItem(id);
   const destructive = useThemeColor("destructive");
   // Discard confirms in the row's alert, which the swipe opens too.
   const [discarding, setDiscarding] = useState(false);
@@ -34,11 +32,8 @@ export const EntryItem = memo(function EntryItem({ id }: EntryItemProps) {
 
   return (
     <SwipeActions>
-      <ContextMenu items={[discardItem(id, discard)]}>
-        <Button
-          onPress={() => router.navigate(mangaHref(mangaKey("anilist", id)))}
-          modifiers={[buttonStyle("plain")]}
-        >
+      <ContextMenu items={[discardItem(discard, true)]}>
+        <Button onPress={open} modifiers={[buttonStyle("plain")]}>
           <HStack spacing={12} modifiers={ROW_FILL}>
             {cover ? (
               <Image

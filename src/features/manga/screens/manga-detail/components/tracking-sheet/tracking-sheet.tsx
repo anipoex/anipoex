@@ -13,6 +13,7 @@ import { Overview } from "./overview";
 import { Progress } from "./progress";
 import { Score } from "./score";
 import { Status } from "./status";
+import { TrackerRow } from "./tracker-row";
 
 // iOS draws these as a List, which has no height of its own to fit to.
 const LIST_VIEWS: ReadonlySet<Field> = new Set(
@@ -117,6 +118,15 @@ export function TrackingSheet({
           removing={sheet.removing}
           canScore={sheet.canScore}
           saved={sheet.saved}
+          removalNote={sheet.removalNote}
+          tracker={
+            <TrackerRow
+              manga={manga}
+              tracked={!!form.status}
+              isPresented={isPresented}
+              onLeave={onDismiss}
+            />
+          }
         />
       )}
     </BottomSheet>

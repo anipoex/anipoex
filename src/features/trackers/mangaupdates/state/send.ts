@@ -29,8 +29,9 @@ import {
   saveRating,
   toRating,
 } from "../list";
+import { DIFFERS } from "../utils/row-state";
 import { mangaupdatesAccount$ } from "./account";
-import { DIFFERS, type Send, sends$ } from "./sends";
+import { queueSend, type Send, sends$, sent$ } from "./sends";
 import { canReachMangaUpdates } from "./series";
 
 /** MangaUpdates' own delay between two updates, so a run of saves is one. */
@@ -89,15 +90,23 @@ async function sendOne(key: MangaKey, send: Send, token: string) {
   const signedOut = () => mangaupdatesAccount$.token.peek() !== token;
   if (send.remove) {
     const theirs = await readListed(token, send.series);
-    if (theirs && !signedOut()) await removeListed(token, send.series);
+    // Added back during the read, it is a save now.
+    if (signedOut() || !sends$[key].remove.peek()) return false;
+    if (theirs) await removeListed(token, send.series);
+    sent$[key].delete();
     return true;
   }
   const series = linkOf(key, "mangaupdates");
   if (!series) return true;
+  // Discarded, unlinked or linked elsewhere while a request was out.
+  const dropped = () =>
+    signedOut() ||
+    !sends$[key].peek() ||
+    linkOf(key, "mangaupdates") !== series;
   const theirs = await readListed(token, series);
   const mine = await valuesOf(key);
   // What the cache shows then is a change AniList hasn't taken yet.
-  if (pendingEntries$[key].peek()) return false;
+  if (dropped() || pendingEntries$[key].peek()) return false;
   if (!mine) return true;
   const list = listOf(mine.status);
   if (
@@ -106,9 +115,12 @@ async function sendOne(key: MangaKey, send: Send, token: string) {
     (theirs.list !== list || theirs.chapter !== mine.progress)
   )
     throw new Error(DIFFERS);
-  if (signedOut() || (send.score && mine.rating === undefined)) return false;
+  if (send.score && mine.rating === undefined) return false;
   // From here on what MangaUpdates holds is this device's own write.
-  if (send.added) sends$[key].added.delete();
+  if (send.added) {
+    sends$[key].added.delete();
+    sent$[key].delete();
+  }
   await saveListed(
     token,
     series,
@@ -120,13 +132,14 @@ async function sendOne(key: MangaKey, send: Send, token: string) {
     },
     theirs,
   );
-  if (send.score && mine.rating !== undefined && !signedOut())
+  if (send.score && mine.rating !== undefined && !dropped())
     await saveRating(token, series, mine.rating).catch((error) => {
       // The token just worked: a 401 here is about rating, not the sign-in.
       if (error instanceof TrackerAuthError)
         throw new Error("MangaUpdates refused the score");
       throw error;
     });
+  if (!dropped()) sent$[key].set(Date.now());
   return true;
 }
 
@@ -185,6 +198,23 @@ export function sendSaves(): Promise<void> {
     running = undefined;
   });
   return running;
+}
+
+/** Tries a refused save again. */
+export function retrySend(key: MangaKey) {
+  if (sends$[key].peek()) sends$[key].error.delete();
+  return sendSaves();
+}
+
+/** Sends what changed elsewhere too, never a lower chapter: ours may be old. */
+export async function sendNow(key: MangaKey) {
+  const removing = sends$[key].peek()?.remove;
+  const mine = removing
+    ? undefined
+    : await valuesOf(key).catch(() => undefined);
+  // No score here says nothing about the rating the user has there.
+  if (mine) queueSend(key, mine.rating ? { score: true } : {});
+  return retrySend(key);
 }
 
 const retry = debouncer<void>(() => void sendSaves(), RETRY_MS);

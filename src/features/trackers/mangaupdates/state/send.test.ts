@@ -25,6 +25,10 @@ mock.module("expo-secure-store", () => ({
   deleteItemAsync: async () => {},
 }));
 mock.module("react-native", () => mockReactNative({}));
+mock.module("expo-router", () => ({ router: {} }));
+mock.module("@/components/ui/icon", () => ({
+  Icons: new Proxy({}, { get: (_, name) => String(name) }),
+}));
 mock.module("@/state/observable-persist", () => ({
   ObservablePersist: class {
     getTable = () => undefined;
@@ -42,7 +46,11 @@ mock.module("@/graphql/client", () =>
   mockClient({
     cache,
     // Coming back online also wakes send-pending, when another test loaded it.
-    client: { mutate: () => mutate(), refetchQueries: async () => [] },
+    client: {
+      mutate: () => mutate(),
+      query: async () => ({ data: {} }),
+      refetchQueries: async () => [],
+    },
   }),
 );
 const session$ = observable({
@@ -72,8 +80,18 @@ const { resetTrackerRequests } = await import("../../utils/request");
 const { signOut } = await import("../sign-in");
 const { mangaupdatesAccount$ } = await import("./account");
 const { linkSeries, readSides, unlinkSeries } = await import("./link");
-const { sendSaves } = await import("./send");
-const { DIFFERS, sends$ } = await import("./sends");
+const { sendNow, sendSaves } = await import("./send");
+const { moveSend, removesSent, sends$, sent$ } = await import("./sends");
+const { unsentAction, unsentError } = await import(
+  "@/features/activity/utils/unsent"
+);
+const { DIFFERS } = await import("../utils/row-state");
+const { discardPending, retryUnsent } = await import(
+  "@/features/activity/utils/actions"
+);
+const { pendingCount, stuckCount, unsentIds, waitingIds } = await import(
+  "@/features/activity/utils/to-send"
+);
 
 const KEY = "local:7";
 
@@ -156,6 +174,7 @@ beforeEach(() => {
   mangaupdatesAccount$.token.set("token-1");
   pendingEntries$.set({});
   sends$.set({});
+  sent$.set({});
   setEntry({ status: "CURRENT", progress: 5, score: 80 });
 });
 afterEach(async () => {
@@ -342,6 +361,182 @@ describe("what is sent", () => {
     expect(sends$[KEY].peek()).toBeDefined();
     await sendSaves();
     expect(site.listed?.chapter).toBe(7);
+  });
+});
+
+describe("the last send", () => {
+  it("is kept once one lands, and goes with the link or the account", async () => {
+    await save(6);
+    expect(sent$[KEY].peek()).toBeUndefined();
+    await sendSaves();
+    expect(sent$[KEY].peek()).toBeGreaterThan(0);
+    unlinkSeries(KEY);
+    expect(sent$[KEY].peek()).toBeUndefined();
+    sent$[KEY].set(1);
+    signOut();
+    expect(sent$.peek()).toEqual({});
+  });
+
+  it("moves with the manga", () => {
+    sent$[KEY].set(5);
+    moveSend({ from: KEY, to: "5" as never });
+    expect(sent$.peek()).toEqual({ "5": 5 });
+  });
+
+  it("isn't noted for a refused save", async () => {
+    site.fail = () => 400;
+    await save(6);
+    await sendSaves();
+    expect(sent$[KEY].peek()).toBeUndefined();
+  });
+});
+
+describe("Send now", () => {
+  it("sends what changed elsewhere, the score too", async () => {
+    setEntry({ status: "CURRENT", progress: 9, score: 90 });
+    await sendNow(KEY);
+    expect(listed()).toEqual({ list_id: 0, chapter: 9 });
+    expect(site.rating).toBe(9);
+  });
+
+  it("leaves a rating alone when there is no score here", async () => {
+    setEntry({ status: "CURRENT", progress: 9, score: 0 });
+    await sendNow(KEY);
+    expect(site.rating).toBe(8);
+  });
+
+  it("retries a removal as a removal", async () => {
+    site.fail = () => 400;
+    await localCatalog.remove(KEY, 0);
+    await sendSaves();
+    expect(sends$[KEY].error.peek()).toBeTruthy();
+    site.fail = undefined;
+    await sendNow(KEY);
+    expect(listed()).toBeUndefined();
+  });
+});
+
+describe("Activity's rows", () => {
+  const refuse = async () => {
+    site.fail = () => 400;
+    await save(6);
+    await sendSaves();
+    site.fail = undefined;
+  };
+
+  it("lists a save for MangaUpdates beside AniList's, waiting or not sent", async () => {
+    pendingEntries$["5"].set({ progress: 3, at: 1 });
+    await save(6);
+    expect(waitingIds()).toBe(`5,mangaupdates/${KEY}`);
+    expect(pendingCount()).toBe(2);
+    // A save on its way isn't news for a badge.
+    expect(stuckCount()).toBe(1);
+    pendingEntries$.set({});
+    await refuse();
+    expect(waitingIds()).toBe("");
+    expect(unsentIds()).toBe(`mangaupdates/${KEY}`);
+    expect(stuckCount()).toBe(1);
+  });
+
+  it("counts one as not sent while signed out by the site", async () => {
+    await save(6);
+    mangaupdatesAccount$.token.set(undefined);
+    expect(unsentIds()).toBe(`mangaupdates/${KEY}`);
+  });
+
+  it("discards and retries one site only", async () => {
+    trackerLinks$["5"].mangaupdates.set("9");
+    sends$["5"].set({ at: 1, series: "9", error: "no" });
+    pendingEntries$["5"].set({ progress: 3, at: 1, error: "no" });
+    discardPending("mangaupdates/5");
+    expect(sends$["5"].peek()).toBeUndefined();
+    expect(pendingEntries$["5"].peek()?.error).toBe("no");
+
+    sends$["5"].set({ at: 1, series: "9", error: "no" });
+    discardPending("5");
+    expect(pendingEntries$["5"].peek()).toBeUndefined();
+    expect(sends$["5"].error.peek()).toBe("no");
+
+    pendingEntries$["5"].set({ progress: 3, at: 1, error: "no" });
+    retryUnsent("mangaupdates/5");
+    expect(sends$["5"].error.peek()).toBeUndefined();
+    expect(pendingEntries$["5"].error.peek()).toBe("no");
+    trackerLinks$.set({});
+  });
+
+  it("asks again after a discarded new one, and never removes theirs", async () => {
+    setEntry(undefined);
+    await save(6);
+    await sendSaves();
+    expect(sends$[KEY].error.peek()).toBe(DIFFERS);
+    discardPending(`mangaupdates/${KEY}`);
+    expect(removesSent(KEY)).toBe(false);
+
+    await save(7);
+    await sendSaves();
+    expect(sends$[KEY].error.peek()).toBe(DIFFERS);
+    discardPending(`mangaupdates/${KEY}`);
+    await localCatalog.remove(KEY, 0);
+    // Tracked again on another device, which queues nothing here.
+    setEntry({ status: "CURRENT", progress: 9, score: 80 });
+    expect(removesSent(KEY)).toBe(false);
+    await localCatalog.remove(KEY, 0);
+    await sendSaves();
+    expect(site.writes).toEqual([]);
+    expect(listed()).toEqual({ list_id: 0, chapter: 5 });
+  });
+
+  it("removes nothing once the manga is added back during the read", async () => {
+    const removed = localCatalog.delete(KEY);
+    if (!removed) throw new Error("Not deleted");
+    site.fail = () => {
+      site.fail = undefined;
+      localCatalog.restore(removed);
+      return undefined;
+    };
+    await sendSaves();
+    expect(site.writes).not.toContain("POST /lists/series/delete");
+    expect(listed()).toEqual({ list_id: 0, chapter: 5 });
+  });
+
+  it("writes nothing once discarded or unlinked during the read", async () => {
+    for (const drop of [
+      () => discardPending(`mangaupdates/${KEY}`),
+      () => unlinkSeries(KEY),
+    ]) {
+      setEntry({ status: "CURRENT", progress: 5, score: 80 });
+      await save(6);
+      site.fail = () => {
+        drop();
+        return undefined;
+      };
+      await sendSaves();
+      site.fail = undefined;
+      expect(site.writes).toEqual([]);
+      expect(sends$[KEY].peek()).toBeUndefined();
+      expect(sent$[KEY].peek()).toBeUndefined();
+    }
+  });
+
+  it("offers what gets each one sent", async () => {
+    const id = `mangaupdates/${KEY}`;
+    const label = () => unsentAction(id, unsentError(id)).label;
+    await refuse();
+    expect(label()).toBe("Retry");
+    sends$[KEY].error.set("Example");
+    expect(unsentError(id)).toBe("MangaUpdates: Example");
+    sends$[KEY].error.set(DIFFERS);
+    expect(label()).toBe("Choose");
+    mangaupdatesAccount$.token.set(undefined);
+    expect(label()).toBe("Sign in");
+  });
+
+  it("sends a refused one on Retry", async () => {
+    await refuse();
+    retryUnsent(`mangaupdates/${KEY}`);
+    await sendSaves();
+    expect(listed()).toEqual({ list_id: 0, chapter: 6 });
+    expect(unsentIds()).toBe("");
   });
 });
 

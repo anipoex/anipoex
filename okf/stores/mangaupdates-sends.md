@@ -7,8 +7,8 @@ tags: [persistence, mangaupdates, tracker, offline]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T00:00:00Z }
 ---
 
-Key `mangaupdates-sends`: `{ [key]: { at, series, lower?, score?, remove?, added?, error? } }`,
-one record per manga, on this device only. AniList or the
+Key `mangaupdates-sends`: `{ [key]: { at, series, lower?, score?, remove?, added?, title?,
+error? } }`, one record per manga, on this device only. AniList or the
 [local catalog](local-catalog.md) holds the entry; MangaUpdates only receives it, and a
 change made there never comes back.
 
@@ -26,6 +26,7 @@ The record says what changed, not the values, which are read when it is sent:
 - `score`: the score changed. Without it, the rating isn't sent.
 - `remove`: the manga left the user's list, or was deleted. The series leaves the MangaUpdates
   list and its rating stays. One still `added` is only forgotten: nothing was sent.
+  A deleted manga leaves its `title`, for its row in Activity.
 - `added`: it was new to the user's list. If MangaUpdates already has the series with another
   list or chapter, nothing is written and the record waits for the user to pick a side.
 
@@ -40,4 +41,25 @@ reconnect and after signing in; one at a time, reading the
 - **A `401`**: the token is forgotten, and everything waits for a new sign-in.
 - **Any other refusal**: `error` keeps the reason and it waits for Retry or the next save.
 
-Signing out of MangaUpdates or AniList empties it, and so does signing in as someone else. A move takes the record to the new key.
+"Send now" also sends a change made elsewhere, but never lowers the chapter there, since this
+device's copy may be old; a manga with no score leaves the rating there alone.
+
+# What the user sees
+
+- **The tracking sheet's MangaUpdates row**, for a linked manga, or a listed one on a
+  signed-in device: Not linked, Linked, Waiting to send, Sent with how long ago, Not sent with
+  the reason, Sign in again, or Not signed in on this device. An `added` one that differs is
+  settled there, choosing which side to keep. A browser only shows the link.
+- **Activity (To send)** lists each record beside [AniList's changes](pending-progress.md);
+  Retry and Discard act on that site alone. Discarding an `added` one keeps it
+  so: the next save asks again and a removal leaves MangaUpdates alone. With no session, all of
+  them are under "Not sent".
+- **Badges** count one that can't go out, never one waiting its few seconds.
+- **Removing or deleting a manga** says it leaves the MangaUpdates list too, its rating staying.
+
+Key `mangaupdates-sent`: `{ [key]: ms }`, when each manga's last save landed, for that row; 0
+marks a discarded `added` one. A new link and an unlink drop it, and so does a removal,
+except the 0.
+
+Signing out of MangaUpdates or AniList empties both, and so does signing in as
+someone else. A move takes both records to the new key.

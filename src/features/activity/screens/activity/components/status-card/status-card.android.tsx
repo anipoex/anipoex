@@ -5,7 +5,7 @@ import { GUTTER } from "@/components/native/constants";
 import { SegmentedListItem } from "@/components/native/jetpack-compose/segmented-list-item";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon } from "@/components/ui/icon";
-import { waitingIds } from "@/features/activity/utils/state";
+import { waitingIds } from "@/features/activity/utils/to-send";
 import { resumeDownloads } from "@/features/downloads";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { Overview } from "../overview";

@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+* **MangaUpdates on screen**: Settings › Account signs in, the tracking sheet shows whether a manga's saves reach MangaUpdates, Activity lists what waits, and removals say what they do there. Updated [MangaUpdates sends](stores/mangaupdates-sends.md), [MangaUpdates account](stores/mangaupdates-account.md) and [Offline](concepts/offline.md).
 * **Picking the series to link**: when both sides have data, the user keeps one: MangaUpdates' is saved to AniList or the catalog, or this one's is sent. Updated [Tracker links](stores/tracker-links.md).
 * **Saves go to MangaUpdates**: a save of a linked manga is queued once AniList or the catalog has it, and sent from a signed-in device. New [MangaUpdates sends](stores/mangaupdates-sends.md); updated [MangaUpdates account](stores/mangaupdates-account.md).
 * **MangaUpdates list requests**: reading, saving, removing and rating a series on the user's MangaUpdates lists, and how statuses and scores map. New [MangaUpdates list](operations/mangaupdates-list.md).

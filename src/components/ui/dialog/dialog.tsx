@@ -56,11 +56,22 @@ export type DialogProps = DialogBaseProps &
 function DialogRoot(props: DialogProps) {
   const { children, title, description, className, open, onOpenChange } = props;
   const { actions, cancel } = dialogActions(props);
+  // Side by side, two long labels ran over each other and swapped their clicks.
+  const stacked = actions.length > 1;
   const [innerOpen, setInnerOpen] = useState(false);
   const setOpen = (next: boolean) => {
     if (open === undefined) setInnerOpen(next);
     onOpenChange?.(next);
   };
+
+  const close = (
+    <PanelDialog.Close
+      render={<Button variant="outline" />}
+      onClick={cancel.onPress}
+    >
+      {cancel.label}
+    </PanelDialog.Close>
+  );
 
   return (
     <>
@@ -68,13 +79,8 @@ function DialogRoot(props: DialogProps) {
       <PanelDialog open={open ?? innerOpen} onOpenChange={setOpen}>
         <PanelDialog.Content blur className={cn("glass-sheet!", className)}>
           <PanelDialog.Header title={title} description={description} />
-          <PanelDialog.Footer>
-            <PanelDialog.Close
-              render={<Button variant="outline" />}
-              onClick={cancel.onPress}
-            >
-              {cancel.label}
-            </PanelDialog.Close>
+          <PanelDialog.Footer className={cn(stacked && "grid! grid-cols-1")}>
+            {!stacked && close}
             {actions.map((action) => (
               <PanelDialog.Close
                 key={action.label}
@@ -83,6 +89,9 @@ function DialogRoot(props: DialogProps) {
                     variant={
                       action.role === "destructive" ? "destructive" : "default"
                     }
+                    className={cn(
+                      stacked && "h-auto! min-h-11 py-2 whitespace-normal",
+                    )}
                   />
                 }
                 onClick={action.onPress}
@@ -90,6 +99,7 @@ function DialogRoot(props: DialogProps) {
                 {action.label}
               </PanelDialog.Close>
             ))}
+            {stacked && close}
           </PanelDialog.Footer>
         </PanelDialog.Content>
       </PanelDialog>

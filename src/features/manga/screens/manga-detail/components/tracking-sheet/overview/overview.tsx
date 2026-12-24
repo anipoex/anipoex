@@ -34,6 +34,10 @@ export interface OverviewProps {
   canScore: boolean;
   /** Where a local manga's last save is; none for AniList's. */
   saved?: string;
+  /** What else a removal does, said in its question. */
+  removalNote?: string;
+  /** The row of the tracker the saves also go to. */
+  tracker: ReactNode;
 }
 
 /** A cell that opens its field's Sheet.Next. */
@@ -66,6 +70,8 @@ export function Overview({
   removing,
   canScore,
   saved,
+  removalNote,
+  tracker,
 }: OverviewProps) {
   const status = form.status && MANGA_STATUSES[form.status];
 
@@ -77,7 +83,7 @@ export function Overview({
           {
             icon: Icons.more,
             label: "More actions",
-            menu: [removeItem(onRemove, !canRemove || removing)],
+            menu: [removeItem(onRemove, !canRemove || removing, removalNote)],
           },
         ]}
       />
@@ -117,6 +123,7 @@ export function Overview({
             {saved}
           </Typography>
         )}
+        {tracker}
       </Sheet.Body>
     </>
   );

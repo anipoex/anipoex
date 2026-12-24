@@ -2,6 +2,7 @@ import Constants from "expo-constants";
 import { fetchOrNetworkError, NetworkError } from "@/graphql/utils";
 import { desktop } from "@/utils/desktop";
 import type { TrackerDefinition } from "../definitions";
+import { pause } from "./pause";
 
 const USER_AGENT = `anipoex/${Constants.expoConfig?.version ?? "0"} (+https://github.com/anipoex/anipoex)`;
 // Sites that send no Retry-After still want a pause of a few seconds.
@@ -53,7 +54,7 @@ async function takeSlot(tracker: TrackerDefinition) {
   });
   nextSlot.set(
     tracker.id,
-    mine.then(() => sleep(tracker.minIntervalMs ?? 0)),
+    mine.then(() => pause(tracker.minIntervalMs ?? 0)),
   );
   await mine;
 }

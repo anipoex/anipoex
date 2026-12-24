@@ -1,10 +1,15 @@
 import { mangaupdates } from "../definitions";
 import { trackerRequest } from "../utils/request";
 import { mangaupdatesAccount$ } from "./state/account";
-import { sends$ } from "./state/sends";
+import { forgetSends } from "./state/sends";
 
-/** Bumped by a sign-out, so a sign-in still running keeps nothing. */
+/** Bumped to make a sign-in still running keep nothing. */
 let run = 0;
+
+/** Drops a sign-in still running: its form closed. */
+export function cancelSignIn() {
+  run++;
+}
 
 /** Ends the session on the site; the token is forgotten whether it answers. */
 const endSession = (token: string, fetchFn?: typeof fetch) =>
@@ -44,17 +49,17 @@ export async function signIn(
   const name = profile?.username ?? username;
   // What waited since the last session ended belongs to that account's list.
   const last = mangaupdatesAccount$.user.peek()?.name;
-  if (last?.toLowerCase() !== name.toLowerCase()) sends$.set({});
+  if (last?.toLowerCase() !== name.toLowerCase()) forgetSends();
   mangaupdatesAccount$.user.set({ name });
   mangaupdatesAccount$.token.set(token);
 }
 
 /** Forgets the account at once, then ends its session on the site. */
 export function signOut(fetchFn?: typeof fetch) {
-  run++;
+  cancelSignIn();
   const token = mangaupdatesAccount$.token.peek();
   mangaupdatesAccount$.token.set(undefined);
   mangaupdatesAccount$.user.set(undefined);
-  sends$.set({});
+  forgetSends();
   if (token) endSession(token, fetchFn);
 }

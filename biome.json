@@ -45,6 +45,7 @@
               "Badge",
               "Button",
               "Chip",
+              "Field.Label",
               "Frame.Action",
               "Frame.Description",
               "Frame.Title",
