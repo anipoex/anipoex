@@ -48,7 +48,8 @@ device's copy may be old; a manga with no score leaves the rating there alone.
 # What the user sees
 
 - **The tracking sheet's MangaUpdates row**, for a linked manga, or a listed one on a
-  signed-in device: Not linked, Linked, Waiting to send, Sent with how long ago, Not sent with
+  signed-in device: Not linked, Linked, Waiting to send, Sending… while its request is out or from
+  the tap on Send now, Sent with how long ago, Not sent with
   the reason, Sign in again, or Not signed in on this device. An `added` one that differs is
   settled there, choosing which side to keep. A browser only shows the link. Red is a save that
   failed or a session that ended; one that differs is amber, waiting for the user.

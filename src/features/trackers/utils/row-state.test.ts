@@ -18,6 +18,8 @@ test("each state shows its text", () => {
   expect(text({ linked: false })).toBe("Not linked");
   expect(text({})).toBe("Linked");
   expect(text({ waiting: true, sentAt: NOW })).toBe("Waiting to send");
+  expect(text({ waiting: true, sending: true })).toBe("Sending…");
+  expect(text({ token: false, sending: true })).toBe("Sign in again");
   expect(text({ sentAt: NOW - 120_000 })).toBe("Sent 2m ago");
   expect(text({ waiting: true, error: "MangaUpdates answered 400" })).toBe(
     "Not sent: MangaUpdates answered 400",
@@ -32,6 +34,7 @@ test("each state shows its text", () => {
 });
 
 test("a screen reader hears the time in words", () => {
+  expect(rowState({ ...facts, sending: true }, NOW)?.spoken).toBe("sending");
   expect(rowState({ ...facts, sentAt: NOW - 120_000 }, NOW)?.spoken).toBe(
     "Sent 2 minutes ago",
   );

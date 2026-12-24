@@ -13,6 +13,7 @@ import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text } from "@/components/native/swift-ui/text";
 import { RNHostView } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
+import { Loader } from "@/components/ui/loader";
 import { Menu } from "@/components/ui/menu";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useTrackerRow } from "./hooks/use-tracker-row";
@@ -61,11 +62,15 @@ export function TrackerRow(props: TrackerRowProps) {
       >
         {row.text}
       </Text>
-      <Icon
-        name={row.onPress ? Icons.chevronRight : Icons.chevronDown}
-        size={13}
-        muted
-      />
+      {row.busy ? (
+        <Loader size="sm" />
+      ) : (
+        <Icon
+          name={row.onPress ? Icons.chevronRight : Icons.chevronDown}
+          size={13}
+          muted
+        />
+      )}
     </HStack>
   );
 

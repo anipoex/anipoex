@@ -88,9 +88,8 @@ const { accountOf } = await import("../account");
 const { linkSeries, readSides, unlinkSeries } = await import("../link-series");
 const { sendNow, sendSaves } = await import("./send");
 const { fetchSeries, seriesOf } = await import("../series");
-const { leaves, moveSends, queueSend, sendsOf, sentOf } = await import(
-  "../sends"
-);
+const { leaves, moveSends, queueSend, sendingOf, sendsOf, sentOf } =
+  await import("../sends");
 const { unsentAction, unsentError } = await import(
   "@/features/activity/utils/unsent"
 );
@@ -254,6 +253,37 @@ describe("what is queued", () => {
     await save(6);
     signOut(ID);
     expect(sends$.peek()).toEqual({});
+  });
+});
+
+describe("while it is sent", () => {
+  const sending = () => sendingOf(ID)[KEY].peek();
+
+  it("says so only while its request is out", async () => {
+    const seen: unknown[] = [];
+    site.during = () => seen.push(sending());
+    await save(6);
+    expect(sending()).toBeUndefined();
+    await sendSaves();
+    expect(seen).toEqual([true]);
+    expect(sending()).toBeUndefined();
+  });
+
+  it("stops when the site refuses it or can't be reached", async () => {
+    for (const failure of [400, 401, "offline"] as const) {
+      mangaupdatesAccount$.token.set("token-1");
+      await save(failure === 400 ? 6 : 7);
+      site.fail = () => failure;
+      await sendSaves();
+      expect(sending()).toBeUndefined();
+    }
+  });
+
+  it("starts with the tap on Send now", async () => {
+    const sent = sendNow(ID, KEY);
+    expect(sending()).toBe(true);
+    await sent;
+    expect(sending()).toBeUndefined();
   });
 });
 

@@ -27,7 +27,7 @@ import { toSiteScore } from "../../utils/score";
 import { accountOf } from "../account";
 import { linkOf } from "../links";
 import { perTracker } from "../per-tracker";
-import { queueSend, type Send, sendsOf, sentOf } from "../sends";
+import { queueSend, type Send, sendingOf, sendsOf, sentOf } from "../sends";
 
 /** MangaUpdates' own delay between two updates, so a run of saves is one. */
 const DEBOUNCE_MS = 5_000;
@@ -182,6 +182,8 @@ async function sendAll(tracker: Tracker) {
     if (!stored || stored.error) continue;
     // Legend changes stored objects in place.
     const send = { ...stored };
+    const sending$ = sendingOf(tracker.id)[key];
+    sending$.set(true);
     try {
       const sent = await sendOne(tracker, key, send, token);
       // A save made meanwhile stays for the next run.
@@ -197,6 +199,8 @@ async function sendAll(tracker: Tracker) {
         sends$[key].error.set(
           error instanceof Error ? error.message : String(error),
         );
+    } finally {
+      sending$.delete();
     }
   }
 }
@@ -234,13 +238,20 @@ export function retrySend(id: TrackerId, key: MangaKey) {
 
 /** Sends what changed elsewhere too, never a lower chapter: ours may be old. */
 export async function sendNow(id: TrackerId, key: MangaKey) {
-  const removing = sendsOf(id)[key].peek()?.remove;
-  const mine = removing
-    ? undefined
-    : await valuesOf(trackerOf(id), key).catch(() => undefined);
-  // No score here says nothing about the rating the user has there.
-  if (mine) queueSend(id, key, mine.rating ? { score: true } : {});
-  return retrySend(id, key);
+  const sending$ = sendingOf(id)[key];
+  // From the tap: reading the values or another send can come first.
+  sending$.set(true);
+  try {
+    const removing = sendsOf(id)[key].peek()?.remove;
+    const mine = removing
+      ? undefined
+      : await valuesOf(trackerOf(id), key).catch(() => undefined);
+    // No score here says nothing about the rating the user has there.
+    if (mine) queueSend(id, key, mine.rating ? { score: true } : {});
+    await retrySend(id, key);
+  } finally {
+    sending$.delete();
+  }
 }
 
 const retry = debouncer<void>(() => void sendSaves(), RETRY_MS);

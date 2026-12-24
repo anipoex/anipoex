@@ -11,7 +11,7 @@ import { accountOf } from "@/features/trackers/state/account";
 import { unlinkSeries } from "@/features/trackers/state/link-series";
 import { linkOf } from "@/features/trackers/state/links";
 import { sendNow } from "@/features/trackers/state/send";
-import { sendsOf, sentOf } from "@/features/trackers/state/sends";
+import { sendingOf, sendsOf, sentOf } from "@/features/trackers/state/sends";
 import { openAccount } from "@/features/trackers/utils/open-account";
 import {
   ROW_TONE,
@@ -22,8 +22,14 @@ import { announce } from "@/utils/announce";
 import { openExternal } from "@/utils/open-external";
 import type { TrackerRowProps } from "../tracker-row";
 
-/** Said when a save's fate is known; waiting would talk over "Saved". */
-const ANNOUNCED = new Set<RowKind>(["sent", "failed", "differs", "expired"]);
+/** Said as a save goes and lands; waiting would talk over "Saved". */
+const ANNOUNCED = new Set<RowKind>([
+  "sending",
+  "sent",
+  "failed",
+  "differs",
+  "expired",
+]);
 interface Note {
   text: string;
   kind?: RowKind;
@@ -45,6 +51,7 @@ export function useTrackerRow({
   const token = useValue(() => !!accountOf(id).token.get());
   const series = useValue(() => (key ? linkOf(key, id) : undefined));
   const waiting = useValue(() => !!key && !!sendsOf(id)[key].get());
+  const sending = useValue(() => !!key && !!sendingOf(id)[key].get());
   const error = useValue(() =>
     key ? sendsOf(id)[key].error.get() : undefined,
   );
@@ -68,6 +75,7 @@ export function useTrackerRow({
       token,
       canReach: reachable,
       waiting,
+      sending,
       error,
       sentAt,
     },
@@ -97,7 +105,9 @@ export function useTrackerRow({
     const before = said.current;
     said.current = { kind, note };
     if (!isPresented) return;
-    const news = kind !== before.kind && kind && ANNOUNCED.has(kind);
+    const isBack = kind === "waiting" && before.kind === "sending";
+    const news =
+      kind && kind !== before.kind && (ANNOUNCED.has(kind) || isBack);
     if ((note && note !== before.note) || news)
       announce(`${tracker.name}, ${spoken}`);
   }, [tracker.name, kind, note, isPresented, spoken]);
@@ -140,6 +150,7 @@ export function useTrackerRow({
           {
             label: "Send now",
             icon: Icons.send,
+            disabled: sending,
             onPress: () => {
               setNote(undefined);
               void sendNow(id, key);
@@ -175,6 +186,8 @@ export function useTrackerRow({
     text: note?.text ?? state.text,
     spoken,
     tone: note ? note.tone : ROW_TONE[state.kind],
+    /** Something is running: only a note of it has no tone. */
+    busy: note ? !note.tone : kind === "sending",
     /** With no link there is one thing to do, so the row does it. */
     onPress: series ? undefined : signedOut ? signIn : search,
     menu,

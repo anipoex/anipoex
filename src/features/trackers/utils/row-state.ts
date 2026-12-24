@@ -17,6 +17,8 @@ export interface RowFacts {
   canReach: boolean;
   /** A save waits, or was refused with `error`. */
   waiting: boolean;
+  /** That save's request is out. */
+  sending?: boolean;
   error?: string;
   sentAt?: number;
 }
@@ -28,6 +30,7 @@ export type RowKind =
   | "differs"
   | "failed"
   | "waiting"
+  | "sending"
   | "sent"
   | "linked";
 
@@ -54,6 +57,8 @@ export function rowState(facts: RowFacts, now: number): RowState | null {
     return { kind: "signed-out", text: "Not signed in on this device" };
   if (!token) return { kind: "expired", text: "Sign in again" };
   if (!linked) return { kind: "unlinked", text: "Not linked" };
+  if (facts.sending)
+    return { kind: "sending", text: "Sending…", spoken: "sending" };
   if (error && error === differs(facts.site))
     return { kind: "differs", text: error };
   if (error) return { kind: "failed", text: `Not sent: ${error}` };

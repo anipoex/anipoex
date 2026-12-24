@@ -44,6 +44,9 @@ const UNSETTLED = 0;
 /** When each manga's last save reached a tracker. */
 export const sentOf = tableOf<number>("sent");
 
+/** The mangas whose send is out now, or was just asked for with Send now. */
+export const sendingOf = perTracker(() => observable<Record<string, true>>({}));
+
 /** The list data a save changes, as either side of it. */
 interface Tracking {
   status?: unknown;

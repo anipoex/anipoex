@@ -3,6 +3,7 @@ import { Typography } from "panelui-native/components/typography";
 import { cn } from "panelui-native/utils/cn";
 import { Button } from "panelui-web/button";
 import { Icon, Icons } from "@/components/ui/icon";
+import { Loader } from "@/components/ui/loader";
 import { Menu } from "@/components/ui/menu";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import type { Tracker } from "@/features/trackers/tracker";
@@ -47,10 +48,14 @@ export function TrackerRow(props: TrackerRowProps) {
       >
         {row.text}
       </Typography>
-      <Icon
-        name={row.onPress ? Icons.chevronRight : Icons.chevronDown}
-        size={16}
-      />
+      {row.busy ? (
+        <Loader size="sm" />
+      ) : (
+        <Icon
+          name={row.onPress ? Icons.chevronRight : Icons.chevronDown}
+          size={16}
+        />
+      )}
     </Button>
   );
 

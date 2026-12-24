@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Sending has its own state**: the tracking sheet's row tells a save on its way from one still waiting. Updated [MangaUpdates sends](stores/mangaupdates-sends.md).
 * **Trackers at a glance**: the detail's tracking card shows the logo of each site a manga is tracked on, marked when a save isn't there. Updated [MangaUpdates sends](stores/mangaupdates-sends.md).
 * **Differs is amber**: the tracking sheet keeps red for a failed save or an ended session. Updated [MangaUpdates sends](stores/mangaupdates-sends.md).
 * **Tracking a series again calls off its removal**: one still waiting for MangaUpdates is dropped when this device tracks the series again, and a move no longer loses one. Updated [MangaUpdates sends](stores/mangaupdates-sends.md).

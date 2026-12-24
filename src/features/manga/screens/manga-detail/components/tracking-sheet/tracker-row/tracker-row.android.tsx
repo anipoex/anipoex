@@ -5,6 +5,7 @@ import { SegmentedListItem } from "@/components/native/jetpack-compose/segmented
 import { Text } from "@/components/native/jetpack-compose/text";
 import { RNHostView } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
+import { Loader } from "@/components/ui/loader";
 import { Menu } from "@/components/ui/menu";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -44,10 +45,14 @@ export function TrackerRow(props: TrackerRowProps) {
         </Text>
       </SegmentedListItem.Supporting>
       <SegmentedListItem.Trailing>
-        <Icon
-          name={row.onPress ? Icons.chevronRight : Icons.chevronDown}
-          color="inherit"
-        />
+        {row.busy ? (
+          <Loader size="sm" />
+        ) : (
+          <Icon
+            name={row.onPress ? Icons.chevronRight : Icons.chevronDown}
+            color="inherit"
+          />
+        )}
       </SegmentedListItem.Trailing>
     </SegmentedListItem>
   );
