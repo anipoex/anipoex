@@ -7,6 +7,7 @@ import {
   size,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useHeaderHeight } from "expo-router/react-navigation";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LoadingState } from "@/components/blocks/loading-state";
 import { SuggestionsOverlay } from "@/components/layout/suggestions-overlay";
@@ -41,6 +42,7 @@ export function LibraryMatches(props: LibraryMatchesProps) {
 
 function Matches({ query$, onPick }: LibraryMatchesProps) {
   const { matches, loading } = useLibraryMatches(query$);
+  const insets = useSafeAreaInsets();
   const m3 = useThemeM3Colors();
   if (loading) return <LoadingState />;
   if (matches.length === 0)
@@ -48,7 +50,10 @@ function Matches({ query$, onPick }: LibraryMatchesProps) {
 
   return (
     <Host className="flex-1">
-      <LazyColumn modifiers={[fillMaxSize()]}>
+      <LazyColumn
+        modifiers={[fillMaxSize()]}
+        contentPadding={{ start: insets.left, end: insets.right }}
+      >
         <Text
           style={{ typography: "titleSmall" }}
           color={m3.primary}

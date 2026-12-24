@@ -1,6 +1,6 @@
 import { Column, LazyRow } from "@expo/ui/jetpack-compose";
-import { GUTTER } from "@/components/native/constants";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import { useNewSeasons } from "./hooks/use-new-seasons";
 import type { NewSeasonsSectionProps } from "./new-seasons-section";
 import { SeasonItem } from "./season-item";
@@ -10,15 +10,13 @@ const CARD_WIDTH = 112;
 /** An uncontained row of covers, as the other rails. */
 export function NewSeasonsSection({ title }: NewSeasonsSectionProps) {
   const seasons = useNewSeasons();
+  const sides = useSidePadding();
   if (!seasons.length) return null;
 
   return (
     <Column>
       <SectionHeader title={title} />
-      <LazyRow
-        horizontalArrangement={{ spacedBy: 8 }}
-        contentPadding={{ start: GUTTER, end: GUTTER }}
-      >
+      <LazyRow horizontalArrangement={{ spacedBy: 8 }} contentPadding={sides}>
         <LazyRow.Items
           data={seasons}
           keyExtractor={(item) => String(item.id)}

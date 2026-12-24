@@ -20,6 +20,7 @@ import {
   matchingHistory,
   searchHistory$,
 } from "@/features/manga/state/search-history";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { SearchSuggestionsProps } from "./search-suggestions";
 
@@ -32,6 +33,7 @@ export function SearchSuggestions({
   const recent = matchingHistory(useValue(searchHistory$), draft);
   const m3 = useThemeM3Colors();
   const headerHeight = useHeaderHeight();
+  const sides = useSidePadding();
 
   return (
     <SuggestionsOverlay
@@ -41,8 +43,7 @@ export function SearchSuggestions({
         <LazyColumn
           modifiers={[fillMaxSize()]}
           contentPadding={{
-            start: GUTTER,
-            end: GUTTER,
+            ...sides,
             top: 12,
             bottom: GUTTER,
           }}

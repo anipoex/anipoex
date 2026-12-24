@@ -20,7 +20,6 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useRouter } from "expo-router";
 import { memo } from "react";
-import { GUTTER } from "@/components/native/constants";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { Image } from "@/components/native/jetpack-compose/image";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
@@ -32,6 +31,7 @@ import { addToPlanning } from "@/features/manga/state/planning-adds";
 import { scoreBand } from "@/features/manga/utils/community-stats";
 import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { toRouteParams } from "@/features/manga/utils/search-params";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { SectionPlaceholder } from "../section-placeholder";
@@ -49,6 +49,7 @@ export function ReadNextSection({ title }: ReadNextSectionProps) {
   const router = useRouter();
   const m3 = useThemeM3Colors();
   const { cards, loading, seeAll, hint } = useReadNextCards();
+  const sides = useSidePadding();
   if (loading) return <SectionPlaceholder id="because" />;
   if (!cards.length) return null;
 
@@ -67,15 +68,12 @@ export function ReadNextSection({ title }: ReadNextSectionProps) {
         <Text
           style={{ typography: "bodyMedium" }}
           color={m3.onSurfaceVariant}
-          modifiers={[padding(GUTTER + 4, 0, GUTTER, 8)]}
+          modifiers={[padding(sides.start + 4, 0, sides.end, 8)]}
         >
           {TOP_RATED_NOTE}
         </Text>
       )}
-      <LazyRow
-        horizontalArrangement={{ spacedBy: 8 }}
-        contentPadding={{ start: GUTTER, end: GUTTER }}
-      >
+      <LazyRow horizontalArrangement={{ spacedBy: 8 }} contentPadding={sides}>
         <LazyRow.Items
           data={cards}
           keyExtractor={(card) => String(card.id)}

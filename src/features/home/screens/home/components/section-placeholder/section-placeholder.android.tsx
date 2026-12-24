@@ -8,15 +8,16 @@ import {
   Shapes,
   size,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { GUTTER } from "@/components/native/constants";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
 import { SECTIONS } from "@/features/home/constants";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { SectionPlaceholderProps } from "./section-placeholder";
 
 /** Covers-to-be while the sections load. */
 export function SectionPlaceholder({ id }: SectionPlaceholderProps) {
   const m3 = useThemeM3Colors();
+  const sides = useSidePadding();
   const { title, kind } = SECTIONS[id];
   const wide = kind === "read-next";
 
@@ -25,7 +26,7 @@ export function SectionPlaceholder({ id }: SectionPlaceholderProps) {
       <SectionHeader title={title} />
       <Row
         horizontalArrangement={{ spacedBy: 8 }}
-        modifiers={[padding(GUTTER, 0, GUTTER, 0)]}
+        modifiers={[padding(sides.start, 0, sides.end, 0)]}
       >
         {(kind === "reading" ? [0] : wide ? [0, 1] : [0, 1, 2, 3]).map((i) => (
           <Box

@@ -11,10 +11,10 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { useRouter } from "expo-router";
-import { GUTTER } from "@/components/native/constants";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { sourceColor } from "@/features/manga/utils/source";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import { themeMode$ } from "@/state/theme";
 import type { GenreSectionProps } from "./genre-section";
 
@@ -34,6 +34,7 @@ const SHAPES = [
 
 /** Two rows of Expressive shapes, scrolling sideways; each opens /search. */
 export function GenreSection({ title, genres }: GenreSectionProps) {
+  const sides = useSidePadding();
   const pairs = genres.flatMap((_, i) =>
     i % 2 ? [] : [genres.slice(i, i + 2)],
   );
@@ -43,7 +44,7 @@ export function GenreSection({ title, genres }: GenreSectionProps) {
       <SectionHeader title={title} />
       <LazyRow
         horizontalArrangement={{ spacedBy: 4 }}
-        contentPadding={{ start: GUTTER - 4, end: GUTTER - 4 }}
+        contentPadding={{ start: sides.start - 4, end: sides.end - 4 }}
       >
         <LazyRow.Items
           data={pairs}

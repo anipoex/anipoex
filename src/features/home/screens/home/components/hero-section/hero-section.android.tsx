@@ -15,7 +15,6 @@ import {
 import { useIsFocused, useRouter } from "expo-router";
 import { useWindowDimensions } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
-import { GUTTER } from "@/components/native/constants";
 import { HorizontalMultiBrowseCarousel } from "@/components/native/jetpack-compose/horizontal-multi-browse-carousel";
 import { Image } from "@/components/native/jetpack-compose/image";
 import { linearGradient } from "@/components/native/jetpack-compose/linear-gradient";
@@ -24,6 +23,7 @@ import { Text } from "@/components/native/jetpack-compose/text";
 import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
 import { toRouteParams } from "@/features/manga/utils/search-params";
 import { useScreenReader } from "@/hooks/use-screen-reader";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { ramp } from "@/utils/ramp";
 import { ROTATE_MS } from "./constants";
@@ -43,6 +43,7 @@ export function HeroSection({ title, media, params }: HeroSectionProps) {
   const still = reduced || screenReader;
   const focused = useIsFocused();
   const { width } = useWindowDimensions();
+  const sides = useSidePadding();
   const m3 = useThemeM3Colors();
 
   return (
@@ -56,9 +57,9 @@ export function HeroSection({ title, media, params }: HeroSectionProps) {
         }
       />
       <HorizontalMultiBrowseCarousel
-        preferredItemWidth={width - GUTTER * 2 - PEEK}
+        preferredItemWidth={width - sides.start - sides.end - PEEK}
         itemSpacing={8}
-        contentPadding={{ start: GUTTER, end: GUTTER }}
+        contentPadding={sides}
         autoAdvanceInterval={still || !focused ? 0 : ROTATE_MS}
         modifiers={[fillMaxWidth(), height(HEIGHT)]}
       >

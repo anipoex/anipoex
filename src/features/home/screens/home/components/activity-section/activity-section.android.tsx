@@ -8,7 +8,6 @@ import {
   size,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useRouter } from "expo-router";
-import { GUTTER } from "@/components/native/constants";
 import { Image } from "@/components/native/jetpack-compose/image";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
 import {
@@ -18,6 +17,7 @@ import {
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Avatar } from "@/components/ui/avatar";
 import { mangaHref, mangaKey } from "@/features/manga/utils/manga-key";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { ActivitySectionProps } from "./activity-section";
 import { activityAction } from "./utils";
@@ -26,13 +26,14 @@ import { activityAction } from "./utils";
 export function ActivitySection({ title, activities }: ActivitySectionProps) {
   const router = useRouter();
   const m3 = useThemeM3Colors();
+  const sides = useSidePadding();
 
   return (
     <Column>
       <SectionHeader title={title} />
       <Column
         verticalArrangement={{ spacedBy: SEGMENTED_GAP }}
-        modifiers={[padding(GUTTER, 0, GUTTER, 0)]}
+        modifiers={[padding(sides.start, 0, sides.end, 0)]}
       >
         {activities.map((a, i) => {
           const media = a.media;

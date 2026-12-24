@@ -16,6 +16,7 @@ import { useValue } from "@legendapp/state/react";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useEffect, useMemo, useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActiveFilters } from "@/components/blocks/active-filters";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { GUTTER } from "@/components/native/constants";
@@ -124,6 +125,7 @@ function ActivityList({
 }) {
   const headerHeight = useHeaderHeight();
   const setHeaderScrolled = useSetHeaderScrolled();
+  const insets = useSafeAreaInsets();
   const filters =
     filter === "all"
       ? []
@@ -139,7 +141,12 @@ function ActivityList({
       >
         <LazyColumn
           modifiers={[fillMaxSize()]}
-          contentPadding={{ top: 8, bottom: GUTTER }}
+          contentPadding={{
+            start: insets.left,
+            end: insets.right,
+            top: 8,
+            bottom: GUTTER,
+          }}
         >
           <StatusSection />
           <ActiveFilters filters={filters} total={total} />

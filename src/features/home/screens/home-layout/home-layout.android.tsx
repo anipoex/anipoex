@@ -21,6 +21,7 @@ import { Host } from "@/components/ui/host";
 import { Icons } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
 import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { settings$ } from "@/state/settings";
 import {
@@ -46,6 +47,7 @@ export function HomeLayout() {
   const order = useSectionOrder();
   const headerHeight = useHeaderHeight();
   const setHeaderScrolled = useSetHeaderScrolled();
+  const sides = useSidePadding();
   const m3 = useThemeM3Colors();
   const selected = PRESET_KEYS.indexOf(preset as Preset);
 
@@ -60,7 +62,7 @@ export function HomeLayout() {
             modifiers={[
               verticalScroll(),
               fillMaxWidth(),
-              padding(GUTTER, 8, GUTTER, GUTTER),
+              padding(sides.start, 8, sides.end, GUTTER),
             ]}
           >
             <ButtonGroup

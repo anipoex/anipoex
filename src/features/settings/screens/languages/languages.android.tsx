@@ -25,6 +25,7 @@ import {
   useLoadInstalled,
 } from "@/features/extensions";
 import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { settings$ } from "@/state/settings";
 import { moveTo } from "@/utils/move-to";
@@ -38,6 +39,7 @@ export function Languages() {
     .filter(Boolean);
   const headerHeight = useHeaderHeight();
   const setHeaderScrolled = useSetHeaderScrolled();
+  const sides = useSidePadding();
   const m3 = useThemeM3Colors();
 
   if (!codes.length)
@@ -59,7 +61,7 @@ export function Languages() {
             modifiers={[
               verticalScroll(),
               fillMaxWidth(),
-              padding(GUTTER, 8, GUTTER, GUTTER),
+              padding(sides.start, 8, sides.end, GUTTER),
             ]}
           >
             <Column verticalArrangement={{ spacedBy: SEGMENTED_GAP }}>

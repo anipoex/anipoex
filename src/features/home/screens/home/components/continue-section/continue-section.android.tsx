@@ -13,7 +13,6 @@ import {
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { memo } from "react";
-import { GUTTER } from "@/components/native/constants";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { Image } from "@/components/native/jetpack-compose/image";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
@@ -23,6 +22,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { ContextMenu } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import type { MangaKey } from "@/features/manga/utils/manga-key";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import type { ContinueSectionProps } from "./continue-section";
 import { useContinueActions } from "./hooks/use-continue-actions";
@@ -32,13 +32,11 @@ const CARD_WIDTH = 250;
 
 /** Tonal cards that open the reader at the next chapter, or the manga. */
 export function ContinueSection({ title, items }: ContinueSectionProps) {
+  const sides = useSidePadding();
   return (
     <Column>
       <SectionHeader title={title} />
-      <LazyRow
-        horizontalArrangement={{ spacedBy: 8 }}
-        contentPadding={{ start: GUTTER, end: GUTTER }}
-      >
+      <LazyRow horizontalArrangement={{ spacedBy: 8 }} contentPadding={sides}>
         <LazyRow.Items
           data={items}
           keyExtractor={(item) => item.key}

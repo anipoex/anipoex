@@ -45,7 +45,6 @@ import { screenReaderOn } from "./utils";
 
 // A native sheet covers the root view: while one hosts, the root's host hides.
 const sheetHosts$ = observable(0);
-const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 // PanelUI's toast life and exit, which the SwiftUI exit below copies.
 const TOAST_MS = 4000;
 const EXIT_MS = 240;
@@ -87,13 +86,14 @@ function RootPortalHost() {
 
 // shortcut: one sheet hosts at a time; nested ones show each toast twice.
 export function SheetToastHost() {
+  const insets = useSafeAreaInsets();
   useEffect(() => {
     sheetHosts$.set((count) => count + 1);
     return () => sheetHosts$.set((count) => count - 1);
   }, []);
   return (
-    // The screen's insets don't reach the sheet: the toast sits at its top.
-    <SafeAreaInsetsContext.Provider value={NO_INSETS}>
+    // The top inset doesn't reach the sheet: the toast sits at its top.
+    <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
       <PortalHost />
     </SafeAreaInsetsContext.Provider>
   );
@@ -123,6 +123,7 @@ function ToastContent({
   const buttonFont = useFont("body", "medium");
   // Accessibility sizes: the message wraps in full and the buttons go below.
   const large = useWindowDimensions().fontScale >= 1.5;
+  const { left, right } = useSafeAreaInsets();
 
   const [
     muted,
@@ -227,6 +228,8 @@ function ToastContent({
           offset({ y: leaving ? -16 : 0 }),
           scaleEffect(leaving ? 0.97 : 1),
           animation(Animation.easeOut({ duration: EXIT_MS / 1000 }), leaving),
+          // The Host ignores the safe area: keep the sides off the notch.
+          padding({ leading: left, trailing: right }),
         ]}
       >
         <HStack spacing={12}>

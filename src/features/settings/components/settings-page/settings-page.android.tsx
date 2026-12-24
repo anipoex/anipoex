@@ -11,12 +11,14 @@ import { GUTTER } from "@/components/native/constants";
 import { pinnedScrollBehavior } from "@/components/native/jetpack-compose/pinned-scroll-behavior";
 import { Host } from "@/components/ui/host";
 import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import type { SettingsPageProps } from "./settings-page";
 
 /** M3 Expressive settings: labelled groups of segmented rows. */
 export function SettingsPage({ title, children, overlays }: SettingsPageProps) {
   const headerHeight = useHeaderHeight();
   const setHeaderScrolled = useSetHeaderScrolled();
+  const sides = useSidePadding();
 
   return (
     <>
@@ -29,7 +31,7 @@ export function SettingsPage({ title, children, overlays }: SettingsPageProps) {
             modifiers={[
               verticalScroll(),
               fillMaxWidth(),
-              padding(GUTTER, 8, GUTTER, GUTTER),
+              padding(sides.start, 8, sides.end, GUTTER),
             ]}
           >
             {children}

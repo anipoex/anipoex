@@ -52,6 +52,8 @@ type NativeProps = Omit<TopAppBarProps, "search" | "onPageChange"> & {
   fontFamily?: string;
   tabFontFamily?: string;
   topInset?: number;
+  startInset?: number;
+  endInset?: number;
 } & ViewEvent<"onSearchTextChange", { text: string }> &
   ViewEvent<"onSearchSubmit", { text: string }> &
   ViewEvent<"onPageChange", { index: number }>;
@@ -79,8 +81,8 @@ export function TopAppBar({
   const fontFamily = useFontFamily("normal");
   // M3 sets tab labels in medium.
   const tabFontFamily = useFontFamily("medium");
-  // The bar runs under the status bar; Compose in a Host doesn't see the inset.
-  const { top } = useSafeAreaInsets();
+  // The bar runs under the status bar; Compose in a Host sees no insets.
+  const { top, left, right } = useSafeAreaInsets();
 
   return (
     <NativeAppBar
@@ -95,6 +97,8 @@ export function TopAppBar({
       fontFamily={fontFamily}
       tabFontFamily={tabFontFamily}
       topInset={top}
+      startInset={left}
+      endInset={right}
       modifiers={modifiers}
       {...(modifiers ? createViewModifierEventListener(modifiers) : undefined)}
       onSearchTextChange={({ nativeEvent }) =>

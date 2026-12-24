@@ -6,6 +6,7 @@ import {
   semantics,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GUTTER } from "@/components/native/constants";
 import { heading } from "@/components/native/jetpack-compose/heading";
 import { Text } from "@/components/native/jetpack-compose/text";
@@ -24,12 +25,13 @@ export function SectionHeader({
   onShowAll?: () => void;
 }) {
   const m3 = useThemeM3Colors();
+  const insets = useSafeAreaInsets();
 
   return (
     <Row
       verticalAlignment="center"
       modifiers={[
-        padding(GUTTER + 4, 20, 8, 8),
+        padding(GUTTER + 4 + insets.left, 20, 8 + insets.right, 8),
         defaultMinSize({ minHeight: 48 }),
       ]}
     >

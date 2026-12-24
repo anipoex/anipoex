@@ -1,9 +1,9 @@
 import { Column, LazyRow } from "@expo/ui/jetpack-compose";
 import { useRouter } from "expo-router";
-import { GUTTER } from "@/components/native/constants";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
 import { GridItem } from "@/features/manga/components/manga-grid/grid-item";
 import { toRouteParams } from "@/features/manga/utils/search-params";
+import { useSidePadding } from "@/hooks/use-side-padding";
 import type { RailSectionProps } from "./rail-section";
 
 const CARD_WIDTH = 112;
@@ -16,6 +16,7 @@ export function RailSection({
   community,
 }: RailSectionProps) {
   const router = useRouter();
+  const sides = useSidePadding();
 
   return (
     <Column>
@@ -27,10 +28,7 @@ export function RailSection({
             router.push({ pathname: "/search", params: toRouteParams(params) }))
         }
       />
-      <LazyRow
-        horizontalArrangement={{ spacedBy: 8 }}
-        contentPadding={{ start: GUTTER, end: GUTTER }}
-      >
+      <LazyRow horizontalArrangement={{ spacedBy: 8 }} contentPadding={sides}>
         <LazyRow.Items
           data={media}
           keyExtractor={(item) => String(item.id)}

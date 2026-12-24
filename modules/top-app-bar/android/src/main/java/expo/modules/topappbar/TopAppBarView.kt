@@ -113,6 +113,8 @@ data class TopAppBarProps(
   val page: Int = 0,
   val tabsEdgePadding: Double = 52.0,
   val topInset: Double = 0.0,
+  val startInset: Double = 0.0,
+  val endInset: Double = 0.0,
   val fontFamily: String? = null,
   val tabFontFamily: String? = null,
   val modifiers: ModifierList = emptyList()
@@ -203,7 +205,9 @@ fun FunctionalComposableScope.TopAppBarContent(
         Column {
           // A filled bar takes the next container role: one step apart, the field blends in.
           val filled = target.alpha > 0f && target != MaterialTheme.colorScheme.surface
-          Bar(props, font, filled, onSearchTextChange, onSearchSubmit)
+          Box(Modifier.padding(start = props.startInset.dp, end = props.endInset.dp)) {
+            Bar(props, font, filled, onSearchTextChange, onSearchSubmit)
+          }
           if (hasTabs) {
             PrimaryScrollableTabRow(
               selectedTabIndex = pagerState.currentPage.coerceIn(0, props.tabs.lastIndex),

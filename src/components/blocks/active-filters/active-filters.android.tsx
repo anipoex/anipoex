@@ -1,5 +1,4 @@
 import { InputChip, LazyRow } from "@expo/ui/jetpack-compose";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GUTTER } from "@/components/native/constants";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { Icon, Icons } from "@/components/ui/icon";
@@ -9,7 +8,6 @@ import type { ActiveFiltersProps } from "./active-filters";
 /** M3 input chips that clear their filter, then the total; empty if none. */
 export function ActiveFilters({ filters, total }: ActiveFiltersProps) {
   const m3 = useThemeM3Colors();
-  const insets = useSafeAreaInsets();
   if (filters.length === 0) return null;
 
   return (
@@ -17,8 +15,8 @@ export function ActiveFilters({ filters, total }: ActiveFiltersProps) {
       verticalAlignment="center"
       horizontalArrangement={{ spacedBy: 8 }}
       contentPadding={{
-        start: GUTTER + insets.left,
-        end: GUTTER + insets.right,
+        start: GUTTER,
+        end: GUTTER,
       }}
     >
       {filters.map((f) => (
