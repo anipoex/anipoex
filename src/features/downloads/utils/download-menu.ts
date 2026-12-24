@@ -137,15 +137,13 @@ export function downloadMenu({
  * stored list whole): the menu is built from `args()` on press.
  * shortcut: counts, not the list, so a pick whose chapters are all downloaded
  * stays enabled and says "Nothing to download"; read the list if that confuses.
+ * `remove`, with something downloaded, takes every source's, not `args()`'s.
  */
 export function deferredDownloadMenu(
   args: () => DownloadMenuArgs | undefined,
-  {
-    unread,
-    missing,
-    downloaded,
-  }: { unread: boolean; missing: boolean; downloaded: boolean },
+  { unread, missing }: { unread: boolean; missing: boolean },
   confirm: (row: MenuAction) => void,
+  remove?: () => void,
 ): MenuSubmenu {
   const press = (label: string) => () => {
     const built = args();
@@ -155,11 +153,9 @@ export function deferredDownloadMenu(
     if (!built || !row) return;
     if (row.disabled)
       built.notify?.(
-        row.destructive
-          ? "No downloads here"
-          : built.chapters.length === 0
-            ? "Open this manga once to load its chapters"
-            : "Nothing to download",
+        built.chapters.length === 0
+          ? "Open this manga once to load its chapters"
+          : "Nothing to download",
       );
     else if (row.onPressMode === "dialog") confirm(row);
     else row.onPress();
@@ -175,13 +171,13 @@ export function deferredDownloadMenu(
         disabled: !(pick === "all" ? missing : unread),
         onPress: press(label),
       })),
-      ...(downloaded
+      ...(remove
         ? [
             {
               label: REMOVE_LABEL,
               icon: Icons.trash,
               destructive: true,
-              onPress: press(REMOVE_LABEL),
+              onPress: remove,
             },
           ]
         : []),

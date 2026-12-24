@@ -1,8 +1,6 @@
 import { observe } from "@legendapp/state";
 import { router } from "expo-router";
-import type { MenuItemDialogConfig } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toast";
-import { deleteDownloads, downloaded$ } from "@/features/downloads";
 import { enqueue } from "@/features/downloads/state/download-queue";
 import { startDownloads } from "@/features/downloads/state/run-downloads";
 import { CONFIRM_ALL_ABOVE } from "@/features/downloads/utils/download-menu";
@@ -22,13 +20,16 @@ import {
   downloadSummary,
   editAll,
   localOutcome,
-  planDeletes,
   planDownloads,
   plural,
   queuedMembership,
   withList,
 } from "@/features/manga/utils/batch-actions";
 import { localCatalog } from "@/features/manga/utils/catalog";
+import {
+  type Confirm,
+  confirmDeletes,
+} from "@/features/manga/utils/confirm-deletes";
 import { downloadArgs } from "@/features/manga/utils/download-args";
 import { editLocal, localMembership } from "@/features/manga/utils/local-edit";
 import { type MangaKey, mangaKey } from "@/features/manga/utils/manga-key";
@@ -39,12 +40,6 @@ import { network$ } from "@/state/network";
 import { session$ } from "@/state/session";
 import { succeeded } from "@/utils/haptics";
 import type { SelectActions } from "../utils/select-menus";
-
-/** Asks before a step that writes much or can't be undone. */
-export type Confirm = (
-  dialog: MenuItemDialogConfig & { destructive?: boolean },
-  onConfirm: () => void,
-) => void;
 
 const SAVED: BatchWords = { done: "Saved", one: "change" };
 const REMOVED: BatchWords = { done: "Removed", one: "manga", many: "manga" };
@@ -226,66 +221,12 @@ export function useSelectActions(confirm: Confirm): SelectActions {
       });
     },
 
-    deleteDownloads: () => {
+    deleteDownloads: () =>
       // A local id can be an AniList one too: its downloads aren't the local's.
-      const plan = planDeletes(
+      confirmDeletes(
         split(selectedEntries()).anilist.map(({ id }) => id),
-        downloaded$.peek(),
-      );
-      if (!plan.chapters) return;
-      confirm(
-        {
-          title: `Delete ${plural(plan.chapters, "chapter")} from ${plural(plan.manga, "manga", "manga")}?`,
-          description: "Removes them from this device.",
-          confirmLabel: "Delete",
-          destructive: true,
-        },
-        async () => {
-          const total = plan.groups.length;
-          const live =
-            plan.manga > 1
-              ? toast.progress(
-                  `Deleting downloads from ${plural(plan.manga, "manga", "manga")}…`,
-                )
-              : undefined;
-          let settled = 0;
-          const results = await Promise.allSettled(
-            plan.groups.map(({ mangaId, sourceId, hashes }) =>
-              deleteDownloads(
-                mangaKey("anilist", mangaId),
-                sourceId,
-                hashes,
-              ).finally(() => {
-                settled++;
-                live?.update(
-                  `Deleting downloads · ${settled} of ${total}…`,
-                  settled / total,
-                );
-              }),
-            ),
-          );
-          const failed = plan.groups.reduce(
-            (n, { hashes }, i) =>
-              results[i].status === "rejected" ? n + hashes.length : n,
-            0,
-          );
-          const deleted = plan.chapters - failed;
-          if (!live) {
-            if (failed) toast("Couldn't delete some downloads");
-          } else if (!failed)
-            live.done(`Deleted ${plural(deleted, "chapter")}`, {
-              variant: "success",
-            });
-          else
-            live.done(
-              deleted
-                ? `Deleted ${plural(deleted, "chapter")} · couldn't delete ${failed}`
-                : `Couldn't delete ${plural(failed, "chapter")}`,
-              { variant: "error" },
-            );
-        },
-      );
-    },
+        confirm,
+      ),
 
     remove: () => {
       const picked = split(selectedEntries());

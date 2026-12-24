@@ -209,6 +209,7 @@ describe("deferredDownloadMenu", () => {
         () => undefined,
         flags,
         () => {},
+        flags.downloaded ? () => {} : undefined,
       ).items.map((i) => !!i.disabled);
     expect(states({ unread: false, missing: true, downloaded: false })).toEqual(
       [true, true, true, true, false],
@@ -230,7 +231,7 @@ describe("deferredDownloadMenu", () => {
     const messages: string[] = [];
     const menu = deferredDownloadMenu(
       () => ({ ...args(messages, []), chapters: [] }),
-      { unread: true, missing: true, downloaded: false },
+      { unread: true, missing: true },
       () => {},
     );
     menu.items.find((i) => i.label === "Next 5")?.onPress();
@@ -246,7 +247,7 @@ describe("deferredDownloadMenu", () => {
         built++;
         return args(messages, enqueued);
       },
-      { unread: true, missing: true, downloaded: false },
+      { unread: true, missing: true },
       () => {},
     );
     expect(built).toBe(0);
@@ -259,13 +260,27 @@ describe("deferredDownloadMenu", () => {
   test("a row that confirms goes to confirm, not run", () => {
     const enqueued: unknown[][] = [];
     const confirmed: string[] = [];
+    const many = Array.from({ length: CONFIRM_ALL_ABOVE + 1 }, (_, i) => ch(i));
     const menu = deferredDownloadMenu(
-      () => args([], enqueued, [ch(1)]),
-      { unread: true, missing: true, downloaded: true },
+      () => ({ ...args([], enqueued), chapters: many }),
+      { unread: true, missing: true },
       (row) => confirmed.push(row.label),
     );
+    menu.items.find((i) => i.label === "All")?.onPress();
+    expect(confirmed).toEqual(["All"]);
+    expect(enqueued).toEqual([]);
+  });
+
+  test("Delete runs with nothing downloaded from the matched source", () => {
+    let removed = 0;
+    const menu = deferredDownloadMenu(
+      () => args([], []),
+      { unread: true, missing: true },
+      () => {},
+      () => removed++,
+    );
     menu.items.find((i) => i.label === "Delete downloads")?.onPress();
-    expect(confirmed).toEqual(["Delete downloads"]);
+    expect(removed).toBe(1);
   });
 
   test("a pick with nothing left says so", () => {
@@ -273,7 +288,7 @@ describe("deferredDownloadMenu", () => {
     const enqueued: unknown[][] = [];
     const menu = deferredDownloadMenu(
       () => args(messages, enqueued, chapters),
-      { unread: true, missing: true, downloaded: true },
+      { unread: true, missing: true },
       () => {},
     );
     menu.items.find((i) => i.label === "Next chapter")?.onPress();

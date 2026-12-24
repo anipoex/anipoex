@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import type { Confirm } from "./use-select-actions";
+import type { Confirm } from "@/features/manga/utils/confirm-deletes";
 
 /** A confirm for the batch actions, as the house dialog; iOS uses an alert. */
 export function useConfirmDialog() {

@@ -1,5 +1,5 @@
 import { Alert } from "react-native";
-import type { Confirm } from "../hooks/use-select-actions";
+import type { Confirm } from "@/features/manga/utils/confirm-deletes";
 
 /** iOS's confirm: the system alert, as SwiftUI's toolbar can't host a dialog. */
 export const alertConfirm: Confirm = (

@@ -38,6 +38,7 @@ import {
 } from "@/features/manga/state/select-mode";
 import { localCatalog } from "@/features/manga/utils/catalog";
 import { communityCard } from "@/features/manga/utils/community-card";
+import { confirmDeletes } from "@/features/manga/utils/confirm-deletes";
 import {
   downloadArgs,
   downloadFlags,
@@ -238,6 +239,17 @@ export const GridItem = memo(function GridItem({
     />
   );
 
+  const deleteAll = () =>
+    confirmDeletes([item.id], (dialogConfig, onPress) =>
+      setConfirming({
+        label: "Delete downloads",
+        destructive: true,
+        onPressMode: "dialog",
+        dialogConfig,
+        onPress,
+      }),
+    );
+
   const url = anilist.mangaUrl(item.id);
   const config =
     confirming?.onPressMode === "dialog" ? confirming.dialogConfig : undefined;
@@ -271,16 +283,16 @@ export const GridItem = memo(function GridItem({
             ]
           : []),
         { label: "Share", icon: Icons.share, onPress: () => shareUrl(url) },
-        ...(isRuntimeAvailable && flags
+        ...(isRuntimeAvailable && (flags || downloads > 0)
           ? [
               deferredDownloadMenu(
                 () => downloadArgs(item, progress.read),
                 {
                   unread: flags.includes("unread"),
                   missing: flags.includes("missing"),
-                  downloaded: downloads > 0,
                 },
                 setConfirming,
+                downloads > 0 ? deleteAll : undefined,
               ),
             ]
           : []),

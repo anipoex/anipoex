@@ -76,7 +76,6 @@ export function downloadArgs(
       cover: item.coverImage?.extraLarge ?? item.coverImage?.large ?? undefined,
     },
     source: { id: match.sourceId, name: source?.name ?? match.sourceId },
-    // None stored leaves the picks empty; Delete needs only the downloads.
     chapters:
       page && count
         ? toChapters(page.chapters, match.manga.title, count.offset, count.end)
