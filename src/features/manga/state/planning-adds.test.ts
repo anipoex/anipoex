@@ -27,6 +27,8 @@ const client = new ApolloClient({
         calls.push({ name, variables: operation.variables });
         if (name === "DeleteMangaTracking")
           observer.next({ data: { DeleteMediaListEntry: { deleted: true } } });
+        else if (name === "MangaDetail")
+          observer.next({ data: { Media: null } });
         else if (failSave)
           observer.next({ errors: [{ message: "Invalid status" }] });
         else
@@ -112,7 +114,7 @@ mock.module("@/state/observable-persist", () => ({
 
 const { addToPlanning, planningAdds$ } = await import("./planning-adds");
 const { saveTracking } = await import("../utils/save-tracking");
-const { pendingEntries$ } = await import("./pending-entries");
+const { keepEdits, pendingEntries$ } = await import("./pending-entries");
 const { networkAnswered, setSystem } = await import("@/state/network");
 
 function online(on: boolean) {
@@ -146,6 +148,7 @@ describe("addToPlanning", () => {
 
     expect(planningAdds$[MEDIA_ID].peek()).toBeUndefined();
     expect(calls).toEqual([
+      { name: "MangaDetail", variables: { id: MEDIA_ID } },
       {
         name: "SaveMangaTracking",
         variables: {
@@ -159,7 +162,7 @@ describe("addToPlanning", () => {
     expect(shown.mock.calls[0]?.[0]).toBe("Added to Planning");
 
     await undo();
-    expect(calls[1]).toEqual({
+    expect(calls[2]).toEqual({
       name: "DeleteMangaTracking",
       variables: { id: ENTRY_ID },
     });
@@ -167,7 +170,7 @@ describe("addToPlanning", () => {
 
   it("ignores a second press while the first is out", async () => {
     await Promise.all([addToPlanning(MEDIA_ID), addToPlanning(MEDIA_ID)]);
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
   });
 
   it("queues it offline, and Undo drops it unsent", async () => {
@@ -201,6 +204,18 @@ describe("addToPlanning", () => {
     expect(calls.at(-1)).toEqual({
       name: "DeleteMangaTracking",
       variables: { id: ENTRY_ID },
+    });
+  });
+
+  it("undoes the add, not an edit kept after it", async () => {
+    await addToPlanning(MEDIA_ID);
+    online(false);
+    keepEdits(MEDIA_ID, ENTRY_ID, { score: 8 });
+
+    await undo();
+    expect(pendingEntries$[MEDIA_ID].peek()).toMatchObject({
+      remove: true,
+      entryId: ENTRY_ID,
     });
   });
 

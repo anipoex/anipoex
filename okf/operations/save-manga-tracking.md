@@ -26,7 +26,9 @@ Wraps AniList's `SaveMediaListEntry`.
   [MangaList](manga-list.md) and [MangaListCounts](manga-list-counts.md) results, first
   in its list, and takes it out of the others. A list not cached yet fetches it when opened.
   It moves between the cached custom lists by the `customLists` AniList returns.
-- Success and failure each get a haptic; failure also toasts "Couldn't save your changes"
+- Sent from [Pending entries](../stores/pending-progress.md), where the change is kept until
+  AniList answers. The entry and its lists show it at once.
+- Success and failure each get a haptic; a refusal also toasts "Couldn't save your changes"
   and puts the field back to what AniList still has.
 - `notes` is never sent, so AniList keeps it.
 - **Add to Planning** (a cover's menu for a manga not on the list, and the Read next

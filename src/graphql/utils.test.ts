@@ -94,6 +94,8 @@ describe("shouldToast", () => {
 
   it("a mutation that queues stays quiet when AniList is busy", () => {
     expect(shouldToast({ queueOffline: true }, status(429), false)).toBe(false);
+    // The read before a queued add waits with it.
+    expect(shouldToast({ queueOffline: true }, status(429), true)).toBe(false);
     expect(shouldToast({}, status(429), false)).toBe(true);
     expect(shouldToast({}, status(503), true)).toBe(true);
   });

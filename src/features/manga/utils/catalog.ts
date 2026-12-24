@@ -38,13 +38,11 @@ import type { MediaListStatus } from "@/graphql/types.generated";
 import { session$ } from "@/state/session";
 import { succeeded } from "@/utils/haptics";
 import { anilistIdOf, keyParts, type MangaKey, mangaKey } from "./manga-key";
-import { removeTracking, saveTracking } from "./save-tracking";
+import { saveTracking } from "./save-tracking";
 import { fromHundred, toHundred } from "./score-scale";
 import type { SaveVariables } from "./tracking-form";
 
 type SaveOptions = {
-  /** Keep the change when the catalog can't take it now. */
-  queueOffline?: boolean;
   /** No success haptic: a batch gives its own once. */
   quiet?: boolean;
 };
@@ -59,8 +57,6 @@ export interface Catalog {
     change: SaveVariables,
     options?: SaveOptions,
   ): Promise<SavedEntry | null | undefined>;
-  /** AniList removes by its entry id, which the key doesn't carry. */
-  remove(key: MangaKey, entryId: number, options?: SaveOptions): Promise<void>;
 }
 
 function anilistId(key: MangaKey) {
@@ -70,10 +66,7 @@ function anilistId(key: MangaKey) {
 }
 
 export const anilistCatalog: Catalog = {
-  saveProgress: (key, change, options) =>
-    saveTracking(anilistId(key), change, options),
-  remove: (key, entryId, options) =>
-    removeTracking(anilistId(key), entryId, options),
+  saveProgress: (key, change) => saveTracking(anilistId(key), change),
 };
 
 export const NO_CATALOG =
@@ -123,6 +116,7 @@ const pendingLinks = new Map<MangaKey, Record<string, string | null>>();
  * entries (`mangaupdates:`). AniList's lists still read through Apollo.
  */
 export const localCatalog: Catalog & {
+  remove(key: MangaKey, options?: SaveOptions): Promise<void>;
   list(): LocalManga[];
   entry(key: MangaKey): LocalManga | undefined;
   /** The manga in your lists that is `key`, maybe a local one linked to it. */
@@ -248,7 +242,7 @@ export const localCatalog: Catalog & {
       status: saved?.status as MediaListStatus | undefined,
     };
   },
-  remove: async (key, _entryId, options) => {
+  remove: async (key, options) => {
     changeLocal(
       key,
       (doc) => applyRemove(doc, fileKey(key), Date.now()),

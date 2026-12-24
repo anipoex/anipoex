@@ -1,14 +1,15 @@
 import { useValue } from "@legendapp/state/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { localCatalog$ } from "@/features/local-catalog/state/local-catalog";
 import { useCustomLists } from "@/features/manga/hooks/use-manga-list-counts";
-import { useSaveTracking } from "@/features/manga/hooks/use-save-tracking";
 import type { MangaTracking } from "@/features/manga/hooks/use-tracking-entry";
 import { queueEdit, queueRemoval } from "@/features/manga/state/queue-entry";
-import { NO_CATALOG } from "@/features/manga/utils/catalog";
+import { saveEntry } from "@/features/manga/state/save-entry";
+import { localCatalog, NO_CATALOG } from "@/features/manga/utils/catalog";
 import { accountName } from "@/features/manga/utils/custom-lists";
 import { enabledLists } from "@/features/manga/utils/enabled-lists";
+import { cachedEntry, cachedTracking } from "@/features/manga/utils/file-entry";
 import type { MangaDetail } from "@/features/manga/utils/to-detail";
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
 import {
@@ -16,11 +17,9 @@ import {
   toTrackingForm,
 } from "@/features/manga/utils/tracking-form";
 import { leaves, removalNote } from "@/features/trackers/state/sends";
-import { isTransient } from "@/graphql/utils";
-import { network$ } from "@/state/network";
+import { cache } from "@/graphql/client";
 import { session$ } from "@/state/session";
 import { announce } from "@/utils/announce";
-import { succeeded } from "@/utils/haptics";
 
 /** The entry the tracking sheet edits, however the platform swaps its views. */
 export function useTrackingSheet({
@@ -55,17 +54,11 @@ export function useTrackingSheet({
       ? [...new Set([...anilistNames, ...enabledLists(seed?.customLists)])]
       : anilistNames;
   const [form, setForm] = useState(() => toTrackingForm(seed, names));
-  const { save, remove, removing } = useSaveTracking(manga.key);
   const canScore = useValue(session$.user)?.scoreFormat != null;
   const unsent = useValue(localCatalog$.dirty);
   const sites = useValue(() => (manga.key ? leaves(manga.key) : ""));
   // Said only after a save in this opening of the sheet.
   const [savedLocally, setSavedLocally] = useState(false);
-  // What a save that fails late is compared with
-  const shown = useRef(form);
-  useEffect(() => {
-    shown.current = form;
-  });
 
   // The sheet stays mounted while closed, so the form seeds on every open;
   // seeding once would outlive any refetch that moves the entry ahead.
@@ -85,56 +78,58 @@ export function useTrackingSheet({
     }));
   }
 
-  /** Every field saves as it is confirmed, so there is no draft to discard. */
-  const commit = (next: TrackingForm) => {
-    setForm(next);
-    // A local save lands on the device, online or not: it never queues.
-    if (!manga.local && !network$.online.peek()) {
-      queueEdit(manga.id, entryId, form, next);
-      succeeded();
-      return;
-    }
-    save(toSaveVariables(form, next, { mediaId: manga.id, entryId }), {
-      queueOffline: true,
-    }).then(
-      (entry) => {
-        if (manga.local) setSavedLocally(true);
-        // A new entry saved with no status gets AniList's default (Reading).
-        const status = entry?.status ?? undefined;
-        setForm((current) =>
-          current.status || !status ? current : { ...current, status },
-        );
-      },
-      (error) => {
-        if (error instanceof Error && error.message === NO_CATALOG)
-          toast.error(NO_CATALOG);
-        if (!manga.local && isTransient(error)) {
-          queueEdit(manga.id, entryId, form, next, shown.current);
-          succeeded();
-          return;
-        }
-        // Put back what AniList has, unless another field was confirmed since.
-        setForm((current) => (current === next ? form : current));
-      },
+  const commitLocal = (next: TrackingForm) =>
+    localCatalog
+      .saveProgress(
+        manga.key,
+        toSaveVariables(form, next, { mediaId: manga.id, entryId }),
+      )
+      .then(
+        (entry) => {
+          setSavedLocally(true);
+          return entry?.status;
+        },
+        (error) => {
+          if (error instanceof Error && error.message === NO_CATALOG)
+            toast.error(NO_CATALOG);
+          setForm((current) => (current === next ? form : current));
+        },
+      );
+
+  const commitAnilist = async (next: TrackingForm) => {
+    const { state, kept } = await saveEntry(manga.id, () =>
+      queueEdit(manga.id, entryId, form, next),
+    );
+    if (state !== "refused") return kept?.kept.edits?.status;
+    // Put back what AniList has, unless another field was confirmed since.
+    const id = cachedEntry(cache, manga.id)?.id;
+    const entry = id == null ? undefined : cachedTracking(cache, id);
+    setForm((current) =>
+      current === next ? toTrackingForm(entry, names) : current,
     );
   };
 
-  /** Whether the entry is gone; on a failure the error link toasts it. */
+  /** Every field saves as it is confirmed, so there is no draft to discard. */
+  const commit = async (next: TrackingForm) => {
+    setForm(next);
+    const status = await (manga.local ? commitLocal : commitAnilist)(next);
+    // A new entry saved with no status gets AniList's default (Reading).
+    if (status)
+      setForm((current) => (current.status ? current : { ...current, status }));
+  };
+
+  /** Whether it left the list; a refused one comes back, with a toast. */
   const removeEntry = async () => {
     if (entryId == null) return false;
-    if (!manga.local && !network$.online.peek()) {
-      queueRemoval(manga.id, entryId);
-      succeeded();
+    if (!manga.local) {
+      void saveEntry(manga.id, () => queueRemoval(manga.id, entryId));
       return true;
     }
     try {
-      await remove(entryId, { queueOffline: true });
+      await localCatalog.remove(manga.key);
       return true;
-    } catch (error) {
-      if (manga.local || !isTransient(error)) return false;
-      queueRemoval(manga.id, entryId);
-      succeeded();
-      return true;
+    } catch {
+      return false;
     }
   };
 
@@ -152,7 +147,6 @@ export function useTrackingSheet({
     form,
     commit,
     removeEntry,
-    removing,
     canRemove: entryId != null,
     canScore,
     total: manga.chapters,

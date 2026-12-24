@@ -1,15 +1,16 @@
 ---
 type: Persisted Store
 title: Pending entries
-description: Changes to list entries made offline or by a select-mode batch, kept per manga until they are sent.
+description: Every change to an AniList list entry, kept on the device per manga until AniList has it.
 resource: ../../src/features/manga/state/pending-entries.ts
 tags: [tracking, offline, persistence]
 generated: { by: claude-code, at: 2026-11-16T00:00:00Z }
 ---
 
 Key `pending-progress` (the name it had when it only held reading progress): a record by
-AniList media id of what was changed on that manga's entry while [offline](../concepts/offline.md)
-and not sent yet. One record holds, any of:
+AniList media id of what was changed on that manga's entry and AniList hasn't confirmed yet.
+Every change is written here first and sent from here, so closing the app in the middle of a
+save, or losing the connection, never loses it. One record holds, any of:
 
 - the reader's **progress**, and the status that came with it (kept but not sent: the
   rules set the status when it is sent);
@@ -27,9 +28,16 @@ Default empty. Stays on the device; it is not synced.
   entry per manga, so they wait out AniList's rate limit (sending again once its wait
   ends, nothing dropped) and survive going offline. A
   status set by hand later replaces the batch's and its rules.
-- **Kept offline**: a save that fails for want of a connection lands here, from the
-  reader or from the tracking sheet, with a notice that it will be sent. Other failures
-  don't. With no connection the sheet doesn't try: it keeps the change at once.
+- **A save on screen** (the tracking sheet, the reader, Add to Planning and their Undo) goes
+  out at once. When the entry is on the list and loaded, it is compared with the loaded one,
+  so it takes one request. An add, and anything sent later, reads AniList first.
+- **Kept for later**: with no connection, or during AniList's rate limit wait, nothing is
+  tried and the change waits. One that gets no answer, or a rate limit or server error,
+  waits too.
+- **Refused by AniList**: a save on screen says so and puts back what AniList has. The
+  reader's stays as not sent, and so does one made over a change that was already waiting.
+- **Not through here**: moving a manga to AniList, linking a series keeping its site's data,
+  and deleting a custom list, which go on only once AniList has confirmed.
 - **Shown at once**: a kept edit, removal or read is written to the cache, so the entry,
   its list, the counts and the unread badges show it before it is sent. Shown progress is the higher of
   AniList's and the pending one; a progress set by hand is shown as it is.
@@ -47,8 +55,8 @@ Default empty. Stays on the device; it is not synced.
   removed entry too: if the removal reaches AniList first, a new entry is created.
 - **Undo**: the reader's notice for a kept save says "Saved on this device" and offers
   Undo, which puts back what that manga held before the keep (an earlier entry, or none)
-  without calling AniList. If the entry was sent, changed or discarded since, Undo leaves
-  it alone.
+  without calling AniList. If it was changed since, Undo leaves it alone. If it was sent,
+  Undo is one more change, kept and sent like the rest.
 - **Sent later**, while signed in and online: at launch, when the app comes back to the
   foreground, when the connection returns and a moment after any answer from AniList.
   Each entry goes in turn, over AniList's entry as it is now, never a copy saved on the

@@ -202,9 +202,16 @@ describe("restorePending", () => {
 
   it("leaves an entry changed since the keep", () => {
     const kept = keepPending(1, { progress: 12 });
+    keepEdits(1, 5, { score: 9 });
+    restorePending(1, kept);
+    expect(pendingEntries$[1].get().edits).toEqual({ score: 9 });
+  });
+
+  it("takes back a refused one", () => {
+    const kept = keepPending(1, { progress: 12 });
     pendingEntries$[1].error.set("boom");
     restorePending(1, kept);
-    expect(pendingEntries$[1].get().error).toBe("boom");
+    expect(pendingEntries$.get()).toEqual({});
   });
 });
 

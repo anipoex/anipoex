@@ -128,7 +128,7 @@ export function endHold(until: number) {
 
 /**
  * Toasts unless the operation asks for silence (`silent`, or a test of the
- * error), a query only lost the connection, or a `queueOffline` mutation failed
+ * error), a query only lost the connection, or a `queueOffline` request failed
  * in a way a later send passes.
  */
 export function shouldToast(
@@ -138,8 +138,8 @@ export function shouldToast(
 ): boolean {
   const { silent } = context;
   if (typeof silent === "function" ? silent(error) : silent) return false;
-  if (isQuery) return !isNetworkError(error);
-  return !(context.queueOffline && isTransient(error));
+  if (context.queueOffline) return !isTransient(error);
+  return !isQuery || !isNetworkError(error);
 }
 
 // Lists whose `Page` must be keyed by the list's own arguments too.

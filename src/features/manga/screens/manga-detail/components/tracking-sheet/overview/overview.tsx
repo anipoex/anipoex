@@ -26,7 +26,6 @@ export interface OverviewProps {
   onEdit: (field: Field) => void;
   onRemove: () => void;
   canRemove: boolean;
-  removing: boolean;
   /**
    * Off until the viewer's score format is known: the fallback scale would
    * save it wrong.
@@ -67,7 +66,6 @@ export function Overview({
   form,
   onRemove,
   canRemove,
-  removing,
   canScore,
   saved,
   removalNote,
@@ -83,7 +81,7 @@ export function Overview({
           {
             icon: Icons.more,
             label: "More actions",
-            menu: [removeItem(onRemove, !canRemove || removing, removalNote)],
+            menu: [removeItem(onRemove, !canRemove, removalNote)],
           },
         ]}
       />

@@ -46,7 +46,6 @@ export function TrackingSheet({
         onEdit={noop}
         onRemove={onRemove}
         canRemove={sheet.canRemove}
-        removing={sheet.removing}
         canScore={sheet.canScore}
         saved={sheet.saved}
         removalNote={sheet.removalNote}

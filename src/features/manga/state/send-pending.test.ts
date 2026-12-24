@@ -18,6 +18,7 @@ import { observable } from "@legendapp/state";
 import { mockClient } from "@/graphql/client.mock";
 import { MediaListStatus } from "@/graphql/types.generated";
 import { mockReactNative } from "@/utils/react-native.mock";
+import type { ReadingSave } from "../utils/reading-save";
 
 const MEDIA_ID = 10;
 const ENTRY_ID = 7;
@@ -110,6 +111,8 @@ let duringDelete = () => {};
 let duringRead: (() => void) | undefined;
 let savedVariables: unknown;
 let limitSave = false;
+/** AniList takes the save, and its answer never arrives. */
+let loseAnswer = false;
 const calls: string[] = [];
 const cache = new InMemoryCache();
 const client = new ApolloClient({
@@ -139,6 +142,12 @@ const client = new ApolloClient({
           duringSave?.();
           duringSave = undefined;
           const { status } = operation.variables as { status: MediaListStatus };
+          if (loseAnswer) {
+            loseAnswer = false;
+            remote = detail(status);
+            observer.error(new TypeError("Network request failed"));
+            return;
+          }
           observer.next({
             data: {
               SaveMediaListEntry: {
@@ -220,12 +229,16 @@ const { MangaListCountsDocument } = await import(
 const { MangaTrackingFragmentDoc } = await import(
   "../graphql/manga-fragments.generated"
 );
-const { cachedFields, fileEdited } = await import("../utils/file-entry");
+const { cachedEntry, cachedFields, fileEdited } = await import(
+  "../utils/file-entry"
+);
 const { toTrackingForm } = await import("../utils/tracking-form");
 const { discardPending, queueEdit, queueProgress, queueRemoval } = await import(
   "./queue-entry"
 );
-const { keepEdits, pendingEntries$ } = await import("./pending-entries");
+const { isWaiting, keepEdits, pendingEntries$, saving$, waitingKeys } =
+  await import("./pending-entries");
+const { saveEntry, undoReading } = await import("./save-entry");
 const { fetchCounts, launchSent$, sendPending } = await import(
   "./send-pending"
 );
@@ -248,6 +261,8 @@ function queue(status: MediaListStatus) {
 beforeEach(() => {
   shownAtSave = undefined;
   failSave = false;
+  remote = detail(MediaListStatus.Planning);
+  duringDelete = () => {};
   calls.length = 0;
   pendingEntries$.set({});
   settings$.mangaList.refresh.onOpen.set(false);
@@ -490,6 +505,219 @@ describe("a change made while the entry goes away", () => {
 
     expect(calls).toEqual(["MangaDetail"]);
     expect(pendingEntries$.peek()).toEqual({});
+  });
+});
+
+describe("saveEntry", () => {
+  const { Paused, Dropped, Planning } = MediaListStatus;
+  const formOf = () => toTrackingForm(tracking(statusNow()));
+  const statusNow = () => statusShown() as MediaListStatus;
+  const save = (status: MediaListStatus, options?: { keepRefused: boolean }) =>
+    saveEntry(
+      MEDIA_ID,
+      () => queueEdit(MEDIA_ID, ENTRY_ID, formOf(), { ...formOf(), status }),
+      options,
+    );
+  const remove = () =>
+    saveEntry(MEDIA_ID, () => queueRemoval(MEDIA_ID, ENTRY_ID));
+  const add = () =>
+    saveEntry(MEDIA_ID, () =>
+      queueEdit(MEDIA_ID, undefined, toTrackingForm(null), {
+        ...toTrackingForm(null),
+        status: Planning,
+      }),
+    );
+  const unlisted = () => {
+    remote = detail(Planning);
+    remote = { Media: { ...remote.Media, mediaListEntry: null as never } };
+    client.writeQuery({
+      query: MangaDetailDocument,
+      variables: { id: MEDIA_ID },
+      data: remote,
+    });
+  };
+
+  it("keeps the change before its one request leaves, unmarked", async () => {
+    remote = detail(Planning);
+    let stored: unknown;
+    const marks: boolean[] = [];
+    duringSave = () => {
+      stored = pendingEntries$[MEDIA_ID].edits.peek();
+      marks.push(isWaiting(MEDIA_ID));
+    };
+
+    expect((await save(Paused)).state).toBe("sent");
+
+    expect(stored).toEqual({ status: Paused });
+    expect(marks).toEqual([false]);
+    expect(calls).toEqual(["SaveMangaTracking"]);
+    expect(savedVariables).toEqual({
+      id: ENTRY_ID,
+      mediaId: MEDIA_ID,
+      status: Paused,
+      progress: 0,
+      score: 0,
+    });
+    expect(pendingEntries$.peek()).toEqual({});
+    expect(saving$.peek()).toEqual({});
+  });
+
+  it("reads AniList before an add", async () => {
+    unlisted();
+    expect((await add()).state).toBe("sent");
+    expect(calls).toEqual(["MangaDetail", "SaveMangaTracking"]);
+  });
+
+  it("isn't sent twice by the queue's own triggers", async () => {
+    duringSave = () => void sendPending();
+    await Promise.all([save(Paused), sendPending()]);
+    expect(calls).toEqual(["SaveMangaTracking"]);
+  });
+
+  it("sends nothing when nothing changed", async () => {
+    expect((await save(statusNow())).state).toBe("sent");
+    expect(calls).toEqual([]);
+  });
+
+  it("sends three quick changes in two requests, the last one winning", async () => {
+    const later: Promise<unknown>[] = [];
+    duringSave = () => later.push(save(Dropped), save(Planning));
+    await save(Paused);
+    await Promise.all(later);
+    expect(calls).toEqual(["SaveMangaTracking", "SaveMangaTracking"]);
+    expect(statusShown()).toBe(Planning);
+    expect(pendingEntries$.peek()).toEqual({});
+  });
+
+  it("puts back AniList's value when it is refused", async () => {
+    const before = statusShown();
+    failSave = true;
+    expect((await save(Paused)).state).toBe("refused");
+    expect(statusShown()).toBe(before as string);
+    expect(pendingEntries$.peek()).toEqual({});
+    expect(saving$.peek()).toEqual({});
+  });
+
+  it("keeps a refused one for the reader, or over a change that waited", async () => {
+    failSave = true;
+    await save(Paused, { keepRefused: true });
+    expect(pendingEntries$[MEDIA_ID].error.peek()).toBeString();
+    expect(waitingKeys()).toEqual([String(MEDIA_ID)]);
+
+    await save(Dropped);
+    expect(pendingEntries$[MEDIA_ID].edits.peek()).toEqual({ status: Dropped });
+    expect(pendingEntries$[MEDIA_ID].error.peek()).toBeString();
+  });
+
+  it("keeps it unsent while offline", async () => {
+    setSystem(false);
+    expect((await save(Paused)).state).toBe("kept");
+    expect(calls).toEqual([]);
+    expect(waitingKeys()).toEqual([String(MEDIA_ID)]);
+    setSystem(true);
+    networkAnswered();
+  });
+
+  it("waits out AniList's rate limit, then goes out by itself", async () => {
+    remote = detail(Planning);
+    limitSave = true;
+    expect((await save(Paused)).state).toBe("kept");
+    expect(waitingKeys()).toEqual([String(MEDIA_ID)]);
+    // Another save during the wait sends nothing either.
+    expect((await save(Dropped)).state).toBe("kept");
+    expect(calls).toEqual(["SaveMangaTracking"]);
+
+    await Bun.sleep(30);
+    expect(pendingEntries$.peek()).toEqual({});
+    expect(statusShown()).toBe(Dropped);
+  });
+
+  it("doesn't save again what landed with its answer lost", async () => {
+    loseAnswer = true;
+    expect((await save(Paused)).state).toBe("kept");
+    await sendPending();
+    expect(calls).toEqual(["SaveMangaTracking", "MangaDetail"]);
+    expect(pendingEntries$.peek()).toEqual({});
+    expect(statusShown()).toBe(Paused);
+  });
+
+  it("doesn't add again what landed with its answer lost", async () => {
+    unlisted();
+    loseAnswer = true;
+    expect((await add()).state).toBe("kept");
+    await sendPending();
+    expect(calls).toEqual(["MangaDetail", "SaveMangaTracking", "MangaDetail"]);
+    expect(pendingEntries$.peek()).toEqual({});
+  });
+
+  it("keeps the reader's progress when an edit is refused with it", async () => {
+    failSave = true;
+    const reading = saveEntry(
+      MEDIA_ID,
+      () => queueProgress(MEDIA_ID, ENTRY_ID, { progress: 11 }),
+      { keepRefused: true },
+    );
+    await Promise.all([reading, save(Paused)]);
+    expect(pendingEntries$[MEDIA_ID].peek()).toMatchObject({ progress: 11 });
+    expect(pendingEntries$[MEDIA_ID].error.peek()).toBeString();
+  });
+
+  describe("undoReading", () => {
+    const reading = (progress: number): ReadingSave => ({
+      before: formOf(),
+      after: { ...formOf(), progress },
+      changes: [],
+      listed: true,
+    });
+
+    it("sends the old progress back over a sent one", async () => {
+      const result = reading(11);
+      fileEdited(cache, userId, MEDIA_ID, ENTRY_ID, { progress: 11 });
+      expect(await undoReading(MEDIA_ID, result)).toBe(true);
+      expect(calls).toEqual(["SaveMangaTracking"]);
+      expect(savedVariables).toMatchObject({ progress: 0 });
+    });
+
+    it("drops a kept one unsent, refused or not", async () => {
+      const result = reading(11);
+      const kept = queueProgress(MEDIA_ID, ENTRY_ID, result.after);
+      pendingEntries$[MEDIA_ID].error.set("Refused");
+      expect(await undoReading(MEDIA_ID, result, kept)).toBe(true);
+      expect(calls).toEqual([]);
+      expect(pendingEntries$.peek()).toEqual({});
+    });
+
+    it("never lowers what another device read since", async () => {
+      const result = reading(11);
+      const kept = queueProgress(MEDIA_ID, ENTRY_ID, result.after);
+      pendingEntries$.set({});
+      fileEdited(cache, userId, MEDIA_ID, ENTRY_ID, { progress: 30 });
+      expect(await undoReading(MEDIA_ID, result, kept)).toBe(true);
+      expect(calls).toEqual([]);
+    });
+
+    it("removes the entry an add created", async () => {
+      await undoReading(MEDIA_ID, { ...reading(11), listed: false });
+      expect(calls).toEqual(["DeleteMangaTracking"]);
+    });
+  });
+
+  it("removes at once, with one request", async () => {
+    const removing = remove();
+    expect(cachedEntry(cache, MEDIA_ID)).toBeNull();
+    expect((await removing).state).toBe("sent");
+    expect(calls).toEqual(["DeleteMangaTracking"]);
+  });
+
+  it("removes one just saved, in that order", async () => {
+    let removing: Promise<unknown> | undefined;
+    duringSave = () => {
+      removing = remove();
+    };
+    await save(Paused);
+    await removing;
+    expect(calls).toEqual(["SaveMangaTracking", "DeleteMangaTracking"]);
+    expect(cachedEntry(cache, MEDIA_ID)).toBeNull();
   });
 });
 

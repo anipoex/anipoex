@@ -130,10 +130,10 @@ describe("localCatalog", () => {
       progress: 3,
       trackers: { mangaupdates: "55808135203" },
     });
-    await localCatalog.remove(tracked, 0);
+    await localCatalog.remove(tracked);
     expect(localCatalog.saved(tracked)?.status).toBeUndefined();
 
-    await localCatalog.remove(key, 4301);
+    await localCatalog.remove(key);
     expect(localCatalog.entry(key)?.media.mediaListEntry).toBeFalsy();
     expect(localCatalog$.docs.peek()?.progress.manga["4301"]).toMatchObject({
       progress: 2,
@@ -310,19 +310,18 @@ describe("localCatalog undo", () => {
 });
 
 describe("anilistCatalog", () => {
-  it("saves through AniList and keeps queueing offline", async () => {
-    const saved = await anilistCatalog.saveProgress(
-      mangaKey("anilist", 4301),
-      { mediaId: 4301, progress: 3, score: 0 },
-      { queueOffline: true },
-    );
+  it("saves through AniList", async () => {
+    const saved = await anilistCatalog.saveProgress(mangaKey("anilist", 4301), {
+      mediaId: 4301,
+      progress: 3,
+      score: 0,
+    });
     expect(saved?.id).toBe(4302);
     expect(mutations.at(-1)?.variables).toEqual({
       mediaId: 4301,
       progress: 3,
       score: 0,
     });
-    expect(mutations.at(-1)?.context.queueOffline).toBe(true);
   });
 });
 

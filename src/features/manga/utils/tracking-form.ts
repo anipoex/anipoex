@@ -160,20 +160,14 @@ export function toSaveVariables(
   };
 }
 
-/**
- * The fields `after` changed, as a change queued offline keeps them. A change
- * that lands late leaves out the fields `current` changed again since.
- */
+/** The fields `after` changed, as the queue keeps them. */
 export function toPendingEdits(
   before: TrackingForm,
   after: TrackingForm,
-  current = after,
 ): PendingEdits {
   const differs = (
     field: Exclude<keyof TrackingForm, "repeat" | "customLists">,
-  ) =>
-    after[field]?.valueOf() !== before[field]?.valueOf() &&
-    after[field]?.valueOf() === current[field]?.valueOf();
+  ) => after[field]?.valueOf() !== before[field]?.valueOf();
 
   const edits: PendingEdits = {};
   if (differs("status")) edits.status = after.status;
@@ -182,10 +176,7 @@ export function toPendingEdits(
   for (const field of ["startedAt", "completedAt"] as const) {
     if (differs(field)) edits[field] = toFuzzyDate(after[field]);
   }
-  if (
-    !sameSet(before.customLists, after.customLists) &&
-    sameSet(after.customLists, current.customLists)
-  )
+  if (!sameSet(before.customLists, after.customLists))
     edits.customLists = after.customLists;
   return edits;
 }

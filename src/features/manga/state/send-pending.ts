@@ -22,31 +22,38 @@ import {
 } from "../utils/file-entry";
 import { mangaKey } from "../utils/manga-key";
 import { pendingWrite } from "../utils/pending-write";
+import { REMOVE_ERROR, SAVE_ERROR } from "../utils/save-tracking";
 import { accountNames } from "../utils/to-counts";
 import {
   flushPending,
   type PendingEntry,
   type Remote,
+  saving$,
 } from "./pending-entries";
 import { rebasePending } from "./queue-entry";
 
-const CONTEXT = {
+const contextOf = (mediaId: number, { remove }: PendingEntry) => ({
   queueOffline: true,
-  errorMessage: "Couldn't send your changes",
-};
+  errorMessage: !saving$[mediaId].peek()
+    ? "Couldn't send your changes"
+    : remove
+      ? REMOVE_ERROR
+      : SAVE_ERROR,
+});
 
 export const remoteOf = (mediaId: number) =>
   cachedEntry(cache, mediaId)?.progress ?? undefined;
 
 /**
- * Compares with AniList's entry as it is now, never the cache: the cache can
+ * Compares with `remote`, or AniList's entry as it is now: the cache can
  * predate reading on another device, and saving over it would lower progress.
  */
-async function send(
+export async function send(
   mediaId: number,
   pending: PendingEntry,
   remote: Remote,
 ): Promise<Remote> {
+  const context = contextOf(mediaId, pending);
   const priorId = cachedEntry(cache, mediaId)?.id;
   const { data } =
     remote === undefined
@@ -56,7 +63,7 @@ async function send(
           // Cached only when nothing is sent: AniList's older entry would
           // replace the queued one on screen until the write answers
           fetchPolicy: "no-cache",
-          context: CONTEXT,
+          context,
         })
       : {};
   const media = data?.Media;
@@ -70,7 +77,7 @@ async function send(
           query: MangaListCountsDocument,
           variables: { userId },
           fetchPolicy: remote === undefined ? "network-only" : "cache-first",
-          context: CONTEXT,
+          context,
         })
       : undefined;
   const write = pendingWrite(
@@ -104,7 +111,7 @@ async function send(
     await client.mutate({
       mutation: DeleteMangaTrackingDocument,
       variables: { id: write.id },
-      context: CONTEXT,
+      context,
       update: (cache, { data }) => {
         if (data?.DeleteMediaListEntry?.deleted)
           fileDeleted(cache, session$.user.peek()?.id, mediaId, write.id);
@@ -118,7 +125,7 @@ async function send(
   const { data: answer } = await client.mutate({
     mutation: SaveMangaTrackingDocument,
     variables: write.variables,
-    context: CONTEXT,
+    context,
     update: (cache, { data }) => {
       fileSaved(
         cache,
@@ -139,9 +146,13 @@ export async function sendPending() {
   if (!network$.online.peek() || !session$.token.peek()) return;
   // Every answered query would start a send during AniList's wait otherwise
   if (Date.now() < heldUntil()) return;
-  const wait = rateLimitWait(await flushPending(remoteOf, send));
-  if (!wait) return;
-  wakeAt(holdFor(wait));
+  holdAfter(await flushPending(remoteOf, send));
+}
+
+/** After AniList's rate limit, holds every send and wakes the queue later. */
+export function holdAfter(error: unknown) {
+  const wait = rateLimitWait(error);
+  if (wait) wakeAt(holdFor(wait));
 }
 
 /** Sends again when the hold ends: an idle screen sends no other query. */

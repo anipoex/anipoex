@@ -2,19 +2,15 @@ import { useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import type { ProgressEntry } from "@/features/local-catalog/utils/files";
 import { useLocalTracking } from "@/features/manga/hooks/use-local-tracking";
-import { useSaveTracking } from "@/features/manga/hooks/use-save-tracking";
 import { useTrackingEntry } from "@/features/manga/hooks/use-tracking-entry";
 import type { Kept } from "@/features/manga/state/pending-entries";
-import {
-  queueEdit,
-  queueProgress,
-  undoKept,
-} from "@/features/manga/state/queue-entry";
+import { queueEdit, queueProgress } from "@/features/manga/state/queue-entry";
 import {
   dropPosition,
   type ReadingPosition,
   restorePosition,
 } from "@/features/manga/state/reading-positions";
+import { saveEntry, undoReading } from "@/features/manga/state/save-entry";
 import { localCatalog, UNDO_SKIPPED } from "@/features/manga/utils/catalog";
 import type { MangaKey } from "@/features/manga/utils/manga-key";
 import {
@@ -23,7 +19,7 @@ import {
 } from "@/features/manga/utils/reading-save";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
 import { toSaveVariables } from "@/features/manga/utils/tracking-form";
-import { isNetworkError, isTransient } from "@/graphql/utils";
+import { isNetworkError } from "@/graphql/utils";
 import { markOfflineAnnounced, network$ } from "@/state/network";
 import type { ChapterEndProps } from "../components/chapter-end";
 
@@ -31,8 +27,6 @@ interface Notice {
   chapterId: string;
   state: "saving" | "saved" | "confirm";
   result: ReadingSave;
-  /** The entry "Add to list" created, which Undo deletes. */
-  createdId?: number;
   /** A local manga's record before and after the save, for Undo. */
   local?: { before: ProgressEntry | undefined; after?: ProgressEntry };
   /** Set when the save was kept on the device: Undo restores that, not AniList. */
@@ -46,9 +40,8 @@ const NONE: ChapterEndProps["save"] = { state: "none", changes: [] };
 const OFFLINE = "Progress saved on this device. It'll send when you're online.";
 const LATER = "AniList didn't take it now. Progress saved on this device.";
 
-/** Says why a save was kept on the device; a refused one the error link already toasted. */
+/** Says why a save was kept on the device, with no `error` in a rate limit's wait. */
 function announceKept(error: unknown) {
-  if (!isTransient(error)) return;
   if (!isNetworkError(error)) return toast(LATER);
   markOfflineAnnounced();
   toast(OFFLINE);
@@ -81,7 +74,6 @@ export function useReadingProgress(
   // Not on a list without a status, but its progress and score stay.
   const localEntry = useLocalTracking(local ? key : null);
   const entry = local ? localEntry : cached;
-  const { save, remove } = useSaveTracking(manga ? key : null);
   const [notice, setNotice] = useState<Notice>();
   const done = useRef(new Set<string>());
   const notNow = useRef(false);
@@ -104,6 +96,27 @@ export function useReadingProgress(
   const settle = (from: Notice, to?: Notice) =>
     setNotice((shown) => (shown === from ? to : shown));
 
+  const saveLocal = async ({ before, after }: ReadingSave) => {
+    if (!key) throw new Error("No manga to save");
+    return localCatalog.saveProgress(
+      key,
+      toSaveVariables(before, after, { mediaId: manga?.id ?? 0, entryId }),
+    );
+  };
+
+  /** `kept` only when it waits on the device: Undo restores that. */
+  const saveAnilist = async (
+    keep: () => Kept | undefined,
+    keepRefused = false,
+  ) => {
+    // Offline already, the network notice says so.
+    const online = network$.online.peek();
+    const id = manga?.id ?? 0;
+    const sent = await saveEntry(id, keep, { keepRefused });
+    if (sent.state === "kept" && online) announceKept(sent.error);
+    return { ...sent, kept: sent.state === "sent" ? undefined : sent.kept };
+  };
+
   const reached = (chapter: Chapter) => {
     // Every list entry has a status: without one it hasn't loaded, and saving
     // would blank its fields.
@@ -116,7 +129,6 @@ export function useReadingProgress(
       return;
     done.current.add(chapter.id);
     const finish = () => (key ? dropPosition(key, chapter.id) : undefined);
-    const ids = { mediaId: manga.id, entryId };
 
     const result = readingSave(
       local || entryId != null ? entry : null,
@@ -145,37 +157,30 @@ export function useReadingProgress(
       ...snapshot(),
     };
     setNotice(saving);
-    // Offline already: the network notice says so, so no request or toast.
-    // A local save lands on the device either way.
-    if (!local && !network$.online.peek()) {
-      const kept = queueProgress(manga.id, entryId, result.after);
-      const position = finish();
-      return settle(saving, { ...saving, state: "saved", kept, position });
-    }
-    save(toSaveVariables(result.before, result.after, ids), {
-      queueOffline: true,
-    }).then(
-      () =>
-        settle(saving, {
-          ...wrote(saving),
-          state: "saved",
-          position: finish(),
-        }),
-      (error) => {
+    if (local) {
+      saveLocal(result).then(
+        () =>
+          settle(saving, {
+            ...wrote(saving),
+            state: "saved",
+            position: finish(),
+          }),
         // Only a catalog not loaded yet fails one: there's no queue for it.
-        if (local) return settle(saving);
-        // Kept whatever the failure: a refused one waits in Activity as Not
-        // sent, with Retry, rather than being lost.
-        const kept = queueProgress(manga.id, entryId, result.after);
-        announceKept(error);
-        settle(saving, { ...saving, state: "saved", kept, position: finish() });
-      },
+        () => settle(saving),
+      );
+      return;
+    }
+    // Refused, it waits in Activity as Not sent, with Retry.
+    void saveAnilist(
+      () => queueProgress(manga.id, entryId, result.after),
+      true,
+    ).then(({ kept }) =>
+      settle(saving, { ...saving, state: "saved", kept, position: finish() }),
     );
   };
 
   const add = () => {
     if (!manga || notice?.state !== "confirm" || busy.current) return;
-    const ids = { mediaId: manga.id, entryId };
     busy.current = true;
     const saving: Notice = {
       ...notice,
@@ -183,30 +188,21 @@ export function useReadingProgress(
       ...snapshot(),
     };
     setNotice(saving);
-    const { before, after } = notice.result;
-    const queue = () => {
-      const kept = queueEdit(manga.id, undefined, before, after);
-      settle(saving, { ...saving, state: "saved", kept });
-    };
-    if (!local && !network$.online.peek()) {
-      queue();
-      busy.current = false;
-      return;
-    }
-    save(toSaveVariables(before, after, ids), { queueOffline: true })
-      .then(
-        (entry) =>
-          settle(saving, {
-            ...wrote(saving),
-            state: "saved",
-            createdId: local ? undefined : entry?.id,
-          }),
-        (error) => {
-          if (local || !isTransient(error)) return settle(saving, notice);
-          announceKept(error);
-          queue();
-        },
-      )
+    const { result } = notice;
+    (local
+      ? saveLocal(result).then(() =>
+          settle(saving, { ...wrote(saving), state: "saved" }),
+        )
+      : saveAnilist(() =>
+          queueEdit(manga.id, undefined, result.before, result.after),
+        ).then(({ state, kept }) =>
+          settle(
+            saving,
+            state === "refused" ? notice : { ...saving, state: "saved", kept },
+          ),
+        )
+    )
+      .catch(() => settle(saving, notice))
       .finally(() => {
         busy.current = false;
       });
@@ -214,33 +210,25 @@ export function useReadingProgress(
 
   const undo = () => {
     if (!manga || notice?.state !== "saved" || busy.current) return;
-    const ids = { mediaId: manga.id, entryId };
-    const { position } = notice;
-    if (notice.kept || notice.local) {
-      if (notice.kept) undoKept(manga.id, notice.kept);
-      else if (
+    const done = () => {
+      if (notice.position && key) restorePosition(key, notice.position);
+      settle(notice);
+    };
+    if (notice.local) {
+      if (
         key &&
-        notice.local?.after &&
+        notice.local.after &&
         !localCatalog.undo(key, notice.local.before, notice.local.after)
       )
         toast(UNDO_SKIPPED);
-      if (position && key) restorePosition(key, position);
-      settle(notice);
+      done();
       return;
     }
     busy.current = true;
-    const { before, after } = notice.result;
-    (notice.createdId != null
-      ? remove(notice.createdId)
-      : save(toSaveVariables(after, before, ids))
-    )
-      .then(
-        () => {
-          if (position && key) restorePosition(key, position);
-          settle(notice);
-        },
-        () => {},
-      )
+    undoReading(manga.id, notice.result, notice.kept)
+      .then((undone) => {
+        if (undone) done();
+      })
       .finally(() => {
         busy.current = false;
       });

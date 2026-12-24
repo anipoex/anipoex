@@ -44,7 +44,7 @@ mock.module("@/state/observable-persist", () => ({
 const cache = new InMemoryCache();
 /** What AniList answers a save with; throws when it refuses. */
 let mutate = async (): Promise<{ data: unknown }> => ({ data: {} });
-let query = async (): Promise<{ data: unknown }> => ({ data: {} });
+const query = async (): Promise<{ data: unknown }> => ({ data: {} });
 mock.module("@/graphql/client", () =>
   mockClient({
     cache,
@@ -68,10 +68,9 @@ const { resetLocalCatalog, setLocalDocs, localCatalog$ } = await import(
   "@/features/local-catalog/state/local-catalog"
 );
 const { localCatalog } = await import("@/features/manga/utils/catalog");
-const { removeTracking, saveTracking } = await import(
-  "@/features/manga/utils/save-tracking"
-);
+const { saveTracking } = await import("@/features/manga/utils/save-tracking");
 const { fileDeleted } = await import("@/features/manga/utils/file-entry");
+const { mangaKey } = await import("@/features/manga/utils/manga-key");
 const { pendingEntries$, saving$ } = await import(
   "@/features/manga/state/pending-entries"
 );
@@ -89,7 +88,7 @@ const { accountOf } = await import("../account");
 const { linkSeries, readSides, unlinkSeries } = await import("../link-series");
 const { sendNow, sendSaves } = await import("./send");
 const { fetchSeries, seriesOf } = await import("../series");
-const { leaves, moveSends, queueSend, sendingOf, sendsOf, sentOf } =
+const { leaves, moveSends, noteSave, queueSend, sendingOf, sendsOf, sentOf } =
   await import("../sends");
 const { unsentAction, unsentError } = await import(
   "@/features/activity/utils/unsent"
@@ -337,7 +336,7 @@ describe("what is sent", () => {
     await save(6);
     await sendSaves();
     expect(listed()).toEqual({ list_id: 0, chapter: 6 });
-    await localCatalog.remove(KEY, 0);
+    await localCatalog.remove(KEY);
     await sendSaves();
     expect(site.listed).toBeUndefined();
     expect(site.rating).toBe(8);
@@ -367,7 +366,7 @@ describe("what is sent", () => {
     site.listed = { list_id: 2, chapter: 100 };
     await save(1);
     await sendSaves();
-    await localCatalog.remove(KEY, 0);
+    await localCatalog.remove(KEY);
     await sendSaves();
     expect(site.writes).toEqual([]);
     await save(1);
@@ -451,7 +450,7 @@ describe("Send now", () => {
 
   it("retries a removal as a removal", async () => {
     site.fail = () => 400;
-    await localCatalog.remove(KEY, 0);
+    await localCatalog.remove(KEY);
     await sendSaves();
     expect(sends$[KEY].error.peek()).toBeTruthy();
     site.fail = undefined;
@@ -526,11 +525,11 @@ describe("Activity's rows", () => {
     await sendSaves();
     expect(sends$[KEY].error.peek()).toBe(DIFFERS);
     discardPending(`mangaupdates/${KEY}`);
-    await localCatalog.remove(KEY, 0);
+    await localCatalog.remove(KEY);
     // Tracked again on another device, which queues nothing here.
     setEntry({ status: "CURRENT", progress: 9, score: 80 });
     expect(leaves(KEY)).toBe("");
-    await localCatalog.remove(KEY, 0);
+    await localCatalog.remove(KEY);
     await sendSaves();
     expect(site.writes).toEqual([]);
     expect(listed()).toEqual({ list_id: 0, chapter: 5 });
@@ -647,7 +646,7 @@ describe("linking", () => {
 
   it("sends the removal of the series it was linked to before", async () => {
     setLink(KEY, "mangaupdates", "5");
-    await localCatalog.remove(KEY, 0);
+    await localCatalog.remove(KEY);
     expect(sends$[KEY].peek()?.series).toBe("5");
     await link("mine");
     expect(site.writes).toEqual(["POST /lists/series/delete"]);
@@ -997,17 +996,9 @@ describe("AniList manga", () => {
   });
 
   it("removes the series with the entry", async () => {
-    mutate = async () => {
-      fileDeleted(cache, 1, 30002, 70);
-      return { data: { DeleteMediaListEntry: { deleted: true } } };
-    };
-    const answered = query;
-    query = async () => {
-      throw new Error("Refused");
-    };
-    await removeTracking(30002, 70);
+    fileDeleted(cache, 1, 30002, 70);
+    noteSave(mangaKey("anilist", 30002), entry(5), null);
     await sendSaves();
-    query = answered;
     expect(site.writes).toEqual(["POST /lists/series/delete"]);
   });
 });
@@ -1085,7 +1076,7 @@ describe("a second tracker", () => {
     expect(site.listed?.chapter).toBe(6);
     expect(site.rating).toBe(8.5);
     expect(leaves(KEY)).toBe("MangaUpdates and Example");
-    await localCatalog.remove(KEY, 0);
+    await localCatalog.remove(KEY);
     await sendSaves();
     expect(held).toBeNull();
     expect(listed()).toBeUndefined();

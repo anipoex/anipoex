@@ -30,8 +30,8 @@ last time it was asked. Either failing makes it offline.
 
 # What it changes
 
-- **Edits are kept**: changes to the list are saved on the device and shown at once, then
-  sent when online. See [Pending entries](../stores/pending-progress.md).
+- **Edits wait**: a change to the list is always saved on the device before it is sent;
+  offline it stays there, shown at once, and goes out when online. See [Pending entries](../stores/pending-progress.md).
 - **No error toasts for lost connections**: a query that fails for want of a connection
   waits quietly, and so does a change that is kept for later. A change that can't be kept
   still says it failed.

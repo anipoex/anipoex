@@ -59,7 +59,6 @@ export function Overview({
   onEdit,
   onRemove,
   canRemove,
-  removing,
   canScore,
   saved,
   removalNote,
@@ -76,7 +75,7 @@ export function Overview({
           {
             icon: Icons.more,
             label: "More actions",
-            menu: [removeItem(onRemove, !canRemove || removing, removalNote)],
+            menu: [removeItem(onRemove, !canRemove, removalNote)],
           },
         ]}
       />

@@ -16,4 +16,6 @@ mutation DeleteMangaTracking($id: Int!) { DeleteMediaListEntry(id: $id) { delete
   evicted from the cache and garbage-collected.
 - Nothing is refetched: the entry is taken out of the cached
   [MangaList](manga-list.md) and [MangaListCounts](manga-list-counts.md) results.
-- Failure toasts "Couldn't remove this from your list" and leaves the sheet open on the entry.
+- Sent from [Pending entries](../stores/pending-progress.md): the entry leaves its lists and
+  the sheet closes at once. A refusal toasts "Couldn't remove this from your list" and puts
+  the entry back.

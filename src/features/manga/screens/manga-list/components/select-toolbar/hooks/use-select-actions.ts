@@ -28,7 +28,7 @@ import {
   queuedMembership,
   withList,
 } from "@/features/manga/utils/batch-actions";
-import { catalogFor } from "@/features/manga/utils/catalog";
+import { localCatalog } from "@/features/manga/utils/catalog";
 import { downloadArgs } from "@/features/manga/utils/download-args";
 import { editLocal, localMembership } from "@/features/manga/utils/local-edit";
 import { type MangaKey, mangaKey } from "@/features/manga/utils/manga-key";
@@ -319,7 +319,7 @@ export function useSelectActions(confirm: Confirm): SelectActions {
         },
         () => {
           const removing = editAll(local, async (key) => {
-            await catalogFor(key).remove(key, 0, QUIET);
+            await localCatalog.remove(key, QUIET);
             return true;
           });
           for (const { m, entryId } of entries)

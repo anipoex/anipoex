@@ -333,11 +333,7 @@ export function cachedFields(
   cache: ApolloCache,
   entryId: number,
 ): CachedFields | undefined {
-  const entry = cache.readFragment({
-    fragment: MangaTrackingFragmentDoc,
-    fragmentName: "MangaTracking",
-    id: `MediaList:${entryId}`,
-  });
+  const entry = cachedTracking(cache, entryId);
   if (!entry) return undefined;
   return {
     entryId,
@@ -348,6 +344,16 @@ export function cachedFields(
     completedAt: fuzzy(entry.completedAt),
     customLists: enabledLists(entry.customLists),
   };
+}
+
+/** The cached entry whole; undefined when a field was never loaded. */
+export function cachedTracking(cache: ApolloCache, id: number) {
+  const entry = cache.readFragment({
+    fragment: MangaTrackingFragmentDoc,
+    fragmentName: "MangaTracking",
+    id: `MediaList:${id}`,
+  });
+  return entry ? { ...entry, id } : undefined;
 }
 
 /** The manga; partial, as any query that shows it caches some of it. */
@@ -363,7 +369,7 @@ export const cachedEntry = (cache: ApolloCache, mediaId: number) =>
   cachedMedia(cache, mediaId)?.mediaListEntry;
 
 /**
- * Shows a change made offline: writes the fields on the entry, links the
+ * Shows a change before it is sent: writes the fields on the entry, links the
  * media to it and, when the status or lists are among them, files it there.
  */
 export function fileEdited(

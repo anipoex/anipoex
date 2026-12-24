@@ -45,8 +45,8 @@ export interface PendingEntry {
 }
 
 /**
- * Changes to AniList entries made offline, by AniList media id, waiting to be
- * sent. Device-only.
+ * Changes to AniList entries, by AniList media id, until AniList has them.
+ * Device-only.
  */
 export const pendingEntries$ = observable<Record<string, PendingEntry>>({});
 
@@ -180,7 +180,7 @@ export function keepRemoval(
 
 /**
  * Puts back what a keep replaced, only while the entry is still the one it
- * wrote: one sent, changed or discarded since is left alone.
+ * wrote, refused or not: one sent, changed or discarded since is left alone.
  */
 export function restorePending(mediaId: number, { previous, kept }: Kept) {
   const now = pendingEntries$[mediaId].peek();
@@ -188,8 +188,7 @@ export function restorePending(mediaId: number, { previous, kept }: Kept) {
     !now ||
     now.at !== kept.at ||
     now.progress !== kept.progress ||
-    now.status !== kept.status ||
-    now.error !== kept.error
+    now.status !== kept.status
   )
     return false;
   if (previous) pendingEntries$[mediaId].set(previous);
@@ -225,6 +224,9 @@ export type Sent =
   | { state: "refused" };
 
 const inFlight = new Map<number, Promise<Sent>>();
+
+/** The entry's send that is out now, if any. */
+export const sendOf = (mediaId: number) => inFlight.get(mediaId);
 
 /**
  * Sends the entry's change, one request at a time per entry: a call during a

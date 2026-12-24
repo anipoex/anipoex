@@ -1,4 +1,7 @@
-import { pendingEntries$ } from "@/features/manga/state/pending-entries";
+import {
+  pendingEntries$,
+  sendOf,
+} from "@/features/manga/state/pending-entries";
 import { catalogFor } from "@/features/manga/utils/catalog";
 import { anilistIdOf, type MangaKey } from "@/features/manga/utils/manga-key";
 import type { MediaListStatus } from "@/graphql/types.generated";
@@ -32,7 +35,9 @@ export class LinkError extends Error {}
 const signInAgain = (name: string) => new LinkError(`Sign in to ${name} again`);
 
 /** A change still queued would go out after the link and undo the choice. */
-function checkSent(key: MangaKey) {
+async function checkSent(key: MangaKey) {
+  const id = anilistIdOf(key);
+  if (id != null) await sendOf(id);
   if (pendingEntries$[key].peek())
     throw new LinkError("Your last change hasn't reached AniList yet");
 }
@@ -60,7 +65,7 @@ export async function readSides(
   key: MangaKey,
   series: string,
 ): Promise<Sides> {
-  checkSent(key);
+  await checkSent(key);
   const tracker = trackerOf(id);
   const token = accountOf(id).token.peek();
   if (!token) throw signInAgain(tracker.name);
@@ -112,7 +117,7 @@ export async function linkSeries(
   { mine, theirs }: Sides,
   keep: "mine" | "theirs",
 ) {
-  checkSent(key);
+  await checkSent(key);
   if (keep === "theirs" && theirs) {
     const format = session$.user.peek()?.scoreFormat;
     if (!format) throw new Error("The score format isn't known yet");
