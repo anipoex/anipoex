@@ -3,7 +3,7 @@ import { useManageCustomLists } from "@/features/manga/hooks/use-manage-custom-l
 import type { TrackingForm } from "@/features/manga/utils/tracking-form";
 import { network$ } from "@/state/network";
 
-/** Why a list wasn't made, for the native sheets, which cover its toast. */
+/** Why a list wasn't made, said under the field in the native sheets. */
 const createFailure = () =>
   network$.online.peek() ? "Couldn't create the list" : "You're offline";
 

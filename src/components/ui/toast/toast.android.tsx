@@ -17,7 +17,13 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { observable } from "@legendapp/state";
 import { useValue } from "@legendapp/state/react";
-import type { ReactNode } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { AccessibilityInfo } from "react-native";
 import { SafeAreaView as SafeAreaViewBase } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
@@ -26,7 +32,12 @@ import { LinearWavyProgressIndicator } from "@/components/native/jetpack-compose
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { Host } from "../host";
 import type { ShowProgressToast, ShowToast, Toast } from "./toast";
-import { screenReaderOn, toastInset$ } from "./utils";
+import {
+  screenReaderOn,
+  setSnackbarHost,
+  showSnackbar,
+  toastInset$,
+} from "./utils";
 
 const SafeAreaView = withUniwind(SafeAreaViewBase);
 // M3's snackbar: extra-small corners.
@@ -65,14 +76,24 @@ const onFaded = (alpha: number) => {
 
 export const ToastProvider = ({ children }: { children: ReactNode }) =>
   children;
-export const SheetToastHost = () => null;
 
-// one global host, so `show` threads no ref; context if a screen ever needs
-// its own stack.
-let host: SnackbarHostRef | null = null;
+// The open sheets, the top one last: each is a window over the root's host.
+const sheets$ = observable<string[]>([]);
+
+/** The house `BottomSheet` mounts it, over the top of its content. */
+export function SheetToastHost() {
+  const id = useId();
+  const isTop = useValue(() => sheets$.get().at(-1) === id);
+  useEffect(() => {
+    sheets$.set((ids) => [...ids, id]);
+    return () => sheets$.set((ids) => ids.filter((other) => other !== id));
+  }, [id]);
+  return isTop && <Snackbars edge="topCenter" />;
+}
 
 export function ToastHost() {
   const inset = useValue(toastInset$);
+  const covered = useValue(() => sheets$.get().length > 0);
   return (
     <SafeAreaView
       pointerEvents="box-none"
@@ -81,19 +102,25 @@ export function ToastHost() {
       style={{ bottom: inset }}
     >
       <Host matchContents={{ vertical: true }} className="w-full">
-        <Box
-          contentAlignment="bottomCenter"
-          modifiers={[align("bottomCenter"), fillMaxWidth()]}
-        >
-          <SnackbarHost
-            ref={(ref) => {
-              host = ref;
-            }}
-          />
-          <RunningToast />
-        </Box>
+        {!covered && <Snackbars edge="bottomCenter" />}
       </Host>
     </SafeAreaView>
+  );
+}
+
+function Snackbars({ edge }: { edge: "topCenter" | "bottomCenter" }) {
+  const host = useRef<SnackbarHostRef>(null);
+  // Layout: gone before Compose answers "dismissed" for the toasts it drops.
+  useLayoutEffect(() => () => setSnackbarHost(null), []);
+  return (
+    <Box contentAlignment={edge} modifiers={[align(edge), fillMaxWidth()]}>
+      <SnackbarHost
+        ref={host}
+        // Reports its mount: `showSnackbar` rejects until Compose has drawn it.
+        modifiers={[animatedAlpha(1, 0, () => setSnackbarHost(host.current))]}
+      />
+      <RunningToast />
+    </Box>
   );
 }
 
@@ -143,22 +170,19 @@ function RunningToast() {
 
 /** @see https://docs.expo.dev/versions/latest/sdk/ui/jetpack-compose/snackbar/ */
 const show: ShowToast = (message, options) => {
-  host
-    ?.showSnackbar({
-      message,
-      actionLabel: options?.action?.label,
-      withDismissAction: true,
-      // Compose keeps an action snackbar until dismissed, queuing later ones
-      // behind it. `long` is ACTION_TOAST_MS, the other platforms' timeout.
-      duration: options?.action
-        ? screenReaderOn()
-          ? "indefinite"
-          : "long"
-        : "short",
-    })
-    .then((result) => {
-      if (result === "actionPerformed") options?.action?.onAction();
-    });
+  showSnackbar({
+    message,
+    actionLabel: options?.action?.label,
+    withDismissAction: true,
+    // Compose keeps an action snackbar until dismissed, queuing later ones
+    // behind it. `long` is ACTION_TOAST_MS, the other platforms' timeout.
+    duration: options?.action
+      ? screenReaderOn()
+        ? "indefinite"
+        : "long"
+      : "short",
+    onAction: options?.action?.onAction,
+  });
 };
 
 const progress: ShowProgressToast = (label, { bar = true } = {}) => {

@@ -82,7 +82,7 @@ export function useTrackerRow({
     now,
   );
   const kind = state?.kind;
-  // In the row: a toast would sit under the sheet. Gone once the state changes.
+  // In the row: iOS's toast sits under the sheet. Gone once the state changes.
   const [note, setNote] = useState<Note>();
   if (note && note.kind !== kind) setNote(undefined);
   const { choose, dialog } = useLinkChoice(tracker, key, {

@@ -19,7 +19,7 @@ export interface NewListFieldProps {
   /** Shows a Cancel button beside the field; the ✕ inside only empties it. */
   onCancel?: () => void;
   /**
-   * Said under the field after a failure, in a sheet that covers the toast.
+   * Said under the field after a failure: iOS's sheet covers the toast.
    * @platform android
    * @platform ios
    */

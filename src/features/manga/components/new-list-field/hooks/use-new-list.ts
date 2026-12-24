@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { Platform } from "react-native";
 import { listNameError } from "@/features/manga/utils/custom-lists";
-import { announce } from "@/utils/announce";
 
 /** A list name being typed: why it can't be used yet, and using it. */
 export function useNewList(
@@ -33,12 +31,7 @@ export function useNewList(
       const ok = await submit(name);
       setBusy(false);
       if (ok) setName("");
-      else if (failedText) {
-        const text = failedText();
-        setFailure(text);
-        // iOS's toast already says it, even under the sheet.
-        if (Platform.OS === "android") announce(text);
-      }
+      else setFailure(failedText?.());
       return ok;
     },
   };

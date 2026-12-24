@@ -5,6 +5,10 @@
 export const mockReactNative = (overrides: Record<string, unknown>) => ({
   Platform: { OS: "ios", select: () => "" },
   Appearance: {},
+  AccessibilityInfo: {
+    isScreenReaderEnabled: async () => false,
+    addEventListener: () => ({ remove: () => {} }),
+  },
   AppState: { addEventListener: () => ({ remove: () => {} }) },
   ...overrides,
 });

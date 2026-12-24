@@ -1,5 +1,6 @@
 import type { SnapPoint } from "@expo/ui";
 import {
+  Box,
   Column,
   ModalBottomSheet,
   type ModalBottomSheetRef,
@@ -23,6 +24,7 @@ import { Keyboard, type ViewProps } from "react-native";
 import { onTap } from "@/components/native/jetpack-compose/on-tap";
 import { dismissFocus } from "@/utils/focus";
 import { EnsureHost } from "../host";
+import { SheetToastHost } from "../toast";
 import type { BottomSheetProps } from "./bottom-sheet";
 import { useScreenFocused } from "./hooks/use-screen-focused";
 
@@ -125,26 +127,30 @@ function BottomSheetRoot({
         containerColor={containerColor}
         scrimColor={scrimColor}
       >
-        <Column
-          modifiers={[
-            ...(testID ? [testIDModifier(testID)] : []),
-            // Not `clickable`: as a parent it merged the sheet into one node.
-            onTap(dismissFocus),
-            fillMaxWidth(),
-            // Animating a filled sheet's size fights M3's own resettle.
-            // shortcut: landscape stands in for "the content fills the sheet";
-            // key off the sheet's expanded state once @expo/ui exposes it.
-            ...(shouldFillMaxHeight(snapPoints)
-              ? [fillMaxHeight()]
-              : isLandscape
-                ? []
-                : [animateContentSize()]),
-          ]}
-        >
-          <LockDragContext.Provider value={trackLock}>
-            {children}
-          </LockDragContext.Provider>
-        </Column>
+        <Box modifiers={[fillMaxWidth()]}>
+          <Column
+            modifiers={[
+              ...(testID ? [testIDModifier(testID)] : []),
+              // Not `clickable`: as a parent it merged the sheet into one node.
+              onTap(dismissFocus),
+              fillMaxWidth(),
+              // Animating a filled sheet's size fights M3's own resettle.
+              // shortcut: landscape stands in for "the content fills the sheet";
+              // key off the sheet's expanded state once @expo/ui exposes it.
+              ...(shouldFillMaxHeight(snapPoints)
+                ? [fillMaxHeight()]
+                : isLandscape
+                  ? []
+                  : [animateContentSize()]),
+            ]}
+          >
+            <LockDragContext.Provider value={trackLock}>
+              {children}
+            </LockDragContext.Provider>
+          </Column>
+          {/* Gone as the sheet starts to close: the root takes its toasts. */}
+          {shown && <SheetToastHost />}
+        </Box>
       </ModalBottomSheet>
     </EnsureHost>
   );
