@@ -2,7 +2,6 @@ import { type NativeStackNavigationOptions, useNavigation } from "expo-router";
 import { useCallback, useRef } from "react";
 import { Platform, type ScrollViewProps } from "react-native";
 import { LARGE_TITLE_HEIGHT } from "@/components/layout/header/constants";
-import { useThemeM3Colors } from "@/hooks/use-theme";
 import { collapses } from "./utils";
 
 /** Collapsing gives this back to the scroller; Material's bar never resizes. */
@@ -37,23 +36,17 @@ export function useHeaderScroll(): HeaderScrollProps {
 }
 
 /**
- * Header scrolled state, for scrollers with no `onScroll` (Compose lists).
- * Stable while the theme is: the M3 palette is cached per seed.
+ * Header scrolled state, for scrollers with no `onScroll` (Compose lists):
+ * the header draws it, on Android in the theme's color of the moment.
  */
 export function useSetHeaderScrolled() {
   const navigation = useNavigation();
-  const m3 = useThemeM3Colors(); // android only
 
   return useCallback(
     (scrolled: boolean) =>
       navigation.setOptions({
-        headerShadowVisible: Platform.OS === "web" ? scrolled : false,
-        ...(m3 && {
-          headerStyle: {
-            backgroundColor: scrolled ? m3.surfaceContainer : "transparent",
-          },
-        }),
+        headerShadowVisible: scrolled,
       } satisfies NativeStackNavigationOptions),
-    [navigation, m3],
+    [navigation],
   );
 }

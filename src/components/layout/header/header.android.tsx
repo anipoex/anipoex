@@ -4,10 +4,10 @@ import type {
   NativeStackNavigationOptions,
 } from "expo-router";
 import { getHeaderTitle } from "expo-router/react-navigation";
-import { StyleSheet } from "react-native";
 import { TopAppBar } from "@/components/native/jetpack-compose/top-app-bar";
 import { Host } from "@/components/ui/host";
 import { Icon, Icons } from "@/components/ui/icon";
+import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 
 export const header: NativeStackNavigationOptions["header"] = (props) => (
   <Header {...props} />
@@ -15,10 +15,10 @@ export const header: NativeStackNavigationOptions["header"] = (props) => (
 
 /** The stack's header as an M3 app bar in Compose, from the screen's options. */
 function Header({ options, back, navigation }: NativeStackHeaderProps) {
+  const m3 = useThemeM3Colors();
   const search = options.headerSearchBarOptions;
   // A screen's own option: the field's text, as `ref.setText` sets on iOS.
   const searchText = (options as { searchText?: string }).searchText;
-  const background = StyleSheet.flatten(options.headerStyle)?.backgroundColor;
   // `Stack.Title asChild` on Android passes Compose, which the bar can hold.
   const title =
     typeof options.headerTitle === "function"
@@ -45,7 +45,10 @@ function Header({ options, back, navigation }: NativeStackHeaderProps) {
               search.onSearchButtonPress?.({ nativeEvent: { text } } as never),
           }
         }
-        containerColor={background ?? "transparent"}
+        // On once scrolled, always in the reader: M3 fills the bar, no shadow.
+        containerColor={
+          options.headerShadowVisible ? m3.surfaceContainer : "transparent"
+        }
       >
         {back && options.headerBackVisible !== false && (
           <TopAppBar.NavigationIcon>

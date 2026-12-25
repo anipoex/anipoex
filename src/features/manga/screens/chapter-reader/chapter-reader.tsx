@@ -24,7 +24,6 @@ import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { mangaHref } from "@/features/manga/utils/manga-key";
 import { nextChapter } from "@/features/manga/utils/next-chapter";
 import type { Chapter } from "@/features/manga/utils/to-chapters";
-import { useThemeM3Colors } from "@/hooks/use-theme";
 import { ChapterEnd } from "./components/chapter-end";
 import { PageCount } from "./components/page-count";
 import { PageImage, PLACEHOLDER_RATIO } from "./components/page-image";
@@ -80,10 +79,7 @@ export function ChapterReader() {
   const lastScroll = useRef(0);
   // Where this run down began: the last turn up, or a tap showing the header.
   const runStart = useRef(0);
-  const m3 = useThemeM3Colors();
   const { width } = useWindowDimensions();
-  // Android only: iOS keeps the blur, which a color would cover.
-  const headerStyle = { backgroundColor: m3?.surfaceContainer };
   const page$ = useObservable(1);
   const progress = useReadingProgress(manga, chapterUrl, key);
 
@@ -250,7 +246,6 @@ export function ChapterReader() {
             // back button: a next chapter loading after a scroll down hid it.
             hidden={pages.length > 0 && !visible$.get()}
             blurEffect="systemChromeMaterial"
-            style={headerStyle}
           />
         )}
       </Computed>

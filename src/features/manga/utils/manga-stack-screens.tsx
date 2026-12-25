@@ -37,8 +37,8 @@ export function mangaStackScreens(m3: ReturnType<typeof useThemeM3Colors>) {
       key="reader"
       name={READER_ROUTE}
       options={{
-        // The web header blurs what scrolls under it only with a shadow.
-        headerShadowVisible: Platform.OS === "web",
+        // Pages run under the bar from the start: web blurs it, Android fills it.
+        headerShadowVisible: Platform.OS !== "ios",
         // Opens like a full-screen page; the tab bar hides for it (`Tabs`).
         animation: "slide_from_bottom",
         // Pages run to the edges; the header's own blur covers the top.
