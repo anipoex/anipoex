@@ -11,7 +11,7 @@ export type MangaKind =
   | "novel"
   | "oneShot";
 
-type DateFields = { year: string; month: string; day: string };
+export type DateFields = { year: string; month: string; day: string };
 
 /**
  * The add-a-manga form, as typed. One of the three titles is required; the
@@ -258,22 +258,47 @@ const isCount = (value: string) =>
   !value.trim() || /^\d{1,9}$/.test(value.trim());
 const inRange = (value: string, min: number, max: number) =>
   !value.trim() || (isCount(value) && +value >= min && +value <= max);
-const isDate = (d: DateFields) =>
-  inRange(d.year, 1800, 2200) &&
-  inRange(d.month, 1, 12) &&
-  inRange(d.day, 1, 31) &&
-  !(d.day.trim() && !d.month.trim());
 
-const LINK = "Use a web address (https://…)";
-const CHECKS: Partial<Record<Field, [(f: MangaForm) => boolean, string]>> = {
-  cover: [(f) => isUrl(f.cover), LINK],
-  banner: [(f) => isUrl(f.banner), LINK],
-  siteUrl: [(f) => isUrl(f.siteUrl), LINK],
-  status: [(f) => !f.status || STATUSES.includes(f.status), "Pick a status"],
-  chapters: [(f) => isCount(f.chapters), "Use a whole number"],
-  volumes: [(f) => isCount(f.volumes), "Use a whole number"],
-  start: [(f) => isDate(f.start), "Check the date"],
-  end: [(f) => isDate(f.end), "Check the date"],
+/** What's wrong with a date, and the part to fix. */
+export function dateProblem({
+  year,
+  month,
+  day,
+}: DateFields): [part: keyof DateFields, message: string] | undefined {
+  if (!inRange(year, 1800, 2200)) return ["year", "Use a year like 2020"];
+  if (!inRange(month, 1, 12)) return ["month", "Use a month from 1 to 12"];
+  if (!year.trim() && (month.trim() || day.trim()))
+    return ["year", "Add the year"];
+  if (!month.trim() && day.trim()) return ["month", "Add the month"];
+  // Day 0 of the next month is this month's last.
+  if (!inRange(day, 1, new Date(+year, +month, 0).getDate()))
+    return ["day", "That day doesn't exist"];
+}
+
+/** Whether `end` is before `start`, as far as both say. */
+function endsFirst(start: DateFields, end: DateFields) {
+  for (const part of ["year", "month", "day"] as const) {
+    const [from, to] = [whole(start[part]), whole(end[part])];
+    if (from === undefined || to === undefined) return false;
+    if (from !== to) return to < from;
+  }
+  return false;
+}
+
+const link = (value: string) =>
+  isUrl(value) ? undefined : "Use a web address (https://…)";
+const count = (value: string) =>
+  isCount(value) ? undefined : "Use a whole number";
+const CHECKS: Partial<Record<Field, (f: MangaForm) => string | undefined>> = {
+  cover: (f) => link(f.cover),
+  banner: (f) => link(f.banner),
+  siteUrl: (f) => link(f.siteUrl),
+  status: (f) =>
+    !f.status || STATUSES.includes(f.status) ? undefined : "Pick a status",
+  chapters: (f) => count(f.chapters),
+  volumes: (f) => count(f.volumes),
+  start: (f) => dateProblem(f.start)?.[1],
+  end: (f) => dateProblem(f.end)?.[1],
 };
 
 /**
@@ -291,8 +316,12 @@ export function formErrors(
   if (!titled && (!existing || changed.some(isTitle)))
     errors.english = "Give it at least one title";
   for (const key of changed) {
-    const check = CHECKS[key];
-    if (check && !check[0](form)) errors[key] = check[1];
+    const error = CHECKS[key]?.(form);
+    if (error) errors[key] = error;
+  }
+  if (!errors.start && !errors.end && endsFirst(form.start, form.end)) {
+    if (changed.includes("end")) errors.end = "Ends before it starts";
+    else if (changed.includes("start")) errors.start = "Starts after it ends";
   }
   return errors;
 }

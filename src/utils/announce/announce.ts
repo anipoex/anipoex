@@ -6,9 +6,14 @@ export interface AnnounceOptions {
    * @platform ios
    */
   queue?: boolean;
+  /**
+   * "high" isn't cut off by what the reader says next, a focus change included.
+   * @platform ios
+   */
+  priority?: "high";
 }
 
 /** Has the screen reader say `message`, wherever focus is. */
-export function announce(message: string, { queue }: AnnounceOptions = {}) {
-  AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue });
+export function announce(message: string, options: AnnounceOptions = {}) {
+  AccessibilityInfo.announceForAccessibilityWithOptions(message, options);
 }

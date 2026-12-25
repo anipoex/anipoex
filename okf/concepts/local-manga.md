@@ -52,7 +52,10 @@ queue, each opening its own detail or reader.
 
 A manga added by hand (the Add manga form: an English, romaji or
 native title is needed) gets a new
-catalog id and opens its detail. The form's Preferred title picks which of the
+catalog id and opens its detail. A date can be a year, a year and month, or a
+full day that exists, and the end can't be before the start as far as both say;
+links are web addresses and counts whole numbers. An edit checks only the fields
+it changed. The form's Preferred title picks which of the
 three is shown everywhere, English at first; a blank one falls back to English,
 romaji, then native. AniList's title language plays no part. Add opens from a
 search, its text as the English title,

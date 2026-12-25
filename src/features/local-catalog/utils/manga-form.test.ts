@@ -1,6 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import type { CatalogEntry } from "./files";
-import { emptyForm, entryFrom, formErrors, formFrom } from "./manga-form";
+import {
+  type DateFields,
+  dateProblem,
+  emptyForm,
+  entryFrom,
+  formErrors,
+  formFrom,
+} from "./manga-form";
 
 describe("manga form", () => {
   it("makes an entry from one title alone, copying it to no other field", () => {
@@ -239,6 +246,48 @@ describe("manga form", () => {
       "start",
       "volumes",
     ]);
+  });
+
+  it("says what is wrong with a date", () => {
+    const at = (year: string, month = "", day = "") => ({ year, month, day });
+    const problem = (...date: Parameters<typeof at>) =>
+      dateProblem(at(...date));
+    expect(problem("")).toBeUndefined();
+    expect(problem("2020")).toBeUndefined();
+    expect(problem("2020", "2")).toBeUndefined();
+    expect(problem("2024", "2", "29")).toBeUndefined();
+    expect(problem("20")).toEqual(["year", "Use a year like 2020"]);
+    expect(problem("", "5")).toEqual(["year", "Add the year"]);
+    expect(problem("2020", "13")?.[0]).toBe("month");
+    expect(problem("2020", "", "15")).toEqual(["month", "Add the month"]);
+    for (const day of ["0", "31", "x"])
+      expect(problem("2023", "2", day)?.[0]).toBe("day");
+    expect(problem("2023", "2", "29")?.[1]).toBe("That day doesn't exist");
+  });
+
+  it("refuses an end before the start, on the date the user changed", () => {
+    const at = (year: string, month = "", day = "") => ({ year, month, day });
+    const check = (start: DateFields, end: DateFields) =>
+      formErrors({ ...emptyForm("Example"), start, end });
+    expect(check(at("2020"), at("2019"))).toEqual({
+      end: "Ends before it starts",
+    });
+    expect(check(at("2020", "5", "2"), at("2020", "5", "1")).end).toBeDefined();
+    // Not known to be earlier: the end's month is missing.
+    expect(check(at("2020", "5"), at("2020"))).toEqual({});
+    expect(check(at("2020", "5", "2"), at("2020", "5", "2"))).toEqual({});
+
+    const existing = {
+      id: 1,
+      title: { userPreferred: "Example" },
+      startDate: { year: 2010 },
+      endDate: { year: 2012 },
+    } as CatalogEntry;
+    const form = { ...formFrom(existing), start: at("2015") };
+    expect(Object.keys(formErrors(form, existing))).toEqual(["start"]);
+    const wrong = { ...existing, startDate: { year: 2015 } } as CatalogEntry;
+    const other = { ...formFrom(wrong), genres: "Drama" };
+    expect(formErrors(other, wrong)).toEqual({});
   });
 
   it("writes only the user's changes onto an entry a sync changed since", () => {

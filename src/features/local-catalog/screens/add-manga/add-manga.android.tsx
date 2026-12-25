@@ -6,6 +6,7 @@ import {
   IconButton,
   OutlinedTextField,
   Row,
+  type TextFieldRef,
   useNativeState,
 } from "@expo/ui/jetpack-compose";
 import {
@@ -17,7 +18,7 @@ import {
   verticalScroll,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GUTTER } from "@/components/native/constants";
@@ -62,6 +63,9 @@ function Field({
   input,
   hint,
   error,
+  invalid,
+  takesFocus,
+  onFocused,
   onChange,
   modifiers = [fillMaxWidth()],
 }: {
@@ -73,19 +77,37 @@ function Field({
   input?: TextField["input"];
   hint?: string;
   error?: string;
+  /** Set on one of several fields that share a message drawn under them. */
+  invalid?: boolean;
+  /** Save refused it: it takes the keyboard and scrolls into view. */
+  takesFocus: boolean;
+  onFocused: () => void;
   onChange: (text: string) => void;
   modifiers?: Parameters<typeof OutlinedTextField>[0]["modifiers"];
 }) {
   const text = useNativeState(initial);
   const fontFamily = useFontFamily("normal");
   const support = error ?? hint;
+  const field = useRef<TextFieldRef>(null);
+  const hasFocus = useRef(false);
+  useEffect(() => {
+    // Compose scrolls to a field only as it takes focus, not if it has it.
+    if (takesFocus && hasFocus.current)
+      void field.current?.blur().then(() => field.current?.focus());
+  }, [takesFocus]);
   return (
     <OutlinedTextField
+      ref={field}
       value={text}
       singleLine={input !== "lines"}
       minLines={input === "lines" ? 2 : undefined}
       maxLines={input === "lines" ? 8 : undefined}
-      isError={!!error}
+      isError={invalid ?? !!error}
+      autoFocus={takesFocus}
+      onFocusChanged={(has) => {
+        hasFocus.current = has;
+        if (takesFocus) onFocused();
+      }}
       textStyle={{ fontFamily }}
       keyboardOptions={{
         keyboardType: input ? KEYBOARD[input] : "text",
@@ -108,9 +130,11 @@ function Field({
         <Text>{placeholder}</Text>
       </OutlinedTextField.Placeholder>
       {/* Kept mounted: a slot added later doesn't show. */}
-      <OutlinedTextField.SupportingText>
-        <Text style={{ typography: "bodySmall" }}>{support ?? ""}</Text>
-      </OutlinedTextField.SupportingText>
+      {invalid === undefined && (
+        <OutlinedTextField.SupportingText>
+          <Text style={{ typography: "bodySmall" }}>{support ?? ""}</Text>
+        </OutlinedTextField.SupportingText>
+      )}
     </OutlinedTextField>
   );
 }
@@ -124,6 +148,8 @@ const textField = (field: TextField, add: AddManga, hint?: string) => (
     input={field.input}
     hint={hint}
     error={add.errors[field.key]}
+    takesFocus={add.takesFocus(field.key)}
+    onFocused={add.focused}
     onChange={(text) => add.set(field.key, text)}
   />
 );
@@ -176,7 +202,7 @@ export function AddManga() {
   const add = useAddManga();
   const m3 = useThemeM3Colors();
   const insets = useSafeAreaInsets();
-  const [more, setMore] = useState(false);
+  const { more } = add;
   const { hidden, sheet, measure } = useSheetFoot();
 
   return (
@@ -235,7 +261,7 @@ export function AddManga() {
               }
             />
             <FilledTonalButton
-              onClick={() => setMore(!more)}
+              onClick={add.toggleMore}
               modifiers={[
                 align("end"),
                 stateDescription(more ? "Expanded" : "Collapsed"),
@@ -290,6 +316,8 @@ export function AddManga() {
                       initial={add.form[field.key]}
                       input="number"
                       error={add.errors[field.key]}
+                      takesFocus={add.takesFocus(field.key)}
+                      onFocused={add.focused}
                       onChange={(text) => add.set(field.key, text)}
                       modifiers={[weight(1)]}
                     />
@@ -304,10 +332,17 @@ export function AddManga() {
                           key={part}
                           label={name}
                           placeholder={placeholder}
-                          spoken={`${label} ${name.toLowerCase()}`}
+                          spoken={[
+                            `${label} ${name.toLowerCase()}`,
+                            add.errors[key],
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}
                           initial={add.form[key][part]}
                           input="number"
-                          error={part === "year" ? add.errors[key] : undefined}
+                          invalid={!!add.errors[key]}
+                          takesFocus={add.takesFocus(`${key}.${part}`)}
+                          onFocused={add.focused}
                           onChange={(text) =>
                             add.set(key, { ...add.form[key], [part]: text })
                           }
@@ -315,6 +350,14 @@ export function AddManga() {
                         />
                       ))}
                     </Row>
+                    {add.errors[key] && (
+                      <Text
+                        style={{ typography: "bodySmall" }}
+                        color={m3.error}
+                      >
+                        {add.errors[key]}
+                      </Text>
+                    )}
                   </Column>
                 ))}
                 {MORE_FIELDS.map((field) => textField(field, add))}

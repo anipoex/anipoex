@@ -20,12 +20,16 @@ public class ModifiersModule: Module {
       ViewModifierRegistry.register("fold") { params, _, _ in
         FoldModifier(open: params["open"] as? Bool ?? true)
       }
+      ViewModifierRegistry.register("scrollToFocus") { params, _, _ in
+        ScrollToFocusModifier(seeking: params["seeking"] as? Bool ?? false)
+      }
     }
 
     OnDestroy {
       ViewModifierRegistry.unregister("buttonRepeatBehavior")
       ViewModifierRegistry.unregister("accessibilityFocus")
       ViewModifierRegistry.unregister("fold")
+      ViewModifierRegistry.unregister("scrollToFocus")
     }
   }
 }
@@ -69,6 +73,85 @@ struct FoldLayout: Layout {
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: proposal.width, height: nil))
   }
+}
+
+/// While `seeking`, pages a Form or List from its top until a field takes focus.
+/// Rows off screen don't exist yet: an `autoFocus` one focuses as it appears.
+struct ScrollToFocusModifier: ViewModifier {
+  let seeking: Bool
+  @StateObject private var anchor = ListAnchor()
+  @State private var sought = false
+
+  func body(content: Content) -> some View {
+    content
+      .background(ListAnchorView(view: anchor.view))
+      .task(id: seeking) {
+        guard let list = anchor.list else { return }
+        guard seeking else {
+          guard sought else { return }
+          sought = false
+          // Once the keyboard is up, which SwiftUI clears only the field of
+          guard (try? await Task.sleep(nanoseconds: 500_000_000)) != nil,
+            let field = firstResponder(in: list) else { return }
+          // Room under the field for its error, which wraps as the text grows
+          let room = UIFontMetrics(forTextStyle: .footnote).scaledValue(for: 60)
+          let shown = field.convert(field.bounds, to: list)
+            .inset(by: UIEdgeInsets(top: -60, left: 0, bottom: -room, right: 0))
+          list.scrollRectToVisible(shown, animated: !UIAccessibility.isReduceMotionEnabled)
+          return
+        }
+        sought = true
+        let before = firstResponder(in: list)
+        // A field already on screen takes focus with no paging
+        guard (try? await Task.sleep(nanoseconds: 200_000_000)) != nil else { return }
+        var y = -list.adjustedContentInset.top
+        while true {
+          list.setContentOffset(CGPoint(x: 0, y: y), animated: false)
+          guard (try? await Task.sleep(nanoseconds: 100_000_000)) != nil else { return }
+          if let field = firstResponder(in: list), field !== before { return }
+          let end = list.contentSize.height + list.adjustedContentInset.bottom - list.bounds.height
+          if y >= end { return }
+          y = min(end, y + list.bounds.height / 2)
+        }
+      }
+  }
+}
+
+/// A view behind the list, to reach the UIKit scroll view SwiftUI draws it with.
+final class ListAnchor: ObservableObject {
+  let view = UIView()
+
+  var list: UIScrollView? {
+    var parent = view.superview
+    while let node = parent {
+      if let list = descendant(of: node, where: { $0 is UICollectionView }) { return list as? UIScrollView }
+      parent = node.superview
+    }
+    return nil
+  }
+}
+
+struct ListAnchorView: UIViewRepresentable {
+  let view: UIView
+
+  func makeUIView(context: Context) -> UIView {
+    view.isUserInteractionEnabled = false
+    return view
+  }
+
+  func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
+private func firstResponder(in view: UIView) -> UIView? {
+  descendant(of: view) { $0.isFirstResponder }
+}
+
+private func descendant(of view: UIView, where match: (UIView) -> Bool) -> UIView? {
+  if match(view) { return view }
+  for child in view.subviews {
+    if let found = descendant(of: child, where: match) { return found }
+  }
+  return nil
 }
 
 /// VoiceOver's focus to the element labelled `label` when it changes, unless the

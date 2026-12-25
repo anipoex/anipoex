@@ -85,6 +85,15 @@ export const DATE_FIELDS = [
   { key: "end", label: "Ended" },
 ] as const;
 
+/** Every field Save can refuse, as the form lays them out. */
+export const CHECKED_FIELDS = [
+  ...TITLE_FIELDS,
+  COVER_FIELD,
+  ...COUNT_FIELDS,
+  ...DATE_FIELDS,
+  ...MORE_FIELDS,
+].map(({ key }) => key);
+
 export const DATE_PARTS = [
   { part: "year", label: "Year", placeholder: "YYYY", length: 4 },
   { part: "month", label: "Month", placeholder: "MM", length: 2 },

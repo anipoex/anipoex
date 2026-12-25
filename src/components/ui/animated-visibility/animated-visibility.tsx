@@ -3,8 +3,11 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-// The `duration-300` below.
-const DURATION_MS = 300;
+/**
+ * The `duration-300` below.
+ * @platform web
+ */
+export const DURATION_MS = 300;
 
 export interface AnimatedVisibilityProps {
   visible: boolean;

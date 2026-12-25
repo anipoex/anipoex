@@ -16,6 +16,7 @@ import {
 } from "@/features/local-catalog/utils/add-href";
 import { findTwin, type Twin } from "@/features/local-catalog/utils/find-twin";
 import {
+  dateProblem,
   emptyForm,
   entryFrom,
   formErrors,
@@ -39,7 +40,12 @@ import { MediaListStatus, MediaSort } from "@/graphql/types.generated";
 import { network$ } from "@/state/network";
 import { announce } from "@/utils/announce";
 import { failed } from "@/utils/haptics";
-import { DISCARD, DISCARD_CHANGES } from "../constants";
+import {
+  CHECKED_FIELDS,
+  DISCARD,
+  DISCARD_CHANGES,
+  TITLE_FIELDS,
+} from "../constants";
 import { twinDialog } from "../utils/twin-dialog";
 
 type Params = { title?: string; list?: string; edit?: string };
@@ -75,6 +81,9 @@ export function useAddManga() {
   const [tried, setTried] = useState(false);
   const errors = formErrors(form, base);
   const valid = Object.keys(errors).length === 0;
+  const [more, setMore] = useState(false);
+  // The field Save refused, a date's as `start.day`, until it takes focus.
+  const [refused, setRefused] = useState<string>();
   const edited = JSON.stringify(form) !== JSON.stringify(initial);
   const leave = useConfirmLeave(
     edited ? (editKey ? DISCARD_CHANGES : DISCARD) : undefined,
@@ -120,7 +129,16 @@ export function useAddManga() {
     if (!valid) {
       setTried(true);
       failed();
-      announce(Object.values(errors)[0] ?? "");
+      const first = CHECKED_FIELDS.find((key) => errors[key]);
+      if (!first) return;
+      if (!TITLE_FIELDS.some(({ key }) => key === first)) setMore(true);
+      setRefused(
+        first === "start" || first === "end"
+          ? `${first}.${dateProblem(form[first])?.[0] ?? "year"}`
+          : first,
+      );
+      // The field takes focus after this, and its name would cut it off.
+      announce(errors[first] ?? "", { queue: true, priority: "high" });
       return;
     }
     if (editKey) {
@@ -207,6 +225,17 @@ export function useAddManga() {
     set: <K extends keyof MangaForm>(key: K, value: MangaForm[K]) =>
       setForm((current) => ({ ...current, [key]: value })),
     errors: tried ? errors : {},
+    /** Whether "More details" is open; Save opens it on an error inside. */
+    more,
+    toggleMore: () => {
+      setMore(!more);
+      setRefused(undefined);
+    },
+    /** Whether the field `name` should take focus, as Save refused it. */
+    takesFocus: (name: string) => name === refused,
+    focused: () => setRefused(undefined),
+    /** A refused field hasn't taken focus yet. */
+    seeking: refused !== undefined,
     /** Editing an existing manga rather than adding one. */
     editing: !!editKey,
     save: () => void save(),

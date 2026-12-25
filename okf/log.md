@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-25
+
+* **Add manga refuses impossible dates**: a day its month lacks, a month without a year, or an end before the start. Updated [Local manga](concepts/local-manga.md).
+
 ## 2026-12-24
 
 * **Every platform reads only exact sync file names**: Android and iOS now ignore a cloud client's conflict copies in the sync folder, as desktop did. Updated [Sync state](stores/sync-state.md).

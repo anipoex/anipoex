@@ -5,10 +5,13 @@ import { Select } from "panelui-web/select";
 import { Sheet } from "panelui-web/sheet";
 import { Switch } from "panelui-web/switch";
 import { Textarea } from "panelui-web/textarea";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { View } from "react-native";
 import { SheetHeader } from "@/components/blocks/sheet-header";
-import { AnimatedVisibility } from "@/components/ui/animated-visibility";
+import {
+  AnimatedVisibility,
+  DURATION_MS,
+} from "@/components/ui/animated-visibility";
 import { BottomSheet, SHEET_CLOSE_MS } from "@/components/ui/bottom-sheet";
 import { Dialog } from "@/components/ui/dialog";
 import { Icon, Icons } from "@/components/ui/icon";
@@ -32,6 +35,50 @@ const LABELS = { adult: "Adult content" };
 
 type AddManga = ReturnType<typeof useAddManga>;
 
+/** Focuses the field `name` when Save refuses it, and scrolls to it. */
+function useRefused<T extends HTMLElement>(add: AddManga, name: string) {
+  const ref = useRef<T>(null);
+  const takes = add.takesFocus(name);
+  const focused = useEffectEvent(add.focused);
+  useEffect(() => {
+    const field = ref.current;
+    if (!takes || !field) return;
+    // A scroll while "More details" unfolds would stick inside its clip.
+    field.focus({ preventScroll: true });
+    setTimeout(() => field.scrollIntoView({ block: "center" }), DURATION_MS);
+    focused();
+  }, [takes]);
+  return ref;
+}
+
+function DatePart({
+  add,
+  date: { key, label },
+  part: { part, label: name, placeholder, length },
+}: {
+  add: AddManga;
+  date: (typeof DATE_FIELDS)[number];
+  part: (typeof DATE_PARTS)[number];
+}) {
+  const ref = useRefused<HTMLInputElement>(add, `${key}.${part}`);
+  return (
+    <Input
+      ref={ref}
+      aria-label={`${label} ${name.toLowerCase()}`}
+      // The Field's label, "Started" on all three, would win over it.
+      aria-labelledby={undefined}
+      placeholder={placeholder}
+      inputMode="numeric"
+      maxLength={length}
+      value={add.form[key][part]}
+      onChange={(event) =>
+        add.set(key, { ...add.form[key], [part]: event.target.value })
+      }
+      className="flex-1"
+    />
+  );
+}
+
 function TextRow({
   field,
   add,
@@ -44,7 +91,12 @@ function TextRow({
   autoFocus?: boolean;
 }) {
   const error = add.errors[field.key];
+  const ref = useRefused<HTMLInputElement & HTMLTextAreaElement>(
+    add,
+    field.key,
+  );
   const props = {
+    ref,
     value: add.form[field.key],
     placeholder: field.placeholder,
     onChange: (event: { target: { value: string } }) =>
@@ -107,7 +159,7 @@ function Choice({
 export function AddManga() {
   const add = useAddManga();
   const [open, setOpen] = useState(false);
-  const [more, setMore] = useState(false);
+  const { more } = add;
 
   useEffect(() => {
     setOpen(true);
@@ -160,7 +212,7 @@ export function AddManga() {
             type="button"
             variant="secondary"
             aria-expanded={more}
-            onClick={() => setMore(!more)}
+            onClick={add.toggleMore}
             className="self-end"
           >
             More details
@@ -193,32 +245,21 @@ export function AddManga() {
                     <TextRow key={field.key} field={field} add={add} />
                   ))}
                 </View>
-                {DATE_FIELDS.map(({ key, label }) => (
-                  <Field key={key} invalid={!!add.errors[key]}>
-                    <Field.Label>{label}</Field.Label>
+                {DATE_FIELDS.map((date) => (
+                  <Field key={date.key} invalid={!!add.errors[date.key]}>
+                    <Field.Label>{date.label}</Field.Label>
                     <View className="flex-row gap-2">
-                      {DATE_PARTS.map(
-                        ({ part, label: name, placeholder, length }) => (
-                          <Input
-                            key={part}
-                            aria-label={`${label} ${name.toLowerCase()}`}
-                            placeholder={placeholder}
-                            inputMode="numeric"
-                            maxLength={length}
-                            value={add.form[key][part]}
-                            onChange={(event) =>
-                              add.set(key, {
-                                ...add.form[key],
-                                [part]: event.target.value,
-                              })
-                            }
-                            className="flex-1"
-                          />
-                        ),
-                      )}
+                      {DATE_PARTS.map((part) => (
+                        <DatePart
+                          key={part.part}
+                          add={add}
+                          date={date}
+                          part={part}
+                        />
+                      ))}
                     </View>
-                    <Field.Error match={!!add.errors[key]}>
-                      {add.errors[key]}
+                    <Field.Error match={!!add.errors[date.key]}>
+                      {add.errors[date.key]}
                     </Field.Error>
                   </Field>
                 ))}

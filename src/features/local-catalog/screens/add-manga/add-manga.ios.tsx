@@ -6,6 +6,7 @@ import {
   Section,
   Spacer,
   TextField,
+  type TextFieldRef,
   Toggle,
   useNativeState,
   VStack,
@@ -24,9 +25,10 @@ import {
   tag,
   textInputAutocapitalization,
 } from "@expo/ui/swift-ui/modifiers";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useWindowDimensions } from "react-native";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
+import { scrollToFocus } from "@/components/native/swift-ui/scroll-to-focus";
 import { Text, useFont } from "@/components/native/swift-ui/text";
 import { Dialog } from "@/components/ui/dialog";
 import { Host } from "@/components/ui/host";
@@ -62,49 +64,77 @@ function Problem({ error }: { error?: string }) {
   );
 }
 
+/** The name over a field too wide to sit beside it; the field reads it. */
+const nameAbove = (name: string) => (
+  <Text
+    textStyle="footnote"
+    modifiers={[foregroundStyle("secondary"), accessibilityHidden()]}
+  >
+    {name}
+  </Text>
+);
+
 /** One text field: typing flows native → JS; nothing writes back. */
 function Row({
   label,
-  labeled,
+  name,
   placeholder,
   initial,
   input,
   error,
+  takesFocus,
+  onFocused,
   onChange,
 }: {
+  /** What VoiceOver reads. */
   label: string;
-  /** Draws `label` by the field, when the example alone is ambiguous. */
-  labeled?: boolean;
-  /** Shown in the empty field; `label` is what VoiceOver reads. */
+  /** Drawn by the field: beside a link or a number, above any other text. */
+  name?: string;
   placeholder: string;
   initial: string;
   input?: Field["input"];
   error?: string;
+  /** Save refused it: it takes the keyboard and scrolls into view. */
+  takesFocus: boolean;
+  onFocused: () => void;
   onChange: (text: string) => void;
 }) {
   const text = useNativeState(initial);
+  const field = useRef<TextFieldRef>(null);
+  const hasFocus = useRef(false);
+  const focused = useEffectEvent(onFocused);
+  useEffect(() => {
+    if (!takesFocus) return;
+    // No event comes from a field that has focus already: `scrollToFocus`
+    // needs a moment to see the search start, then scrolls back to it.
+    if (hasFocus.current) setTimeout(focused, 100);
+    // Rejects on a row just mounted, which `autoFocus` covers.
+    else field.current?.focus().catch(() => {});
+  }, [takesFocus]);
   const font = useFont();
-  // At accessibility sizes the label goes above the field, which gets the width
-  const stacked = useWindowDimensions().fontScale >= 1.5;
-  const name = labeled && (
-    <Text modifiers={[accessibilityHidden()]}>{label}</Text>
-  );
+  // At accessibility sizes every name goes above, so the field gets the width
+  const large = useWindowDimensions().fontScale >= 1.5;
+  const beside = !!name && !large && (input === "url" || input === "number");
   return (
     <VStack alignment="leading" spacing={4}>
-      {stacked && name}
+      {name && !beside && nameAbove(name)}
       <HStack spacing={8}>
-        {!stacked && name}
+        {beside && <Text modifiers={[accessibilityHidden()]}>{name}</Text>}
         <TextField
+          ref={field}
           text={text}
+          autoFocus={takesFocus}
+          onFocusChange={(has) => {
+            hasFocus.current = has;
+            if (has && takesFocus) onFocused();
+          }}
           placeholder={placeholder}
           axis={input === "lines" ? "vertical" : undefined}
           onTextChange={onChange}
           modifiers={[
             font,
             accessibilityLabel(label),
-            ...(labeled && !stacked
-              ? [multilineTextAlignment("trailing")]
-              : []),
+            ...(beside ? [multilineTextAlignment("trailing")] : []),
             ...(input === "lines"
               ? [lineLimit(2, { reservesSpace: true })]
               : []),
@@ -124,15 +154,17 @@ function Row({
   );
 }
 
-const textRow = (field: Field, add: AddManga) => (
+const textRow = (field: Field, add: AddManga, name = field.label) => (
   <Row
     key={field.key}
     label={field.label}
-    labeled={field.input === "url" || field.input === "number"}
+    name={name}
     placeholder={field.placeholder}
     initial={add.form[field.key]}
     input={field.input}
     error={add.errors[field.key]}
+    takesFocus={add.takesFocus(field.key)}
+    onFocused={add.focused}
     onChange={(text) => add.set(field.key, text)}
   />
 );
@@ -170,7 +202,7 @@ function Choice({
 /** A manga added by hand: its titles, and the catalog's other fields. */
 export function AddManga() {
   const add = useAddManga();
-  const [more, setMore] = useState(false);
+  const { more } = add;
 
   return (
     <>
@@ -183,9 +215,18 @@ export function AddManga() {
             canConfirm={!add.busy}
             confirmLabel="Save"
           />
-          <Form>
-            <Section footer={<Text>{REQUIRED_HINT}</Text>}>
-              {TITLE_FIELDS.map((field) => textRow(field, add))}
+          <Form modifiers={[scrollToFocus(add.seeking)]}>
+            <Section
+              header={<Text>Titles</Text>}
+              footer={<Text>{REQUIRED_HINT}</Text>}
+            >
+              {TITLE_FIELDS.map((field) =>
+                textRow(
+                  field,
+                  add,
+                  PREFERRED.find(({ value }) => value === field.key)?.label,
+                ),
+              )}
               <Choice
                 label="Preferred title"
                 value={add.form.preferred}
@@ -200,7 +241,7 @@ export function AddManga() {
             </Section>
             <Section>
               <Button
-                onPress={() => setMore(!more)}
+                onPress={add.toggleMore}
                 modifiers={[
                   buttonStyle("plain"),
                   accessibilityValue(more ? "Expanded" : "Collapsed"),
@@ -238,7 +279,7 @@ export function AddManga() {
                 {COUNT_FIELDS.map((field) => textRow(field, add))}
                 {DATE_FIELDS.map(({ key, label }) => (
                   <VStack key={key} alignment="leading" spacing={4}>
-                    <Text>{label}</Text>
+                    {nameAbove(label)}
                     <HStack spacing={8}>
                       {DATE_PARTS.map(({ part, label: name, placeholder }) => (
                         <Row
@@ -247,6 +288,8 @@ export function AddManga() {
                           placeholder={placeholder}
                           initial={add.form[key][part]}
                           input="number"
+                          takesFocus={add.takesFocus(`${key}.${part}`)}
+                          onFocused={add.focused}
                           onChange={(text) =>
                             add.set(key, { ...add.form[key], [part]: text })
                           }
