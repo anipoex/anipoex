@@ -68,6 +68,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -90,6 +92,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+// A thumb's arc starts sideways: at the usual slop the pager took it, and the
+// list under it ignored the whole drag.
+private const val PAGER_SLOP = 2
 
 data class SearchTextEvent(@Field val text: String = "") : Record
 
@@ -269,7 +275,19 @@ fun FunctionalComposableScope.TopAppBarContent(
       if (pages.isNotEmpty()) {
         Box(Modifier.weight(1f).clipToBounds()) {
           if (hasTabs) {
-            HorizontalPager(state = pagerState) { index -> Child(UIComposableScope(), pages[index]) }
+            val touch = LocalViewConfiguration.current
+            val pagerTouch = remember(touch) {
+              object : ViewConfiguration by touch {
+                override val touchSlop get() = touch.touchSlop * PAGER_SLOP
+              }
+            }
+            CompositionLocalProvider(LocalViewConfiguration provides pagerTouch) {
+              HorizontalPager(state = pagerState) { index ->
+                CompositionLocalProvider(LocalViewConfiguration provides touch) {
+                  Child(UIComposableScope(), pages[index])
+                }
+              }
+            }
           } else {
             pages.forEach { Child(UIComposableScope(), it) }
           }
