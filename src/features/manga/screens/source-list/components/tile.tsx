@@ -1,7 +1,6 @@
-import { useValue } from "@legendapp/state/react";
 import { SourceTile } from "@/features/manga/components/source-tile";
 import { type Source, sourceColor } from "@/features/manga/utils/source";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 
 /** A source's tile in its theme color; reads the mode so its row doesn't. */
 export function Tile({
@@ -12,7 +11,7 @@ export function Tile({
   /** While the source scans. */
   loading?: boolean;
 }) {
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   return (
     <SourceTile
       initials={source.initials}

@@ -1,4 +1,3 @@
-import { useValue } from "@legendapp/state/react";
 import { useRouter } from "expo-router";
 import { Typography } from "panelui-native/components/typography";
 import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
@@ -9,7 +8,7 @@ import { Pressable } from "react-native";
 import { PRESS } from "@/components/ui/press";
 import { COVER_ROUNDED } from "@/features/manga/components/manga-card";
 import { sourceColor } from "@/features/manga/utils/source";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { SectionActions } from "../section-actions";
 
 export interface GenreSectionProps {
@@ -21,7 +20,7 @@ const COUNT = { base: 8, sm: 12, lg: 8 };
 
 export function GenreSection({ title, genres }: GenreSectionProps) {
   const router = useRouter();
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   const { isAtLeast } = useBreakpoint();
   const count = COUNT[isAtLeast("lg") ? "lg" : isAtLeast("sm") ? "sm" : "base"];
   const [page, setPage] = useState(0);

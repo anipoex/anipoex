@@ -3,13 +3,9 @@ import { ChoiceCards } from "panelui-web/choice-cards";
 import { memo } from "react";
 import { ScrollView, type ViewStyle } from "react-native";
 import { ScopedTheme } from "uniwind";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { settings$ } from "@/state/settings";
-import {
-  familyTheme,
-  THEME_FAMILIES,
-  type ThemeFamilyId,
-  themeMode$,
-} from "@/state/theme";
+import { familyTheme, THEME_FAMILIES, type ThemeFamilyId } from "@/state/theme";
 import { PalettePreview } from "./palette-preview";
 
 const FADE =
@@ -56,7 +52,7 @@ const PaletteCard = memo(function PaletteCard({
   id: string;
   name: string;
 }) {
-  const theme = useValue(() => familyTheme(id, themeMode$.get()));
+  const theme = familyTheme(id, useThemeMode());
 
   return (
     <ChoiceCards.Item value={id} className="w-30">

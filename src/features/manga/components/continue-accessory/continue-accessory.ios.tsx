@@ -20,13 +20,13 @@ import {
 } from "@/features/manga/utils/continue-label";
 import { sourceColor } from "@/features/manga/utils/source";
 import { readerHref } from "@/features/manga/utils/source-list-href";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { SourceTile } from "../source-tile";
 
 /** The system renders it twice (regular and inline), so it keeps no state. */
 export function ContinueAccessory() {
   const next = useValue(continueReading$);
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   const inline = NativeTabs.BottomAccessory.usePlacement() === "inline";
   if (!next) return null;
   const label = CONTINUE_LABEL[next.started ? "continue" : "start"];

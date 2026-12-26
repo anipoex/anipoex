@@ -1,10 +1,9 @@
 import { Host as HostBase, RNHostView as RNHostViewBase } from "@expo/ui";
-import { useValue } from "@legendapp/state/react";
 import { createContext, useContext } from "react";
 import { Platform } from "react-native";
 import { withUniwind } from "uniwind";
 import { useMonochromeColors } from "@/hooks/use-theme";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { HostContent } from "./host-content";
 
 export const HostRoot = withUniwind(HostBase);
@@ -26,7 +25,7 @@ export function Host({
   children,
   ...props
 }: React.ComponentProps<typeof HostRoot>) {
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   const colorOverrides = useMonochromeColors();
 
   return (

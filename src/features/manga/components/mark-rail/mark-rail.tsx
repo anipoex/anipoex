@@ -1,4 +1,3 @@
-import { useValue } from "@legendapp/state/react";
 import { cn } from "panelui-native/utils/cn";
 import { memo, useEffect, useRef } from "react";
 import { View, type ViewStyle } from "react-native";
@@ -10,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { SourceTile } from "@/features/manga/components/source-tile";
 import type { ActiveMark } from "@/features/manga/state/active-scans";
 import { sourceColor } from "@/features/manga/utils/source";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { DIM, markLabel } from "./utils";
 
 const FADE =
@@ -68,7 +67,7 @@ export function MarkRail({ marks }: MarkRailProps) {
 
 /** A source's tile in its scan state; reads the theme so the row doesn't. */
 const MarkTile = memo(function MarkTile({ mark }: { mark: ActiveMark }) {
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   const { state, unread } = mark;
   return (
     <View

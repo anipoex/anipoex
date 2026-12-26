@@ -14,13 +14,9 @@ import { ScopedTheme } from "uniwind";
 import { clearAndSetSemantics } from "@/components/native/jetpack-compose/clear-and-set-semantics";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { settings$ } from "@/state/settings";
-import {
-  familyTheme,
-  THEME_FAMILIES,
-  type ThemeFamilyId,
-  themeMode$,
-} from "@/state/theme";
+import { familyTheme, THEME_FAMILIES, type ThemeFamilyId } from "@/state/theme";
 import { PalettePreview } from "./palette-preview";
 
 /** Every palette as a card painted in it; picking one sets the app's. */
@@ -46,7 +42,7 @@ const PaletteCard = memo(function PaletteCard({
   id: ThemeFamilyId;
   name: string;
 }) {
-  const theme = useValue(() => familyTheme(id, themeMode$.get()));
+  const theme = familyTheme(id, useThemeMode());
   const selected = useValue(() => settings$.theme.family.get() === id);
 
   return (

@@ -1,12 +1,12 @@
 import { useMaterialColors } from "@expo/ui/jetpack-compose";
-import { useValue } from "@legendapp/state/react";
 import type { NativeStackNavigationOptions, Stack, Theme } from "expo-router";
 import type { NativeTabsProps } from "expo-router/native-tabs";
 import type { ComponentProps } from "react";
 import { useUniwind } from "uniwind";
 import { monochromeColors } from "@/components/native/jetpack-compose/monochrome-colors";
 import { type ThemeColor, useThemeColor } from "@/hooks/use-theme-color";
-import { familyTheme, themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
+import { familyTheme } from "@/state/theme";
 import { useFontFamily, useNavigationFonts } from "../use-font";
 
 /**
@@ -14,17 +14,15 @@ import { useFontFamily, useNavigationFonts } from "../use-font";
  * `ScopedTheme` preview of another family keeps its seed.
  */
 export function useMonochromeColors() {
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   const { theme } = useUniwind();
-  // Either half: Uniwind switches in a transition, after `mode` has moved on.
-  const ink =
-    theme === familyTheme("ink", "light") ||
-    theme === familyTheme("ink", "dark");
-  return ink ? monochromeColors(mode) : undefined;
+  return theme === familyTheme("ink", mode)
+    ? monochromeColors(mode)
+    : undefined;
 }
 
 export function useThemeM3Colors(name: ThemeColor = "primary") {
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   const primary = useThemeColor(name);
   const seeded = useMaterialColors({ seedColor: primary, colorScheme: mode });
   const monochrome = useMonochromeColors();
@@ -56,7 +54,7 @@ export function useNavigationTheme(): Theme {
   const fonts = useNavigationFonts();
 
   return {
-    dark: useValue(themeMode$) === "dark",
+    dark: useThemeMode() === "dark",
     colors: {
       primary: m3.primary,
       background: m3.background,

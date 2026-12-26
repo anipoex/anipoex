@@ -12,18 +12,17 @@ import {
   scrollIndicators,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { useValue } from "@legendapp/state/react";
 import { useRouter } from "expo-router";
 import { GUTTER } from "@/components/native/constants";
 import { Text } from "@/components/native/swift-ui/text";
 import { sourceColor } from "@/features/manga/utils/source";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import type { GenreSectionProps } from "./genre-section";
 
 /** Two rows of tiles, scrolling sideways by column. */
 export function GenreSection({ title, genres }: GenreSectionProps) {
   const router = useRouter();
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   const columns = genres.flatMap((_, i) =>
     i % 2 ? [] : [genres.slice(i, i + 2)],
   );

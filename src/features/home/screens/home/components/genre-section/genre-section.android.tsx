@@ -9,13 +9,12 @@ import {
   size,
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { useValue } from "@legendapp/state/react";
 import { useRouter } from "expo-router";
 import { SectionHeader } from "@/components/native/jetpack-compose/section-header";
 import { Text } from "@/components/native/jetpack-compose/text";
 import { sourceColor } from "@/features/manga/utils/source";
 import { useSidePadding } from "@/hooks/use-side-padding";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import type { GenreSectionProps } from "./genre-section";
 
 const TILE = 64;
@@ -66,7 +65,7 @@ export function GenreSection({ title, genres }: GenreSectionProps) {
 
 function GenreTile({ genre, index }: { genre: string; index: number }) {
   const router = useRouter();
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
 
   return (
     <Column

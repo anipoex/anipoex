@@ -17,7 +17,7 @@ import {
 import { SourceTile } from "@/features/manga/components/source-tile";
 import { sourceColor } from "@/features/manga/utils/source";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { openExternal } from "@/utils/open-external";
 import { uninstallItem } from "./utils/uninstall-item";
 
@@ -54,7 +54,7 @@ function ActionButton({ id, icon, variant, ...props }: ActionButtonProps) {
 export const ListItem = memo(function ListItem({
   extension: e,
 }: ListItemProps) {
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   const running = useValue(() => !!extensionOperations$[e.id].get());
   const { websiteUrl } = e;
   const primary = useThemeColor("primary");

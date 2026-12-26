@@ -1,12 +1,11 @@
 import type { MaterialColors } from "@expo/ui/jetpack-compose";
-import { useValue } from "@legendapp/state/react";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import type { NativeStackNavigationOptions, Stack, Theme } from "expo-router";
 import type { NativeTabsProps } from "expo-router/native-tabs";
 import type { ComponentProps } from "react";
 import { Platform } from "react-native";
 import { type ThemeColor, useThemeColor } from "@/hooks/use-theme-color";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { useFontFamily, useNavigationFonts } from "../use-font";
 
 export function useThemeM3Colors(_name?: ThemeColor) {
@@ -41,7 +40,7 @@ export function useNativeTabsTheme(): NativeTabsProps {
 }
 
 export function useNavigationTheme(): Theme {
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   const [primary, background, card, foreground, border, destructive] =
     useThemeColor([
       "primary",

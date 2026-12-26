@@ -34,7 +34,7 @@ const scheme$ = observable(
 );
 
 /** The mode actually being painted, with `system` resolved. */
-export const themeMode$ = observable((): ThemeMode => {
+const themeMode$ = observable((): ThemeMode => {
   const preference = settings$.theme.preference.get();
   return preference === "system" ? scheme$.get() : preference;
 });

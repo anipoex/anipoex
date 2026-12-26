@@ -4,7 +4,7 @@ import { NavRail } from "panelui-web/nav-rail";
 import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/icon";
 import { pageForPath } from "@/features/settings/utils/settings-pages";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { ROUTES, SETTINGS_ROUTE, type TabName } from "../constants";
 import { useTabPress } from "../hooks/use-tab-press";
 import { route$, tabs } from "../route-sync";
@@ -109,7 +109,7 @@ export function Rail({ className }: { className?: string }) {
 
 /** Follows the painted mode, so Moon's and Grass's dark halves too. */
 function BrandMark() {
-  const dark = useValue(() => themeMode$.get() === "dark");
+  const dark = useThemeMode() === "dark";
 
   return (
     <Image

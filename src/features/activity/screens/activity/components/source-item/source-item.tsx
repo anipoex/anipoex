@@ -9,7 +9,7 @@ import { ContextMenu } from "@/components/ui/menu";
 import { SourceTile } from "@/features/manga/components/source-tile";
 import { activeScans$ } from "@/features/manga/state/active-scans";
 import { sourceColor } from "@/features/manga/utils/source";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { stopSource } from "../../utils/actions";
 import { isBusy, sourceStatus } from "../../utils/progress";
 import { sourceMenu } from "../../utils/row-menu";
@@ -33,7 +33,7 @@ export const SourceItem = memo(function SourceItem({
 }: SourceItemProps) {
   const mark = useValue(activeScans$[mangaId].marks[sourceId]);
   const key = useValue(activeScans$[mangaId].key);
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   if (!mark || !key) return null;
   const busy = isBusy(mark);
   const status = sourceStatus(mark);

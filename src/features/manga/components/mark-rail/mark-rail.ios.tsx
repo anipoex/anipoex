@@ -6,14 +6,13 @@ import {
   opacity,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
-import { useValue } from "@legendapp/state/react";
 import { memo } from "react";
 import { Text } from "@/components/native/swift-ui/text";
 import { Badge } from "@/components/ui/badge";
 import { SourceTile } from "@/features/manga/components/source-tile";
 import type { ActiveMark } from "@/features/manga/state/active-scans";
 import { sourceColor } from "@/features/manga/utils/source";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import type { MarkRailProps } from "./mark-rail";
 import { DIM, markLabel, SHOWN } from "./utils";
 
@@ -38,7 +37,7 @@ export function MarkRail({ marks }: MarkRailProps) {
 }
 
 const MarkTile = memo(function MarkTile({ mark }: { mark: ActiveMark }) {
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   const { state, unread } = mark;
   return (
     <ZStack

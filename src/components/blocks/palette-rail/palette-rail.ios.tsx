@@ -11,13 +11,9 @@ import { useValue } from "@legendapp/state/react";
 import { memo } from "react";
 import { ScopedTheme } from "uniwind";
 import { Text } from "@/components/native/swift-ui/text";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { settings$ } from "@/state/settings";
-import {
-  familyTheme,
-  THEME_FAMILIES,
-  type ThemeFamilyId,
-  themeMode$,
-} from "@/state/theme";
+import { familyTheme, THEME_FAMILIES, type ThemeFamilyId } from "@/state/theme";
 import { PalettePreview } from "./palette-preview";
 
 /** Every palette as a card painted in it; picking one sets the app's. */
@@ -42,7 +38,7 @@ const PaletteCard = memo(function PaletteCard({
   id: ThemeFamilyId;
   name: string;
 }) {
-  const theme = useValue(() => familyTheme(id, themeMode$.get()));
+  const theme = familyTheme(id, useThemeMode());
   const selected = useValue(() => settings$.theme.family.get() === id);
   const select = () => settings$.theme.family.set(id);
 

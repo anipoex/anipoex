@@ -13,7 +13,7 @@ import { SourceTile } from "@/features/manga/components/source-tile";
 import { activeScans$ } from "@/features/manga/state/active-scans";
 import { sourceColor } from "@/features/manga/utils/source";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
-import { themeMode$ } from "@/state/theme";
+import { useThemeMode } from "@/hooks/use-theme-mode";
 import { isBusy, sourceStatus } from "../../utils/progress";
 import { sourceMenu } from "../../utils/row-menu";
 import type { SourceItemProps } from "./source-item";
@@ -26,7 +26,7 @@ export const SourceItem = memo(function SourceItem({
 }: SourceItemProps) {
   const mark = useValue(activeScans$[mangaId].marks[sourceId]);
   const key = useValue(activeScans$[mangaId].key);
-  const mode = useValue(themeMode$);
+  const mode = useThemeMode();
   const m3 = useThemeM3Colors();
   if (!mark || !key) return null;
   const status = sourceStatus(mark);
