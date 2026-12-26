@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { cn } from "panelui-native/utils/cn";
 import { memo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { type GestureResponderEvent, Pressable, View } from "react-native";
 import { Loader } from "@/components/ui/loader";
 import type { SourcePage } from "@/features/extensions";
 import { useThemeM3Colors } from "@/hooks/use-theme";
@@ -14,8 +14,8 @@ import { PageFailed } from "./page-failed";
 export interface PageImageProps {
   sourceId: string;
   page: SourcePage;
-  /** Shows or hides the reader bar. */
-  onPress: () => void;
+  /** Shows or hides the reader bar, or zooms on a second tap. */
+  onPress: (event: GestureResponderEvent) => void;
   /** Reloads the page list: image urls expire, so a plain retry may fail. */
   onRetry: () => Promise<boolean>;
 }
@@ -67,6 +67,8 @@ export const PageImage = memo(function PageImage({
           <Image
             source={{ uri }}
             contentFit="fill"
+            // The browser's own image drag would cancel a zoomed one.
+            draggable={false}
             style={{ width: "100%", height: "100%" }}
             onLoad={({ source }) => {
               setRatio(source.width / source.height);

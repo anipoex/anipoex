@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { pinchAnchor, pinchTo } from "./zoom";
+import { nextScale, pinchAnchor, pinchTo } from "./zoom";
 
 const view = { width: 400, maxScroll: 5000 };
 
@@ -67,5 +67,17 @@ describe("pinchTo", () => {
     expect(
       pinchTo(anchor, { ...view, factor: 10, focalX: 200, focalY: 200 }).scale,
     ).toBe(3);
+  });
+});
+
+describe("nextScale", () => {
+  it("steps up to 3x, then back to 1x", () => {
+    expect([1, 2, 3].map(nextScale)).toEqual([2, 3, 1]);
+  });
+
+  it("goes on from where a pinch left it", () => {
+    expect([1.05, 1.7, 1.95, 2.4, 2.95].map(nextScale)).toEqual([
+      2, 2, 3, 3, 1,
+    ]);
   });
 });

@@ -2,6 +2,7 @@ import { Computed, useObservable } from "@legendapp/state/react";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
+  type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Platform,
@@ -28,7 +29,7 @@ import { ChapterEnd } from "./components/chapter-end";
 import { PageCount } from "./components/page-count";
 import { PageImage, PLACEHOLDER_RATIO } from "./components/page-image";
 import { ReaderTitle } from "./components/reader-title";
-import { ZoomView } from "./components/zoom-view";
+import { ZoomView, type ZoomViewRef } from "./components/zoom-view";
 import { MAX_COLUMN } from "./constants";
 import { useChapterPages } from "./hooks/use-chapter-pages";
 import { useReadingProgress } from "./hooks/use-reading-progress";
@@ -77,6 +78,7 @@ export function ChapterReader() {
   );
   const visible$ = useObservable(true);
   const listRef = useRef<LegendListRef>(null);
+  const zoomRef = useRef<ZoomViewRef>(null);
   const lastScroll = useRef(0);
   // Where this run down began: the last turn up, or a tap showing the header.
   const runStart = useRef(0);
@@ -112,6 +114,10 @@ export function ChapterReader() {
     runStart.current = lastScroll.current;
     visible$.set((shown) => !shown);
   }, [visible$]);
+  const onPagePress = useCallback(
+    (event: GestureResponderEvent) => zoomRef.current?.press(event),
+    [],
+  );
   // Reading on hides the header; back at the top it shows again.
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -132,11 +138,11 @@ export function ChapterReader() {
         <PageImage
           sourceId={sourceId}
           page={item}
-          onPress={toggle}
+          onPress={onPagePress}
           onRetry={reload}
         />
       ) : null,
-    [sourceId, toggle, reload],
+    [sourceId, onPagePress, reload],
   );
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: { index: number }[] }) => {
@@ -152,6 +158,11 @@ export function ChapterReader() {
   const onEndReached = () => {
     if (current && manga && !mangaLoading && pages.length > 0)
       progress.reached(current);
+  };
+
+  const onDragStart = () => {
+    start.onScrollBeginDrag();
+    setDraggedIn(chapterUrl);
   };
 
   const body =
@@ -174,7 +185,13 @@ export function ChapterReader() {
       />
     ) : (
       // A new chapter starts from its first page, at 1x.
-      <ZoomView key={chapterUrl} listRef={listRef}>
+      <ZoomView
+        key={chapterUrl}
+        ref={zoomRef}
+        listRef={listRef}
+        onTap={toggle}
+        onDragStart={onDragStart}
+      >
         {({ refScrollView, renderScrollComponent, bottomSpace }) => (
           <LegendList
             ref={listRef}
@@ -190,10 +207,7 @@ export function ChapterReader() {
             estimatedItemSize={Math.min(width, MAX_COLUMN) / PLACEHOLDER_RATIO}
             initialScrollIndex={start.initialScrollIndex}
             onItemSizeChanged={start.onItemSizeChanged}
-            onScrollBeginDrag={() => {
-              start.onScrollBeginDrag();
-              setDraggedIn(chapterUrl);
-            }}
+            onScrollBeginDrag={onDragStart}
             contentContainerStyle={COLUMN}
             ListFooterComponentStyle={{ paddingBottom: bottomSpace }}
             renderItem={renderItem}

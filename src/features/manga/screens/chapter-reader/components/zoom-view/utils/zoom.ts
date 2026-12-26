@@ -6,6 +6,15 @@ export const clamp = (value: number, min: number, max: number) => {
 };
 
 /**
+ * What a double tap zooms to: the next whole scale, then back to 1x. A pinch
+ * that stopped just short of one counts as there.
+ */
+export const nextScale = (scale: number) => {
+  const next = Math.floor(scale + 0.1) + 1;
+  return next > MAX_SCALE ? 1 : next;
+};
+
+/**
  * A point at `local` shows at `scale × local + translateX` across and
  * `scale × local` down; vertically the list scrolls, keeping native momentum.
  */
