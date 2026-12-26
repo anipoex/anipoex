@@ -62,7 +62,7 @@ export function ListContent({
   activeFilters,
   emptyState,
 }: ListContentProps) {
-  const sections = useSections({ extensions, filter, language, query$ });
+  const { sections } = useSections({ extensions, filter, language, query$ });
   const headerScroll = useHeaderScroll();
   const headerHeight = useHeaderHeight();
   const wide = useBreakpoint().isAtLeast("md");

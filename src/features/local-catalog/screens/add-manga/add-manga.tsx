@@ -5,7 +5,7 @@ import { Select } from "panelui-web/select";
 import { Sheet } from "panelui-web/sheet";
 import { Switch } from "panelui-web/switch";
 import { Textarea } from "panelui-web/textarea";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { memo, useEffect, useEffectEvent, useRef, useState } from "react";
 import { View } from "react-native";
 import { SheetHeader } from "@/components/blocks/sheet-header";
 import {
@@ -35,11 +35,13 @@ const LABELS = { adult: "Adult content" };
 
 type AddManga = ReturnType<typeof useAddManga>;
 
-/** Focuses the field `name` when Save refuses it, and scrolls to it. */
-function useRefused<T extends HTMLElement>(add: AddManga, name: string) {
+/** Focuses the field when Save refuses it (`takes`), and scrolls to it. */
+function useRefused<T extends HTMLElement>(
+  takes: boolean,
+  onFocused: () => void,
+) {
   const ref = useRef<T>(null);
-  const takes = add.takesFocus(name);
-  const focused = useEffectEvent(add.focused);
+  const focused = useEffectEvent(onFocused);
   useEffect(() => {
     const field = ref.current;
     if (!takes || !field) return;
@@ -52,15 +54,21 @@ function useRefused<T extends HTMLElement>(add: AddManga, name: string) {
 }
 
 function DatePart({
-  add,
+  value,
+  takesFocus,
+  onFocused,
+  onChange,
   date: { key, label },
   part: { part, label: name, placeholder, length },
 }: {
-  add: AddManga;
+  value: AddManga["form"]["start"];
+  takesFocus: boolean;
+  onFocused: () => void;
+  onChange: AddManga["set"];
   date: (typeof DATE_FIELDS)[number];
   part: (typeof DATE_PARTS)[number];
 }) {
-  const ref = useRefused<HTMLInputElement>(add, `${key}.${part}`);
+  const ref = useRefused<HTMLInputElement>(takesFocus, onFocused);
   return (
     <Input
       ref={ref}
@@ -70,37 +78,44 @@ function DatePart({
       placeholder={placeholder}
       inputMode="numeric"
       maxLength={length}
-      value={add.form[key][part]}
+      value={value[part]}
       onChange={(event) =>
-        add.set(key, { ...add.form[key], [part]: event.target.value })
+        onChange(key, { ...value, [part]: event.target.value })
       }
       className="flex-1"
     />
   );
 }
 
-function TextRow({
+const FormRow = memo(function FormRow({
   field,
-  add,
+  value,
+  error,
+  takesFocus,
+  onFocused,
+  onChange,
   hint,
   autoFocus,
 }: {
   field: TextField;
-  add: AddManga;
+  value: string;
+  error?: string;
+  takesFocus: boolean;
+  onFocused: () => void;
+  onChange: AddManga["set"];
   hint?: string;
   autoFocus?: boolean;
 }) {
-  const error = add.errors[field.key];
   const ref = useRefused<HTMLInputElement & HTMLTextAreaElement>(
-    add,
-    field.key,
+    takesFocus,
+    onFocused,
   );
   const props = {
     ref,
-    value: add.form[field.key],
+    value,
     placeholder: field.placeholder,
     onChange: (event: { target: { value: string } }) =>
-      add.set(field.key, event.target.value),
+      onChange(field.key, event.target.value),
   };
   return (
     <Field invalid={!!error}>
@@ -119,7 +134,61 @@ function TextRow({
       <Field.Error match={!!error}>{error}</Field.Error>
     </Field>
   );
-}
+});
+
+const textRow = (
+  field: TextField,
+  add: AddManga,
+  props?: { hint: string; autoFocus: boolean },
+) => (
+  <FormRow
+    key={field.key}
+    field={field}
+    value={add.form[field.key]}
+    error={add.errors[field.key]}
+    takesFocus={add.takesFocus(field.key)}
+    onFocused={add.focused}
+    onChange={add.set}
+    {...props}
+  />
+);
+
+const DateRow = memo(function DateRow({
+  date,
+  value,
+  error,
+  refused,
+  onFocused,
+  onChange,
+}: {
+  date: (typeof DATE_FIELDS)[number];
+  value: AddManga["form"]["start"];
+  error?: string;
+  /** The part Save refused, which takes focus. */
+  refused?: string;
+  onFocused: () => void;
+  onChange: AddManga["set"];
+}) {
+  return (
+    <Field invalid={!!error}>
+      <Field.Label>{date.label}</Field.Label>
+      <View className="flex-row gap-2">
+        {DATE_PARTS.map((part) => (
+          <DatePart
+            key={part.part}
+            value={value}
+            takesFocus={part.part === refused}
+            onFocused={onFocused}
+            onChange={onChange}
+            date={date}
+            part={part}
+          />
+        ))}
+      </View>
+      <Field.Error match={!!error}>{error}</Field.Error>
+    </Field>
+  );
+});
 
 function Choice({
   label,
@@ -159,7 +228,7 @@ function Choice({
 export function AddManga() {
   const add = useAddManga();
   const [open, setOpen] = useState(false);
-  const { more } = add;
+  const { more, form, set } = add;
 
   useEffect(() => {
     setOpen(true);
@@ -191,21 +260,19 @@ export function AddManga() {
         }}
       >
         <Sheet.Body className="flex min-w-0! flex-col gap-4 px-4 pb-0">
-          {TITLE_FIELDS.map((field, i) => (
-            <TextRow
-              key={field.key}
-              field={field}
-              add={add}
-              hint={i === 0 ? REQUIRED_HINT : undefined}
-              autoFocus={i === 0}
-            />
-          ))}
+          {TITLE_FIELDS.map((field, i) =>
+            textRow(
+              field,
+              add,
+              i === 0 ? { hint: REQUIRED_HINT, autoFocus: true } : undefined,
+            ),
+          )}
           <Choice
             label="Preferred title"
-            value={add.form.preferred}
+            value={form.preferred}
             items={PREFERRED}
             onChange={(preferred) =>
-              add.set("preferred", preferred as AddManga["form"]["preferred"])
+              set("preferred", preferred as AddManga["form"]["preferred"])
             }
           />
           <Button
@@ -220,57 +287,46 @@ export function AddManga() {
           </Button>
           {/* `inert` sits outside: the fold keeps its children as last shown. */}
           <div inert={!more}>
-            <AnimatedVisibility visible={more}>
+            <AnimatedVisibility visible={add.moreShown}>
               <View className="gap-4 pb-2">
-                <TextRow field={COVER_FIELD} add={add} />
-                <TextRow field={SYNONYMS_FIELD} add={add} />
+                {textRow(COVER_FIELD, add)}
+                {textRow(SYNONYMS_FIELD, add)}
                 <View className="flex-row gap-3 *:flex-1">
                   <Choice
                     label="Format"
-                    value={add.form.kind}
+                    value={form.kind}
                     items={KINDS}
                     onChange={(kind) =>
-                      add.set("kind", kind as AddManga["form"]["kind"])
+                      set("kind", kind as AddManga["form"]["kind"])
                     }
                   />
                   <Choice
                     label="Release"
-                    value={add.form.status}
+                    value={form.status}
                     items={RELEASES}
-                    onChange={(status) => add.set("status", status)}
+                    onChange={(status) => set("status", status)}
                   />
                 </View>
                 <View className="flex-row gap-3 *:flex-1">
-                  {COUNT_FIELDS.map((field) => (
-                    <TextRow key={field.key} field={field} add={add} />
-                  ))}
+                  {COUNT_FIELDS.map((field) => textRow(field, add))}
                 </View>
                 {DATE_FIELDS.map((date) => (
-                  <Field key={date.key} invalid={!!add.errors[date.key]}>
-                    <Field.Label>{date.label}</Field.Label>
-                    <View className="flex-row gap-2">
-                      {DATE_PARTS.map((part) => (
-                        <DatePart
-                          key={part.part}
-                          add={add}
-                          date={date}
-                          part={part}
-                        />
-                      ))}
-                    </View>
-                    <Field.Error match={!!add.errors[date.key]}>
-                      {add.errors[date.key]}
-                    </Field.Error>
-                  </Field>
+                  <DateRow
+                    key={date.key}
+                    date={date}
+                    value={form[date.key]}
+                    error={add.errors[date.key]}
+                    refused={add.refusedPart(date.key)}
+                    onFocused={add.focused}
+                    onChange={set}
+                  />
                 ))}
-                {MORE_FIELDS.map((field) => (
-                  <TextRow key={field.key} field={field} add={add} />
-                ))}
+                {MORE_FIELDS.map((field) => textRow(field, add))}
                 <Field className="flex-row items-center justify-between">
                   <Field.Label>{LABELS.adult}</Field.Label>
                   <Switch
-                    checked={add.form.adult}
-                    onCheckedChange={(adult) => add.set("adult", adult)}
+                    checked={form.adult}
+                    onCheckedChange={(adult) => set("adult", adult)}
                   />
                 </Field>
               </View>

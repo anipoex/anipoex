@@ -25,7 +25,13 @@ import {
   tag,
   textInputAutocapitalization,
 } from "@expo/ui/swift-ui/modifiers";
-import { useEffect, useEffectEvent, useRef } from "react";
+import {
+  type ComponentProps,
+  memo,
+  useEffect,
+  useEffectEvent,
+  useRef,
+} from "react";
 import { useWindowDimensions } from "react-native";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { scrollToFocus } from "@/components/native/swift-ui/scroll-to-focus";
@@ -154,20 +160,75 @@ function Row({
   );
 }
 
+const FormRow = memo(function FormRow({
+  field,
+  onChange,
+  ...props
+}: Pick<
+  ComponentProps<typeof Row>,
+  "name" | "initial" | "error" | "takesFocus" | "onFocused"
+> & { field: Field; onChange: AddManga["set"] }) {
+  return (
+    <Row
+      label={field.label}
+      placeholder={field.placeholder}
+      input={field.input}
+      onChange={(text) => onChange(field.key, text)}
+      {...props}
+    />
+  );
+});
+
 const textRow = (field: Field, add: AddManga, name = field.label) => (
-  <Row
+  <FormRow
     key={field.key}
-    label={field.label}
+    field={field}
     name={name}
-    placeholder={field.placeholder}
     initial={add.form[field.key]}
-    input={field.input}
     error={add.errors[field.key]}
     takesFocus={add.takesFocus(field.key)}
     onFocused={add.focused}
-    onChange={(text) => add.set(field.key, text)}
+    onChange={add.set}
   />
 );
+
+const DateRow = memo(function DateRow({
+  date: { key, label },
+  value,
+  error,
+  refused,
+  onFocused,
+  onChange,
+}: {
+  date: (typeof DATE_FIELDS)[number];
+  value: AddManga["form"]["start"];
+  error?: string;
+  /** The part Save refused, which takes focus. */
+  refused?: string;
+  onFocused: () => void;
+  onChange: AddManga["set"];
+}) {
+  return (
+    <VStack alignment="leading" spacing={4}>
+      {nameAbove(label)}
+      <HStack spacing={8}>
+        {DATE_PARTS.map(({ part, label: name, placeholder }) => (
+          <Row
+            key={part}
+            label={`${label} ${name.toLowerCase()}`}
+            placeholder={placeholder}
+            initial={value[part]}
+            input="number"
+            takesFocus={part === refused}
+            onFocused={onFocused}
+            onChange={(text) => onChange(key, { ...value, [part]: text })}
+          />
+        ))}
+      </HStack>
+      <Problem error={error} />
+    </VStack>
+  );
+});
 
 function Choice({
   label,
@@ -202,7 +263,7 @@ function Choice({
 /** A manga added by hand: its titles, and the catalog's other fields. */
 export function AddManga() {
   const add = useAddManga();
-  const { more } = add;
+  const { more, form, set } = add;
 
   return (
     <>
@@ -229,13 +290,10 @@ export function AddManga() {
               )}
               <Choice
                 label="Preferred title"
-                value={add.form.preferred}
+                value={form.preferred}
                 items={PREFERRED}
                 onChange={(preferred) =>
-                  add.set(
-                    "preferred",
-                    preferred as AddManga["form"]["preferred"],
-                  )
+                  set("preferred", preferred as AddManga["form"]["preferred"])
                 }
               />
             </Section>
@@ -258,52 +316,41 @@ export function AddManga() {
                 </HStack>
               </Button>
             </Section>
-            {more && (
+            {add.moreShown && (
               <Section>
                 {textRow(COVER_FIELD, add)}
                 {textRow(SYNONYMS_FIELD, add)}
                 <Choice
                   label="Format"
-                  value={add.form.kind}
+                  value={form.kind}
                   items={KINDS}
                   onChange={(kind) =>
-                    add.set("kind", kind as AddManga["form"]["kind"])
+                    set("kind", kind as AddManga["form"]["kind"])
                   }
                 />
                 <Choice
                   label="Release"
-                  value={add.form.status}
+                  value={form.status}
                   items={RELEASES}
-                  onChange={(status) => add.set("status", status)}
+                  onChange={(status) => set("status", status)}
                 />
                 {COUNT_FIELDS.map((field) => textRow(field, add))}
-                {DATE_FIELDS.map(({ key, label }) => (
-                  <VStack key={key} alignment="leading" spacing={4}>
-                    {nameAbove(label)}
-                    <HStack spacing={8}>
-                      {DATE_PARTS.map(({ part, label: name, placeholder }) => (
-                        <Row
-                          key={part}
-                          label={`${label} ${name.toLowerCase()}`}
-                          placeholder={placeholder}
-                          initial={add.form[key][part]}
-                          input="number"
-                          takesFocus={add.takesFocus(`${key}.${part}`)}
-                          onFocused={add.focused}
-                          onChange={(text) =>
-                            add.set(key, { ...add.form[key], [part]: text })
-                          }
-                        />
-                      ))}
-                    </HStack>
-                    <Problem error={add.errors[key]} />
-                  </VStack>
+                {DATE_FIELDS.map((date) => (
+                  <DateRow
+                    key={date.key}
+                    date={date}
+                    value={form[date.key]}
+                    error={add.errors[date.key]}
+                    refused={add.refusedPart(date.key)}
+                    onFocused={add.focused}
+                    onChange={set}
+                  />
                 ))}
                 {MORE_FIELDS.map((field) => textRow(field, add))}
                 <Toggle
                   label="Adult content"
-                  isOn={add.form.adult}
-                  onIsOnChange={(adult) => add.set("adult", adult)}
+                  isOn={form.adult}
+                  onIsOnChange={(adult) => set("adult", adult)}
                 />
               </Section>
             )}

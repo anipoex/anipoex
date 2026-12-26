@@ -118,7 +118,8 @@ export const GridItem = memo(function GridItem({
   item,
   titlePosition,
   width,
-  selectable: listSelectable = false,
+  selectable = false,
+  selecting = false,
   community = false,
   compact = false,
   onPick,
@@ -130,6 +131,8 @@ export const GridItem = memo(function GridItem({
   width?: number;
   /** Offers Select, and takes part in the list's select mode. */
   selectable?: boolean;
+  /** The list is in select mode; the grid's, so entering it isn't held up. */
+  selecting?: boolean;
   /**
    * AniList's score, rank and members in place of the viewer's own progress,
    * for catalog grids: search and Home's discovery rails.
@@ -145,7 +148,6 @@ export const GridItem = memo(function GridItem({
   const router = useRouter();
   const local = !!item.key;
   const origin = item.key && SOURCE_MARKS[keyParts(item.key).source];
-  const selectable = listSelectable;
   const progress = useProgress(item);
   // Any scan of the manga: a Scan all, a rescan or a title match.
   const key = entryKey(item);
@@ -153,7 +155,6 @@ export const GridItem = memo(function GridItem({
   const downloads = useValue(() => mangaDownloads(key));
   const flags = useValue(() => downloadFlags(key, progress.read));
   const ahead = useValue(() => chaptersAheadOf(key, progress.read));
-  const selecting = useValue(() => selectable && select$.active.get());
   const linked = useValue(() => {
     if (!link || !item.key) return false;
     const { source, id } = keyParts(item.key);
@@ -197,7 +198,6 @@ export const GridItem = memo(function GridItem({
   ]
     .filter(Boolean)
     .join(", ");
-  const toggle = () => toggleSelect(key);
   const testID = `manga-card-${key}`;
 
   const card = (
@@ -229,13 +229,12 @@ export const GridItem = memo(function GridItem({
       tilt
       accessibilityLabel={spoken}
       testID={testID}
-      onPress={
-        selecting
-          ? toggle
-          : onPick
-            ? () => onPick(item)
-            : () => router.push(mangaHref(key))
-      }
+      // Read on the press: `selecting` follows the mode a moment later.
+      onPress={() => {
+        if (selectable && select$.active.peek()) toggleSelect(key);
+        else if (onPick) onPick(item);
+        else router.push(mangaHref(key));
+      }}
     />
   );
 

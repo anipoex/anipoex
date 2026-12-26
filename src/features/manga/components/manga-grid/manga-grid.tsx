@@ -45,6 +45,8 @@ export interface MangaGridProps {
   scrollSync?: ReturnType<typeof useScrollSync>;
   /** Its cards offer Select and take part in select mode. */
   selectable?: boolean;
+  /** Select mode is on for this list: its cards show their marks. */
+  selecting?: boolean;
   /** Its cards show AniList's score, rank and members, not the viewer's. */
   community?: boolean;
   /** Its cards are choices: a press picks one instead of opening it. */
@@ -71,6 +73,7 @@ export function MangaGrid({
   className,
   scrollSync,
   selectable,
+  selecting,
   community,
   onPick,
   link,
@@ -97,8 +100,8 @@ export function MangaGrid({
       itemLayoutAnimation={LinearTransition}
       data={loading ? [] : manga}
       numColumns={numColumns}
-      // Recycled cells redraw only on this; `renderItem` reads the title mode.
-      extraData={titlePosition}
+      // Recycled cells redraw only on this: what `renderItem` reads.
+      extraData={`${titlePosition}:${selecting}`}
       keyExtractor={entryKey}
       columnWrapperStyle={{ gap: titlePosition !== "over" ? 16 : 8 }}
       // A hovered or picked cell rises unclipped so its lean shows; `isolate`
@@ -116,6 +119,7 @@ export function MangaGrid({
           item={item}
           titlePosition={titlePosition}
           selectable={selectable}
+          selecting={selecting}
           community={community}
           onPick={onPick}
           link={link}

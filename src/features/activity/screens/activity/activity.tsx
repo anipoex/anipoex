@@ -5,7 +5,7 @@ import { useBreakpoint } from "panelui-native/hooks/use-breakpoint";
 import { cn } from "panelui-native/utils/cn";
 import { Button } from "panelui-web/button";
 import { Frame } from "panelui-web/frame";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 import { ActiveFilters } from "@/components/blocks/active-filters";
@@ -28,6 +28,7 @@ import {
 import { downloadsPending } from "@/features/activity/utils/state";
 import { downloadsPaused$ } from "@/features/downloads";
 import { useHeaderScroll } from "@/hooks/use-header-scroll";
+import { usePicked } from "@/hooks/use-picked";
 import { ActivityToolbar } from "./components/activity-toolbar";
 import { DownloadItem } from "./components/download-item";
 import { SectionItem } from "./components/section-item";
@@ -50,24 +51,27 @@ export function Activity() {
   const router = useRouter();
   const params = useLocalSearchParams<{ filter?: string }>();
   const ids = useActivityIds();
-  const open = useValue(openGroupIds);
+  // Deferred: a group's chevron turns before its rows mount.
+  const open = useDeferredValue(useValue(openGroupIds));
   const mode = useValue(statusMode);
   const headerScroll = useHeaderScroll();
   const headerHeight = useHeaderHeight();
   const wide = useBreakpoint().isAtLeast("md");
 
-  const filter = parseFilter(params.filter);
+  const [filter, setFilter] = usePicked(
+    parseFilter(params.filter),
+    // `all` is the default: keep it out of the URL.
+    (f: ActivityFilter) =>
+      router.setParams({ filter: f === "all" ? undefined : f }),
+  );
+  const shown = useDeferredValue(filter);
   const counts = useMemo(() => countsOf(ids), [ids]);
   const rows = useMemo(
-    () => toRows(ids, filter, openGroups(open)),
-    [ids, filter, open],
+    () => toRows(ids, shown, openGroups(open)),
+    [ids, shown, open],
   );
   const stickyIndices = useMemo(() => headerIndices(rows), [rows]);
-  const empty = emptyKind(ids, filter, mode !== "");
-
-  // `all` is the default: keep it out of the URL.
-  const setFilter = (f: ActivityFilter) =>
-    router.setParams({ filter: f === "all" ? undefined : f });
+  const empty = emptyKind(ids, shown, mode !== "");
 
   return (
     <>

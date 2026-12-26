@@ -7,6 +7,7 @@ import { Frame } from "panelui-web/frame";
 import {
   type RefObject,
   useCallback,
+  useDeferredValue,
   useEffect,
   useId,
   useRef,
@@ -132,10 +133,13 @@ export function DetailList({
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
   const [earlierOpen, setEarlierOpen] = useState(false);
   const [nextOpen, setNextOpen] = useState(false);
+  // The rows, after their group's chevron.
+  const earlierShown = useDeferredValue(earlierOpen);
+  const nextShown = useDeferredValue(nextOpen);
   const hero = <Hero manga={manga} maxHeaderHeight={maxHeaderHeight} />;
-  const [routeTab, setTab] = useDetailTab();
+  const { picked, shown, setTab } = useDetailTab();
   // A local manga has no AniList discussions or reviews.
-  const tab = manga.local ? "chapters" : routeTab;
+  const tab = manga.local ? "chapters" : shown;
   const reviews = useReviews(manga.local ? null : manga.id, tab === "reviews");
   const threads = useThreads(manga.id, tab === "discussions");
   const threadsLoading =
@@ -211,7 +215,7 @@ export function DetailList({
       }
       attached={attached}
       chaptersOnly={manga.local}
-      tab={tab}
+      tab={picked}
       onTab={switchTab}
       tabId={tabId}
       panelId={panelId}
@@ -228,15 +232,15 @@ export function DetailList({
           ? [
               HEADER,
               ...(next.length > 0 ? [NEXT] : []),
-              ...(nextOpen ? next : []),
+              ...(nextShown ? next : []),
               ...chapters,
               ...(earlier.length > 0 ? [EARLIER] : []),
-              ...(earlierOpen ? earlier : []),
+              ...(earlierShown ? earlier : []),
             ]
           : [HEADER, EMPTY];
   const last = rows.length - 1;
   // Next season ends a card of its own, so this season's rows start a new one.
-  const nextEnd = next.length > 0 ? 1 + (nextOpen ? next.length : 0) : -1;
+  const nextEnd = next.length > 0 ? 1 + (nextShown ? next.length : 0) : -1;
 
   // Relative: an absolute offset from the shorter sidebar threw the chapters
   // back near the top. Own key: a detail pushed over this one scrolls alone.
@@ -319,7 +323,7 @@ export function DetailList({
             }
             // Rows redraw only when this changes: a first save gives the entry
             // an id, the last row's rounding follows the count.
-            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${nextOpen}:${tab}:${loading}:${empty.title}:${community.loading}:${reviews.items.length}:${reviews.complete}:${threads.items.length}:${threads.complete}:${threads.busy}:${threads.sortKey}:${!!threads.newThread}`}
+            extraData={`${entryId}:${last}:${downloadSource?.id}:${earlierOpen}:${earlierShown}:${nextOpen}:${nextShown}:${picked}:${tab}:${loading}:${empty.title}:${community.loading}:${reviews.items.length}:${reviews.complete}:${threads.items.length}:${threads.complete}:${threads.busy}:${threads.sortKey}:${!!threads.newThread}`}
             itemLayoutAnimation={LinearTransition}
             stickyHeaderIndices={STICKY}
             stickyHeaderConfig={{ offset: headerHeight }}

@@ -302,7 +302,7 @@ export function MangaList() {
                   status={key}
                   query$={query$}
                   list$={lists$[key]}
-                  selectable={key === status}
+                  onScreen={key === status}
                 />
               ) : (
                 <LoadingState key={key} variant="spinner" />

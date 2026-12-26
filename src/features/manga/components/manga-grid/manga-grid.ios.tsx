@@ -31,6 +31,7 @@ export function MangaGrid({
   onRefresh,
   onEndReached,
   selectable,
+  selecting,
   community,
   onPick,
   link,
@@ -96,6 +97,7 @@ export function MangaGrid({
                     titlePosition={titlePosition}
                     width={cell}
                     selectable={selectable}
+                    selecting={selecting}
                     community={community}
                     onPick={onPick}
                     link={link}

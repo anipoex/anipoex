@@ -4,7 +4,7 @@ import {
   accessibilityValue,
   buttonStyle,
 } from "@expo/ui/swift-ui/modifiers";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { ROW_FILL } from "@/components/native/swift-ui/constants";
 import { Text } from "@/components/native/swift-ui/text";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,8 @@ export function SeasonGroup({
   ...item
 }: SeasonGroupProps) {
   const [open, setOpen] = useState(false);
+  // The rows, after the chevron.
+  const shown = useDeferredValue(open);
 
   return (
     <>
@@ -49,7 +51,7 @@ export function SeasonGroup({
         </HStack>
       </Button>
       {/* Mounted only while open: most never open it. */}
-      {open && (
+      {shown && (
         <List.ForEach
           data={chapters}
           keyExtractor={(chapter) => String(chapter.id)}

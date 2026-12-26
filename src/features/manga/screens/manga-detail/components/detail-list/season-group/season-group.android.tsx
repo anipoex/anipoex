@@ -5,7 +5,7 @@ import {
   height,
   padding,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GUTTER } from "@/components/native/constants";
 import { heading } from "@/components/native/jetpack-compose/heading";
@@ -39,7 +39,9 @@ export function SeasonGroup({
   const end = GUTTER + insets.right;
   const sheet = m3.surfaceContainerLowest;
   const [open, setOpen] = useState(false);
-  const count = 1 + (open ? chapters.length : 0);
+  // The rows, after the chevron.
+  const shown = useDeferredValue(open);
+  const count = 1 + (shown ? chapters.length : 0);
 
   return (
     <>
@@ -73,7 +75,7 @@ export function SeasonGroup({
           </SegmentedListItem.Trailing>
         </SegmentedListItem>
       </Box>
-      {open && (
+      {shown && (
         <LazyColumn.Items
           data={chapters}
           keyExtractor={(chapter) => String(chapter.id)}

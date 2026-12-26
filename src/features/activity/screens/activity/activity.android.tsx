@@ -15,7 +15,7 @@ import {
 import { useValue } from "@legendapp/state/react";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActiveFilters } from "@/components/blocks/active-filters";
 import { EmptyState } from "@/components/blocks/empty-state";
@@ -39,6 +39,7 @@ import {
 import { corners, downloadsPending } from "@/features/activity/utils/state";
 import { downloadsPaused$ } from "@/features/downloads";
 import { useSetHeaderScrolled } from "@/hooks/use-header-scroll";
+import { usePicked } from "@/hooks/use-picked";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { ActivityToolbar } from "./components/activity-toolbar";
 import { DownloadItem } from "./components/download-item";
@@ -67,21 +68,24 @@ export function Activity() {
   const router = useRouter();
   const params = useLocalSearchParams<{ filter?: string }>();
   const ids = useActivityIds();
-  const open = useValue(openGroupIds);
+  // Deferred: a group's chevron turns before its rows mount.
+  const open = useDeferredValue(useValue(openGroupIds));
   const statusShown = useValue(() => statusMode() !== "");
   const setHeaderScrolled = useSetHeaderScrolled();
 
-  const filter = parseFilter(params.filter);
+  const [filter, setFilter] = usePicked(
+    parseFilter(params.filter),
+    // `all` is the default: keep it out of the URL.
+    (f: ActivityFilter) =>
+      router.setParams({ filter: f === "all" ? undefined : f }),
+  );
+  const shown = useDeferredValue(filter);
   const counts = useMemo(() => countsOf(ids), [ids]);
   const rows = useMemo(
-    () => toRows(ids, filter, openGroups(open)),
-    [ids, filter, open],
+    () => toRows(ids, shown, openGroups(open)),
+    [ids, shown, open],
   );
-  const empty = emptyKind(ids, filter, statusShown);
-
-  // `all` is the default: keep it out of the URL.
-  const setFilter = (f: ActivityFilter) =>
-    router.setParams({ filter: f === "all" ? undefined : f });
+  const empty = emptyKind(ids, shown, statusShown);
 
   // The scroll behavior leaves with the list: with nothing to scroll, the
   // header rests.
@@ -103,6 +107,7 @@ export function Activity() {
         <ActivityList
           rows={rows}
           filter={filter}
+          shown={shown}
           total={activityCount(counts[filter])}
           onClearFilter={() => setFilter("all")}
         />
@@ -115,11 +120,14 @@ export function Activity() {
 function ActivityList({
   rows,
   filter,
+  shown,
   total,
   onClearFilter,
 }: {
   rows: ActivityRow[];
   filter: ActivityFilter;
+  /** The filter `rows` follow, a moment behind `filter`. */
+  shown: ActivityFilter;
   total: string;
   onClearFilter: () => void;
 }) {
@@ -136,7 +144,7 @@ function ActivityList({
       <Box
         // Remount per filter, or Compose keeps the scroll on the old first
         // key; the scroll behavior starts over with it.
-        key={filter}
+        key={shown}
         modifiers={[fillMaxSize(), pinnedScrollBehavior(setHeaderScrolled)]}
       >
         <LazyColumn

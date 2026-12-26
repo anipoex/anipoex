@@ -16,7 +16,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useValue } from "@legendapp/state/react";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { memo, useMemo } from "react";
+import { memo, useDeferredValue, useMemo } from "react";
 import { useWindowDimensions } from "react-native";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { Text, useFont } from "@/components/native/swift-ui/text";
@@ -35,6 +35,7 @@ import {
 import { SECTION_IDS } from "@/features/activity/utils/section-ids";
 import { downloadsPending, split } from "@/features/activity/utils/state";
 import { downloadsPaused$ } from "@/features/downloads";
+import { usePicked } from "@/hooks/use-picked";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { ActivityToolbar } from "./components/activity-toolbar";
 import { DownloadItem } from "./components/download-item";
@@ -67,13 +68,15 @@ export function Activity() {
   const ids = useActivityIds();
   const statusShown = useValue(() => statusMode() !== "");
 
-  const filter = parseFilter(params.filter);
+  const [filter, setFilter] = usePicked(
+    parseFilter(params.filter),
+    // `all` is the default: keep it out of the URL.
+    (f: ActivityFilter) =>
+      router.setParams({ filter: f === "all" ? undefined : f }),
+  );
+  const shown = useDeferredValue(filter);
   const counts = useMemo(() => countsOf(ids), [ids]);
-  const empty = emptyKind(ids, filter, statusShown);
-
-  // `all` is the default: keep it out of the URL.
-  const setFilter = (f: ActivityFilter) =>
-    router.setParams({ filter: f === "all" ? undefined : f });
+  const empty = emptyKind(ids, shown, statusShown);
 
   return (
     <>
@@ -87,7 +90,7 @@ export function Activity() {
         <EmptyState {...ALL_CAUGHT_UP} />
       ) : (
         // Joined, so the list re-renders only when a section comes or goes.
-        <ActivityList sections={visibleSections(ids, filter).join()} />
+        <ActivityList sections={visibleSections(ids, shown).join()} />
       )}
     </>
   );
@@ -144,10 +147,13 @@ const SectionView = memo(function SectionView({
   modifiers,
 }: Row & { section: ActivitySection }) {
   const ids = split(useValue(SECTION_IDS[section]));
-  const open = useValue(() =>
-    section === "downloads" || section === "running"
-      ? openGroupIds(section)
-      : "",
+  // Deferred: a group's chevron turns before its rows mount.
+  const open = useDeferredValue(
+    useValue(() =>
+      section === "downloads" || section === "running"
+        ? openGroupIds(section)
+        : "",
+    ),
   );
   if (!ids.length) return null;
   const rows = sectionRows(section, ids, openGroups(open));

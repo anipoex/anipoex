@@ -7,7 +7,13 @@ import {
   useRoute,
   useRouter,
 } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "@/components/ui/toast";
 import {
   addMangaHref,
@@ -82,8 +88,17 @@ export function useAddManga() {
   const errors = formErrors(form, base);
   const valid = Object.keys(errors).length === 0;
   const [more, setMore] = useState(false);
+  // Its fields, which follow the chevron.
+  const [moreShown, setMoreShown] = useState(false);
   // The field Save refused, a date's as `start.day`, until it takes focus.
   const [refused, setRefused] = useState<string>();
+  // Stable, so a keystroke redraws only its own field.
+  const set = useCallback(
+    <K extends keyof MangaForm>(key: K, value: MangaForm[K]) =>
+      setForm((current) => ({ ...current, [key]: value })),
+    [],
+  );
+  const focused = useCallback(() => setRefused(undefined), []);
   const edited = JSON.stringify(form) !== JSON.stringify(initial);
   const leave = useConfirmLeave(
     edited ? (editKey ? DISCARD_CHANGES : DISCARD) : undefined,
@@ -131,7 +146,10 @@ export function useAddManga() {
       failed();
       const first = CHECKED_FIELDS.find((key) => errors[key]);
       if (!first) return;
-      if (!TITLE_FIELDS.some(({ key }) => key === first)) setMore(true);
+      if (!TITLE_FIELDS.some(({ key }) => key === first)) {
+        setMore(true);
+        setMoreShown(true);
+      }
       setRefused(
         first === "start" || first === "end"
           ? `${first}.${dateProblem(form[first])?.[0] ?? "year"}`
@@ -222,18 +240,24 @@ export function useAddManga() {
 
   return {
     form,
-    set: <K extends keyof MangaForm>(key: K, value: MangaForm[K]) =>
-      setForm((current) => ({ ...current, [key]: value })),
+    set,
     errors: tried ? errors : {},
     /** Whether "More details" is open; Save opens it on an error inside. */
     more,
+    moreShown,
     toggleMore: () => {
       setMore(!more);
+      startTransition(() => setMoreShown(!more));
       setRefused(undefined);
     },
     /** Whether the field `name` should take focus, as Save refused it. */
     takesFocus: (name: string) => name === refused,
-    focused: () => setRefused(undefined),
+    /** The part of the date `key` that should, likewise. */
+    refusedPart: (key: "start" | "end") =>
+      refused?.startsWith(`${key}.`)
+        ? refused.slice(key.length + 1)
+        : undefined,
+    focused,
     /** A refused field hasn't taken focus yet. */
     seeking: refused !== undefined,
     /** Editing an existing manga rather than adding one. */

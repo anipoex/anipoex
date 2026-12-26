@@ -36,7 +36,9 @@ export function exitSelect() {
   });
 }
 
+/** Only while selecting: the marks leave the cards a moment after it ends. */
 export function toggleSelect(id: MangaKey) {
+  if (!select$.active.peek()) return;
   if (select$.ids[id].peek()) select$.ids[id].delete();
   else select$.ids[id].set(true);
 }

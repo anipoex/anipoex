@@ -40,6 +40,13 @@ describe("select mode", () => {
     expect(picked()).toEqual([3]);
   });
 
+  test("ignores a mark tapped after the mode ended", () => {
+    enterSelect("1");
+    exitSelect();
+    toggleSelect("2");
+    expect(select$.count.peek()).toBe(0);
+  });
+
   test("Select all and Invert take what a filter shows, keeping hidden picks", () => {
     enterSelect("1");
     showForSelect(list, [entry(2), entry(3)]);
@@ -76,6 +83,7 @@ describe("select mode", () => {
 
   test("picks a local manga by its key, apart from an AniList id's number", () => {
     showForSelect([...list, local], [...list, local]);
+    enterSelect();
     selectAll();
     expect(selectedEntries()).toEqual([...list, local]);
     toggleSelect("1");

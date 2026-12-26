@@ -5,8 +5,10 @@ import { useMangaEntry } from "@/features/manga/hooks/use-manga-entry";
 import { useSheetOverDetail } from "@/features/manga/hooks/use-sheet-over";
 import { useSourceMatch } from "@/features/manga/hooks/use-source-match";
 import { useSourceSearch } from "@/features/manga/hooks/use-source-search";
+import { source$ } from "@/features/manga/state/source";
 import { stopTitleSearch } from "@/features/manga/state/title-search";
 import { sourceListHref } from "@/features/manga/utils/source-list-href";
+import { readMatch } from "@/features/manga/utils/source-match";
 
 /**
  * The route's manga and the source it reads. A pick confirms by choosing, so
@@ -44,8 +46,10 @@ export function useSourceList() {
     close: () => navigation.goBack(),
     /** Searches the picked source; the caller closes the list. */
     pick: (nextId: string) => {
+      // Read here: from `match`, each pick redraws every row as the list closes.
+      const current = readMatch(key && source$[key].peek());
       // Re-picking a found match changes nothing; no match or pending retries.
-      if (nextId === match?.sourceId && match.manga) return;
+      if (nextId === current?.sourceId && current.manga) return;
       search.select(nextId);
     },
   };

@@ -13,7 +13,7 @@ import {
   padding,
   verticalScroll,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { Computed, useObservable, useValue } from "@legendapp/state/react";
+import { Computed, useObservable } from "@legendapp/state/react";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -69,8 +69,12 @@ export function ListContent({
   activeFilters,
   emptyState,
 }: ListContentProps) {
-  const sections = useSections({ extensions, filter, language, query$ });
-  const query = useValue(query$);
+  const { sections, shown: picked } = useSections({
+    extensions,
+    filter,
+    language,
+    query$,
+  });
   const headerHeight = useHeaderHeight();
   const m3 = useThemeM3Colors();
   const atTop$ = useObservable(true);
@@ -98,7 +102,7 @@ export function ListContent({
             <Box
               // Remount per filter or search, or Compose keeps the scroll on
               // the old first key; the scroll behavior starts over with it.
-              key={`${filter}:${query}`}
+              key={`${picked.filter}:${picked.search}`}
               modifiers={[
                 fillMaxSize(),
                 pinnedScrollBehavior((scrolled) => {

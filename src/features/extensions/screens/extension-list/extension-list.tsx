@@ -14,6 +14,7 @@ import {
   parseFilter,
   parseLanguage,
 } from "@/features/extensions";
+import { usePicked } from "@/hooks/use-picked";
 import { useSearchQuery } from "@/hooks/use-search-query";
 import { useStackSearchBarTheme } from "@/hooks/use-theme";
 import { settings$ } from "@/state/settings";
@@ -46,15 +47,18 @@ export function ExtensionList() {
     () => [ALL_LANGUAGES, ...languagesOf(extensions)],
     [extensions],
   );
-  const filter = parseFilter(params.filter);
-  const language = parseLanguage(params.language, languages);
   const counts = useMemo(() => countExtensions(extensions), [extensions]);
 
-  // `all` is the default: keep it out of the URL.
-  const setFilter = (f: ExtensionFilter) =>
-    router.setParams({ filter: f === "all" ? undefined : f });
-  const setLanguage = (l: string | undefined) =>
-    router.setParams({ language: l });
+  const [filter, setFilter] = usePicked(
+    parseFilter(params.filter),
+    // `all` is the default: keep it out of the URL.
+    (f: ExtensionFilter) =>
+      router.setParams({ filter: f === "all" ? undefined : f }),
+  );
+  const [language, setLanguage] = usePicked(
+    parseLanguage(params.language, languages),
+    (l) => router.setParams({ language: l }),
+  );
   const languageName = languages.find((l) => l.code === language)?.name;
   const activeFilters: ActiveFilter[] = [
     ...(languageName

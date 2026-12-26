@@ -22,14 +22,12 @@ function useInstalled() {
  */
 export function useInstalledSources(chosenId?: string): Source[] {
   const installed = useInstalled();
+  // Apart from the pick, which would make every source a new object.
+  const offered = useMemo(() => toSources(installed), [installed]);
+  const all = useMemo(() => toSources(installed, { all: true }), [installed]);
   return useMemo(
-    () =>
-      withChosen(
-        toSources(installed),
-        toSources(installed, { all: true }),
-        chosenId,
-      ),
-    [installed, chosenId],
+    () => withChosen(offered, all, chosenId),
+    [offered, all, chosenId],
   );
 }
 

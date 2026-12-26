@@ -1,5 +1,5 @@
 import { useValue } from "@legendapp/state/react";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import {
   isRuntimeAvailable,
   languages$,
@@ -69,6 +69,10 @@ export function useSources({ key, read }: { key: MangaKey; read: number }) {
     applyOrder(split.available, availableOrder),
     groupOf,
   );
+  const excludedRows = byTitleResults(
+    applyOrder(split.excluded, excludedOrder),
+    groupOf,
+  );
   // Without a query, an empty list means nothing can be picked yet; say why.
   const needle = query.trim();
   const empty = needle
@@ -85,11 +89,9 @@ export function useSources({ key, read }: { key: MangaKey; read: number }) {
     all,
     query,
     setQuery,
-    available,
-    excluded: byTitleResults(
-      applyOrder(split.excluded, excludedOrder),
-      groupOf,
-    ),
+    // Deferred: a row's menu closes, and the search types on, first.
+    available: useDeferredValue(available),
+    excluded: useDeferredValue(excludedRows),
     empty,
     openedAt,
   };

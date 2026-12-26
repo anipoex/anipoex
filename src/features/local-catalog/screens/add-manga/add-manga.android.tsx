@@ -18,7 +18,7 @@ import {
   verticalScroll,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { useEffect, useRef } from "react";
+import { type ComponentProps, memo, useEffect, useRef } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GUTTER } from "@/components/native/constants";
@@ -139,20 +139,93 @@ function Field({
   );
 }
 
-const textField = (field: TextField, add: AddManga, hint?: string) => (
-  <Field
+type FieldProps = ComponentProps<typeof Field>;
+
+const HALF: FieldProps["modifiers"] = [weight(1)];
+
+const FormField = memo(function FormField({
+  field,
+  onChange,
+  ...props
+}: Pick<
+  FieldProps,
+  "initial" | "hint" | "error" | "takesFocus" | "onFocused" | "modifiers"
+> & { field: TextField; onChange: AddManga["set"] }) {
+  return (
+    <Field
+      label={field.label}
+      placeholder={field.placeholder}
+      input={field.input}
+      onChange={(text) => onChange(field.key, text)}
+      {...props}
+    />
+  );
+});
+
+const textField = (
+  field: TextField,
+  add: AddManga,
+  props?: Pick<FieldProps, "hint" | "modifiers">,
+) => (
+  <FormField
     key={field.key}
-    label={field.label}
-    placeholder={field.placeholder}
+    field={field}
     initial={add.form[field.key]}
-    input={field.input}
-    hint={hint}
     error={add.errors[field.key]}
     takesFocus={add.takesFocus(field.key)}
     onFocused={add.focused}
-    onChange={(text) => add.set(field.key, text)}
+    onChange={add.set}
+    {...props}
   />
 );
+
+const DateFields = memo(function DateFields({
+  date: { key, label },
+  value,
+  error,
+  refused,
+  onFocused,
+  onChange,
+}: {
+  date: (typeof DATE_FIELDS)[number];
+  value: AddManga["form"]["start"];
+  error?: string;
+  /** The part Save refused, which takes focus. */
+  refused?: string;
+  onFocused: () => void;
+  onChange: AddManga["set"];
+}) {
+  const m3 = useThemeM3Colors();
+  return (
+    <Column verticalArrangement={{ spacedBy: 4 }}>
+      <Text style={{ typography: "labelLarge" }}>{label}</Text>
+      <Row horizontalArrangement={{ spacedBy: 8 }}>
+        {DATE_PARTS.map(({ part, label: name, placeholder }) => (
+          <Field
+            key={part}
+            label={name}
+            placeholder={placeholder}
+            spoken={[`${label} ${name.toLowerCase()}`, error]
+              .filter(Boolean)
+              .join(", ")}
+            initial={value[part]}
+            input="number"
+            invalid={!!error}
+            takesFocus={part === refused}
+            onFocused={onFocused}
+            onChange={(text) => onChange(key, { ...value, [part]: text })}
+            modifiers={HALF}
+          />
+        ))}
+      </Row>
+      {error && (
+        <Text style={{ typography: "bodySmall" }} color={m3.error}>
+          {error}
+        </Text>
+      )}
+    </Column>
+  );
+});
 
 function Choice({
   label,
@@ -202,7 +275,7 @@ export function AddManga() {
   const add = useAddManga();
   const m3 = useThemeM3Colors();
   const insets = useSafeAreaInsets();
-  const { more } = add;
+  const { more, form, set } = add;
   const { hidden, sheet, measure } = useSheetFoot();
 
   return (
@@ -250,14 +323,18 @@ export function AddManga() {
             ]}
           >
             {TITLE_FIELDS.map((field, i) =>
-              textField(field, add, i === 0 ? REQUIRED_HINT : undefined),
+              textField(
+                field,
+                add,
+                i === 0 ? { hint: REQUIRED_HINT } : undefined,
+              ),
             )}
             <Choice
               label="Preferred title"
-              value={add.form.preferred}
+              value={form.preferred}
               items={PREFERRED}
               onChange={(preferred) =>
-                add.set("preferred", preferred as AddManga["form"]["preferred"])
+                set("preferred", preferred as AddManga["form"]["preferred"])
               }
             />
             <FilledTonalButton
@@ -273,34 +350,34 @@ export function AddManga() {
                 color="inherit"
               />
             </FilledTonalButton>
-            {more && (
+            {add.moreShown && (
               <Column verticalArrangement={{ spacedBy: 12 }}>
                 {textField(COVER_FIELD, add)}
                 {textField(SYNONYMS_FIELD, add)}
                 <Column verticalArrangement={{ spacedBy: 2 }}>
                   <Choice
                     label="Format"
-                    value={add.form.kind}
+                    value={form.kind}
                     items={KINDS}
                     index={0}
                     count={3}
                     onChange={(kind) =>
-                      add.set("kind", kind as AddManga["form"]["kind"])
+                      set("kind", kind as AddManga["form"]["kind"])
                     }
                   />
                   <Choice
                     label="Release"
-                    value={add.form.status}
+                    value={form.status}
                     items={RELEASES}
                     index={1}
                     count={3}
-                    onChange={(status) => add.set("status", status)}
+                    onChange={(status) => set("status", status)}
                   />
                   <SegmentedListItem
                     index={2}
                     count={3}
-                    checked={add.form.adult}
-                    onPress={() => add.set("adult", !add.form.adult)}
+                    checked={form.adult}
+                    onPress={() => set("adult", !form.adult)}
                     colors={{ containerColor: m3.surfaceContainer }}
                     verticalAlignment="center"
                   >
@@ -308,57 +385,20 @@ export function AddManga() {
                   </SegmentedListItem>
                 </Column>
                 <Row horizontalArrangement={{ spacedBy: 12 }}>
-                  {COUNT_FIELDS.map((field) => (
-                    <Field
-                      key={field.key}
-                      label={field.label}
-                      placeholder={field.placeholder}
-                      initial={add.form[field.key]}
-                      input="number"
-                      error={add.errors[field.key]}
-                      takesFocus={add.takesFocus(field.key)}
-                      onFocused={add.focused}
-                      onChange={(text) => add.set(field.key, text)}
-                      modifiers={[weight(1)]}
-                    />
-                  ))}
+                  {COUNT_FIELDS.map((field) =>
+                    textField(field, add, { modifiers: HALF }),
+                  )}
                 </Row>
-                {DATE_FIELDS.map(({ key, label }) => (
-                  <Column key={key} verticalArrangement={{ spacedBy: 4 }}>
-                    <Text style={{ typography: "labelLarge" }}>{label}</Text>
-                    <Row horizontalArrangement={{ spacedBy: 8 }}>
-                      {DATE_PARTS.map(({ part, label: name, placeholder }) => (
-                        <Field
-                          key={part}
-                          label={name}
-                          placeholder={placeholder}
-                          spoken={[
-                            `${label} ${name.toLowerCase()}`,
-                            add.errors[key],
-                          ]
-                            .filter(Boolean)
-                            .join(", ")}
-                          initial={add.form[key][part]}
-                          input="number"
-                          invalid={!!add.errors[key]}
-                          takesFocus={add.takesFocus(`${key}.${part}`)}
-                          onFocused={add.focused}
-                          onChange={(text) =>
-                            add.set(key, { ...add.form[key], [part]: text })
-                          }
-                          modifiers={[weight(1)]}
-                        />
-                      ))}
-                    </Row>
-                    {add.errors[key] && (
-                      <Text
-                        style={{ typography: "bodySmall" }}
-                        color={m3.error}
-                      >
-                        {add.errors[key]}
-                      </Text>
-                    )}
-                  </Column>
+                {DATE_FIELDS.map((date) => (
+                  <DateFields
+                    key={date.key}
+                    date={date}
+                    value={form[date.key]}
+                    error={add.errors[date.key]}
+                    refused={add.refusedPart(date.key)}
+                    onFocused={add.focused}
+                    onChange={set}
+                  />
                 ))}
                 {MORE_FIELDS.map((field) => textField(field, add))}
               </Column>

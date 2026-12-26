@@ -59,9 +59,9 @@ export function DetailList({
   className,
 }: DetailListProps) {
   const rowBackground = listRowBackground(useThemeColor("surface-secondary"));
-  const [routeTab, setTab] = useDetailTab();
+  const { picked, shown, setTab } = useDetailTab();
   // A local manga has no AniList discussions or reviews.
-  const tab = manga.local ? "chapters" : routeTab;
+  const tab = manga.local ? "chapters" : shown;
   const reviews = useReviews(manga.local ? null : manga.id, tab === "reviews");
   const threads = useThreads(manga.id, tab === "discussions");
   const discussionsHeader = (
@@ -147,7 +147,7 @@ export function DetailList({
             stop the large title collapsing. */}
         {!manga.local && (
           <Section>
-            <TabSwitch total={total} tab={tab} onTab={setTab} />
+            <TabSwitch total={total} tab={picked} onTab={setTab} />
           </Section>
         )}
 

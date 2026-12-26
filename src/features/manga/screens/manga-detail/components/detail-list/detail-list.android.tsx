@@ -81,9 +81,9 @@ export function DetailList({
   const end = GUTTER + insets.right;
   const sheet = m3.surfaceContainerLowest;
   const { downloadManga, downloadSource } = useDownloadTarget(manga);
-  const [routeTab, setTab] = useDetailTab();
+  const { picked, shown, setTab } = useDetailTab();
   // A local manga has no AniList discussions or reviews.
-  const tab = manga.local ? "chapters" : routeTab;
+  const tab = manga.local ? "chapters" : shown;
   const onChapters = tab === "chapters";
   const reviews = useReviews(manga.local ? null : manga.id, tab === "reviews");
   const onDiscussions = tab === "discussions";
@@ -126,7 +126,7 @@ export function DetailList({
                 </Column>
               </Box>
               {!manga.local && (
-                <TabSwitch total={total} tab={tab} onTab={setTab} />
+                <TabSwitch total={total} tab={picked} onTab={setTab} />
               )}
               {onDiscussions && (
                 <Surface

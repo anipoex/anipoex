@@ -3,7 +3,7 @@ import type { ObservablePrimitive } from "@legendapp/state";
 import { useObserveEffect, useValue } from "@legendapp/state/react";
 import { useNavigation } from "expo-router";
 import { cn } from "panelui-native/utils/cn";
-import { type ReactElement, useEffect } from "react";
+import { type ReactElement, useDeferredValue, useEffect } from "react";
 import { Platform } from "react-native";
 import { loadDownloaded } from "@/features/downloads";
 import { MangaGrid } from "@/features/manga/components/manga-grid";
@@ -28,7 +28,7 @@ export function ListGrid({
   query$,
   genre$,
   header,
-  selectable = true,
+  onScreen = true,
 }: {
   /** The list shown, which Add files a new manga in. */
   status: ListKey;
@@ -38,25 +38,28 @@ export function ListGrid({
   /** Scrolls with the grid, above it (the genre and view controls). */
   header?: ReactElement;
   /** The list select mode acts on; false for a pager's other pages. */
-  selectable?: boolean;
+  onScreen?: boolean;
 }) {
   const client = useApolloClient();
   // Android resets scroll per options; genre chips are only tapped at the top.
   const scrollKey = useValue(() =>
     Platform.OS === "android" ? JSON.stringify(listOptions$.get()) : undefined,
   );
-  const selecting = useValue(() => selectable && select$.active.get());
+  // Deferred: every card redraws, and the bar and the closing menu go first.
+  const selecting = useDeferredValue(
+    useValue(() => onScreen && select$.active.get()),
+  );
   useObserveEffect(() => {
     const manga = list.manga$.get();
     const entries = list.entries$.get();
-    if (selectable) showForSelect(entries, manga);
-  }, [selectable]);
+    if (onScreen) showForSelect(entries, manga);
+  }, [onScreen]);
   // Only another tab ends select mode: Manage lists pushes over it.
   const navigation = useNavigation();
   useEffect(() => {
-    if (selectable)
+    if (onScreen)
       return navigation.getParent()?.addListener("blur", exitSelect);
-  }, [navigation, selectable]);
+  }, [navigation, onScreen]);
 
   return (
     <MangaGrid
@@ -72,7 +75,9 @@ export function ListGrid({
       header={header}
       scrollKey={scrollKey}
       refreshing={list.refetching}
-      selectable={selectable}
+      // Every page's cards: by page, a switch redrew both lists' cards.
+      selectable
+      selecting={selecting}
       onRefresh={() => {
         // Not awaited: a picked folder walks its whole tree per manga.
         loadDownloaded().catch(noop);

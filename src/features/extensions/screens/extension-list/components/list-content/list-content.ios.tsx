@@ -34,7 +34,12 @@ export function ListContent({
   language,
   emptyState,
 }: ListContentProps) {
-  const sections = useSections({ extensions, filter, language, query$ });
+  const { sections, shown } = useSections({
+    extensions,
+    filter,
+    language,
+    query$,
+  });
   const rowBackground = listRowBackground(useThemeColor("surface-secondary"));
   const buttonFont = useFont("subheadline", "medium");
 
@@ -65,7 +70,9 @@ export function ListContent({
                 <HStack spacing={12}>
                   <Text>{s.title}</Text>
                   <Badge>{s.data.length}</Badge>
-                  {language && <Badge>{language.toUpperCase()}</Badge>}
+                  {shown.language && (
+                    <Badge>{shown.language.toUpperCase()}</Badge>
+                  )}
                   <Spacer />
                   {s.key !== "available" && counts.updates > 0 && (
                     <Button

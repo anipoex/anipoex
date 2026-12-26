@@ -60,9 +60,12 @@ export function useSourceActions({
   // A scan outlives the sheet; it reads the latest progress when it ends.
   // Synced in an effect: a render-time write makes the Compiler skip the hook.
   const readRef = useRef(read);
+  // A ref, or a pick makes new actions and redraws every row as it closes.
+  const selectedRef = useRef(selectedId);
   useEffect(() => {
     readRef.current = read;
-  }, [read]);
+    selectedRef.current = selectedId;
+  }, [read, selectedId]);
 
   const scan = (only?: string[]) => {
     if (!network$.online.peek()) {
@@ -74,7 +77,7 @@ export function useSourceActions({
       sources,
       titles: searchTitles(manga, manualTitles(key), prequelTitles(key)),
       read: () => readRef.current,
-      keep: selectedId,
+      keep: selectedRef.current,
       only,
       name: manga.title?.userPreferred ?? undefined,
       cover: manga.coverImage?.medium ?? undefined,
