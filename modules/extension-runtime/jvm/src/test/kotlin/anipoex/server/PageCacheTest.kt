@@ -11,9 +11,11 @@ import okhttp3.OkHttpClient
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.io.IOException
 import java.net.URI
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /**
  * A source whose client reverses each image, as a descrambler's
@@ -57,6 +59,23 @@ class PageCacheTest {
             val second = runBlocking { cache.fetch(source, "host,b", image, 0) }
             assertEquals("other", File(URI(second.getValue("uri") as String)).readText())
             assertEquals("page", File(URI(first.getValue("uri") as String)).readText())
+        }
+    }
+
+    @Test
+    fun aWebPageIsNotKeptAsAnImage(@TempDir dir: File) {
+        ExtensionHost(dir)
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse.Builder().body("<html>").addHeader("Content-Type", "text/html; charset=utf-8").build())
+            server.enqueue(MockResponse.Builder().body("page").addHeader("Content-Type", "image/png").build())
+            val source = PageUrlSource(server.url("/").toString())
+            val cache = PageCache(File(dir, "pages"))
+            val image = server.url("/1.png").toString()
+
+            assertFailsWith<IOException> { runBlocking { cache.fetch(source, "host,a", image, 0) } }
+            val retried = runBlocking { cache.fetch(source, "host,a", image, 0) }
+            assertEquals("page", File(URI(retried.getValue("uri") as String)).readText())
         }
     }
 

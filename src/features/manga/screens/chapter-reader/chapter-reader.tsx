@@ -34,6 +34,7 @@ import { useChapterPages } from "./hooks/use-chapter-pages";
 import { useReadingProgress } from "./hooks/use-reading-progress";
 import { useSavePosition } from "./hooks/use-save-position";
 import { useStartPosition } from "./hooks/use-start-position";
+import { loadAhead } from "./utils/load-page";
 
 const COLUMN = {
   width: "100%",
@@ -140,9 +141,11 @@ export function ChapterReader() {
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: { index: number }[] }) => {
       const first = Math.min(...viewableItems.map((token) => token.index));
-      if (Number.isFinite(first)) page$.set(first + 1);
+      if (!Number.isFinite(first)) return;
+      page$.set(first + 1);
+      if (sourceId) loadAhead(sourceId, pages, first + 1);
     },
-    [page$.set],
+    [page$.set, sourceId, pages],
   );
   // shortcut: an end reached before the chapter list or manga loads is not
   // retried until the user scrolls back to it; retry on load if that shows up.

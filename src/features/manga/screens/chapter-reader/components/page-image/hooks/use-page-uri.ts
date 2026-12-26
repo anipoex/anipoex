@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { runtime, type SourcePage } from "@/features/extensions";
+import type { SourcePage } from "@/features/extensions";
+import { loadPage } from "../../../utils/load-page";
 
 /**
  * The page's image file: its own when downloaded, else what the source's
@@ -13,12 +14,14 @@ export function usePageUri(sourceId: string, page: SourcePage) {
   useEffect(() => {
     if (page.local) return;
     let current = true;
-    runtime.pageImage(sourceId, page).then(
+    loadPage(sourceId, page).then(
       (uri) => {
         if (current) setImage({ page, uri });
       },
-      () => {
-        if (current) setFailed(page);
+      (error) => {
+        if (!current) return;
+        console.warn(`Page ${page.index + 1} didn't load: ${error}`);
+        setFailed(page);
       },
     );
     return () => {

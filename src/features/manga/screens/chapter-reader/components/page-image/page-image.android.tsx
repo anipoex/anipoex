@@ -6,6 +6,7 @@ import {
   BitmapRegionImage,
   bitmapRegionImageSize,
 } from "@/components/native/bitmap-region-image";
+import { Loader } from "@/components/ui/loader";
 import { useThemeM3Colors } from "@/hooks/use-theme/use-theme.android";
 import { PLACEHOLDER_RATIO } from "./constants";
 import { usePageFocus } from "./hooks/use-page-focus";
@@ -90,6 +91,7 @@ export const PageImage = memo(function PageImage({
         aria-hidden={showFailed}
         role="button"
         accessibilityLabel={`Page ${page.index + 1}`}
+        aria-busy={!uri}
         className={cn("w-full", showFailed && "opacity-0")}
         style={{
           aspectRatio: ratio,
@@ -107,6 +109,11 @@ export const PageImage = memo(function PageImage({
                 style={{ width: "100%", height: "100%" }}
               />
             ) : null))}
+        {!uri && !showFailed ? (
+          <View className="flex-1 items-center justify-center">
+            <Loader />
+          </View>
+        ) : null}
       </Pressable>
       {showFailed ? (
         <View className="absolute inset-0">

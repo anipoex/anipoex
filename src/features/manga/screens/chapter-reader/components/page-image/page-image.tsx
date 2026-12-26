@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { cn } from "panelui-native/utils/cn";
 import { memo, useState } from "react";
 import { Pressable, View } from "react-native";
+import { Loader } from "@/components/ui/loader";
 import type { SourcePage } from "@/features/extensions";
 import { useThemeM3Colors } from "@/hooks/use-theme";
 import { PLACEHOLDER_RATIO } from "./constants";
@@ -50,6 +51,7 @@ export const PageImage = memo(function PageImage({
         aria-hidden={showFailed}
         role="button"
         accessibilityLabel={`Page ${page.index + 1}`}
+        aria-busy={!uri}
         // Not PRESS: its scale shrinks the whole page. The ring is an overlay,
         // since the image paints over an outline and the cell clips a ring.
         className={cn(
@@ -72,6 +74,10 @@ export const PageImage = memo(function PageImage({
             }}
             onError={fail}
           />
+        ) : !uri && !showFailed ? (
+          <View className="flex-1 items-center justify-center">
+            <Loader />
+          </View>
         ) : null}
       </Pressable>
       {showFailed ? (

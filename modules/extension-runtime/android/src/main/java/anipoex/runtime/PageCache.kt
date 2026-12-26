@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
@@ -25,6 +26,9 @@ class PageCache(private val dir: File, private val limit: Int = 500) {
         // Touched so the pages being read stay among the newest.
         if (file.setLastModified(System.currentTimeMillis())) return@withContext mapOf("uri" to file.toPath().toUri().toString(), "type" to null)
         source.getImage(Page(index, url, imageUrl)).use { response ->
+            // An error page sent as a 200: kept, every retry would read it again.
+            val type = response.body.contentType()?.let { "${it.type}/${it.subtype}" }
+            if (type == "text/html") throw IOException("The site sent a web page, not the image")
             dir.mkdirs()
             // Written aside and moved in, so a reader never shows half a page.
             val partial = File.createTempFile(name, ".part", dir)
@@ -35,7 +39,6 @@ class PageCache(private val dir: File, private val limit: Int = 500) {
                 partial.delete()
             }
             prune()
-            val type = response.body.contentType()?.let { "${it.type}/${it.subtype}" }
             mapOf("uri" to file.toPath().toUri().toString(), "type" to type)
         }
     }
