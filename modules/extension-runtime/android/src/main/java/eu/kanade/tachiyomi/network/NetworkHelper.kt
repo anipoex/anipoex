@@ -2,6 +2,7 @@
 package eu.kanade.tachiyomi.network
 
 import android.content.Context
+import android.webkit.WebView
 import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UncaughtExceptionInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
@@ -72,7 +73,7 @@ class NetworkHelper(private val context: Context) {
     @Suppress("UNUSED")
     val cloudflareClient: OkHttpClient get() = client
 
-    fun defaultUserAgentProvider() = DEFAULT_USER_AGENT
+    fun defaultUserAgentProvider() = defaultUserAgent
 }
 
 private class DohProvider(val url: String, val bootstrap: List<String>)
@@ -102,5 +103,12 @@ private val DOH_PROVIDERS = mapOf(
     ),
 )
 
-private const val DEFAULT_USER_AGENT =
-    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Mobile Safari/537.36"
+private const val MINIMUM_CHROME_VERSION = 149
+
+/** @see https://github.com/mihonapp/mihon/blob/main/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/system/WebViewUtil.kt */
+private val defaultUserAgent by lazy {
+    // Throws on a device whose WebView is missing or being updated.
+    val installed = runCatching { WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toIntOrNull() }.getOrNull()
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) " +
+        "Chrome/${maxOf(installed ?: 0, MINIMUM_CHROME_VERSION)}.0.0.0 Mobile Safari/537.36"
+}

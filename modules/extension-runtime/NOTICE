@@ -2,7 +2,7 @@ extension-runtime
 
 The host classes under android/src/main/java/eu/kanade/tachiyomi/ are adapted
 from Mihon (https://github.com/mihonapp/mihon), commit
-e588e04359fe1058206a2cbac1b01018ad787359, licensed under the Apache License,
+2c2122124d5d33981833919a424ca022a1afdfce, licensed under the Apache License,
 Version 2.0, with modifications to run inside this module.
 
 See LICENSE for the full license text.

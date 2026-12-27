@@ -22,7 +22,7 @@ dependencies {
   implementation 'com.squareup.okhttp3:okhttp-brotli'
   implementation 'com.squareup.okhttp3:okhttp-zstd'
   implementation 'com.squareup.okhttp3:okhttp-dnsoverhttps'
-  implementation 'org.jsoup:jsoup:1.23.2'
+  implementation 'org.jsoup:jsoup:1.24.1'
   implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0'
   implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json-okio:1.10.0'
   implementation 'org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.10.0'
@@ -34,7 +34,7 @@ dependencies {
   // Libraries Mihon gives extensions: a JavaScript engine and an image decoder.
   // Mihon's QuickJS fork (same API) from JitPack: 16 KB aligned, unlike Maven Central's.
   implementation 'com.github.zhanghai.quickjs-java:quickjs-android:547f5b1597'
-  implementation 'ca.mpreg:imagedecoder:18'
+  implementation 'ca.mpreg:imagedecoder:19'
   // expo-image's Glide, so covers can load through the runtime's OkHttp client.
   implementation 'com.github.bumptech.glide:glide:5.0.5'
   implementation 'com.github.bumptech.glide:okhttp3-integration:5.0.5'
