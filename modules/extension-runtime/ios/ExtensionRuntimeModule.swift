@@ -5,10 +5,11 @@ public class ExtensionRuntimeModule: Module {
     Name("ExtensionRuntime")
 
     // The runtime has no browser: challenges and WebViews run in WKWebView,
-    // modern scripts in JavaScriptCore, descrambled pages in Core Graphics.
+    // modern scripts in JavaScriptCore, redrawn and PDF pages in Core Graphics.
     OnCreate {
       AnipoexSetHostHandler { method, argsJson in
         if method == "renderImage" { return GraphicsHost.answer(argsJson) }
+        if method.hasPrefix("pdf") { return PdfHost.answer(method, argsJson) }
         if method.hasPrefix("wv") { return WebViewHost.answer(method, argsJson) }
         return method.hasPrefix("js") ? ScriptHost.answer(method, argsJson) : ChallengeHost.answer(method, argsJson)
       }

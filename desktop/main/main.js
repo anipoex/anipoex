@@ -13,6 +13,7 @@ import {
 import { fetchThrough, solveChallenge } from "../runtime/host/challenge.js";
 import { renderImage } from "../runtime/host/graphics.js";
 import { jsClose, jsCreate, jsEvaluate } from "../runtime/host/javascript.js";
+import { pdfPages, pdfRender, pdfSize } from "../runtime/host/pdf/pdf.js";
 import {
   wvCreate,
   wvDestroy,
@@ -158,7 +159,8 @@ app.whenReady().then(() => {
       extensions,
     ],
     logFile: path.join(extensions, "server.log"),
-    // What the JVM lacks, our pages lend: a browser, a modern JS engine, a canvas.
+    // What the JVM lacks, we lend: a browser, a modern JS engine, a canvas,
+    // a PDF engine.
     host: {
       solveChallenge,
       fetch: fetchThrough,
@@ -166,6 +168,9 @@ app.whenReady().then(() => {
       jsEvaluate,
       jsClose,
       renderImage,
+      pdfPages,
+      pdfSize,
+      pdfRender,
       wvCreate,
       wvLoad,
       wvLoadData,

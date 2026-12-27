@@ -10,7 +10,12 @@ export default {
   appId: "app.anipoex.desktop",
   productName: "Anipoex",
   extraMetadata: { productName: "Anipoex", version },
-  files: ["!**/*.test.js", "!electron-builder.js"],
+  files: [
+    "!**/*.test.js",
+    "!electron-builder.js",
+    // The same engine again, for pages that can't load a .wasm.
+    "!node_modules/@hyzyla/pdfium/dist/*.base64*",
+  ],
   mac: {
     target: [{ target: "dmg", arch: ["arm64"] }],
     identity: null,
