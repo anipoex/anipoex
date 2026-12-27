@@ -3,6 +3,7 @@ package anipoex.server
 import com.googlecode.d2j.DexConstants.ACC_CONSTRUCTOR
 import com.googlecode.d2j.DexConstants.ACC_PUBLIC
 import com.googlecode.d2j.DexConstants.ACC_STATIC
+import com.googlecode.d2j.DexLabel
 import com.googlecode.d2j.Field
 import com.googlecode.d2j.Method
 import com.googlecode.d2j.node.DexClassNode
@@ -26,20 +27,35 @@ import kotlin.test.assertTrue
 
 private const val OBJECT = "Ljava/lang/Object;"
 private val OBJECT_INIT = Method(OBJECT, "<init>", emptyArray(), "V")
+private val SUPER_INIT: DexCodeNode.() -> Unit = { visitMethodStmt(Op.INVOKE_DIRECT, intArrayOf(0), OBJECT_INIT) }
 
 class DexTranslatorTest {
     @Test
-    fun newThenSuperInit(@TempDir dir: Path) {
-        val dex = holderDex()
-        fixInlinedConstructors(dex)
-        val holder = Class.forName("fx.Holder", true, load(dex, dir))
-        assertTrue(holder.isInstance(holder.getField("INSTANCE").get(null)))
-    }
+    fun newThenSuperInit(@TempDir dir: Path) = assertHolds(dir, SUPER_INIT)
 
     // With many arguments, R8 copies the new object next to them before <init>.
     @Test
-    fun copiedThenSuperInit(@TempDir dir: Path) {
-        val dex = holderDex(copied = true)
+    fun copiedThenSuperInit(@TempDir dir: Path) = assertHolds(dir) {
+        visitStmt2R(Op.MOVE_OBJECT_FROM16, 1, 0)
+        visitMethodStmt(Op.INVOKE_DIRECT, intArrayOf(1), OBJECT_INIT)
+    }
+
+    // The path that throws reuses the register between `new` and <init>.
+    @Test
+    fun branchThenSuperInit(@TempDir dir: Path) = assertHolds(dir) {
+        val created = DexLabel()
+        val error = "Ljava/lang/IllegalStateException;"
+        visitConstStmt(Op.CONST_4, 1, 1)
+        visitJumpStmt(Op.IF_NEZ, 1, 0, created)
+        visitTypeStmt(Op.NEW_INSTANCE, 0, 0, error)
+        visitMethodStmt(Op.INVOKE_DIRECT, intArrayOf(0), Method(error, "<init>", emptyArray(), "V"))
+        visitStmt1R(Op.THROW, 0)
+        visitLabel(created)
+        visitMethodStmt(Op.INVOKE_DIRECT, intArrayOf(0), OBJECT_INIT)
+    }
+
+    private fun assertHolds(dir: Path, init: DexCodeNode.() -> Unit) {
+        val dex = holderDex(init)
         fixInlinedConstructors(dex)
         val holder = Class.forName("fx.Holder", true, load(dex, dir))
         assertTrue(holder.isInstance(holder.getField("INSTANCE").get(null)))
@@ -117,7 +133,7 @@ class DexTranslatorTest {
     // Why the repair exists: dex2jar alone makes `new Holder` `new Object`.
     @Test
     fun withoutRepairFails(@TempDir dir: Path) {
-        val loader = load(holderDex(), dir)
+        val loader = load(holderDex(SUPER_INIT), dir)
         assertFailsWith<VerifyError> { Class.forName("fx.Holder", true, loader) }
     }
 
@@ -217,7 +233,7 @@ class DexTranslatorTest {
 
     // `fx.Holder.INSTANCE = new Holder()` as R8 leaves it: the trivial
     // constructor inlined into Object.<init>.
-    private fun holderDex(copied: Boolean = false) = DexFileNode().apply {
+    private fun holderDex(init: DexCodeNode.() -> Unit) = DexFileNode().apply {
         val instance = Field("Lfx/Holder;", "INSTANCE", "Lfx/Holder;")
         clzs.add(DexClassNode(ACC_PUBLIC, "Lfx/Holder;", OBJECT, null).apply {
             fields = mutableListOf(DexFieldNode(ACC_PUBLIC or ACC_STATIC, instance, null))
@@ -226,8 +242,7 @@ class DexTranslatorTest {
                     codeNode = DexCodeNode().apply {
                         visitRegister(2)
                         visitTypeStmt(Op.NEW_INSTANCE, 0, 0, "Lfx/Holder;")
-                        if (copied) visitStmt2R(Op.MOVE_OBJECT_FROM16, 1, 0)
-                        visitMethodStmt(Op.INVOKE_DIRECT, intArrayOf(if (copied) 1 else 0), OBJECT_INIT)
+                        init()
                         visitFieldStmt(Op.SPUT_OBJECT, 0, 0, instance)
                         visitStmt0R(Op.RETURN_VOID)
                     }

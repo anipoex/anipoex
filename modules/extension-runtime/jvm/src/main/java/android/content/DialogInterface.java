@@ -14,6 +14,10 @@ public interface DialogInterface {
         void onDismiss(DialogInterface dialog);
     }
 
+    interface OnShowListener {
+        void onShow(DialogInterface dialog);
+    }
+
     interface OnClickListener {
         void onClick(DialogInterface dialog, int which);
     }

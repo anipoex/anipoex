@@ -2,6 +2,7 @@ package android.text;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Entities;
 import org.jsoup.nodes.Node;
 import org.jsoup.nodes.TextNode;
 import org.jsoup.select.NodeVisitor;
@@ -9,6 +10,10 @@ import org.jsoup.select.NodeVisitor;
 /** Html.fromHtml as plain text: tags go, br and block ends break the line. */
 public final class Html {
     private Html() {}
+
+    public static String escapeHtml(CharSequence text) {
+        return Entities.escape(text.toString());
+    }
 
     public static Spanned fromHtml(String source) {
         return fromHtml(source, 0);

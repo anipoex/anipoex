@@ -57,6 +57,14 @@ class Canvas(private val bitmap: Bitmap) {
     fun drawBitmap(bitmap: Bitmap, left: Float, top: Float, paint: Paint?) =
         draw(bitmap, null, floatArrayOf(left, top, left + bitmap.getWidth(), top + bitmap.getHeight()))
 
+    fun drawBitmap(bitmap: Bitmap, matrix: Matrix, paint: Paint?) {
+        val m = matrix.values
+        save()
+        concat(m[0], m[1], m[2], m[3], m[4], m[5])
+        drawBitmap(bitmap, 0f, 0f, paint)
+        restore()
+    }
+
     fun drawText(text: String, x: Float, y: Float, paint: Paint) = drawText(text, x, y, paint, null)
 
     // A null maxWidth draws the text at its own width, else it's squeezed.

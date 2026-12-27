@@ -1,5 +1,7 @@
 package android.graphics
 
+class Point @JvmOverloads constructor(@JvmField var x: Int = 0, @JvmField var y: Int = 0)
+
 /** Android's Rect: left and top inside, right and bottom outside. */
 class Rect @JvmOverloads constructor(
     @JvmField var left: Int = 0,
@@ -33,6 +35,8 @@ class Rect @JvmOverloads constructor(
     fun isEmpty(): Boolean = left >= right || top >= bottom
 
     fun offset(dx: Int, dy: Int) = set(left + dx, top + dy, right + dx, bottom + dy)
+
+    fun inset(dx: Int, dy: Int) = set(left + dx, top + dy, right - dx, bottom - dy)
 
     override fun equals(other: Any?) =
         other is Rect && left == other.left && top == other.top && right == other.right && bottom == other.bottom

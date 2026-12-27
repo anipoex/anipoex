@@ -234,6 +234,53 @@ class ShimsTest {
     }
 
     @Test
+    fun base64Stream() {
+        val encoded = "aGVs\nbG8=".byteInputStream()
+        assertEquals("hello", android.util.Base64InputStream(encoded, android.util.Base64.DEFAULT).reader().readText())
+    }
+
+    @Test
+    fun collatorSortsAsNames() {
+        val order = (android.icu.text.Collator.getInstance(java.util.Locale.ROOT) as android.icu.text.RuleBasedCollator).apply {
+            setStrength(android.icu.text.Collator.PRIMARY)
+            setNumericCollation(true)
+        }.freeze()
+        assertEquals(listOf("(b)", "2 x", "10 x", "Árbol", "arco", "Zeta"), listOf("Zeta", "10 x", "arco", "2 x", "Árbol", "(b)").sortedWith(order))
+        assertEquals(0, order.compare("ÁRBOL", "arbol"))
+    }
+
+    @Test
+    fun wordsAndSearchIgnoreAccents() {
+        fun text(value: String) = java.text.StringCharacterIterator(value)
+        val words = android.icu.text.BreakIterator.getWordInstance().apply { setText(text("Don't go!")) }
+        assertEquals(0, words.first())
+        val found = generateSequence { words.next().takeIf { it != android.icu.text.BreakIterator.DONE } }.map { it to (words.getRuleStatus() != 0) }
+        assertEquals(listOf(5 to true, 6 to false, 8 to true, 9 to false), found.toList())
+
+        val collator = android.icu.text.Collator.getInstance() as android.icu.text.RuleBasedCollator
+        val search = android.icu.text.StringSearch("ana", text("Baña\u0301ná"), collator)
+        assertEquals(1, search.first())
+        assertEquals("aña\u0301", search.getMatchedText())
+        assertEquals(android.icu.text.SearchIterator.DONE, search.next())
+        search.setOverlapping(true)
+        search.first()
+        assertEquals(3, search.next())
+        assertEquals("a\u0301ná", search.getMatchedText())
+        search.setPattern("zz")
+        assertEquals(android.icu.text.SearchIterator.DONE, search.first())
+    }
+
+    @Test
+    fun matrixPlacesABitmap() {
+        val matrix = android.graphics.Matrix().apply {
+            postScale(2f, 3f, 10f, 10f)
+            postTranslate(5f, -1f)
+        }
+        // The pivot stays, then moves by the translation.
+        assertContentEquals(floatArrayOf(2f, 0f, 0f, 3f, -5f, -21f), matrix.values)
+    }
+
+    @Test
     fun bundle() {
         val inner = android.os.Bundle().apply { putInt("version", 1) }
         val bundle = android.os.Bundle().apply { putBundle("patch", inner) }

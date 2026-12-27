@@ -1,6 +1,7 @@
 package android.webkit
 
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -280,6 +281,10 @@ open class WebView(context: Context?) : ViewGroup(context) {
         @JvmStatic
         fun getWebViewClassLoader(): ClassLoader = WebView::class.java.classLoader
 
+        /** Null, as on a device without the WebView package. */
+        @JvmStatic
+        fun getCurrentWebViewPackage(): PackageInfo? = null
+
         private fun call(method: String, args: JsonObject): JsonElement =
             (Host.call ?: throw IllegalStateException("This app has no browser"))(method, args)
 
@@ -336,4 +341,7 @@ class WebSettings internal constructor(private val defaultUserAgent: String) {
     // The browser refuses popups anyway.
     @Suppress("UNUSED_PARAMETER")
     fun setSupportMultipleWindows(support: Boolean) {}
+
+    @Suppress("UNUSED_PARAMETER")
+    fun setJavaScriptCanOpenWindowsAutomatically(flag: Boolean) {}
 }

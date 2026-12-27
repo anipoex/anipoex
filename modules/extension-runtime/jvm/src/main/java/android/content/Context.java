@@ -2,7 +2,9 @@ package android.content;
 
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Resources;
 import android.hardware.display.DisplayManager;
+import android.util.Log;
 import java.io.File;
 
 /** The part of Android's Context the host classes and extensions call. */
@@ -27,6 +29,15 @@ public abstract class Context {
         ApplicationInfo info = new ApplicationInfo();
         info.dataDir = getFilesDir().getPath();
         return info;
+    }
+
+    public Resources getResources() {
+        return Resources.getSystem();
+    }
+
+    /** No screen to open it on: a source's settings link goes to the log. */
+    public void startActivity(Intent intent) {
+        Log.i("Intent", "Not started: " + intent);
     }
 
     public Context getApplicationContext() {

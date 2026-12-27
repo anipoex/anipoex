@@ -12,7 +12,7 @@ import android.widget.Button
  * Shows nothing. It gives its view a parent, which an extension reads back
  * after attaching a WebView to a virtual display.
  */
-open class Dialog @JvmOverloads constructor(private val context: Context?, themeResId: Int = 0) : DialogInterface {
+open class Dialog @JvmOverloads constructor(val context: Context?, themeResId: Int = 0) : DialogInterface {
     private val window = Window()
 
     fun getWindow(): Window = window
@@ -21,6 +21,8 @@ open class Dialog @JvmOverloads constructor(private val context: Context?, theme
     fun setContentView(view: View, params: ViewGroup.LayoutParams? = null) {
         view.parent = object : ViewGroup(context) {}
     }
+
+    fun setOnShowListener(listener: DialogInterface.OnShowListener?) {}
 
     fun setOnCancelListener(listener: DialogInterface.OnCancelListener?) {}
 

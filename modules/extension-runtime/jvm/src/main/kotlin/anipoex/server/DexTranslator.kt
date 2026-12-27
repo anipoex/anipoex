@@ -1,12 +1,16 @@
 package anipoex.server
 
 import com.googlecode.d2j.DexConstants
+import com.googlecode.d2j.DexLabel
 import com.googlecode.d2j.Method
 import com.googlecode.d2j.dex.Dex2jar
 import com.googlecode.d2j.node.DexClassNode
 import com.googlecode.d2j.node.DexCodeNode
 import com.googlecode.d2j.node.DexFileNode
 import com.googlecode.d2j.node.DexMethodNode
+import com.googlecode.d2j.node.insn.BaseSwitchStmtNode
+import com.googlecode.d2j.node.insn.DexLabelStmtNode
+import com.googlecode.d2j.node.insn.JumpStmtNode
 import com.googlecode.d2j.node.insn.MethodStmtNode
 import com.googlecode.d2j.node.insn.Stmt2RNode
 import com.googlecode.d2j.node.insn.TypeStmtNode
@@ -121,26 +125,31 @@ internal fun fixInlinedConstructors(dex: DexFileNode) {
             val code = method.codeNode ?: return@forEach
             // In a constructor, `this` is the first of the incoming registers,
             // which sit at the end.
-            val self = mutableSetOf<Int>()
-            if (method.method.name == "<init>") self += code.totalRegister - registersOf(method.method)
-            // shortcut: reads the code top to bottom, as R8 emits new-instance to
-            // <init>; follow the branches if one ever splits them.
-            val created = mutableMapOf<Int, String>()
+            val entry = if (method.method.name == "<init>") mapOf(code.totalRegister - registersOf(method.method) to THIS) else emptyMap()
+            // Each register's object that has no <init> yet, and what they
+            // were at the jumps to each label.
+            var created = entry.toMutableMap()
+            val atLabel = mutableMapOf<DexLabel, Map<Int, String>>()
             code.stmts.forEachIndexed { index, stmt ->
-                if (stmt is TypeStmtNode && stmt.op == Op.NEW_INSTANCE) created[stmt.a] = stmt.type
-                if (stmt is Stmt2RNode && stmt.op in OBJECT_MOVES) {
-                    created.remove(stmt.a)
-                    created[stmt.b]?.let { created[stmt.a] = it }
-                    if (stmt.b in self) self += stmt.a else self -= stmt.a
+                when (stmt) {
+                    is DexLabelStmtNode -> atLabel[stmt.label]?.let { created += it }
+                    is JumpStmtNode -> atLabel.putIfAbsent(stmt.label, created.toMap())
+                    is BaseSwitchStmtNode -> stmt.labels.forEach { atLabel.putIfAbsent(it, created.toMap()) }
+                    is TypeStmtNode -> if (stmt.op == Op.NEW_INSTANCE) created[stmt.a] = stmt.type
+                    is Stmt2RNode -> if (stmt.op in OBJECT_MOVES) {
+                        val moved = created[stmt.b]
+                        if (moved == null) created.remove(stmt.a) else created[stmt.a] = moved
+                    }
                 }
+                if (stmt.op?.canContinue() == false) created = entry.toMutableMap()
                 if (stmt !is MethodStmtNode || stmt.method.name != "<init>" || stmt.args.isEmpty()) return@forEachIndexed
                 val receiver = stmt.args[0]
-                val createdType = created.remove(receiver)
-                val owner = createdType ?: if (receiver in self) cls.superClass else null
+                val createdType = created.remove(receiver) ?: return@forEachIndexed
+                val owner = if (createdType == THIS) cls.superClass else createdType
                 if (owner == null || owner == stmt.method.owner) return@forEachIndexed
                 // A constructor's `this(...)` stays; a subclass built inside
                 // its parent with the parent's constructor doesn't.
-                if (createdType == null && stmt.method.owner == cls.className) return@forEachIndexed
+                if (createdType == THIS && stmt.method.owner == cls.className) return@forEachIndexed
                 val target = constructorOn(owner, stmt.method) ?: return@forEachIndexed
                 code.stmts[index] = MethodStmtNode(stmt.op, stmt.args, target)
             }
@@ -190,6 +199,9 @@ internal fun repairClass(classFile: ByteArray, isInterface: (String) -> Boolean 
     reader.accept(ClassRemapper(calls, SimpleRemapper("java/util/Object", "java/lang/Object")), 0)
     return writer.toByteArray()
 }
+
+// No type descriptor reads so.
+private const val THIS = "this"
 
 private val OBJECT_MOVES = setOf(Op.MOVE_OBJECT, Op.MOVE_OBJECT_FROM16, Op.MOVE_OBJECT_16)
 

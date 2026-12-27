@@ -5,7 +5,7 @@ import android.content.res.Resources
 
 /**
  * Android's View, as far as an offscreen WebView needs: it's never
- * attached, so layout calls do nothing.
+ * attached, so it only keeps the size it's given.
  */
 open class View(val context: Context?) {
     var layoutParams: ViewGroup.LayoutParams? = null
@@ -17,7 +17,29 @@ open class View(val context: Context?) {
 
     open val resources: Resources get() = Resources.getSystem()
 
-    fun layout(l: Int, t: Int, r: Int, b: Int) {}
+    var width = 0
+        private set
+    var height = 0
+        private set
+
+    fun layout(l: Int, t: Int, r: Int, b: Int) {
+        width = r - l
+        height = b - t
+    }
+
+    fun setTranslationX(translationX: Float) {}
+
+    fun setTranslationY(translationY: Float) {}
+
+    fun setImportantForAccessibility(mode: Int) {}
+
+    fun setHorizontalScrollBarEnabled(enabled: Boolean) {}
+
+    fun setVerticalScrollBarEnabled(enabled: Boolean) {}
+
+    fun requestFocus(): Boolean = false
+
+    fun invalidate() {}
 
     fun measure(widthMeasureSpec: Int, heightMeasureSpec: Int) {}
 

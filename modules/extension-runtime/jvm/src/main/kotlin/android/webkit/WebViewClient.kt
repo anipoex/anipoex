@@ -69,7 +69,10 @@ class WebResourceResponse(
     constructor(mimeType: String?, encoding: String?, data: InputStream?) : this(mimeType, encoding, 200, "OK", null, data)
 }
 
-class WebResourceError(val description: CharSequence)
+class WebResourceError(val description: CharSequence) {
+    // The browsers send only the description: ERROR_UNKNOWN.
+    val errorCode: Int get() = -1
+}
 
 object URLUtil {
     private val SCHEMES = listOf("http://", "https://", "file://", "content://", "about:", "javascript:")
