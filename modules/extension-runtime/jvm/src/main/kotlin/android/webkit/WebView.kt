@@ -26,9 +26,13 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.Cookie
+import org.chromium.support_lib_glue.Listener
+import org.chromium.support_lib_glue.Script
+import org.chromium.support_lib_glue.SupportLibReflectionUtil
 import java.lang.reflect.Method
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
@@ -46,6 +50,10 @@ open class WebView(context: Context?) : ViewGroup(context) {
     var webChromeClient: WebChromeClient? = null
 
     private val interfaces = ConcurrentHashMap<String, Any>()
+
+    // What the support library adds; like interfaces, from the next load.
+    internal val listeners = CopyOnWriteArrayList<Listener>()
+    internal val scripts = CopyOnWriteArrayList<Script>()
     private val destroyed = AtomicBoolean(false)
 
     // One at a time, so scripts run in the order sent, as on Android.
@@ -95,12 +103,18 @@ open class WebView(context: Context?) : ViewGroup(context) {
      * Runs off the main thread, since the browser answers when the script is
      * done; [resultCallback] gets it on the main one.
      */
-    fun evaluateJavascript(script: String, resultCallback: ValueCallback<String>?) {
+    fun evaluateJavascript(script: String, resultCallback: ValueCallback<String>?) = evaluate({ put("script", script) }) { resultCallback?.onReceiveValue(it) }
+
+    /** In the document that posted a message, and nowhere once it's gone. */
+    internal fun evaluateIn(frame: String, world: String, script: String, onResult: (String) -> Unit) =
+        evaluate({ put("frame", frame); put("world", world); put("script", script) }, onResult)
+
+    private fun evaluate(fields: JsonObjectBuilder.() -> Unit, onResult: (String) -> Unit) {
         if (destroyed.get()) return
         evaluator.execute {
-            val value = runCatching { call("wvEvaluate", buildJsonObject { put("id", id); put("script", script) }).jsonPrimitive.content }
+            val value = runCatching { call("wvEvaluate", buildJsonObject { put("id", id); fields() }).jsonPrimitive.content }
                 .getOrElse { Log.w(TAG, "evaluateJavascript failed", it); "null" }
-            if (resultCallback != null) onMain { resultCallback.onReceiveValue(value) }
+            onMain { onResult(value) }
         }
     }
 
@@ -173,6 +187,10 @@ open class WebView(context: Context?) : ViewGroup(context) {
             "js" -> {
                 val args = event["args"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }
                 javaBridge.execute { invoke(string("name"), string("method"), args) }
+            }
+            "message" -> {
+                val listener = listeners.firstOrNull { it.name == string("name") && it.world == string("world") } ?: return
+                onMain { SupportLibReflectionUtil.deliver(this, listener, string("message"), string("origin"), flag("mainFrame"), string("frame")) }
             }
             "request" -> bridge.execute { respond(event) }
         }
@@ -248,6 +266,24 @@ open class WebView(context: Context?) : ViewGroup(context) {
                         }
                     },
                 )
+                put("listeners", JsonArray(listeners.map { strings(mapOf("name" to it.name, "world" to it.world, "origins" to it.origins)) }))
+                put(
+                    "scripts",
+                    JsonArray(
+                        scripts.map {
+                            buildJsonObject {
+                                put("source", it.source)
+                                put("atEnd", it.event == 1)
+                                put("world", it.world)
+                                put("origins", it.origins)
+                            }
+                        },
+                    ),
+                )
+                // An empty X-Requested-With hides the Android app's name, which
+                // these browsers never send.
+                val headers = SupportLibReflectionUtil.headers.filter { it.value.isNotEmpty() }
+                put("headers", JsonArray(headers.map { strings(mapOf("name" to it.name, "value" to it.value, "origins" to it.origins)) }))
             },
         )
         put("cookies", JsonArray(CookieManager.getInstance().all().map(::toJson)))
@@ -274,10 +310,7 @@ open class WebView(context: Context?) : ViewGroup(context) {
         // the order it made them.
         private val javaBridge = Executors.newSingleThreadExecutor { Thread(it, "JavaBridge").apply { isDaemon = true } }
 
-        /**
-         * No Chromium behind it: the extensions' WebView helper probes it for
-         * internals, fails, and takes its fallbacks.
-         */
+        /** Where the extensions' WebView helper finds [SupportLibReflectionUtil]. */
         @JvmStatic
         fun getWebViewClassLoader(): ClassLoader = WebView::class.java.classLoader
 

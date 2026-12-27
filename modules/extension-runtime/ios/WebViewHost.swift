@@ -75,7 +75,9 @@ final class WebViewHost {
       return ["userAgent": page.view.customUserAgent ?? ChallengeHost.userAgent]
     case "wvEvaluate":
       guard let page = pages[id] else { throw HostError("This WebView is closed") }
-      return await page.evaluate(args["script"] as? String ?? "")
+      let script = args["script"] as? String ?? ""
+      guard let frame = args["frame"] as? String else { return await page.evaluate(script) }
+      return await page.evaluate(script, frame: frame, world: args["world"] as? String ?? "")
     default:
       throw HostError("Unknown host method \(method)")
     }
@@ -100,8 +102,18 @@ final class WebViewHost {
       for (name, value) in args["headers"] as? [String: String] ?? [:] {
         request.setValue(value, forHTTPHeaderField: name)
       }
+      // shortcut: WebKit lets an app set headers on the page's own request
+      // only, so a source that needs one on the rest fails here.
+      for header in settings["headers"] as? [[String: String]] ?? [] where Self.matches(url, header["origins"]) {
+        request.setValue(header["value"], forHTTPHeaderField: header["name"] ?? "")
+      }
       page.view.load(request)
     }
+  }
+
+  private static func matches(_ url: URL, _ origins: String?) -> Bool {
+    let origin = "\(url.scheme ?? "")://\(url.host ?? "")" + (url.port.map { ":\($0)" } ?? "")
+    return origin.range(of: origins ?? "", options: .regularExpression) != nil
   }
 
   private func imageBlocker() async -> WKContentRuleList? {
@@ -183,6 +195,9 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
   // The page's fetch and XHR calls awaiting the runtime's answer, by request
   // id: the frame and the script's own id.
   private var holding: [Int: (frame: WKFrameInfo, id: Int)] = [:]
+  // The frame of each message posted since the page loaded, for its replies.
+  private var frames: [String: WKFrameInfo] = [:]
+  private var messageWorlds: Set<String> = []
 
   init(store: WKWebsiteDataStore, frame: CGRect) {
     let configuration = WKWebViewConfiguration()
@@ -219,6 +234,28 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
     controller.addUserScript(WKUserScript(source: Self.console, injectionTime: .atDocumentStart, forMainFrameOnly: false))
     controller.addUserScript(WKUserScript(source: "(\(Self.bridge))(\(json));", injectionTime: .atDocumentStart, forMainFrameOnly: false))
     controller.addUserScript(WKUserScript(source: Self.requests, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+    for listener in settings["listeners"] as? [[String: String]] ?? [] {
+      let world = listener["world"] ?? ""
+      if messageWorlds.insert(world).inserted { controller.add(self, contentWorld: Self.world(world), name: Self.messageHandler) }
+      let source = "(\(Self.listener))(\(Self.json(listener["name"])));"
+      addScript(source, origins: listener["origins"], world: world)
+    }
+    for script in settings["scripts"] as? [[String: Any]] ?? [] {
+      addScript(script["source"] as? String ?? "", origins: script["origins"] as? String, world: script["world"] as? String ?? "",
+                atEnd: script["atEnd"] as? Bool ?? false)
+    }
+  }
+
+  private func addScript(_ source: String, origins: String?, world: String, atEnd: Bool = false) {
+    // As is where every origin may run it: in a block, its declarations
+    // wouldn't reach the scripts after it.
+    let guarded = origins == "^(?:.*)$" ? source : "if (new RegExp(\(Self.json(origins))).test(self.origin)) {\n\(source)\n}"
+    controller.addUserScript(WKUserScript(source: guarded, injectionTime: atEnd ? .atDocumentEnd : .atDocumentStart, forMainFrameOnly: false,
+                                          in: Self.world(world)))
+  }
+
+  private static func world(_ name: String) -> WKContentWorld {
+    name.isEmpty ? .page : .world(name: name)
   }
 
   /// Android's evaluateJavascript: the completion value as JSON, "null" for
@@ -228,6 +265,16 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
     await withCheckedContinuation { continuation in
       view.evaluateJavaScript(script) { value, _ in
         continuation.resume(returning: Self.json(value))
+      }
+    }
+  }
+
+  /// In the frame that posted a message, "null" once the page left.
+  func evaluate(_ script: String, frame: String, world: String) async -> String {
+    guard let frame = frames[frame] else { return "null" }
+    return await withCheckedContinuation { continuation in
+      view.evaluateJavaScript(script, in: frame, in: Self.world(world)) { result in
+        continuation.resume(returning: Self.json(try? result.get()))
       }
     }
   }
@@ -286,6 +333,7 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
   }
 
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    frames = [:]
     emit(["type": "pageStarted", "url": webView.url?.absoluteString ?? ""])
   }
 
@@ -332,6 +380,20 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
         "message": body["message"] as? String ?? "",
         "source": body["source"] as? String ?? "",
         "line": (body["line"] as? NSNumber)?.intValue ?? 0,
+      ])
+    } else if message.name == Self.messageHandler {
+      guard let name = body["name"] as? String, let text = body["message"] as? String else { return }
+      let frame = UUID().uuidString
+      frames[frame] = message.frameInfo
+      let origin = message.frameInfo.securityOrigin
+      withCookies([
+        "type": "message",
+        "name": name,
+        "world": message.world.name ?? "",
+        "message": text,
+        "origin": origin.host.isEmpty ? "null" : "\(origin.protocol)://\(origin.host)" + (origin.port == 0 ? "" : ":\(origin.port)"),
+        "mainFrame": message.frameInfo.isMainFrame,
+        "frame": frame,
       ])
     } else if message.name == Self.requestHandler {
       guard let url = body["url"] as? String else { return }
@@ -380,6 +442,7 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
   private static let jsHandler = "anipoexInterface"
   private static let consoleHandler = "anipoexConsole"
   private static let requestHandler = "anipoexRequest"
+  private static let messageHandler = "anipoexMessage"
 
   private static let answerName = "__anipoexAnswer"
 
@@ -475,6 +538,18 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
           target[method] = (...args) => { handler.postMessage({ name, method, args: args.map(String) }); };
         }
       }
+    }
+    """
+
+  // Android's WebMessageListener object; the runtime's replies reach it as
+  // message events.
+  private static let listener = """
+    (name) => {
+      const handler = webkit.messageHandlers.\(messageHandler);
+      const target = new EventTarget();
+      target.postMessage = (message) => { handler.postMessage({ name, message: String(message) }); };
+      target.onmessage = null;
+      globalThis[name] = target;
     }
     """
 

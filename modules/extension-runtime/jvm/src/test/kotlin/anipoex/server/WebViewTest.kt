@@ -27,12 +27,15 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.junit.jupiter.api.AfterEach
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Proxy
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -349,14 +352,129 @@ class WebViewTest {
     }
 
     @Test
-    fun noBrowserFailsAndChromiumProbesFindNothing() {
+    fun noBrowserFails() {
         val error = assertFailsWith<IllegalStateException> { WebView(null) }
         assertEquals("This app has no browser", error.message)
-        // The helper's Chromium probe; it catches this and takes its fallbacks.
-        assertFailsWith<ClassNotFoundException> {
-            Class.forName("org.chromium.support_lib_glue.SupportLibReflectionUtil", false, WebView.getWebViewClassLoader())
-        }
         assertNotEquals<Any?>(null, runBlocking { withContext(Dispatchers.Main.immediate) { Looper.myLooper() } })
+    }
+
+    // As the extensions' helper calls it: boundary interfaces of its own over
+    // the handlers, methods found by name.
+    interface Factory {
+        fun getSupportedFeatures(): Array<String>
+        fun createWebView(view: WebView): InvocationHandler
+    }
+
+    interface Provider {
+        fun getJavaScriptWorld(name: String): Int
+        fun addWebMessageListener(name: String, origins: Array<String>, listener: InvocationHandler)
+        fun addWebMessageListener(name: String, origins: Array<String>, listener: InvocationHandler, world: String)
+        fun addDocumentStartJavaScript(script: String, origins: Array<String>): InvocationHandler
+        fun addJavaScriptOnEvent(script: String, origins: Array<String>, event: Int, world: String): InvocationHandler
+        fun getProfile(): InvocationHandler
+    }
+
+    interface Profile {
+        fun clearOriginMatchedHeader(name: String, value: String)
+        fun addOriginMatchedHeader(name: String, value: String, origins: Set<String>)
+    }
+
+    interface Message {
+        fun getMessagePayload(): InvocationHandler
+    }
+
+    interface Payload {
+        fun getType(): Int
+        fun getAsString(): String
+    }
+
+    interface Reply {
+        fun postMessage(message: String)
+        fun executeJavaScript(script: String, callback: InvocationHandler)
+    }
+
+    interface Handle {
+        fun remove()
+    }
+
+    private inline fun <reified T> InvocationHandler.asBoundary() = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(T::class.java), this) as T
+
+    private fun provider(view: WebView): Provider {
+        val glue = Class.forName("org.chromium.support_lib_glue.SupportLibReflectionUtil", false, WebView.getWebViewClassLoader())
+        val factory = (glue.getDeclaredMethod("createWebViewProviderFactory").invoke(null) as InvocationHandler).asBoundary<Factory>()
+        assertTrue("JS_INJECTION_IN_FRAME_AND_WORLD" in factory.getSupportedFeatures())
+        return factory.createWebView(view).asBoundary()
+    }
+
+    @Test
+    fun aPageTalksThroughTheSupportLibrary() {
+        browser { script -> if (script == "1 + 1") "2" else "null" }
+        val view = WebView(null)
+        val provider = provider(view)
+        val posted = CompletableDeferred<List<Any?>>()
+        provider.getJavaScriptWorld("w")
+        provider.addWebMessageListener("bridge", arrayOf("https://example.com"), { _, _, _ -> null })
+        provider.addWebMessageListener(
+            "bridge",
+            arrayOf("*"),
+            { _, method, args ->
+                assertEquals("onPostMessage", method.name)
+                val payload = (args[1] as InvocationHandler).asBoundary<Message>().getMessagePayload().asBoundary<Payload>()
+                assertEquals(0, payload.getType())
+                val reply = (args[4] as InvocationHandler).asBoundary<Reply>()
+                reply.postMessage("it's \"here\"")
+                reply.executeJavaScript("1 + 1") { _, called, result ->
+                    posted.complete(listOf(args[0], payload.getAsString(), args[2].toString(), args[3], called.name, result[0]))
+                    null
+                }
+                null
+            },
+            "w",
+        )
+        view.loadUrl("https://example.com/")
+        events += event(
+            "message", "name" to JsonPrimitive("bridge"), "world" to JsonPrimitive("w"), "message" to JsonPrimitive("hi"),
+            "origin" to JsonPrimitive("https://example.com"), "mainFrame" to JsonPrimitive(true), "frame" to JsonPrimitive("doc-1"),
+        )
+        assertEquals(
+            listOf(view, "hi", "https://example.com", true, "onSuccess", "2"),
+            runBlocking { withTimeout(5_000) { posted.await() } },
+        )
+        val (receive, evaluate) = sentArgs("wvEvaluate")
+        assertContains(receive.getValue("script").jsonPrimitive.content, """"it's \"here\"""")
+        assertEquals("doc-1", evaluate.getValue("frame").jsonPrimitive.content)
+        assertEquals("w", evaluate.getValue("world").jsonPrimitive.content)
+        view.destroy()
+    }
+
+    @Test
+    fun scriptsAndHeadersGoWithTheNextLoad() {
+        browser()
+        val view = WebView(null)
+        val provider = provider(view)
+        val profile = provider.getProfile().asBoundary<Profile>()
+        provider.addDocumentStartJavaScript("start()", arrayOf("*"))
+        provider.addJavaScriptOnEvent("end()", arrayOf("https://example.com:443", "https://*.example.org:81"), 1, "w")
+        provider.addJavaScriptOnEvent("gone()", arrayOf("*"), 0, "").asBoundary<Handle>().remove()
+        assertFailsWith<IllegalArgumentException> { provider.addDocumentStartJavaScript("x", arrayOf("example.com")) }
+        profile.addOriginMatchedHeader("X-Requested-With", "", setOf("*"))
+        profile.addOriginMatchedHeader("X-A", "1", setOf("https://example.com"))
+        profile.clearOriginMatchedHeader("x-a", "1")
+        profile.addOriginMatchedHeader("X-A", "1", setOf("https://example.net"))
+        view.loadUrl("https://example.com/")
+        profile.clearOriginMatchedHeader("X-A", "1")
+        profile.clearOriginMatchedHeader("X-Requested-With", "")
+
+        val settings = sentArgs("wvLoad").single().getValue("settings").jsonObject
+        val scripts = settings.getValue("scripts").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("start()", "end()"), scripts.map { it.getValue("source").jsonPrimitive.content })
+        assertEquals(listOf("false", "true"), scripts.map { it.getValue("atEnd").jsonPrimitive.content })
+        val origins = Regex(scripts[1].getValue("origins").jsonPrimitive.content)
+        assertTrue(origins.matches("https://example.com") && origins.matches("https://a.b.example.org:81"))
+        for (other in listOf("https://example.com:444", "http://example.com", "https://exampleXcom", "https://example.org:81", "null")) assertFalse(origins.matches(other), other)
+        val header = settings.getValue("headers").jsonArray.single().jsonObject
+        assertEquals("^(?:https://example\\.net)$", header.getValue("origins").jsonPrimitive.content)
+        view.destroy()
     }
 
     companion object {

@@ -5,6 +5,7 @@ import {
   toElectronCookie,
   toFulfill,
   uaOverride,
+  withHeaders,
 } from "./protocol.js";
 
 const COOKIE = {
@@ -121,4 +122,24 @@ test("dataUrlEncodesTextOrKeepsBase64", () => {
   expect(dataUrl("PHA+", "text/html", "base64")).toBe(
     "data:text/html;base64,PHA+",
   );
+});
+
+test("originHeadersReplaceTheRequestsOwnOnTheirOriginOnly", () => {
+  const rules = [
+    { name: "X-A", value: "2", origins: "^(?:https://site\\.test)$" },
+  ];
+  const request = {
+    url: "https://site.test/api?x=1",
+    headers: { Accept: "image/webp", "x-a": "1" },
+  };
+  expect(withHeaders(request, rules)).toEqual({
+    headers: [
+      { name: "Accept", value: "image/webp" },
+      { name: "X-A", value: "2" },
+    ],
+  });
+  expect(
+    withHeaders({ ...request, url: "https://other.test/" }, rules),
+  ).toEqual({});
+  expect(withHeaders(request, undefined)).toEqual({});
 });

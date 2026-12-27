@@ -71,6 +71,27 @@ export const toFulfill = ({
   };
 };
 
+/**
+ * CDP's `Fetch.continueRequest` params with the runtime's origin-matched
+ * headers; none when none match, since they replace the request's own.
+ */
+export const withHeaders = (request, rules) => {
+  const { origin } = new URL(request.url);
+  const added = (rules ?? []).filter(({ origins }) =>
+    new RegExp(origins).test(origin),
+  );
+  if (added.length === 0) return {};
+  const replaced = new Set(added.map(({ name }) => name.toLowerCase()));
+  return {
+    headers: [
+      ...Object.entries(request.headers)
+        .filter(([name]) => !replaced.has(name.toLowerCase()))
+        .map(([name, value]) => ({ name, value })),
+      ...added.map(({ name, value }) => ({ name, value })),
+    ],
+  };
+};
+
 // Chromium's GREASE brand for a major version (user_agent_utils.cc), so a
 // forged list reads like a real one.
 const GREASE_CHARS = [" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_"];

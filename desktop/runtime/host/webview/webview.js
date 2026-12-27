@@ -7,10 +7,13 @@ import {
   toElectronCookie,
   toFulfill,
   uaOverride,
+  withHeaders,
 } from "./protocol.js";
 
 // Under the runtime's call timeout: an idle poll answers empty after this.
 const POLL_MS = 20_000;
+// A frame that went away never answers a script sent to it.
+const REPLY_MS = 5_000;
 const PRELOAD = path.join(import.meta.dirname, "../../../preload/webview.cjs");
 // A common Android phone's, in CSS pixels.
 const PHONE_SCREEN = {
@@ -163,7 +166,11 @@ const intercept = async (view, sessionId, paused) => {
   });
   const response = await answer;
   if (view.closed) return;
-  if (!response) return send("Fetch.continueRequest");
+  if (!response)
+    return send(
+      "Fetch.continueRequest",
+      withHeaders(request, view.settings.headers),
+    );
   send("Fetch.fulfillRequest", toFulfill(response));
 };
 
@@ -263,26 +270,39 @@ const watch = (view) => {
       crashed: !["clean-exit", "killed", "oom"].includes(reason),
     }),
   );
-  // `ipc` hears this page only: its preload asks for the interfaces on each
-  // navigation, then calls them.
-  contents.ipc.on("webview-interfaces", (event) => {
-    event.returnValue = view.settings.interfaces ?? [];
+  // The IPC can beat the store's change event: cookies the page set just
+  // before a call go first.
+  const afterCookies = (event) => {
+    view.calls = (view.calls ?? Promise.resolve()).then(async () => {
+      const cookies = await partition()
+        .cookies.get({})
+        .catch(() => []);
+      emit(view, { type: "cookies", cookies: cookies.map(toCookie) });
+      emit(view, event);
+    });
+  };
+  // `ipc` hears this page only: each document's preload asks what to add to
+  // it, then sends what the document posts there.
+  contents.ipc.on("webview-setup", (event) => {
+    const { interfaces = [], listeners = [], scripts = [] } = view.settings;
+    const documentId = String(++view.nextDocument);
+    // Only a document that can post is ever answered.
+    if (listeners.length > 0) view.frames.set(documentId, event.senderFrame);
+    event.returnValue = { documentId, interfaces, listeners, scripts };
   });
   contents.ipc.on("webview-js", (_event, name, method, args) => {
     const known = (view.settings.interfaces ?? []).some(
       (face) => face.name === name && face.methods.includes(method),
     );
     if (!known || !Array.isArray(args)) return;
-    // The IPC can beat the store's change event: cookies the page set just
-    // before the call go first.
-    view.calls = (view.calls ?? Promise.resolve()).then(async () => {
-      const cookies = await partition()
-        .cookies.get({})
-        .catch(() => []);
-      emit(view, { type: "cookies", cookies: cookies.map(toCookie) });
-      emit(view, { type: "js", name, method, args: args.map(String) });
-    });
+    afterCookies({ type: "js", name, method, args: args.map(String) });
   });
+  contents.ipc.on("webview-message", (_event, message) =>
+    afterCookies({ ...message, type: "message" }),
+  );
+  contents.ipc.on("webview-result", (_event, id, value) =>
+    view.replies.get(id)?.(value),
+  );
 };
 
 export async function wvCreate() {
@@ -295,6 +315,8 @@ export async function wvCreate() {
       sandbox: true,
       contextIsolation: true,
       backgroundThrottling: false,
+      // The preload in every frame, as Android adds its objects to them all.
+      nodeIntegrationInSubFrames: true,
     },
   });
   window.webContents.setAudioMuted(true);
@@ -304,7 +326,7 @@ export async function wvCreate() {
     window,
     // Rewritten only when an extension asks: a doctored one fails bot checks.
     userAgent: window.webContents.getUserAgent(),
-    settings: { interfaces: [] },
+    settings: {},
     baseUrl: null,
     queue: [],
     wake: null,
@@ -313,6 +335,10 @@ export async function wvCreate() {
     nextRequest: 0,
     requests: new Map(),
     targets: new Set(),
+    nextDocument: 0,
+    frames: new Map(),
+    nextReply: 0,
+    replies: new Map(),
     mainFrameId: null,
   };
   views.set(id, view);
@@ -372,12 +398,31 @@ export async function wvLoadData({
   return null;
 }
 
+const evaluateIn = async (view, frame, world, script) => {
+  const id = ++view.nextReply;
+  const { promise, resolve } = Promise.withResolvers();
+  view.replies.set(id, resolve);
+  const timer = setTimeout(resolve, REPLY_MS, "null");
+  try {
+    view.frames.get(frame).send("webview-evaluate", id, frame, world, script);
+    return await promise;
+  } catch {
+    // Its frame is gone.
+    return "null";
+  } finally {
+    clearTimeout(timer);
+    view.replies.delete(id);
+  }
+};
+
 /**
  * As Android's `evaluateJavascript`, never awaiting a promise: through the
- * debugger, since executeJavaScript awaits them.
+ * debugger, since executeJavaScript awaits them. With `frame`, in the
+ * document whose message had it.
  */
-export async function wvEvaluate({ id, script }) {
+export async function wvEvaluate({ id, script, frame, world }) {
   const view = live(id);
+  if (frame) return evaluateIn(view, frame, world, script);
   try {
     const { result, exceptionDetails } = await cdp(view, "Runtime.evaluate", {
       expression: script,
