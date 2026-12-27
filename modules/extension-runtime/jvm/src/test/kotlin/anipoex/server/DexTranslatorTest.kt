@@ -36,8 +36,29 @@ class DexTranslatorTest {
         assertTrue(holder.isInstance(holder.getField("INSTANCE").get(null)))
     }
 
+    // With many arguments, R8 copies the new object next to them before <init>.
     @Test
-    fun grandparentInit(@TempDir dir: Path) {
+    fun copiedThenSuperInit(@TempDir dir: Path) {
+        val dex = holderDex(copied = true)
+        fixInlinedConstructors(dex)
+        val holder = Class.forName("fx.Holder", true, load(dex, dir))
+        assertTrue(holder.isInstance(holder.getField("INSTANCE").get(null)))
+    }
+
+    @Test
+    fun grandparentInit(@TempDir dir: Path) = grandparentInit(dir) { base ->
+        visitMethodStmt(Op.INVOKE_DIRECT, intArrayOf(0, 1), base)
+    }
+
+    @Test
+    fun grandparentInitOnCopiedThis(@TempDir dir: Path) = grandparentInit(dir) { base ->
+        visitRegister(4)
+        visitStmt2R(Op.MOVE_OBJECT, 0, 2)
+        visitStmt2R(Op.MOVE, 1, 3)
+        visitMethodStmt(Op.INVOKE_DIRECT, intArrayOf(0, 1), base)
+    }
+
+    private fun grandparentInit(dir: Path, callBase: DexCodeNode.(Method) -> Unit) {
         val base = Method("Lfx/Base;", "<init>", arrayOf("I"), "V")
         val dex = DexFileNode().apply {
             clzs.add(DexClassNode(ACC_PUBLIC, "Lfx/Base;", OBJECT, null).apply {
@@ -46,7 +67,7 @@ class DexTranslatorTest {
             clzs.add(DexClassNode(ACC_PUBLIC, "Lfx/Middle;", "Lfx/Base;", null))
             clzs.add(DexClassNode(ACC_PUBLIC, "Lfx/Child;", "Lfx/Middle;", null).apply {
                 val child = Method("Lfx/Child;", "<init>", arrayOf("I"), "V")
-                methods = mutableListOf(constructor(child) { visitMethodStmt(Op.INVOKE_DIRECT, intArrayOf(0, 1), base) })
+                methods = mutableListOf(constructor(child) { callBase(base) })
             })
         }
         fixInlinedConstructors(dex)
@@ -139,6 +160,29 @@ class DexTranslatorTest {
         assertEquals(42, call(repairClass(caller) { it == "fx/Api" }, dir.resolve("repaired")))
     }
 
+    // dex2jar writes version 50, where an interface has no default methods.
+    @Test
+    fun defaultMethodOnInterface(@TempDir dir: Path) {
+        val api = ClassWriter(0).apply {
+            visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT, "fx/Api", null, "java/lang/Object", null)
+            visitMethod(Opcodes.ACC_PUBLIC, "answer", "()I", null, null).apply {
+                visitCode()
+                visitIntInsn(Opcodes.BIPUSH, 42)
+                visitInsn(Opcodes.IRETURN)
+                visitMaxs(1, 1)
+                visitEnd()
+            }
+            visitEnd()
+        }.toByteArray()
+        fun load(classFile: ByteArray, at: Path): Class<*> {
+            Files.createDirectories(at.resolve("fx"))
+            Files.write(at.resolve("fx/Api.class"), classFile)
+            return Class.forName("fx.Api", true, URLClassLoader(arrayOf(at.toUri().toURL()), null))
+        }
+        assertFailsWith<ClassFormatError> { load(api, dir.resolve("as-written")) }
+        assertTrue(load(repairClass(api), dir.resolve("repaired")).getMethod("answer").isDefault)
+    }
+
     @Test
     fun utilObjectInFrames(@TempDir dir: Path) {
         val writer = ClassWriter(ClassWriter.COMPUTE_MAXS)
@@ -173,16 +217,17 @@ class DexTranslatorTest {
 
     // `fx.Holder.INSTANCE = new Holder()` as R8 leaves it: the trivial
     // constructor inlined into Object.<init>.
-    private fun holderDex() = DexFileNode().apply {
+    private fun holderDex(copied: Boolean = false) = DexFileNode().apply {
         val instance = Field("Lfx/Holder;", "INSTANCE", "Lfx/Holder;")
         clzs.add(DexClassNode(ACC_PUBLIC, "Lfx/Holder;", OBJECT, null).apply {
             fields = mutableListOf(DexFieldNode(ACC_PUBLIC or ACC_STATIC, instance, null))
             methods = mutableListOf(
                 DexMethodNode(ACC_STATIC or ACC_CONSTRUCTOR, Method("Lfx/Holder;", "<clinit>", emptyArray(), "V")).apply {
                     codeNode = DexCodeNode().apply {
-                        visitRegister(1)
+                        visitRegister(2)
                         visitTypeStmt(Op.NEW_INSTANCE, 0, 0, "Lfx/Holder;")
-                        visitMethodStmt(Op.INVOKE_DIRECT, intArrayOf(0), OBJECT_INIT)
+                        if (copied) visitStmt2R(Op.MOVE_OBJECT_FROM16, 1, 0)
+                        visitMethodStmt(Op.INVOKE_DIRECT, intArrayOf(if (copied) 1 else 0), OBJECT_INIT)
                         visitFieldStmt(Op.SPUT_OBJECT, 0, 0, instance)
                         visitStmt0R(Op.RETURN_VOID)
                     }

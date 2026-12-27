@@ -5,6 +5,10 @@ import android.graphics.Paint
 
 open class TextPaint @JvmOverloads constructor(flags: Int = 0) : Paint(flags) {
     @JvmField var bgColor = 0
+
+    constructor(paint: Paint) : this() {
+        set(paint)
+    }
 }
 
 /**

@@ -8,6 +8,7 @@ import com.googlecode.d2j.node.DexCodeNode
 import com.googlecode.d2j.node.DexFileNode
 import com.googlecode.d2j.node.DexMethodNode
 import com.googlecode.d2j.node.insn.MethodStmtNode
+import com.googlecode.d2j.node.insn.Stmt2RNode
 import com.googlecode.d2j.node.insn.TypeStmtNode
 import com.googlecode.d2j.reader.BaseDexFileReader
 import com.googlecode.d2j.reader.DexFileReader
@@ -120,16 +121,22 @@ internal fun fixInlinedConstructors(dex: DexFileNode) {
             val code = method.codeNode ?: return@forEach
             // In a constructor, `this` is the first of the incoming registers,
             // which sit at the end.
-            val self = if (method.method.name == "<init>") code.totalRegister - registersOf(method.method) else -1
-            // shortcut: follows new-instance to its <init>, which R8 emits back
-            // to back; moves in between aren't followed.
+            val self = mutableSetOf<Int>()
+            if (method.method.name == "<init>") self += code.totalRegister - registersOf(method.method)
+            // shortcut: reads the code top to bottom, as R8 emits new-instance to
+            // <init>; follow the branches if one ever splits them.
             val created = mutableMapOf<Int, String>()
             code.stmts.forEachIndexed { index, stmt ->
                 if (stmt is TypeStmtNode && stmt.op == Op.NEW_INSTANCE) created[stmt.a] = stmt.type
+                if (stmt is Stmt2RNode && stmt.op in OBJECT_MOVES) {
+                    created.remove(stmt.a)
+                    created[stmt.b]?.let { created[stmt.a] = it }
+                    if (stmt.b in self) self += stmt.a else self -= stmt.a
+                }
                 if (stmt !is MethodStmtNode || stmt.method.name != "<init>" || stmt.args.isEmpty()) return@forEachIndexed
                 val receiver = stmt.args[0]
                 val createdType = created.remove(receiver)
-                val owner = createdType ?: if (receiver == self) cls.superClass else null
+                val owner = createdType ?: if (receiver in self) cls.superClass else null
                 if (owner == null || owner == stmt.method.owner) return@forEachIndexed
                 // A constructor's `this(...)` stays; a subclass built inside
                 // its parent with the parent's constructor doesn't.
@@ -144,22 +151,26 @@ internal fun fixInlinedConstructors(dex: DexFileNode) {
     }
 }
 
-// dex2jar 2.4.38 writes "java/util/Object" for classes it can't load, and calls
-// an interface's static or private method as a class's: the JVM refuses both.
+// dex2jar 2.4.38 writes "java/util/Object" for classes it can't load, and an
+// interface's methods with code as a class's: the JVM refuses both.
 internal fun repairClass(classFile: ByteArray, isInterface: (String) -> Boolean = { false }): ByteArray {
     fun onInterface(opcode: Int, owner: String, name: String) =
         (opcode == Opcodes.INVOKESTATIC || opcode == Opcodes.INVOKESPECIAL) && name != "<init>" && isInterface(owner)
-    // Such a call needs class file version 52; dex2jar writes 50, kept
-    // elsewhere for its fallback verifier.
+    // Such a call or method needs class file version 52; dex2jar writes 50,
+    // kept elsewhere for its fallback verifier.
     var repairs = false
-    ClassReader(classFile).accept(
+    val reader = ClassReader(classFile)
+    val declaresInterface = reader.access and Opcodes.ACC_INTERFACE != 0
+    reader.accept(
         object : ClassVisitor(Opcodes.ASM9) {
-            override fun visitMethod(access: Int, name: String?, descriptor: String?, signature: String?, exceptions: Array<out String>?) =
-                object : MethodVisitor(Opcodes.ASM9) {
+            override fun visitMethod(access: Int, name: String?, descriptor: String?, signature: String?, exceptions: Array<out String>?): MethodVisitor {
+                if (declaresInterface && access and Opcodes.ACC_ABSTRACT == 0 && name != "<clinit>") repairs = true
+                return object : MethodVisitor(Opcodes.ASM9) {
                     override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterfaceCall: Boolean) {
                         if (!isInterfaceCall && onInterface(opcode, owner, name)) repairs = true
                     }
                 }
+            }
         },
         ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
     )
@@ -176,9 +187,11 @@ internal fun repairClass(classFile: ByteArray, isInterface: (String) -> Boolean 
                     super.visitMethodInsn(opcode, owner, name, descriptor, isInterfaceCall || onInterface(opcode, owner, name))
             }
     }
-    ClassReader(classFile).accept(ClassRemapper(calls, SimpleRemapper("java/util/Object", "java/lang/Object")), 0)
+    reader.accept(ClassRemapper(calls, SimpleRemapper("java/util/Object", "java/lang/Object")), 0)
     return writer.toByteArray()
 }
+
+private val OBJECT_MOVES = setOf(Op.MOVE_OBJECT, Op.MOVE_OBJECT_FROM16, Op.MOVE_OBJECT_16)
 
 // Registers the arguments take, `this` included: long and double take two.
 private fun registersOf(method: Method) = 1 + method.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 }

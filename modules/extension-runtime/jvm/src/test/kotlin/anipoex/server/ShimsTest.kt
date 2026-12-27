@@ -218,6 +218,30 @@ class ShimsTest {
         assertEquals(listOf("one-", "two"), android.text.Layout.wrap("one-two", paint, 50f))
     }
 
+    // As a source gives a fallback font to the characters a paint can't draw.
+    @Test
+    fun spannedTextLaysOutAsItsCharacters() {
+        val paint = android.text.TextPaint().apply { setTextSize(20f) }
+        val copy = android.text.TextPaint(paint)
+        assertEquals(20f, copy.getTextSize())
+        assertTrue(copy.hasGlyph("a"))
+        val span = object : android.text.style.MetricAffectingSpan() {
+            override fun updateMeasureState(paint: android.text.TextPaint) = error("no layout applies spans")
+            override fun updateDrawState(paint: android.text.TextPaint) = error("no layout applies spans")
+        }
+        val text = android.text.SpannableString("one two three").apply { setSpan(span, 0, 3, 0) }
+        assertEquals(2, android.text.StaticLayout(text, copy, 80).getLineCount())
+    }
+
+    @Test
+    fun bundle() {
+        val inner = android.os.Bundle().apply { putInt("version", 1) }
+        val bundle = android.os.Bundle().apply { putBundle("patch", inner) }
+        assertEquals(inner, bundle.getBundle("patch"))
+        assertNull(bundle.getBundle("other"))
+        assertNull(inner.getString("version"))
+    }
+
     @Test
     fun color() {
         assertEquals(0xFF112233.toInt(), android.graphics.Color.parseColor("#112233"))

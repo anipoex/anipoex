@@ -104,6 +104,9 @@ open class Paint @JvmOverloads constructor(flags: Int = 0) {
         return width * textSize / 1000 * (if (isBold()) 1.07f else 1f)
     }
 
+    // The app's engines draw a character Helvetica lacks in another font.
+    fun hasGlyph(string: String?): Boolean = true
+
     fun setColorFilter(filter: ColorFilter?): ColorFilter? = filter
 
     enum class Style { FILL, STROKE, FILL_AND_STROKE }

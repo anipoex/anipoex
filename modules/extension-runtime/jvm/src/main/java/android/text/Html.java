@@ -37,28 +37,6 @@ public final class Html {
         // styling survives, until an extension reads spans.
         int end = out.length();
         while (end > 0 && out.charAt(end - 1) == '\n') end--;
-        return new Text(out.substring(0, end));
-    }
-
-    private record Text(String value) implements Spanned {
-        @Override
-        public int length() {
-            return value.length();
-        }
-
-        @Override
-        public char charAt(int index) {
-            return value.charAt(index);
-        }
-
-        @Override
-        public CharSequence subSequence(int start, int end) {
-            return value.subSequence(start, end);
-        }
-
-        @Override
-        public String toString() {
-            return value;
-        }
+        return new SpannableString(out.substring(0, end));
     }
 }
