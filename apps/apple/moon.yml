@@ -15,3 +15,8 @@ tasks:
     command: "xcodebuild -quiet -project Anipoex.xcodeproj -scheme Anipoex -destination 'generic/platform=iOS Simulator' -derivedDataPath build build"
     deps: ["~:project", "extension-runtime:ios"]
     options: { cache: false, lock: { type: "mutex", name: "gradle" } }
+  # Opens the Mac app, then builds and opens it again on every save.
+  run:
+    command: "sh scripts/run-mac.sh"
+    deps: ["extension-runtime:desktop"]
+    preset: "server"
