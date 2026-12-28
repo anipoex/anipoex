@@ -10,6 +10,7 @@ import com.anipoex.shared.anilist.viewer
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.session.TokenStore
+import com.anipoex.shared.tracking.Notes
 import com.apollographql.apollo.api.http.HttpResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
-private class MemoryStore(var token: String?) : TokenStore {
+internal class MemoryStore(var token: String?) : TokenStore {
   override fun read() = token
 
   override fun write(token: String?): Boolean {
@@ -33,11 +34,23 @@ private class MemoryStore(var token: String?) : TokenStore {
   }
 }
 
-internal fun entry(id: Int, status: String = "CURRENT", title: String = "Manga $id") =
-  """{"__typename":"MediaList","id":${id + 1000},"status":"$status","progress":5,"updatedAt":1,"createdAt":1,"score":0,
-  "media":{"__typename":"Media","id":$id,"title":{"__typename":"MediaTitle","userPreferred":"$title","english":null,
+internal fun work(id: Int, title: String = "Manga $id") =
+  """{"__typename":"Media","id":$id,"title":{"__typename":"MediaTitle","userPreferred":"$title","english":null,
   "romaji":null,"native":null},"synonyms":[],"coverImage":{"__typename":"MediaCoverImage","large":"c.jpg","color":null},
-  "genres":["Action"],"status":"RELEASING","chapters":null}}"""
+  "genres":["Action"],"status":"RELEASING","chapters":null}"""
+
+internal fun entry(
+  id: Int,
+  status: String = "CURRENT",
+  title: String = "Manga $id",
+  progress: Int = 5,
+  score: Double = 0.0,
+  custom: List<String> = emptyList(),
+) =
+  """{"__typename":"MediaList","id":${id + 1000},"status":"$status","progress":$progress,"updatedAt":1,"createdAt":1,
+  "repeat":0,"score":$score,"startedAt":{"__typename":"FuzzyDate","year":2019,"month":null,"day":null},
+  "completedAt":{"__typename":"FuzzyDate","year":null,"month":null,"day":null},
+  "customLists":{${custom.joinToString { "\"$it\":true" }}},"media":${work(id, title)}}"""
 
 internal fun group(name: String, custom: Boolean, vararg entries: String) =
   """{"__typename":"MediaListGroup","name":"$name","isCustomList":$custom,"entries":[${entries.joinToString()}]}"""
@@ -46,7 +59,7 @@ internal fun library(vararg groups: String, custom: List<String> = emptyList(), 
   json(
     200,
     """{"data":{"MediaListCollection":{"__typename":"MediaListCollection","lists":[${groups.joinToString()}],
-    "user":{"__typename":"User","id":$user,"mediaListOptions":{"__typename":"MediaListOptions","mangaList":
+    "user":{"__typename":"User","id":$user,"mediaListOptions":{"__typename":"MediaListOptions","scoreFormat":"POINT_10","mangaList":
     {"__typename":"MediaListTypeOptions","customLists":[${custom.joinToString { "\"$it\"" }}]}}}}}}""",
   )
 
@@ -68,15 +81,16 @@ class LibraryTest {
   private fun TestScope.open(token: String? = "abc"): App {
     val client = AniList(device, aniList)
     val session = Session(MemoryStore(token), "5", client, backgroundScope)
-    return App(session, AniListLibrary(client, session, backgroundScope) { now })
+    return App(session, AniListLibrary(client, session, Notes(), backgroundScope) { now })
   }
 
   private fun List<MangaList>.counts() = associate { it.title to it.count }
 
   @Test
   fun aMangaInTwoGroupsShowsOnce() = runTest {
+    val best = entry(1, custom = listOf("Best"))
     answer = {
-      library(reading, group("Split", false, entry(1)), group("Best", true, entry(1), entry(1)), custom = listOf("Best"))
+      library(group("Reading", false, best, entry(2)), group("Split", false, best), group("Best", true, best, best), custom = listOf("Best"))
     }
     val app = open()
     app.settled()
@@ -103,7 +117,7 @@ class LibraryTest {
 
   @Test
   fun customListsKeepTheAccountsOrder() = runTest {
-    answer = { library(reading, group("Abcd", true, entry(1)), custom = listOf("zeta", "abcd", "abcd")) }
+    answer = { library(reading, group("Abcd", true, entry(3, custom = listOf("abcd"))), custom = listOf("zeta", "abcd", "abcd")) }
     val custom = open().settled().lists.drop(6)
     assertEquals(listOf("zeta" to 0, "abcd" to 1), custom.map { it.title to it.count })
     assertEquals("custom:abcd", custom.last().key)

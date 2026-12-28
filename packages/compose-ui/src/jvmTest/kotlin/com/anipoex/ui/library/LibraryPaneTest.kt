@@ -47,6 +47,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Job
+import com.anipoex.shared.tracking.TrackingForm
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -84,6 +85,18 @@ private class FakeLibrary(count: Int) : Library {
     else manga.filter { search in it.title }.let { if (options.ascending) it else it.reversed() }
 
   override fun find(manga: Int) = this.manga.find { it.id == manga }
+
+  override fun tracking(manga: Int) = null
+
+  override fun save(manga: Int, before: TrackingForm, after: TrackingForm) = null
+
+  override fun remove(manga: Int) = null
+
+  override fun retry(manga: Int) = null
+
+  override fun discard(manga: Int) = Unit
+
+  override val problems = MutableSharedFlow<String>()
 }
 
 private class NoMemory : Saved {

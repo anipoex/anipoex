@@ -1,21 +1,39 @@
 package com.anipoex.shared.library
 
+import com.anipoex.shared.Saved
 import com.anipoex.shared.anilist.AniList
+import com.anipoex.shared.anilist.ChangeRefused
 import com.anipoex.shared.anilist.TokenRefused
+import com.anipoex.shared.anilist.wait
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.SessionState
+import com.anipoex.shared.tracking.Edits
+import com.anipoex.shared.tracking.Pending
+import com.anipoex.shared.tracking.PendingChanges
+import com.anipoex.shared.tracking.ScoreScale
+import com.anipoex.shared.tracking.TrackingForm
+import com.anipoex.shared.tracking.edits
 import com.apollographql.apollo.exception.ApolloException
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** A list to open: [key] is a status, or `custom:` and the user's name for it. */
 data class MangaList(val key: String, val title: String, val count: Int)
@@ -28,9 +46,18 @@ data class LibraryState(
   val refreshing: Boolean = false,
   /** AniList didn't answer the last time; [lists] are the last known. */
   val failed: Boolean = false,
-  /** Moves with every answer: the same counts can hold other manga. */
+  /** Moves with every answer and change: the same counts can hold other manga. */
   val revision: Int = 0,
+  /** Null until AniList says it: no score can be shown or given. */
+  val scale: ScoreScale? = null,
+  /** The custom lists' names, in the account's order. */
+  val names: List<String> = emptyList(),
+  /** The changes AniList doesn't have yet. */
+  val waiting: List<Waiting> = emptyList(),
 )
+
+/** A manga whose change is still to be sent; when [refused], only if the user says so. */
+data class Waiting(val manga: Int, val title: String, val refused: Boolean)
 
 private val FRESH = 15.minutes
 
@@ -50,21 +77,56 @@ interface Library {
 
   /** On any list, whatever the filters hide. */
   fun find(manga: Int): MangaItem?
+
+  /** Null when the manga is on no list. */
+  fun tracking(manga: Int): TrackingForm?
+
+  /** Shows at once and goes to AniList when it can. [before] is what the user saw. */
+  fun save(manga: Int, before: TrackingForm, after: TrackingForm): Job?
+
+  fun remove(manga: Int): Job?
+
+  fun retry(manga: Int): Job?
+
+  fun discard(manga: Int)
+
+  /** What to tell the user about a change AniList just turned down. */
+  val problems: SharedFlow<String>
 }
 
 internal class AniListLibrary(
   private val aniList: AniList,
   private val session: Session,
+  saved: Saved,
   private val scope: CoroutineScope,
   private val now: () -> Instant = Clock.System::now,
 ) : Library {
   private val mutableState = MutableStateFlow(LibraryState(loading = session.token != null))
   override val state: StateFlow<LibraryState> = mutableState
 
-  private var shelves = Shelves(emptyList())
+  private val mutableProblems = MutableSharedFlow<String>(extraBufferCapacity = 4)
+  override val problems: SharedFlow<String> = mutableProblems
+
+  /** AniList's side; [pending] goes over it, and [shelves] are the two together. */
+  private var collection: Collection? = null
+  private val pending = PendingChanges(saved)
+  private var shelves = Shelves(emptyList(), emptyList())
+
+  /** Manga added on this device, which the collection doesn't hold yet. */
+  private val added = mutableMapOf<Int, Work>()
+
+  /** Being sent for the first time, with the user watching. */
+  private val watched = mutableSetOf<Int>()
+
+  /** One conversation at a time, so an old answer never covers a newer change. */
+  private val turn = Mutex()
+
+  /** What runs for one account, stopped when another opens. */
+  private var account = child()
 
   private var loaded: Instant? = null
   private var load: Job? = null
+  private var wake: Job? = null
 
   init {
     scope.launch {
@@ -76,55 +138,197 @@ internal class AniListLibrary(
   }
 
   private suspend fun open(signedIn: Boolean, viewer: Int?) {
-    load?.cancel()
+    account.cancel()
+    account = child()
+    load = null
     loaded = null
-    show(Shelves(emptyList()), loading = signedIn)
+    collection = null
+    added.clear()
+    watched.clear()
+    pending.open(viewer)
+    show { LibraryState(loading = signedIn, revision = it.revision) }
     if (!signedIn) return
-    viewer?.let { aniList.knownLibrary(it) }?.let { show(it) }
+    collection = viewer?.let { aniList.knownLibrary(it) }
+    pending.all.keys.forEach { learn(it) }
+    if (collection != null) show { it.copy(loading = false) }
     refresh()
   }
 
-  override fun refresh(): Job = load?.takeIf { it.isActive } ?: scope.launch { fetch() }.also { load = it }
+  override fun refresh(): Job = load?.takeIf { it.isActive } ?: account.launch { fetch() }.also { load = it }
 
   override fun opened(): Job? {
     val age = loaded?.let { now() - it }
-    return if (age == null || age.absoluteValue > FRESH) refresh() else null
+    val old = age == null || age.absoluteValue > FRESH
+    return if (old || pending.all.values.any { !it.refused }) refresh() else null
   }
 
-  override fun genres(list: String): List<String> = shelves[list].flatMap { it.genres }.distinct().sorted()
+  override fun genres(list: String): List<String> = shelves[list].flatMap { it.work.genres }.distinct().sorted()
 
   override fun browse(list: String, search: String, genre: String?, options: ListOptions): List<MangaItem> =
     shelves[list].browse(search, genre, options)
 
-  override fun find(manga: Int): MangaItem? = shelves.find(manga)
+  override fun find(manga: Int): MangaItem? = shelves.find(manga)?.item
+
+  override fun tracking(manga: Int): TrackingForm? = shelves.find(manga)?.form
+
+  override fun save(manga: Int, before: TrackingForm, after: TrackingForm): Job? {
+    val edits = edits(before, after)
+    if (edits == Edits()) return null
+    return change(manga) { pending.edit(manga, edits, add = before.status == null) }
+  }
+
+  override fun remove(manga: Int): Job? =
+    // One being added now will be there to delete once AniList answers.
+    change(manga) { pending.remove(manga, listed = kept(manga) != null || manga in watched) }
+
+  override fun retry(manga: Int): Job? = change(manga) { pending.retry(manga) }
+
+  override fun discard(manga: Int) {
+    pending.drop(manga)
+    show()
+  }
+
+  private fun change(manga: Int, edit: () -> Unit): Job? {
+    val token = session.token ?: return null
+    // Unknown lists would look like an entry deleted elsewhere.
+    if (collection == null) return null
+    if (pending[manga] == null) watched += manga
+    edit()
+    show()
+    return account.launch {
+      learn(manga)
+      show()
+      turn.withLock { if (send(token, listOf(manga))) pull(token) }
+    }
+  }
+
+  private fun child() = scope + SupervisorJob(scope.coroutineContext[Job])
+
+  private fun kept(manga: Int) = collection?.entries?.find { it.id == manga }
+
+  /** A manga on no list is known from its own page. */
+  private suspend fun learn(manga: Int) {
+    if (pending[manga]?.add != true || kept(manga) != null || manga in added) return
+    aniList.knownWork(manga)?.let { added[manga] = it }
+  }
 
   private suspend fun fetch() {
     val token = session.token ?: return
     mutableState.value = state.value.run { copy(loading = lists.isEmpty(), refreshing = true) }
-    val viewer = session.viewer
-    if (viewer == null) {
+    if (session.viewer == null) {
       // A viewer that arrives opens the library itself.
       session.refresh().join()
       if (session.token != null && session.viewer == null) fail()
       return
     }
+    // AniList's lists first: a change to an entry deleted elsewhere must not go out.
+    turn.withLock { if (pull(token) && send(token, pending.all.keys)) pull(token) }
+  }
+
+  /** False when AniList didn't answer. */
+  private suspend fun pull(token: String): Boolean {
+    val viewer = session.viewer ?: return false
     try {
-      val answer = aniList.library(token, viewer.id)
+      collection = aniList.library(token, viewer.id)
       loaded = now()
-      show(answer)
+      show { it.copy(loading = false, refreshing = false, failed = false) }
+      return true
     } catch (_: TokenRefused) {
       session.refused(token)
-    } catch (_: ApolloException) {
+    } catch (error: ApolloException) {
       fail()
+      if (pending.all.values.any { !it.refused }) later(error.wait())
     }
+    return false
   }
 
   private fun fail() {
     mutableState.value = state.value.copy(loading = false, refreshing = false, failed = true)
   }
 
-  private fun show(shelves: Shelves, loading: Boolean = false) {
-    this.shelves = shelves
-    mutableState.value = LibraryState(shelves.lists, loading, revision = state.value.revision + 1)
+  /** True when an entry came or went: the lists on the device need a new answer. */
+  private suspend fun send(token: String, manga: Iterable<Int>): Boolean {
+    var moved = false
+    for (id in manga) {
+      val change = pending[id]?.takeIf { !it.refused } ?: continue
+      try {
+        moved = send(token, id, change) || moved
+        // Changed again meanwhile: the new change is waiting its turn.
+        if (pending[id] === change) pending.drop(id)
+      } catch (_: TokenRefused) {
+        session.refused(token)
+        return false
+      } catch (_: ChangeRefused) {
+        if (id in watched) {
+          pending.drop(id)
+          mutableProblems.tryEmit(
+            if (change.remove) "Couldn't remove this from your list" else "Couldn't save your changes"
+          )
+        } else pending.refuse(id)
+      } catch (error: ApolloException) {
+        watched.clear()
+        later(error.wait())
+        break
+      }
+      watched -= id
+      show()
+    }
+    return moved
+  }
+
+  private suspend fun send(token: String, manga: Int, change: Pending): Boolean {
+    val lists = collection ?: return false
+    val entry = kept(manga)
+    if (change.remove) {
+      aniList.delete(token, entry?.key ?: return false)
+      collection = lists.with(manga, null)
+      return true
+    }
+    if (entry == null && !change.add) return false
+    val form = entry?.form ?: TrackingForm()
+    val edits = edits(form, change.edits.over(form, lists.names))
+    if (edits == Edits()) return false
+    collection = lists.with(manga, aniList.save(token, manga, entry?.key, edits, lists.names))
+    return entry == null
+  }
+
+  // shortcut: no network listener, so a new connection waits up to a minute.
+  private fun later(wait: Duration) {
+    wake?.cancel()
+    wake = account.launch {
+      delay(wait)
+      refresh()
+    }
+  }
+
+  private fun show(change: (LibraryState) -> LibraryState = { it }) {
+    val lists = collection
+    shelves = Shelves(lists?.let(::shown).orEmpty(), lists?.names.orEmpty())
+    mutableState.value =
+      change(state.value)
+        .copy(
+          lists = if (lists == null) emptyList() else shelves.lists,
+          revision = state.value.revision + 1,
+          scale = lists?.scale,
+          names = lists?.names.orEmpty(),
+          waiting =
+            pending.all.map { (manga, change) ->
+              Waiting(manga, (kept(manga)?.work ?: added[manga])?.title.orEmpty(), change.refused)
+            },
+        )
+  }
+
+  private fun shown(lists: Collection): List<Entry> {
+    if (pending.all.isEmpty()) return lists.entries
+    val seconds = now().epochSeconds.toInt()
+    fun Pending.over(work: Work, form: TrackingForm, entry: Entry?) =
+      Entry(work, edits.over(form, lists.names), entry?.key, seconds, entry?.createdAt ?: seconds)
+    val listed =
+      lists.entries.mapNotNull { entry ->
+        val change = pending[entry.id] ?: return@mapNotNull entry
+        if (change.remove) null else change.over(entry.work, entry.form, entry)
+      }
+    val new = pending.all.filter { (manga, change) -> change.add && lists.entries.none { it.id == manga } }
+    return listed + new.mapNotNull { (manga, change) -> added[manga]?.let { change.over(it, TrackingForm(), null) } }
   }
 }

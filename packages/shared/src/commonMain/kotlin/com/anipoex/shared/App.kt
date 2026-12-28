@@ -18,7 +18,7 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String)
   private val aniList = AniList(cacheFile(folder))
 
   val session = Session(store, clientId, aniList, scope)
-  val library: Library = AniListLibrary(aniList, session, scope)
+  val library: Library = AniListLibrary(aniList, session, saved, scope)
   val listOptions = SavedListOptions(saved)
   val panes = SavedPanes(saved)
 }

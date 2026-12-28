@@ -1,0 +1,38 @@
+fragment MangaWork on Media {
+  id
+  title {
+    userPreferred
+    english
+    romaji
+    native
+  }
+  synonyms
+  coverImage {
+    large
+    color
+  }
+  genres
+  status
+  chapters
+}
+
+fragment MangaTracking on MediaList {
+  id
+  status
+  progress
+  updatedAt
+  createdAt
+  repeat
+  score
+  startedAt {
+    year
+    month
+    day
+  }
+  completedAt {
+    year
+    month
+    day
+  }
+  customLists
+}

@@ -1,28 +1,49 @@
 package com.anipoex.shared.anilist
 
 import com.anipoex.shared.Env
+import com.anipoex.shared.anilist.graphql.DeleteTrackingMutation
+import com.anipoex.shared.anilist.graphql.KnownMangaQuery
 import com.anipoex.shared.anilist.graphql.LibraryQuery
+import com.anipoex.shared.anilist.graphql.SaveTrackingMutation
 import com.anipoex.shared.anilist.graphql.ViewerQuery
 import com.anipoex.shared.anilist.graphql.cache.Cache.cache
-import com.anipoex.shared.library.Shelves
-import com.anipoex.shared.library.shelves
+import com.anipoex.shared.anilist.graphql.type.FuzzyDateInput
+import com.anipoex.shared.library.Collection
+import com.anipoex.shared.library.Entry
+import com.anipoex.shared.library.Work
+import com.anipoex.shared.library.collection
+import com.anipoex.shared.library.entry
+import com.anipoex.shared.library.work
 import com.anipoex.shared.session.Viewer
+import com.anipoex.shared.tracking.Edits
+import com.anipoex.shared.tracking.FuzzyDay
+import com.apollographql.apollo.ApolloCall
 import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.Operation
+import com.apollographql.apollo.api.Optional
 import com.apollographql.apollo.api.Query
 import com.apollographql.apollo.exception.ApolloException
+import com.apollographql.apollo.exception.ApolloGraphQLException
 import com.apollographql.apollo.exception.ApolloHttpException
 import com.apollographql.apollo.exception.DefaultApolloException
+import com.apollographql.apollo.exception.NoDataException
 import com.apollographql.apollo.network.http.DefaultHttpEngine
 import com.apollographql.apollo.network.http.HttpEngine
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.api.NormalizedCacheFactory
 import com.apollographql.cache.normalized.apolloStore
 import com.apollographql.cache.normalized.fetchPolicy
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.use
 
 internal class TokenRefused : Exception()
+
+/** AniList won't take the change, now or later. */
+internal class ChangeRefused(val status: Int?) : Exception()
 
 /**
  * What AniList answers is kept in [cache]; `known…` reads only that. Its
@@ -42,23 +63,65 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
 
   suspend fun knownViewer(): Viewer? = known(ViewerQuery())?.viewer()
 
-  suspend fun library(token: String, user: Int): Shelves =
-    ask(LibraryQuery(user), token).sorted() ?: throw DefaultApolloException("AniList did not return the lists")
+  suspend fun library(token: String, user: Int): Collection =
+    ask(LibraryQuery(user), token).read() ?: throw DefaultApolloException("AniList did not return the lists")
 
-  suspend fun knownLibrary(user: Int): Shelves? = known(LibraryQuery(user))?.sorted()
+  suspend fun knownLibrary(user: Int): Collection? = known(LibraryQuery(user))?.read()
+
+  suspend fun knownWork(manga: Int): Work? = known(KnownMangaQuery(manga))?.Media?.mangaWork?.work()
+
+  /** Only [edits] go out, so the rest stays as AniList has it. [names] are the custom lists. */
+  suspend fun save(token: String, manga: Int, key: Int?, edits: Edits, names: List<String>): Entry {
+    val change =
+      SaveTrackingMutation(
+        id = Optional.presentIfNotNull(key),
+        mediaId = Optional.present(manga),
+        status = Optional.presentIfNotNull(edits.status?.raw),
+        progress = Optional.presentIfNotNull(edits.progress),
+        score = Optional.presentIfNotNull(edits.score),
+        startedAt = Optional.presentIfNotNull(edits.startedAt?.input()),
+        completedAt = Optional.presentIfNotNull(edits.completedAt?.input()),
+        customLists = Optional.presentIfNotNull(edits.lists),
+      )
+    val saved = send(client.mutation(change), token).SaveMediaListEntry
+    val work = saved?.media?.mangaWork?.work() ?: throw ChangeRefused(null)
+    return saved.mangaTracking.entry(work, names)
+  }
+
+  suspend fun delete(token: String, key: Int) {
+    try {
+      send(client.mutation(DeleteTrackingMutation(key)), token)
+    } catch (refused: ChangeRefused) {
+      // Already gone, which is what was asked.
+      if (refused.status != 404) throw refused
+    }
+  }
 
   suspend fun forget() {
     client.apolloStore.clearAll()
   }
 
-  private suspend fun <D : Query.Data> ask(query: Query<D>, token: String): D {
-    val response =
-      client.query(query)
-        .fetchPolicy(FetchPolicy.NetworkOnly)
-        .addHttpHeader("Authorization", "Bearer $token")
-        .execute()
+  private suspend fun <D : Query.Data> ask(query: Query<D>, token: String): D =
+    answer(client.query(query).fetchPolicy(FetchPolicy.NetworkOnly), token)
+
+  /** Throws [ChangeRefused] too: what the user changed is not worth sending again. */
+  private suspend fun <D : Operation.Data> send(change: ApolloCall<D>, token: String): D =
+    try {
+      answer(change, token)
+    } catch (error: ApolloHttpException) {
+      throw if (error.passes()) error else ChangeRefused(error.statusCode)
+    } catch (_: ApolloGraphQLException) {
+      throw ChangeRefused(null)
+    } catch (_: NoDataException) {
+      throw ChangeRefused(null)
+    }
+
+  private suspend fun <D : Operation.Data> answer(call: ApolloCall<D>, token: String): D {
+    val response = call.addHttpHeader("Authorization", "Bearer $token").execute()
     (response.exception as? ApolloHttpException)?.let { if (it.refusesToken()) throw TokenRefused() }
-    return response.dataOrThrow()
+    // Not `dataOrThrow`, which hides the error inside another.
+    response.exception?.let { throw it }
+    return response.data ?: throw NoDataException(null)
   }
 
   private suspend fun <D : Query.Data> known(query: Query<D>): D? =
@@ -67,8 +130,24 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
 
 private fun ViewerQuery.Data.viewer() = Viewer?.let { Viewer(it.id, it.name, it.avatar?.large) }
 
-private suspend fun LibraryQuery.Data.sorted() =
-  MediaListCollection?.let { withContext(Dispatchers.Default) { shelves() } }
+private suspend fun LibraryQuery.Data.read() =
+  MediaListCollection?.let { withContext(Dispatchers.Default) { it.collection() } }
+
+private fun FuzzyDay.input() =
+  FuzzyDateInput(year = Optional.present(year), month = Optional.present(month), day = Optional.present(day))
+
+// AniList closes its whole API with a 403.
+private fun ApolloHttpException.passes() = statusCode == 429 || statusCode == 403 || statusCode >= 500
+
+/** How long to wait before trying again. */
+internal fun ApolloException.wait(): Duration =
+  (this as? ApolloHttpException)
+    ?.takeIf { it.statusCode == 429 }
+    ?.headers
+    ?.find { it.name.equals("Retry-After", ignoreCase = true) }
+    ?.value
+    ?.toIntOrNull()
+    ?.seconds ?: 1.minutes
 
 // A malformed query is a 400 too, and a block page can say anything.
 private fun ApolloHttpException.refusesToken(): Boolean {

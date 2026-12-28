@@ -3,6 +3,7 @@ package com.anipoex.shared.library
 import com.anipoex.shared.library.SortBy.Chapters
 import com.anipoex.shared.library.SortBy.Score
 import com.anipoex.shared.library.SortBy.Title
+import com.anipoex.shared.tracking.TrackingForm
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -18,16 +19,21 @@ private fun manga(
   genre: String = "Action",
 ) =
   Entry(
-    item = mangaItem(id, title, null, null, publication, read, total),
-    status = null,
-    progress = read,
+    work =
+      Work(
+        id = id,
+        title = title,
+        cover = null,
+        color = null,
+        publication = publication,
+        chapters = total,
+        names = listOfNotNull(title, synonym).map { it.lowercase() },
+        genres = listOf(genre),
+      ),
+    form = TrackingForm(progress = read, score = score ?: 0.0),
+    key = null,
     updatedAt = null,
     createdAt = null,
-    score = score,
-    chapters = total,
-    names = listOfNotNull(title, synonym).map { it.lowercase() },
-    genres = listOf(genre),
-    sortTitle = title?.let(::sortTitle),
   )
 
 private fun List<Entry>.titles(search: String = "", genre: String? = null, options: ListOptions = ListOptions()) =

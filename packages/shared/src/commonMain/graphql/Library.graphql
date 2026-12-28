@@ -3,41 +3,29 @@
 query Library($userId: Int!) {
   MediaListCollection(userId: $userId, type: MANGA, forceSingleCompletedList: false) {
     lists {
-      name
-      isCustomList
       entries {
-        id
-        status
-        progress
-        updatedAt
-        createdAt
-        score
+        ...MangaTracking
         media {
-          id
-          title {
-            userPreferred
-            english
-            romaji
-            native
-          }
-          synonyms
-          coverImage {
-            large
-            color
-          }
-          genres
-          status
-          chapters
+          ...MangaWork
         }
       }
     }
     user {
       id
       mediaListOptions {
+        # Beside the scores it explains, so both change together.
+        scoreFormat
         mangaList {
           customLists
         }
       }
     }
+  }
+}
+
+# A manga on no list, as an earlier answer left it on the device.
+query KnownManga($id: Int!) {
+  Media(id: $id, type: MANGA) {
+    ...MangaWork
   }
 }

@@ -6,17 +6,24 @@ import com.apollographql.apollo.exception.ApolloNetworkException
 import com.apollographql.apollo.network.http.HttpEngine
 import com.apollographql.cache.normalized.api.NormalizedCacheFactory
 import com.apollographql.cache.normalized.memory.MemoryCacheFactory
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonObject
 import okio.Buffer
 
 internal class FakeAniList(var answer: suspend (operation: String) -> HttpResponse) : HttpEngine {
   val tokens = mutableListOf<String?>()
   val asked = mutableListOf<String>()
 
+  /** What the last request of each operation carried. */
+  val variables = mutableMapOf<String, Map<String, JsonElement>>()
+
   override suspend fun execute(request: HttpRequest): HttpResponse {
     tokens += request.headers.find { it.name == "Authorization" }?.value
     val body = Buffer().also { request.body!!.writeTo(it) }.readUtf8()
     val operation = body.substringAfter("\"operationName\":\"").substringBefore('"')
     asked += operation
+    variables[operation] = Json.parseToJsonElement(body).jsonObject["variables"]?.jsonObject.orEmpty()
     return answer(operation)
   }
 }

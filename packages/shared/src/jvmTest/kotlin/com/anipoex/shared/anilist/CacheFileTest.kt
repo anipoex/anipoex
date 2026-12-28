@@ -30,7 +30,7 @@ class CacheFileTest {
     val answer = library(group("Reading", false, *Array(2_000) { entry(it + 1) }))
     run({ answer }) { library("abc", 7) }
     run({ offline() }) {
-      assertEquals(2_000, knownLibrary(7)?.get("CURRENT")?.size)
+      assertEquals(2_000, knownLibrary(7)?.entries?.size)
       forget()
       assertNull(knownLibrary(7))
     }

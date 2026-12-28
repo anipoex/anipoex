@@ -13,15 +13,15 @@ private fun Tri.passes(value: Boolean) = this == Tri.Any || (this == Tri.Include
 
 /** Every word in one title or synonym, in any order. */
 private fun Entry.matches(words: List<String>) =
-  words.isEmpty() || names.any { name -> words.all { it in name } }
+  words.isEmpty() || work.names.any { name -> words.all { it in name } }
 
 internal fun List<Entry>.browse(search: String, genre: String?, options: ListOptions): List<MangaItem> {
   val words = search.lowercase().split(SPACES).filter { it.isNotEmpty() }
   return filter {
-      (genre == null || genre in it.genres) &&
+      (genre == null || genre in it.work.genres) &&
         it.matches(words) &&
-        options.started.passes(it.progress > 0) &&
-        options.completed.passes(it.item.publication == Publication.Finished)
+        options.started.passes(it.form.progress > 0) &&
+        options.completed.passes(it.work.publication == Publication.Finished)
     }
     .sortedWith(order(options))
     .map { it.item }
@@ -30,15 +30,15 @@ internal fun List<Entry>.browse(search: String, genre: String?, options: ListOpt
 private fun Entry.value(sort: SortBy): Double? =
   when (sort) {
     SortBy.Title -> null
-    SortBy.Chapters -> chapters?.toDouble()
+    SortBy.Chapters -> work.chapters?.toDouble()
     SortBy.Updated -> updatedAt?.toDouble()
     SortBy.Added -> createdAt?.toDouble()
-    SortBy.Score -> score
+    SortBy.Score -> form.score.takeIf { it > 0 }
   }
 
 /** What is missing goes last both ways; ties go by title, then id. */
 private fun order(options: ListOptions): Comparator<Entry> {
-  val byTitle = missingLast<Entry, String>(options.ascending || options.sort != SortBy.Title) { it.sortTitle }
+  val byTitle = missingLast<Entry, String>(options.ascending || options.sort != SortBy.Title) { it.work.sortTitle }
   val byValue = missingLast<Entry, Double>(options.ascending) { it.value(options.sort) }
   return (if (options.sort == SortBy.Title) byTitle else byValue.then(byTitle)).thenBy { it.id }
 }

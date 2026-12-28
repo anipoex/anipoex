@@ -1,0 +1,32 @@
+mutation SaveTracking(
+  $id: Int
+  $mediaId: Int
+  $status: MediaListStatus
+  $progress: Int
+  $score: Float
+  $startedAt: FuzzyDateInput
+  $completedAt: FuzzyDateInput
+  $customLists: [String]
+) {
+  SaveMediaListEntry(
+    id: $id
+    mediaId: $mediaId
+    status: $status
+    progress: $progress
+    score: $score
+    startedAt: $startedAt
+    completedAt: $completedAt
+    customLists: $customLists
+  ) {
+    ...MangaTracking
+    media {
+      ...MangaWork
+    }
+  }
+}
+
+mutation DeleteTracking($id: Int!) {
+  DeleteMediaListEntry(id: $id) {
+    deleted
+  }
+}
