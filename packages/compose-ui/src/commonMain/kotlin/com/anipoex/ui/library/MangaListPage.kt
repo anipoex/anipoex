@@ -124,7 +124,7 @@ private fun Nothing(
 }
 
 @Composable
-private fun GenreChips(genres: List<String>, chosen: String?, state: LazyListState, onChoose: (String?) -> Unit) {
+internal fun GenreChips(genres: List<String>, chosen: String?, state: LazyListState, onChoose: (String?) -> Unit) {
   LazyRow(
     // Out to the pane's edges, past the grid's own padding.
     Modifier.layout { measurable, constraints ->
@@ -142,6 +142,8 @@ private fun GenreChips(genres: List<String>, chosen: String?, state: LazyListSta
         selected = genre == chosen,
         onClick = { onChoose(genre) },
         label = { Text(genre ?: "All genres") },
+        // With no fill, the shadow of the hover shows inside the chip.
+        elevation = FilterChipDefaults.filterChipElevation(hoveredElevation = 0.dp),
         leadingIcon =
           if (genre != chosen) null
           else {

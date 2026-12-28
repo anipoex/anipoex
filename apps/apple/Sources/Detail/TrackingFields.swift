@@ -320,7 +320,11 @@ private struct DatePage: View {
   @State private var date: Date
 
   /// AniList's dates are Gregorian, whatever calendar the device shows.
-  private static let calendar = Calendar(identifier: .gregorian)
+  private static let calendar = {
+    var gregorian = Calendar(identifier: .gregorian)
+    gregorian.locale = .current
+    return gregorian
+  }()
 
   init(title: String, before: Day?, save: @escaping (Day?) -> Void) {
     self.title = title
@@ -336,13 +340,19 @@ private struct DatePage: View {
     let day = Day(year: Int32(parts.year!), month: Int32(parts.month!), day: Int32(parts.day!))
     ScrollView {
       VStack(spacing: 16) {
-        DatePicker(title, selection: $date, displayedComponents: .date).datePickerStyle(.graphical).labelsHidden()
-          #if os(macOS)
-            // AppKit draws it at one size only.
-            .scaleEffect(1.8)
-            .frame(width: 252, height: 267)
-          #endif
-        RemoveButton { save(nil) }.disabled(before == nil)
+        #if os(macOS)
+          MonthCalendar(date: $date, calendar: Self.calendar)
+          HStack {
+            DatePicker(title, selection: $date, displayedComponents: .date).datePickerStyle(.stepperField).labelsHidden()
+              .environment(\.calendar, Self.calendar)
+            Spacer()
+            RemoveButton { save(nil) }.disabled(before == nil)
+          }
+          .frame(width: MonthCalendar.width)
+        #else
+          DatePicker(title, selection: $date, displayedComponents: .date).datePickerStyle(.graphical).labelsHidden()
+          RemoveButton { save(nil) }.disabled(before == nil)
+        #endif
       }
       .padding(16)
       .frame(maxWidth: .infinity)
