@@ -55,10 +55,6 @@ IndexedDB), and nothing persists during web's server render.
 * [GitHub account](github-account.md) - The token, the GitHub user and the sync gist; how connecting works.
 * [MangaUpdates series](mangaupdates-series.md) - What the device last read from MangaUpdates for each manga tracked from it.
 
-# Moving to the native app
-
-* [Copy for the native app](native-export.md) - The file with the user's data the native app reads when it replaces this one.
-
 # In memory only
 
 * [Extensions](extensions.md) - The extension list, rebuilt from the added repos and what is installed.

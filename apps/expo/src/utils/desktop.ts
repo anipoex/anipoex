@@ -53,8 +53,6 @@ export interface DesktopBridge {
   ): Promise<boolean>;
   downloads(method: "get", root: string, path: string): Promise<string>;
   downloads(method: "remove", root: string, path: string): Promise<boolean>;
-  /** Keeps the user's data in a file, for the native app that replaces this one. */
-  nativeExport(text: string): Promise<void>;
   /**
    * Installs a release's DMG (Mac) or setup (Windows) over the app and
    * restarts it; rejects with the reason when it can't (not in Applications).

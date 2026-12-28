@@ -10,7 +10,7 @@ Native apps are replacing the Expo and Electron ones: Kotlin Multiplatform for t
 
 - After a change, run the tests of every target it touches, and build all the configured targets before calling it done: one platform compiling says nothing about the others.
 - A Mac build that starts and never shows its window is waiting on the Keychain, which asks again for every ad hoc signature: sign with your own identity (`apps/apple/Signing.xcconfig`).
-- Keep JSON types (`JsonElement` and maps of them) `internal` in `shared`: they compile in Swift, then crash the app when read (`migration/OldData.kt`).
+- Keep JSON types (`JsonElement` and maps of them) `internal` in `shared`: they compile in Swift, then crash the app when read.
 - Keep platform APIs out of `commonMain`: review each change for one that leaked in.
 - Look for a multiplatform library with the `klibs` MCP server, and for moon and proto docs with `titon`, before answering from memory: moon is on a 3.0 alpha.
 

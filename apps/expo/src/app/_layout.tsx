@@ -14,8 +14,6 @@ import "@/features/local-catalog/state/schedule";
 import "@/features/local-catalog/state/move-data";
 import "@/features/trackers/state/fill";
 import "@/features/trackers/state/send";
-// Copies the user's data for the native app as this one leaves the screen.
-import "@/state/native-export";
 // Looks for an app update once a day (Android).
 import "@/features/updates/state/updates";
 

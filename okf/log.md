@@ -1,9 +1,5 @@
 # Bundle Update Log
 
-## 2026-12-28
-
-* **Data for the native app**: the Expo and desktop apps leave a copy of every store that can't be fetched again, without tokens. Added [Copy for the native app](stores/native-export.md).
-
 ## 2026-12-27
 
 * **Native sign-in**: the native apps keep the AniList token where the Expo app does, and end the session when AniList refuses it. Updated [Session](stores/session.md).

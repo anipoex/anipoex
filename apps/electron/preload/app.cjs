@@ -23,7 +23,6 @@ contextBridge.exposeInMainWorld("anipoex", {
   folder: (method, dir, arg) => invokeClean("folder", method, dir, arg),
   downloads: (method, root, ...args) =>
     invokeClean("downloads", method, root, ...args),
-  nativeExport: (text) => invokeClean("native-export", text),
   installUpdate: (url, onProgress) => {
     const listener = (_event, fraction) => onProgress(fraction);
     ipcRenderer.on("update-progress", listener);

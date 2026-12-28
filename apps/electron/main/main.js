@@ -31,7 +31,6 @@ import { startSidecar } from "../runtime/sidecar.js";
 import { ANILIST_SITE, authRedirect } from "./auth.js";
 import { registerDownloads } from "./downloads.js";
 import { registerFolder } from "./folder.js";
-import { writeNativeExport } from "./native-export.js";
 import { coverHeaders } from "./requests/covers.js";
 import {
   PAGE_SCHEME,
@@ -353,11 +352,6 @@ app.whenReady().then(() => {
     return installUpdate(url, (fraction) =>
       event.sender.send("update-progress", fraction),
     );
-  });
-  ipcMain.handle("native-export", (event, text) => {
-    if (originOf(event.senderFrame?.url) !== APP_ORIGIN)
-      throw new Error("Not allowed");
-    writeNativeExport(app.getPath("userData"), text);
   });
   registerFolder(
     ipcMain,
