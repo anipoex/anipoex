@@ -1,6 +1,7 @@
 projects:
   android: "apps/android"
-  apple: "apps/apple"
+  ios: "apps/apple/ios"
+  mac: "apps/apple/mac"
   windows: "apps/windows"
   compose-ui: "packages/compose-ui"
   extension-runtime: "packages/extension-runtime"

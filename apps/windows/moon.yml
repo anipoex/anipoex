@@ -16,3 +16,9 @@ tasks:
     deps: ["extension-runtime:desktop"]
     preset: "server"
     options: { runFromWorkspaceRoot: true }
+  # Opens the packaged app.
+  release:
+    command: "./gradlew -q :apps:windows:runDistributable"
+    deps: ["extension-runtime:desktop"]
+    preset: "server"
+    options: { runFromWorkspaceRoot: true }

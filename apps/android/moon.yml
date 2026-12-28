@@ -3,6 +3,16 @@ layer: "application"
 dependsOn: ["compose-ui"]
 
 tasks:
+  # Opens the app on the connected device, and again on every save.
+  run:
+    command: "sh apps/android/scripts/run.sh"
+    preset: "server"
+    options: { runFromWorkspaceRoot: true }
   build:
     command: "./gradlew -q :apps:android:assembleDebug"
     options: { cache: false, runFromWorkspaceRoot: true, lock: { type: "mutex", name: "gradle" } }
+  # Opens the optimized app.
+  release:
+    command: "sh apps/android/scripts/run.sh Release"
+    preset: "server"
+    options: { runFromWorkspaceRoot: true }

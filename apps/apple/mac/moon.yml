@@ -1,0 +1,20 @@
+language: "swift"
+layer: "application"
+dependsOn: ["shared", "extension-runtime"]
+
+# The Mac and the iPhone are one Xcode target, in the folder above.
+tasks:
+  # Opens the app, then builds and opens it again on every save.
+  run:
+    command: "sh ../scripts/run.sh mac Debug"
+    deps: ["extension-runtime:desktop"]
+    preset: "server"
+  build:
+    command: "sh ../scripts/build.sh mac"
+    deps: ["extension-runtime:desktop"]
+    options: { cache: false, lock: { type: "mutex", name: "gradle" } }
+  # Opens the optimized app.
+  release:
+    command: "sh ../scripts/run.sh mac Release"
+    deps: ["extension-runtime:desktop"]
+    preset: "server"

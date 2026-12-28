@@ -6,7 +6,7 @@
 
 # Native apps
 
-Native apps are replacing the Expo and Electron ones: Kotlin Multiplatform for the logic, Compose on Android and Windows, SwiftUI on Mac, iPad and iPhone. moon runs their tasks (`moon run shared:test compose-ui:test android:build windows:test windows:build apple:build-mac apple:build-ios`; `windows:run` opens that app on any desktop and `apple:run` the Mac one, both following every save); Gradle and Xcode build them.
+Native apps are replacing the Expo and Electron ones: Kotlin Multiplatform for the logic, Compose on Android and Windows, SwiftUI on Mac, iPad and iPhone. moon runs their tasks, the same on `android`, `ios`, `mac` and `windows`: `run` opens the app and follows every save, `build` only compiles it and `release` opens the optimized one (`moon run :test :build` checks them all). `ios` and `mac` are one Xcode target, so their moon projects are folders inside `apps/apple`; Gradle and Xcode build them.
 
 - After a change, run the tests of every target it touches, and build all the configured targets before calling it done: one platform compiling says nothing about the others. After a linker or dependency change, open the Apple app too: a missing symbol can pass the build and stop it at launch.
 - A Mac build that starts and never shows its window is waiting on the Keychain, which asks again for every ad hoc signature: sign with your own identity (`apps/apple/Signing.xcconfig`).

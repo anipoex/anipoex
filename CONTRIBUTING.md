@@ -43,14 +43,18 @@ Create the AniList clients at [anilist.co/settings/developer](https://anilist.co
 
 These will replace the Expo and Electron apps. They need JDK 17, the Android SDK, Xcode with [XcodeGen](https://github.com/yonaskolb/XcodeGen), and [proto](https://moonrepo.dev/proto), which installs moon with `proto use`. Run these from the repo root:
 
-| System | Build | Open it |
-|---|---|---|
-| Android | `moon run android:build` | `./gradlew :apps:android:installDebug` |
-| Mac | `moon run apple:build-mac` | `open "apps/apple/build/Build/Products/Debug/Anipoex Next.app"` |
-| iPhone, iPad | `moon run apple:build-ios` | from Xcode: `apps/apple/Anipoex.xcodeproj` |
-| Windows | `moon run windows:build` | `moon run windows:run`, on a Mac too |
+Every system has the same commands, `moon run <system>:<command>`, where the system is `android`, `ios`, `mac` or `windows`:
 
-- **Tests**: `moon run shared:test compose-ui:test windows:test`.
+| Command | What it does |
+|---|---|
+| `run` | Opens the app, and again on every save |
+| `build` | Builds it without opening it; `moon run :build` builds the four |
+| `release` | Opens the optimized app |
+
+- **Tests**: `moon run :test`.
+- **Android** uses the connected device; with more than one, `ANDROID_SERIAL=<serial>` picks it.
+- **iPhone, iPad** use the simulator that is on, or the first iPhone; `moon run ios:run -- "<name>"` picks another. A real one runs from Xcode: `apps/apple/Anipoex.xcodeproj`, made by `moon run ios:build`.
+- **Windows** opens on a Mac too.
 - **Mac**: sign with your own identity, or the Keychain asks for the session after every build. [Signing.xcconfig](apps/apple/Signing.xcconfig) has the lines.
 - **Windows sign-in** comes back to `localhost:8081`, so stop Metro first.
 

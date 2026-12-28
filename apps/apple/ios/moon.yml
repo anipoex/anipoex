@@ -1,0 +1,20 @@
+language: "swift"
+layer: "application"
+dependsOn: ["shared", "extension-runtime"]
+
+# The iPhone and iPad's simulator; one's name goes after `--`.
+tasks:
+  # Opens the app, then builds and opens it again on every save.
+  run:
+    command: "sh ../scripts/run.sh ios Debug"
+    deps: ["extension-runtime:ios"]
+    preset: "server"
+  build:
+    command: "sh ../scripts/build.sh ios"
+    deps: ["extension-runtime:ios"]
+    options: { cache: false, lock: { type: "mutex", name: "gradle" } }
+  # Opens the optimized app.
+  release:
+    command: "sh ../scripts/run.sh ios Release"
+    deps: ["extension-runtime:ios"]
+    preset: "server"
