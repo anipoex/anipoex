@@ -1,11 +1,16 @@
-import Shared
 import SwiftUI
 
 @main
 struct AnipoexApp: App {
   var body: some Scene {
     WindowGroup {
-      Text(AppKt.APP_NAME).font(.title)
+      AdaptiveShell()
+        #if os(macOS)
+          .frame(minWidth: 640, minHeight: 480)
+        #endif
     }
+    #if os(macOS)
+      .defaultSize(width: 1180, height: 760)
+    #endif
   }
 }

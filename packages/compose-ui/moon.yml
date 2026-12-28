@@ -1,3 +1,8 @@
 language: "kotlin"
 layer: "library"
 dependsOn: ["shared"]
+
+tasks:
+  test:
+    command: "./gradlew -q :packages:compose-ui:jvmTest"
+    options: { cache: false, runFromWorkspaceRoot: true, lock: { type: "mutex", name: "gradle" } }

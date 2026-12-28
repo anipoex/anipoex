@@ -12,6 +12,7 @@ kotlin {
     namespace = "com.anipoex.ui"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     minSdk = 24
+    androidResources.enable = true
   }
   jvm()
 
@@ -19,5 +20,14 @@ kotlin {
     api(project(":packages:shared"))
     implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
     implementation("org.jetbrains.compose.material3:material3:1.13.0")
+    implementation("org.jetbrains.compose.components:components-resources:1.13.0")
+    implementation("androidx.navigationevent:navigationevent-compose:1.1.1")
+  }
+  sourceSets.jvmTest.dependencies {
+    implementation(kotlin("test"))
+    implementation("org.jetbrains.compose.ui:ui-test:1.13.0")
+    implementation(compose.desktop.currentOs)
   }
 }
+
+compose.resources { packageOfResClass = "com.anipoex.ui.resources" }

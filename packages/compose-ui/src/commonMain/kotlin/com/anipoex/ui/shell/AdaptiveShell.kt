@@ -1,0 +1,124 @@
+package com.anipoex.ui.shell
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.anipoex.shared.layout.Panes
+import com.anipoex.shared.layout.Shown
+import com.anipoex.shared.layout.isCompact
+import com.anipoex.ui.resources.Res
+import com.anipoex.ui.resources.book_2
+import com.anipoex.ui.resources.book_2_filled
+import com.anipoex.ui.resources.extension
+import com.anipoex.ui.resources.extension_filled
+import com.anipoex.ui.resources.home
+import com.anipoex.ui.resources.home_filled
+import com.anipoex.ui.resources.settings
+import com.anipoex.ui.resources.settings_filled
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+
+private enum class Destination(val icon: DrawableResource, val selectedIcon: DrawableResource) {
+  Home(Res.drawable.home, Res.drawable.home_filled),
+  Manga(Res.drawable.book_2, Res.drawable.book_2_filled),
+  Extensions(Res.drawable.extension, Res.drawable.extension_filled),
+  Settings(Res.drawable.settings, Res.drawable.settings_filled),
+}
+
+private val PanesSaver =
+  listSaver<Panes, Any?>(
+    save = { listOf(it.manga, it.shown.name, it.library) },
+    restore = { (manga, shown, library) ->
+      Panes(0, manga = manga as Int?, shown = Shown.valueOf(shown as String), library = library as Int?)
+    },
+  )
+
+@Composable
+internal fun AdaptiveShell() {
+  var destination by rememberSaveable { mutableStateOf(Destination.Manga) }
+
+  BoxWithConstraints(Modifier.fillMaxSize()) {
+    val rail = maxWidth >= 600.dp
+    val compact = isCompact(maxWidth.value.toInt(), maxHeight.value.toInt())
+    val landscape = maxWidth > maxHeight
+    var chosen by
+      rememberSaveable(stateSaver = PanesSaver) {
+        mutableStateOf(Panes(0, shown = if (landscape) Shown.Both else Shown.Library))
+      }
+
+    // The page keeps its place in the tree, and its state, when the bar becomes a rail.
+    Row {
+      if (rail) Rail(destination) { destination = it }
+      Column(Modifier.weight(1f)) {
+        val used = if (rail) WindowInsetsSides.Start else WindowInsetsSides.Bottom
+        BoxWithConstraints(
+          Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(used))
+        ) {
+          if (destination == Destination.Manga) {
+            MangaPanes(chosen.resized(maxWidth.value.toInt(), compact)) { chosen = it }
+          } else {
+            Box(Modifier.fillMaxSize(), Alignment.Center) { Text(destination.name) }
+          }
+        }
+        if (!rail) Bar(destination) { destination = it }
+      }
+    }
+  }
+}
+
+@Composable
+private fun Rail(current: Destination, onSelect: (Destination) -> Unit) {
+  WideNavigationRail {
+    Destination.entries.forEach {
+      WideNavigationRailItem(
+        selected = it == current,
+        onClick = { onSelect(it) },
+        icon = { DestinationIcon(it, it == current) },
+        label = { Text(it.name) },
+        railExpanded = false,
+      )
+    }
+  }
+}
+
+@Composable
+private fun Bar(current: Destination, onSelect: (Destination) -> Unit) {
+  ShortNavigationBar {
+    Destination.entries.forEach {
+      ShortNavigationBarItem(
+        selected = it == current,
+        onClick = { onSelect(it) },
+        icon = { DestinationIcon(it, it == current) },
+        label = { Text(it.name) },
+      )
+    }
+  }
+}
+
+@Composable
+private fun DestinationIcon(destination: Destination, selected: Boolean) {
+  val icon = if (selected) destination.selectedIcon else destination.icon
+  Icon(painterResource(icon), contentDescription = null)
+}
