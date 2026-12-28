@@ -2,5 +2,5 @@ extend schema
 @link(url: "https://specs.apollo.dev/kotlin_labs/v0.5", import: ["@typePolicy"])
 
 # One record each, so a save reaches every list; what has no id stays inside.
-extend type Media @typePolicy(keyFields: "id", embeddedFields: "title coverImage")
+extend type Media @typePolicy(keyFields: "id", embeddedFields: "title coverImage startDate endDate staff")
 extend type MediaList @typePolicy(keyFields: "id", embeddedFields: "startedAt completedAt")

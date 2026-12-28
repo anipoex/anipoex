@@ -4,10 +4,15 @@ import com.anipoex.shared.Env
 import com.anipoex.shared.anilist.graphql.DeleteTrackingMutation
 import com.anipoex.shared.anilist.graphql.KnownMangaQuery
 import com.anipoex.shared.anilist.graphql.LibraryQuery
+import com.anipoex.shared.anilist.graphql.MangaDetailQuery
+import com.anipoex.shared.anilist.graphql.MangaReadDatesQuery
 import com.anipoex.shared.anilist.graphql.SaveTrackingMutation
 import com.anipoex.shared.anilist.graphql.ViewerQuery
 import com.anipoex.shared.anilist.graphql.cache.Cache.cache
 import com.anipoex.shared.anilist.graphql.type.FuzzyDateInput
+import com.anipoex.shared.detail.MangaDetail
+import com.anipoex.shared.detail.detail
+import com.anipoex.shared.detail.readDates
 import com.anipoex.shared.library.Collection
 import com.anipoex.shared.library.Entry
 import com.anipoex.shared.library.Work
@@ -17,6 +22,7 @@ import com.anipoex.shared.library.work
 import com.anipoex.shared.session.Viewer
 import com.anipoex.shared.tracking.Edits
 import com.anipoex.shared.tracking.FuzzyDay
+import com.anipoex.shared.tracking.ReadDates
 import com.apollographql.apollo.ApolloCall
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Operation
@@ -32,6 +38,7 @@ import com.apollographql.apollo.network.http.HttpEngine
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.api.NormalizedCacheFactory
 import com.apollographql.cache.normalized.apolloStore
+import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -69,6 +76,22 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
   suspend fun knownLibrary(user: Int): Collection? = known(LibraryQuery(user))?.read()
 
   suspend fun knownWork(manga: Int): Work? = known(KnownMangaQuery(manga))?.Media?.mangaWork?.work()
+
+  suspend fun manga(token: String, id: Int): MangaDetail =
+    ask(MangaDetailQuery(id), token).Media?.detail() ?: throw DefaultApolloException("AniList did not return the manga")
+
+  suspend fun knownManga(id: Int): MangaDetail? = known(MangaDetailQuery(id))?.Media?.detail()
+
+  /** Read anew each time, and never kept. */
+  suspend fun readDates(token: String, user: Int, manga: Int, rereading: Boolean): ReadDates {
+    val query = client.query(MangaReadDatesQuery(user, manga)).fetchPolicy(FetchPolicy.NetworkOnly).doNotStore(true)
+    val pages = answer(query, token)
+    return readDates(
+      pages.latest?.activities.orEmpty().mapNotNull { it?.readActivity },
+      pages.earliest?.activities.orEmpty().mapNotNull { it?.readActivity },
+      rereading,
+    )
+  }
 
   /** Only [edits] go out, so the rest stays as AniList has it. [names] are the custom lists. */
   suspend fun save(token: String, manga: Int, key: Int?, edits: Edits, names: List<String>): Entry {

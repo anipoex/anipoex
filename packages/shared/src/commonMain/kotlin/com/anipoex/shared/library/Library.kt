@@ -169,6 +169,9 @@ internal class AniListLibrary(
 
   override fun find(manga: Int): MangaItem? = shelves.find(manga)?.item
 
+  /** What is known of a manga without asking. */
+  fun work(manga: Int): Work? = shelves.find(manga)?.work
+
   override fun tracking(manga: Int): TrackingForm? = shelves.find(manga)?.form
 
   override fun save(manga: Int, before: TrackingForm, after: TrackingForm): Job? {

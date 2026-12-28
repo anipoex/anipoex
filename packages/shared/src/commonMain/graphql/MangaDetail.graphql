@@ -1,0 +1,45 @@
+query MangaDetail($id: Int!) {
+  Media(id: $id, type: MANGA) {
+    ...MangaWork
+    description
+    format
+    countryOfOrigin
+    startDate {
+      year
+    }
+    endDate {
+      year
+    }
+    staff(perPage: 6, sort: RELEVANCE) {
+      edges {
+        role
+        node {
+          id
+          name {
+            full
+          }
+        }
+      }
+    }
+  }
+}
+
+# The newest reads and the first ones. AniList merges a run into "118 - 120".
+query MangaReadDates($userId: Int!, $mediaId: Int!) {
+  latest: Page(perPage: 50) {
+    activities(userId: $userId, mediaId: $mediaId, type: MANGA_LIST, sort: ID_DESC) {
+      ...ReadActivity
+    }
+  }
+  earliest: Page(perPage: 10) {
+    activities(userId: $userId, mediaId: $mediaId, type: MANGA_LIST, sort: ID) {
+      ...ReadActivity
+    }
+  }
+}
+
+fragment ReadActivity on ListActivity {
+  createdAt
+  status
+  progress
+}

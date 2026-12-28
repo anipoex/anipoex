@@ -17,10 +17,15 @@ internal class Work(
   val color: String?,
   val publication: Publication?,
   val chapters: Int?,
-  /** Every title and synonym, in lower case. */
-  val names: List<String>,
+  val english: String?,
+  val romaji: String?,
+  val native: String?,
+  val synonyms: List<String>,
   val genres: List<String>,
 ) {
+  /** Every title and synonym, in lower case. */
+  val names = (listOf(title, english, romaji, native) + synonyms).filterNotNull().map { it.lowercase() }.distinct()
+
   val sortTitle = title?.let(::sortTitle)
 }
 
@@ -44,23 +49,20 @@ internal class Entry(
 internal fun Edits.over(form: TrackingForm, names: List<String>) =
   over(form).run { copy(lists = names.filter { it in lists }) }
 
-internal fun MangaWork.work(): Work {
-  val shown = title?.userPreferred?.takeIf { it.isNotEmpty() }
-  return Work(
+internal fun MangaWork.work() =
+  Work(
     id = id,
-    title = shown,
+    title = title?.userPreferred?.takeIf { it.isNotEmpty() },
     cover = coverImage?.large,
     color = coverImage?.color,
     publication = status?.shown(),
     chapters = chapters,
-    names =
-      (listOf(shown, title?.english, title?.romaji, title?.native) + synonyms.orEmpty())
-        .filterNotNull()
-        .map { it.lowercase() }
-        .distinct(),
+    english = title?.english,
+    romaji = title?.romaji,
+    native = title?.native,
+    synonyms = synonyms.orEmpty().filterNotNull(),
     genres = genres.orEmpty().filterNotNull(),
   )
-}
 
 internal fun MangaTracking.entry(work: Work, names: List<String>): Entry {
   // Every custom list by name, true for those holding the entry.
