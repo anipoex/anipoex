@@ -1,9 +1,13 @@
 import Shared
 import SwiftUI
 
+/// Sliding 2000 cards to a new order froze the app for almost half a second.
+let slideLimit = 500
+
 /// What a narrow library shows beside an open manga.
 struct MangaRows: View {
   let manga: [MangaItem]
+  let answer: Int
   let open: Int?
   let top: () -> Int
   let onTop: (Int) -> Void
@@ -29,7 +33,7 @@ struct MangaRows: View {
           #endif
       }
       .listStyle(.plain)
-      .animation(reduceMotion ? nil : .smooth, value: manga.map(\.id))
+      .animation(reduceMotion || manga.count > slideLimit ? nil : .smooth, value: manga.map(\.id))
       // Its first report, before it is placed, would erase where the grid was.
       .modifier(TopOfList(count: manga.count) { if placed { onTop($0) } })
       .onAppear {
@@ -37,7 +41,17 @@ struct MangaRows: View {
         if !placed, manga.indices.contains(top), top > 0 { list.scrollTo(manga[top].id, anchor: .top) }
         placed = true
       }
+      #if os(iOS)
+        // Sliding and going to the top at once left the list blank for a moment.
+        .id(answer)
+        .transition(.opacity)
+      #else
+        .onChange(of: answer) { if let first = manga.first { list.scrollTo(first.id, anchor: .top) } }
+      #endif
     }
+    #if os(iOS)
+      .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: answer)
+    #endif
   }
 }
 

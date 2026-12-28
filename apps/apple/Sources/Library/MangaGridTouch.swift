@@ -7,6 +7,7 @@
 
   struct MangaGrid: View {
     let manga: [MangaItem]
+    let answer: Int
     let options: ListOptions
     let width: CGFloat
     let open: Int?
@@ -50,13 +51,14 @@
             .accessibilityAddTraits(open == Int(item.id) ? .isSelected : [])
           }
         }
-        .animation(reduceMotion ? nil : .smooth, value: manga.map(\.id))
+        .animation(reduceMotion || manga.count > slideLimit ? nil : .smooth, value: manga.map(\.id))
         .padding(.horizontal, gutter)
         .padding(.vertical, 12)
       }
       .scrollPosition($position)
       // As in `MangaRows`: the first report comes before the list is placed.
       .modifier(TopOfList(count: manga.count) { if placed { onTop($0) } })
+      .onChange(of: answer) { position.scrollTo(edge: .top) }
       .onAppear {
         if !placed, let first, top() > 0 { position.scrollTo(id: first.id, anchor: .top) }
         placed = true

@@ -49,7 +49,7 @@ private struct MangaListPage: View {
 
   @State private var manga: [MangaItem]?
   @State private var asked: Question?
-  /// A new identity is the plain way back to the top.
+  /// Goes up with every new question, which starts at the top.
   @State private var answer = 0
 
   private var question: Question {
@@ -111,24 +111,23 @@ private struct MangaListPage: View {
             nothing
           #endif
         } else if asRows {
-          MangaRows(manga: manga, open: open, top: top, onTop: onTop) { open($0, full: false) }
+          MangaRows(manga: manga, answer: answer, open: open, top: top, onTop: onTop) { open($0, full: false) }
         } else {
           #if os(macOS)
             GeometryReader { page in
               MangaGrid(
-                manga: manga, options: model.options, width: width, bar: page.safeAreaInsets.top, open: open,
-                top: top, onTop: onTop, onOpen: open
+                manga: manga, answer: answer, options: model.options, width: width, bar: page.safeAreaInsets.top,
+                open: open, top: top, onTop: onTop, onOpen: open
               )
               .ignoresSafeArea(edges: .top)
             }
           #else
             MangaGrid(
-              manga: manga, options: model.options, width: width, open: open,
+              manga: manga, answer: answer, options: model.options, width: width, open: open,
               top: top, onTop: onTop, onOpen: open)
           #endif
         }
       }
-      .id(answer)
       .safeAreaInset(edge: .bottom, spacing: 0) {
         if model.state.failed {
           Label("Couldn't refresh your library", systemImage: "wifi.slash")

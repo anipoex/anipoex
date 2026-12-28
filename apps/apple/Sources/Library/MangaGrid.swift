@@ -10,6 +10,7 @@
   /// again and dropped most frames of a fast scroll.
   struct MangaGrid: NSViewRepresentable {
     let manga: [MangaItem]
+    let answer: Int
     let options: ListOptions
     let width: CGFloat
     /// The window's toolbar, which the cards scroll under: AppKit doesn't see it here.
@@ -66,6 +67,11 @@
 
     func show(_ next: MangaGrid) {
       let before = grid
+      if next.answer != before.answer {
+        start = nil
+        scroll(to: 0)
+        view?.layoutSubtreeIfNeeded()
+      }
       // Loads the old cards first, so the new ones have something to move from.
       let loaded = view?.numberOfItems(inSection: 0) == before.manga.count
       grid = next
@@ -88,7 +94,11 @@
         // One that also scrolls would move the cards twice.
         let still = top == 0 || index == nil || index == top
         if loaded, still, view.window != nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-          slide(from: before.manga, to: next.manga)
+          if max(before.manga.count, next.manga.count) > slideLimit {
+            fade()
+          } else {
+            slide(from: before.manga, to: next.manga)
+          }
         } else {
           view.reloadData()
         }
@@ -97,6 +107,13 @@
         if !still, let index { scroll(to: index) }
       }
       refresh()
+    }
+
+    private func fade() {
+      let fade = CATransition()
+      fade.duration = 0.3
+      view?.superview?.layer?.add(fade, forKey: "fade")
+      view?.reloadData()
     }
 
     private func slide(from old: [MangaItem], to new: [MangaItem]) {
