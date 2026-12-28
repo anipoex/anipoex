@@ -1,0 +1,24 @@
+# Repeats the root's: Biome reads only this file.
+node_modules/
+dist/
+.expo/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# the Android release key, beside its keystore.properties
+keystore.properties
+*.jks
+
+# local env files
+.env*.local
+
+# local native modules: their sources are tracked, their build output is not
+modules/*/android/build/
+modules/*/android/.gradle/
+modules/*/android/.cxx/

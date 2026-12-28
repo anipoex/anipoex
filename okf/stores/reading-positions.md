@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Reading positions
 description: Per manga, the chapter being read and the page on screen, kept until that chapter is read; synced so any device continues there.
-resource: ../../src/features/manga/state/reading-positions.ts
+resource: ../../apps/expo/src/features/manga/state/reading-positions.ts
 tags: [reader, chapters, sync, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-18T00:00:00Z }
 ---

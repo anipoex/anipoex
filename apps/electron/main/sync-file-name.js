@@ -1,0 +1,6 @@
+// Here, not in apps/expo: the packaged app holds only this folder.
+const NAME = /^anipoex-[a-z-]+(\.[a-z0-9]+)?\.json$/;
+
+/** Exact on purpose: a cloud client's conflict copy holds stale records. */
+export const isSyncFileName = (name) =>
+  typeof name === "string" && NAME.test(name);

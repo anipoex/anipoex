@@ -2,7 +2,7 @@
 type: Domain Concept
 title: Community stats
 description: What AniList's readers say about a manga — weighted score, members and best all-time rank — where cover cards show them in place of the viewer's own progress, and the detail's cover popover.
-resource: ../../src/features/manga/utils/community-stats.ts
+resource: ../../apps/expo/src/features/manga/utils/community-stats.ts
 tags: [manga, anilist, discovery]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
 ---

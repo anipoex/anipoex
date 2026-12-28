@@ -2,7 +2,7 @@
 type: Persisted Store
 title: MangaUpdates account
 description: The MangaUpdates sign-in on this device: its session token and the username.
-resource: ../../src/features/trackers/state/account/
+resource: ../../apps/expo/src/features/trackers/state/account/
 tags: [persistence, mangaupdates, tracker, auth]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T00:00:00Z }
 ---

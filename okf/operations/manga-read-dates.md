@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: MangaReadDates
 description: The viewer's list activity for one manga, newest and oldest first, to date a Completed set long after the last chapter.
-resource: ../../src/features/manga/graphql/manga-read-dates.gql
+resource: ../../apps/expo/src/features/manga/graphql/manga-read-dates.gql
 tags: [tracking, activity]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-15T00:00:00Z }
 ---

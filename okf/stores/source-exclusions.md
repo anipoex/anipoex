@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Source exclusions
 description: Which sources are dropped from each manga's list, and why.
-resource: ../../src/features/manga/state/exclusions.ts
+resource: ../../apps/expo/src/features/manga/state/exclusions.ts
 tags: [sources, exclusions, persistence]
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-10-20T00:00:00Z }
 ---

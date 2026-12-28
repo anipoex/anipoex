@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Reader pages
 description: The page images the reader shows, as their source's own client downloaded them.
-resource: ../../modules/extension-runtime/android/src/main/java/anipoex/runtime/PageCache.kt
+resource: ../../packages/extension-runtime/android/src/main/java/anipoex/runtime/PageCache.kt
 tags: [extensions, reader, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-22T00:00:00Z }
 ---

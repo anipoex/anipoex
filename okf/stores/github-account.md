@@ -2,7 +2,7 @@
 type: Persisted Store
 title: GitHub account
 description: The GitHub connection sync uses: the token, who it belongs to and the sync gist.
-resource: ../../src/features/sync/state/github/
+resource: ../../apps/expo/src/features/sync/state/github/
 tags: [sync, github, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-15T00:00:00Z }
 ---

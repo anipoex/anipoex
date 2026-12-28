@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Chosen source
 description: The source picked for each manga, keyed by manga key (the AniList id for AniList manga).
-resource: ../../src/features/manga/state/source.ts
+resource: ../../apps/expo/src/features/manga/state/source.ts
 tags: [sources, preferences, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-21T00:00:00Z }
 ---

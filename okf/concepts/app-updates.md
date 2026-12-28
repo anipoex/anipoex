@@ -2,7 +2,7 @@
 type: Concept
 title: App updates
 description: Which version the app runs, where newer ones come from, and when the Android, iOS and desktop apps offer one.
-resource: ../../src/features/updates/state/updates.ts
+resource: ../../apps/expo/src/features/updates/state/updates.ts
 tags: [updates, releases, version]
 generated: { by: claude-code, at: 2026-11-20T00:00:00Z }
 ---

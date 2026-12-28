@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Pending entries
 description: Every change to an AniList list entry, kept on the device per manga until AniList has it.
-resource: ../../src/features/manga/state/pending-entries.ts
+resource: ../../apps/expo/src/features/manga/state/pending-entries.ts
 tags: [tracking, offline, persistence]
 generated: { by: claude-code, at: 2026-11-16T00:00:00Z }
 ---

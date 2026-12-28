@@ -1,0 +1,22 @@
+{
+  "name": "anipoex-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "main/main.js",
+  "scripts": {
+    "start": "bun scripts/ensure-runtime.js && electron .",
+    "check": "../expo/node_modules/.bin/biome check",
+    "build:web": "cd ../expo && bunx expo export -p web",
+    "build:runtime": "../expo/android/gradlew -p ../../packages/extension-runtime/jvm installDist jlinkRuntime",
+    "dist": "bun run build:web && bun run build:runtime && electron-builder --mac",
+    "dist:win": "bun run build:web && bun scripts/ensure-runtime.js && electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "45.2.1",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "@hyzyla/pdfium": "3.0.1"
+  }
+}

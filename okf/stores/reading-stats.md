@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Reading stats
 description: The viewer's reads and top genres from AniList, kept per user so Home's card and the Stats screen show at once.
-resource: ../../src/features/stats/state/reading-stats.ts
+resource: ../../apps/expo/src/features/stats/state/reading-stats.ts
 tags: [stats, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T00:00:00Z }
 ---

@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: ForumReplies
 description: One thread's top-level comments, 25 a page, oldest first, each with its whole reply tree.
-resource: ../../src/features/manga/graphql/thread-comments.gql
+resource: ../../apps/expo/src/features/manga/graphql/thread-comments.gql
 tags: [manga, discussions, community]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T00:00:00Z }
 ---

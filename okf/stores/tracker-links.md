@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Tracker links
 description: For each AniList manga, the series the user linked on other tracking sites.
-resource: ../../src/features/trackers/state/tracker-links.ts
+resource: ../../apps/expo/src/features/trackers/state/tracker-links.ts
 tags: [persistence, sync, tracker, mangaupdates]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T00:00:00Z }
 ---

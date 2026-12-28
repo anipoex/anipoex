@@ -4,7 +4,7 @@ anipoex runs [Mihon](https://github.com/mihonapp/mihon) extensions (extensions-l
 
 ## Overview
 
-Every platform answers the same `RuntimeApi` (`src/features/extensions/runtime/runtime.ts`), so the screens don't know where the extensions run. Below the bridge, all three load the same host classes (`eu.kanade.tachiyomi.*`, in `modules/extension-runtime/android/src/main/java`), the API extensions are compiled against. Android runs them in ART; desktop and iOS compile them into one JVM jar (`modules/extension-runtime/jvm`) with Android shims, reached through a single entry point, `Bridge.call(method, json)`.
+Every platform answers the same `RuntimeApi` (`apps/expo/src/features/extensions/runtime/runtime.ts`), so the screens don't know where the extensions run. Below the bridge, all three load the same host classes (`eu.kanade.tachiyomi.*`, in `packages/extension-runtime/android/src/main/java`), the API extensions are compiled against. Android runs them in ART; desktop and iOS compile them into one JVM jar (`packages/extension-runtime/jvm`) with Android shims, reached through a single entry point, `Bridge.call(method, json)`.
 
 ```mermaid
 flowchart TD
@@ -46,7 +46,7 @@ flowchart TD
 5. **JVM sidecar**: a child process speaking JSON lines on stdin/stdout.
 6. **Expo module** `ExtensionRuntimeModule.swift`.
 7. **Embedded JVM**: inside the app, reached over JNI by `JvmHost`.
-8. **JVM core** (`modules/extension-runtime/jvm`): `Bridge.call`, apksig, dex repair, dex2jar, Android shims.
+8. **JVM core** (`packages/extension-runtime/jvm`): `Bridge.call`, apksig, dex repair, dex2jar, Android shims.
 9. **Host classes** `eu.kanade.tachiyomi.*`: one source, compiled into the Android app and into the JVM core.
 
 Desktop and iOS share `bridgeRuntime` (`runtime/utils/bridge-runtime.ts`), which turns the `{result}` / `{error}` envelope that `Bridge.call` returns into `RuntimeApi`. The web app in a browser has no bridge, so `runtime.ts` answers with an empty list and a "runs in the Android, iOS and desktop apps" error.
@@ -78,7 +78,7 @@ Grey stays in JavaScript; blue crosses into the runtime.
 6. **Chapters**: the list from the source.
 7. **Read**: the chapter's pages from the source.
 
-Repos, the catalog and the picked source are JavaScript (`src/features/extensions`, `src/features/manga`); only installing and calling a source cross into the runtime.
+Repos, the catalog and the picked source are JavaScript (`apps/expo/src/features/extensions`, `apps/expo/src/features/manga`); only installing and calling a source cross into the runtime.
 
 `pages(sourceId, chapterUrl, memo?)` returns `[{ index, imageUrl, headers }]`: the chapter's images with the headers each one needs (Referer, for example). `pageImage` fetches one through the source's own client, so its interceptors run (some unscramble the image), and the reader shows that file. `memo` is the chapter's `SChapter.memo` from `chapters`, as an opaque JSON string (null when empty): lib 1.6 sources store data there while listing and read it back in `getPageList`, so the reader passes it along. Downloads use the same client: `stagePage(sourceId, page, stage, name)` fetches a page into a chapter's staging folder, `pack(stage, comicInfo)` zips the staged pages (stored as fetched) and `ComicInfo.xml` into one CBZ and returns its URI, `dropStage(stage)` discards a staging folder, and `unpack(cbzUri, key)` extracts a CBZ's pages as local pages for the reader, keeping the last 3 chapters unpacked, and `unpacked(key)` returns those pages without opening the CBZ (null when the chapter isn't unpacked). A staging id is the chapter's key with `-` for `/`.
 
@@ -120,7 +120,7 @@ flowchart TD
 
 ## Android
 
-The Android runtime lives in `modules/extension-runtime/android`: an Expo module (`ExtensionRuntimeModule.kt`) plus the `eu.kanade.tachiyomi.*` host classes, adapted from Mihon and compiled into the app. These are the same source files the JVM core compiles for desktop and iOS, but Android doesn't use the JVM core itself. JS reaches it through `src/features/extensions/runtime/runtime.android.ts` (`requireNativeModule("ExtensionRuntime")`). An installed extension is the repository's APK, stored privately as `files/exts/<pkg>.ext` (read-only) and loaded with a `DelegateLastClassLoader` whose parent is the app's class loader, so the extension's own classes win and the host API comes from the app. ART runs the dex as is: no JVM, no dex repair, no dex2jar. Both extensions-lib 1.4 (RxJava) and 1.6 (suspend) are supported; signatures are read by `PackageManager`, the icon is extracted from the APK, and consumer R8 rules keep the host API in release builds.
+The Android runtime lives in `packages/extension-runtime/android`: an Expo module (`ExtensionRuntimeModule.kt`) plus the `eu.kanade.tachiyomi.*` host classes, adapted from Mihon and compiled into the app. These are the same source files the JVM core compiles for desktop and iOS, but Android doesn't use the JVM core itself. JS reaches it through `apps/expo/src/features/extensions/runtime/runtime.android.ts` (`requireNativeModule("ExtensionRuntime")`). An installed extension is the repository's APK, stored privately as `files/exts/<pkg>.ext` (read-only) and loaded with a `DelegateLastClassLoader` whose parent is the app's class loader, so the extension's own classes win and the host API comes from the app. ART runs the dex as is: no JVM, no dex repair, no dex2jar. Both extensions-lib 1.4 (RxJava) and 1.6 (suspend) are supported; signatures are read by `PackageManager`, the icon is extracted from the APK, and consumer R8 rules keep the host API in release builds.
 
 ```mermaid
 sequenceDiagram
@@ -204,7 +204,7 @@ Known limits:
 
 ## macOS desktop
 
-Electron (`desktop/`) shows the web export and starts the JVM core as a child process, the sidecar. The renderer reaches it only through the preload's `window.anipoex`: `runtime(method, args)` for `RuntimeApi`, and `signIn(url)` for AniList. The main process accepts calls only from the app's own origin and only for `RuntimeApi` methods. The packaged app serves the web export as `app://anipoex/` and bundles a trimmed JRE (`java.base` + `jdk.crypto.ec`), so it needs neither Metro nor an installed Java.
+Electron (`apps/electron/`) shows the web export and starts the JVM core as a child process, the sidecar. The renderer reaches it only through the preload's `window.anipoex`: `runtime(method, args)` for `RuntimeApi`, and `signIn(url)` for AniList. The main process accepts calls only from the app's own origin and only for `RuntimeApi` methods. The packaged app serves the web export as `app://anipoex/` and bundles a trimmed JRE (`java.base` + `jdk.crypto.ec`), so it needs neither Metro nor an installed Java.
 
 ```mermaid
 sequenceDiagram
@@ -247,15 +247,15 @@ Blue is the renderer, yellow Electron's main process, green the JVM.
 
 - Requests carry an `id` and run concurrently; replies can come back in any order.
 - If the JVM exits, pending calls get an error and the next call starts it again.
-- Page images: the renderer can't send headers, so the main process rewrites each page's `imageUrl` to `anipoex-page://p/<random id>` and serves it itself with the source's headers (`desktop/main/requests/pages.js`). It serves only URLs a `pages` reply returned (the latest 1000, in memory), only http(s) upstream, never a document (415 for `text/*`, HTML, JavaScript or non-image XML; images keep their `Content-Type`, anything else goes out as `application/octet-stream`), and drops `Origin` (Electron's `net.fetch` fails any request that carries one). The page URLs are unguessable capability URLs (random ids), so the scheme needs no origin check.
+- Page images: the renderer can't send headers, so the main process rewrites each page's `imageUrl` to `anipoex-page://p/<random id>` and serves it itself with the source's headers (`apps/electron/main/requests/pages.js`). It serves only URLs a `pages` reply returned (the latest 1000, in memory), only http(s) upstream, never a document (415 for `text/*`, HTML, JavaScript or non-image XML; images keep their `Content-Type`, anything else goes out as `application/octet-stream`), and drops `Origin` (Electron's `net.fetch` fails any request that carries one). The page URLs are unguessable capability URLs (random ids), so the scheme needs no origin check.
 - AniList sign-in opens its own window; the main process reads the token from the redirect without loading it.
-- Data lives in `~/Library/Application Support/anipoex/` (`anipoex-desktop/` in development). See [desktop/README.md](../desktop/README.md).
+- Data lives in `~/Library/Application Support/anipoex/` (`anipoex-desktop/` in development). See [apps/electron/README.md](../apps/electron/README.md).
 
 Known limits: macOS arm64 only, unsigned; no Cloudflare challenge solving; no source settings screen; Android APIs outside the shims (`Handler`, graphics) fail in the few extensions that use them.
 
 ## iOS
 
-iOS has no JVM and doesn't allow JIT, so the app carries its own Java runtime: an interpreter-only OpenJDK Zero (JDK 27, `java.base` only), downloaded from a pinned Mangatan release and packaged as `AnipoexJDK.xcframework` by `modules/extension-runtime/ios/scripts/prepare-runtime.sh`. The simulator slice is the same static library retagged for the simulator, plus an `mprotect` wrapper, because the simulator denies executable memory that Zero never actually runs. `JvmHost.m` boots that runtime once, on the first call, and talks over JNI to the same JVM core the desktop app uses (`modules/extension-runtime/jvm`, entry `Bridge.call`), so installing and running an extension works exactly as on desktop. The Expo module `ExtensionRuntime` exposes a single `call(method, argsJson)`, and `runtime.ios.ts` turns it into `RuntimeApi` with the shared `bridgeRuntime`. Sideload only: the App Store doesn't allow apps that download executable code.
+iOS has no JVM and doesn't allow JIT, so the app carries its own Java runtime: an interpreter-only OpenJDK Zero (JDK 27, `java.base` only), downloaded from a pinned Mangatan release and packaged as `AnipoexJDK.xcframework` by `packages/extension-runtime/ios/scripts/prepare-runtime.sh`. The simulator slice is the same static library retagged for the simulator, plus an `mprotect` wrapper, because the simulator denies executable memory that Zero never actually runs. `JvmHost.m` boots that runtime once, on the first call, and talks over JNI to the same JVM core the desktop app uses (`packages/extension-runtime/jvm`, entry `Bridge.call`), so installing and running an extension works exactly as on desktop. The Expo module `ExtensionRuntime` exposes a single `call(method, argsJson)`, and `runtime.ios.ts` turns it into `RuntimeApi` with the shared `bridgeRuntime`. Sideload only: the App Store doesn't allow apps that download executable code.
 
 ```mermaid
 sequenceDiagram

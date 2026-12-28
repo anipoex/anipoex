@@ -7,6 +7,7 @@ Thanks for helping with Anipoex. This page covers building the app, the stack it
 Needs [Bun](https://bun.sh), Xcode for iOS and Android Studio for Android. Anipoex runs as an Expo [development build](https://docs.expo.dev/develop/development-builds/introduction/), not Expo Go.
 
 ```bash
+cd apps/expo       # every command on this page runs from here
 bun install
 bun run ios        # or: bun run android
 bun start          # Metro, for later runs
@@ -31,7 +32,7 @@ Create the AniList clients at [anilist.co/settings/developer](https://anilist.co
 <summary>Web and desktop</summary>
 
 - **Web**: `bun run web`.
-- **Desktop (macOS, Windows)**: start Metro, then `bun run desktop`. See [desktop/README.md](desktop/README.md) for building the JVM sidecar.
+- **Desktop (macOS, Windows)**: start Metro, then `bun run desktop`. See [apps/electron/README.md](apps/electron/README.md) for building the JVM sidecar.
 
 </details>
 
@@ -41,7 +42,7 @@ Create the AniList clients at [anilist.co/settings/developer](https://anilist.co
 ```bash
 bun run typecheck
 bun run check      # Biome
-bun test
+bun test           # and in apps/electron: bun test, bun run check
 bun run codegen    # after changing a .gql operation
 ```
 
@@ -58,11 +59,11 @@ Each one builds from the native project `bun run ios` or `bun run android` (or `
 | `bun run android:release` | Release app on an emulator or a cabled phone | the debug key | trying a release build, no Metro |
 | `bun run ios:ipa` | `ios/dist/anipoex-<version>.ipa` | ad hoc, with the app's entitlements | installing through SideStore or AltStore |
 | `bun run android:apk` | `android/dist/anipoex-<version>.apk` | the release key | the same APK as a GitHub release |
-| `bun run desktop:dmg` | `desktop/dist/anipoex-<version>-arm64.dmg` | ad hoc | the macOS app, see [desktop/README.md](desktop/README.md#packaged-app) |
-| `bun run desktop:exe` | `desktop/dist/anipoex-<version>-x64-setup.exe` | nothing | the Windows installer, on Windows only, see [desktop/README.md](desktop/README.md#windows) |
+| `bun run desktop:dmg` | `apps/electron/dist/anipoex-<version>-arm64.dmg` | ad hoc | the macOS app, see [apps/electron/README.md](apps/electron/README.md#packaged-app) |
+| `bun run desktop:exe` | `apps/electron/dist/anipoex-<version>-x64-setup.exe` | nothing | the Windows installer, on Windows only, see [apps/electron/README.md](apps/electron/README.md#windows) |
 
 - **`android:release`** is signed with the debug key, so it doesn't install over a release APK: uninstall first.
-- **`android:apk`** needs `keystore.properties` at the repo root, next to its `.jks`. Both are ignored by git:
+- **`android:apk`** needs `keystore.properties` in `apps/expo`, next to its `.jks`. Both are ignored by git:
 
   ```properties
   storeFile=anipoex-release.jks
@@ -111,17 +112,17 @@ Publishing the release starts `.github/workflows/release.yml`, which builds the 
 
 ```
 anipoex/
-├── src/
-│   ├── app/              # Expo Router routes (thin wrappers)
-│   ├── features/         # screens and logic by feature (manga, extensions, sync, settings…)
-│   ├── components/       # ui, layout, blocks, native
-│   ├── state/            # app-wide stores (settings, theme)
-│   └── utils/
-├── modules/              # local Expo modules, incl. the extension runtime
-├── desktop/              # Electron app and JVM sidecar
-├── okf/                  # domain knowledge (what each record and rule means)
-├── docs/                 # guides with diagrams
-└── scripts/              # app icon generator, IPA and APK builds
+├── apps/
+│   ├── expo/                 # today's app on iOS, Android and web
+│   │   ├── src/              # app (routes), features, components, state, utils
+│   │   ├── modules/          # local Expo modules
+│   │   ├── docs/             # app structure, memory, app icon
+│   │   └── scripts/          # app icon generator, IPA and APK builds
+│   └── electron/             # desktop app and JVM sidecar, showing expo's web export
+├── packages/
+│   └── extension-runtime/    # runs Mihon extensions, on every platform
+├── okf/                      # domain knowledge (what each record and rule means)
+└── docs/                     # guides with diagrams
 ```
 
 </details>
@@ -135,4 +136,4 @@ anipoex/
 3. Run `bun run typecheck`, `bun run check` and `bun test`
 4. Open a pull request
 
-Code conventions live in [AGENTS.md](AGENTS.md) and [docs/app-structure.md](docs/app-structure.md); what each record and rule means lives in [okf/](okf/index.md).
+Code conventions live in [AGENTS.md](AGENTS.md) and [apps/expo/AGENTS.md](apps/expo/AGENTS.md), [apps/expo/docs/app-structure.md](apps/expo/docs/app-structure.md); what each record and rule means lives in [okf/](okf/index.md).

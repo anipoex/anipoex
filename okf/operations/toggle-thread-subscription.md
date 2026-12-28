@@ -2,7 +2,7 @@
 type: GraphQL Mutation
 title: ToggleThreadSubscription
 description: Subscribe the viewer to a thread, or unsubscribe.
-resource: ../../src/features/manga/graphql/thread-mutations.gql
+resource: ../../apps/expo/src/features/manga/graphql/thread-mutations.gql
 tags: [manga, discussions, mutation]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T00:00:00Z }
 ---

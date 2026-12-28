@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Manual matches
 description: The page of a manga on a source that the user picked by hand from a title search.
-resource: ../../src/features/manga/state/manual-matches.ts
+resource: ../../apps/expo/src/features/manga/state/manual-matches.ts
 tags: [sources, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-21T00:00:00Z }
 ---

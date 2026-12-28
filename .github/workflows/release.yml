@@ -17,6 +17,11 @@ env:
 concurrency:
   group: release-${{ github.ref_name }}
 
+# The apps live in apps/; only `run` steps start there.
+defaults:
+  run:
+    working-directory: apps/expo
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -25,10 +30,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version-file: package.json
+          bun-version-file: apps/expo/package.json
       - uses: actions/setup-node@v7
         with:
-          node-version-file: package.json
+          node-version-file: apps/expo/package.json
           package-manager-cache: false
       - uses: actions/setup-java@v6
         with:
@@ -57,7 +62,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: android-mapping
-          path: android/dist/anipoex-*-mapping.txt
+          path: apps/expo/android/dist/anipoex-*-mapping.txt
       - name: Upload
         run: |
           apk="anipoex-$RELEASE_TAG.apk"
@@ -79,10 +84,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version-file: package.json
+          bun-version-file: apps/expo/package.json
       - uses: actions/setup-node@v7
         with:
-          node-version-file: package.json
+          node-version-file: apps/expo/package.json
           package-manager-cache: false
       # The extension runtime's jars build with Gradle.
       - uses: actions/setup-java@v6
@@ -100,7 +105,7 @@ jobs:
       - run: bunx expo prebuild --no-install
       - run: bun run extensions:ios-runtime
       - run: pod install
-        working-directory: ios
+        working-directory: apps/expo/ios
 
       - run: scripts/ipa/build.sh
 
@@ -118,7 +123,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   # An unsigned DMG for Apple Silicon Macs: macOS blocks a downloaded copy's
-  # first open until it's allowed (desktop/README.md, Packaged app).
+  # first open until it's allowed (apps/electron/README.md, Packaged app).
   macos:
     runs-on: macos-26
     timeout-minutes: 60
@@ -126,10 +131,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version-file: package.json
+          bun-version-file: apps/expo/package.json
       - uses: actions/setup-node@v7
         with:
-          node-version-file: package.json
+          node-version-file: apps/expo/package.json
           package-manager-cache: false
       # The extension server's toolchain and the JVM it bundles.
       - uses: actions/setup-java@v6
@@ -139,7 +144,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - run: bun install --frozen-lockfile
-      - run: bun install --cwd desktop --frozen-lockfile
+      - run: bun install --cwd ../electron --frozen-lockfile
       - name: Write .env.local
         run: printf '%s\n' "$ENV_LOCAL" > .env.local
         env:
@@ -151,7 +156,7 @@ jobs:
       - name: Upload
         run: |
           dmg="anipoex-$RELEASE_TAG-arm64.dmg"
-          mv "desktop/dist/anipoex-${RELEASE_TAG#v}-arm64.dmg" "$dmg"
+          mv "../electron/dist/anipoex-${RELEASE_TAG#v}-arm64.dmg" "$dmg"
           gh release upload "$RELEASE_TAG" "$dmg" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
@@ -163,14 +168,15 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: apps/expo
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version-file: package.json
+          bun-version-file: apps/expo/package.json
       - uses: actions/setup-node@v7
         with:
-          node-version-file: package.json
+          node-version-file: apps/expo/package.json
           package-manager-cache: false
       # The extension server's toolchain and the JVM it bundles.
       - uses: actions/setup-java@v6
@@ -180,7 +186,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - run: bun install --frozen-lockfile
-      - run: bun install --cwd desktop --frozen-lockfile
+      - run: bun install --cwd ../electron --frozen-lockfile
       - name: Write .env.local
         run: printf '%s\n' "$ENV_LOCAL" > .env.local
         env:
@@ -192,7 +198,7 @@ jobs:
       - name: Upload
         run: |
           exe="anipoex-$RELEASE_TAG-x64-setup.exe"
-          mv "desktop/dist/anipoex-${RELEASE_TAG#v}-x64-setup.exe" "$exe"
+          mv "../electron/dist/anipoex-${RELEASE_TAG#v}-x64-setup.exe" "$exe"
           gh release upload "$RELEASE_TAG" "$exe" --clobber
         env:
           GH_TOKEN: ${{ github.token }}

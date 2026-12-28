@@ -2,7 +2,7 @@
 type: Derived Metric
 title: Unread chapters
 description: The +N a source shows, how many whole chapters past the user's progress it can be read to in order, and when another source is ahead.
-resource: ../../src/features/manga/utils/source-classify.ts
+resource: ../../apps/expo/src/features/manga/utils/source-classify.ts
 tags: [metrics, sources]
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-10-20T00:00:00Z }
 ---

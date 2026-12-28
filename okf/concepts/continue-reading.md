@@ -2,7 +2,7 @@
 type: Domain Concept
 title: Continue reading
 description: Home's section of Reading and Rereading mangas whose chosen source has chapters past the user's progress.
-resource: ../../src/features/home/utils/continue-items.ts
+resource: ../../apps/expo/src/features/home/utils/continue-items.ts
 tags: [home, sources, chapters]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:00:00Z }
 ---

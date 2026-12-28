@@ -2,7 +2,7 @@
 type: In-memory Store
 title: Extensions
 description: The extension list, rebuilt from the added repos and what is installed on the device; not persisted itself.
-resource: ../../src/features/extensions/state/extensions.ts
+resource: ../../apps/expo/src/features/extensions/state/extensions.ts
 tags: [extensions]
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-10-18T00:00:00Z }
 ---

@@ -2,7 +2,7 @@
 type: REST Request
 title: MangaUpdates list
 description: Reading and writing one series on the user's MangaUpdates lists, and what each field becomes there.
-resource: ../../src/features/trackers/mangaupdates/list.ts
+resource: ../../apps/expo/src/features/trackers/mangaupdates/list.ts
 tags: [mangaupdates, tracker, list-entry]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T00:00:00Z }
 ---

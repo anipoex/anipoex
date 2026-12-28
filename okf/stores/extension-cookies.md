@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Extension cookies
 description: The cookies sites set for extensions, shared by every source and kept by the runtime like a browser's.
-resource: ../../modules/extension-runtime/android/src/main/java/eu/kanade/tachiyomi/network/AndroidCookieJar.kt
+resource: ../../packages/extension-runtime/android/src/main/java/eu/kanade/tachiyomi/network/AndroidCookieJar.kt
 tags: [extensions, network, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-21T00:00:00Z }
 ---

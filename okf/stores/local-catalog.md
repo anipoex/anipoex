@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Local catalog
 description: The device's copy of the shared local catalog gist, read whole, and how its last sync went.
-resource: ../../src/features/local-catalog/state/local-catalog.ts
+resource: ../../apps/expo/src/features/local-catalog/state/local-catalog.ts
 tags: [sync, persistence, local-catalog]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T00:00:00Z }
 ---

@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: ReadingGenres
 description: The viewer's five genres with the most chapters read, all time, for the Stats screen.
-resource: ../../src/features/stats/graphql/reading-stats.gql
+resource: ../../apps/expo/src/features/stats/graphql/reading-stats.gql
 tags: [stats]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T00:00:00Z }
 ---

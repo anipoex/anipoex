@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: MangaList
 description: The viewer's manga filed under one list status, or the whole collection for a custom list, with what a card needs.
-resource: ../../src/features/manga/graphql/manga-list.gql
+resource: ../../apps/expo/src/features/manga/graphql/manga-list.gql
 tags: [manga, list, custom-list]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ---

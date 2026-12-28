@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Season offsets
 description: A manga's prequels on AniList, and per source the chapters its page counts before this manga, so a sequel numbered on from its prequel reads in AniList's numbers.
-resource: ../../src/features/manga/state/season-offsets.ts
+resource: ../../apps/expo/src/features/manga/state/season-offsets.ts
 tags: [sources, persistence, reading]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T00:00:00Z }
 ---

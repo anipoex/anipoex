@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Next seasons
 description: Sequels the user hid from suggestions or was already told about, and the finished manga a scan asked a detail for.
-resource: ../../src/features/manga/state/next-seasons.ts
+resource: ../../apps/expo/src/features/manga/state/next-seasons.ts
 tags: [sources, reading, persistence, notifications]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T00:00:00Z }
 ---

@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Manga list view
 description: How the manga grid looks — a density step relative to the screen width, and where titles and progress sit around the cover.
-resource: ../../src/state/settings/
+resource: ../../apps/expo/src/state/settings/
 tags: [manga, preferences, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ---

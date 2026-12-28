@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Seen reach
 description: Per manga, the furthest chapter this device's scans have seen and the source that had it; a new-chapter notification only tells of chapters past it.
-resource: ../../src/features/manga/state/seen-reach.ts
+resource: ../../apps/expo/src/features/manga/state/seen-reach.ts
 tags: [sources, probes, notifications, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
 ---

@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: Viewer
 description: The signed-in AniList user — id, name, large avatar and score format.
-resource: ../../src/features/auth/anilist/graphql/viewer.gql
+resource: ../../apps/expo/src/features/auth/anilist/graphql/viewer.gql
 tags: [auth, viewer]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ---

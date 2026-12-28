@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: MangaReviews
 description: One manga's reviews, most helpful first and 10 at a time, for the detail's Reviews tab past the 3 MangaDetail brings.
-resource: ../../src/features/manga/graphql/manga-reviews.gql
+resource: ../../apps/expo/src/features/manga/graphql/manga-reviews.gql
 tags: [manga, detail, reviews, community]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T00:00:00Z }
 ---

@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: MangaListCounts
 description: Every list of the viewer's manga collection with its status and entry ids, and the custom list names — the input to the counts.
-resource: ../../src/features/manga/graphql/manga-list.gql
+resource: ../../apps/expo/src/features/manga/graphql/manga-list.gql
 tags: [manga, list, counts]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ---

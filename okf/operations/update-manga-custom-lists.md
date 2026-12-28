@@ -2,7 +2,7 @@
 type: GraphQL Mutation
 title: UpdateMangaCustomLists
 description: Replace the names of the viewer's manga custom lists — how a list is made, renamed or deleted.
-resource: ../../src/features/manga/graphql/manga-list.gql
+resource: ../../apps/expo/src/features/manga/graphql/manga-list.gql
 tags: [manga, list, custom-list, mutation]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-16T00:00:00Z }
 ---

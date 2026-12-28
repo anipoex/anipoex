@@ -1,7 +1,7 @@
 # AniList operations
 
 Every GraphQL operation the app sends to AniList, one page each. Documents live in
-`src/**/*.gql` and are typed by codegen against AniList's live schema. Shared rules for
+`apps/expo/src/**/*.gql` and are typed by codegen against AniList's live schema. Shared rules for
 all of them:
 
 - Sent with the session token as `Authorization: Bearer`.

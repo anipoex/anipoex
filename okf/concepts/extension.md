@@ -37,7 +37,7 @@ install ("Extensions run in the Android, iOS and desktop apps."). Only extension
 provides what those extensions commonly use, not all of it yet: rate limiting and the
 JavaScript engine some sites need are missing, so an extension that relies on one of
 them fails when it reaches that step. A chapter's page images, in the reader and in
-[downloads](stores/downloads.md), are fetched through the source's own client, so what
+[downloads](../stores/downloads.md), are fetched through the source's own client, so what
 its interceptors do to an image (unscrambling it, say) applies. Each
 repo signs its APKs; an install is accepted only if the APK carries the repo's signing
 key, and an installed build is matched to the repo that signed it.

@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: MangaHistory
 description: The viewer's list activity, newest first and 50 at a time, for every manga or one.
-resource: ../../src/features/manga/graphql/manga-history.gql
+resource: ../../apps/expo/src/features/manga/graphql/manga-history.gql
 tags: [history, activity]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-18T00:00:00Z }
 ---

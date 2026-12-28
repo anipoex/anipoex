@@ -2,7 +2,7 @@
 type: Domain Concept
 title: Source exclusion
 description: Dropping a source for one manga, why it was dropped, and how a scan excludes bad sources by itself.
-resource: ../../src/features/manga/utils/source-exclusions.ts
+resource: ../../apps/expo/src/features/manga/utils/source-exclusions.ts
 tags: [sources, exclusions]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-21T00:00:00Z }
 ---

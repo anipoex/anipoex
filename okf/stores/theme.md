@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Theme
 description: The theme family and the light / dark / system preference.
-resource: ../../src/state/theme/
+resource: ../../apps/expo/src/state/theme/
 tags: [theme, preferences, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ---

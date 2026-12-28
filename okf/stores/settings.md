@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Settings
 description: Every setting in one table, so it can travel as one object; the device's own values kept apart.
-resource: ../../src/state/settings/
+resource: ../../apps/expo/src/state/settings/
 tags: [preferences, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-09T00:00:00Z }
 ---

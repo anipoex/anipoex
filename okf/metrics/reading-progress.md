@@ -2,7 +2,7 @@
 type: Derived Metric
 title: Reading progress
 description: What a card shows about how far the user has read — the c.N or c.N/total caption, its spoken form and the bar fraction.
-resource: ../../src/features/manga/utils/progress.ts
+resource: ../../apps/expo/src/features/manga/utils/progress.ts
 tags: [metrics, progress]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ---

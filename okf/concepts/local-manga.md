@@ -2,7 +2,7 @@
 type: Domain Concept
 title: Local manga
 description: A manga from the shared local catalog gist, not on AniList, and how its list data reads.
-resource: ../../src/features/local-catalog/utils/to-manga.ts
+resource: ../../apps/expo/src/features/local-catalog/utils/to-manga.ts
 tags: [local-catalog, list]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T00:00:00Z }
 ---

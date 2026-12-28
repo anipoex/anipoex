@@ -2,7 +2,7 @@
 type: Derived Metric
 title: Reading streak
 description: The current streak, the last 14 days and the Stats screen's week and month figures, each against the period before, worked out from the viewer's AniList list activity.
-resource: ../../src/features/stats/utils/reading-stats.ts
+resource: ../../apps/expo/src/features/stats/utils/reading-stats.ts
 tags: [metrics, stats]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T00:00:00Z }
 ---

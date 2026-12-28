@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Sync state
 description: What this device last pushed, when it last synced and why the last sync failed.
-resource: ../../src/features/sync/state/engine.ts
+resource: ../../apps/expo/src/features/sync/state/engine.ts
 tags: [sync, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-15T00:00:00Z }
 ---

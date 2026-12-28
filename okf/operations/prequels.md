@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: Prequels
 description: A prequel's own relations, to follow a manga's prequels past the nearest one.
-resource: ../../src/features/manga/graphql/manga-detail.gql
+resource: ../../apps/expo/src/features/manga/graphql/manga-detail.gql
 tags: [manga, sources]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
 ---

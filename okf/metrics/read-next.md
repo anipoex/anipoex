@@ -2,7 +2,7 @@
 type: Derived Metric
 title: Read next
 description: Suggestions from the manga the viewer read, out of the recommendations their cached details hold, with no request of its own; the year's top rated when there are none.
-resource: ../../src/features/home/utils/read-next.ts
+resource: ../../apps/expo/src/features/home/utils/read-next.ts
 tags: [home, discovery, recommendations]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
 ---

@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: ReadingActivity
 description: The viewer's manga list activity between two dates, newest first, for the reading streak and the Stats screen's week and month figures.
-resource: ../../src/features/stats/graphql/reading-stats.gql
+resource: ../../apps/expo/src/features/stats/graphql/reading-stats.gql
 tags: [stats, activity]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T00:00:00Z }
 ---

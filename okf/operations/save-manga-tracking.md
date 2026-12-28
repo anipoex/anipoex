@@ -2,7 +2,7 @@
 type: GraphQL Mutation
 title: SaveMangaTracking
 description: Create or edit the viewer's list entry for a manga — status, progress, score and both dates in one call.
-resource: ../../src/features/manga/graphql/manga-tracking.gql
+resource: ../../apps/expo/src/features/manga/graphql/manga-tracking.gql
 tags: [tracking, mutation]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ---

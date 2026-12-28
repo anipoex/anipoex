@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Search history
 description: The AniList searches the user submitted, newest first, at most 10; suggested while typing on Home.
-resource: ../../src/features/manga/state/search-history.ts
+resource: ../../apps/expo/src/features/manga/state/search-history.ts
 tags: [search, preferences, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-05T00:00:00Z }
 ---

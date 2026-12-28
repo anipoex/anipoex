@@ -2,7 +2,7 @@
 type: Domain Concept
 title: Source probe
 description: What one scan learned about one source for one manga, and the five outcomes it is classified into.
-resource: ../../src/features/manga/utils/source-probe.ts
+resource: ../../apps/expo/src/features/manga/utils/source-probe.ts
 tags: [sources, probes]
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-10-20T00:00:00Z }
 ---

@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Extension DNS
 description: The resolver extensions look hosts up with, picked in Settings.
-resource: ../../src/features/extensions/state/dns.ts
+resource: ../../apps/expo/src/features/extensions/state/dns.ts
 tags: [extensions, network, preferences, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-21T00:00:00Z }
 ---

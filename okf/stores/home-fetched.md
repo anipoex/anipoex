@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Home fetched
 description: When each Home section last came from AniList, so only stale sections are asked for again.
-resource: ../../src/features/home/state/section-refresh.ts
+resource: ../../apps/expo/src/features/home/state/section-refresh.ts
 tags: [home, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T00:00:00Z }
 ---

@@ -3,11 +3,8 @@
 # dependencies
 node_modules/
 
-# Expo
-.expo/
+# builds
 dist/
-web-build/
-expo-env.d.ts
 
 # Native
 .kotlin/
@@ -17,9 +14,6 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
-
-# Metro
-.metro-health-check*
 
 # debug
 npm-debug.*
@@ -41,18 +35,14 @@ yarn-error.*
 
 example
 
-# generated native folders
-/ios
-/android
-
 # the Android release key, beside its keystore.properties
 keystore.properties
 *.jks
 
 # local native modules: their sources are tracked, their build output is not
-modules/*/android/build/
-modules/*/android/.gradle/
-modules/*/android/.cxx/
+packages/*/android/build/
+packages/*/android/.gradle/
+packages/*/android/.cxx/
 
 # moon
 .moon/cache/

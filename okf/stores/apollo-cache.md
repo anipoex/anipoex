@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Apollo cache
 description: Every AniList response in Apollo's normalized cache, persisted as one MMKV snapshot and restored at launch.
-resource: ../../src/graphql/client.ts
+resource: ../../apps/expo/src/graphql/client.ts
 tags: [cache, persistence, apollo]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ---

@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Downloads
 description: The chapters waiting to be downloaded, and the CBZ files that make a chapter readable offline.
-resource: ../../src/features/downloads/
+resource: ../../apps/expo/src/features/downloads/
 tags: [downloads, offline, persistence]
 generated: { by: claude-code, at: 2026-11-16T00:00:00Z }
 ---

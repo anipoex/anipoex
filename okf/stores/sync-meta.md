@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Sync stamps
 description: When each record of a synced store last changed, kept apart from the stores so sync can tell which copy is newer.
-resource: ../../src/features/sync/state/sync-meta.ts
+resource: ../../apps/expo/src/features/sync/state/sync-meta.ts
 tags: [sync, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-15T00:00:00Z }
 ---

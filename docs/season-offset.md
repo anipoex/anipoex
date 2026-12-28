@@ -45,7 +45,7 @@ flowchart LR
 4. **Offsets you set**: from a source's *Chapter offset…*, one per source. They sync too.
 5. **The offset**: worked out for each source page from 3, unless you set one in 4.
 
-Code: `src/features/manga/state/season-offsets.ts`.
+Code: `apps/expo/src/features/manga/state/season-offsets.ts`.
 
 ## How a page gets its offset
 

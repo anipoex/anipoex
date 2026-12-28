@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Source chapters
 description: The chapter list each source last answered with for each manga, kept without expiry.
-resource: ../../src/features/manga/utils/chapter-storage/chapter-storage.ts
+resource: ../../apps/expo/src/features/manga/utils/chapter-storage/chapter-storage.ts
 tags: [sources, chapters, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-21T00:00:00Z }
 ---

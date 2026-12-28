@@ -2,7 +2,7 @@
 type: Persisted Store
 title: MangaUpdates series
 description: What this device last read from MangaUpdates for each manga tracked from it.
-resource: ../../src/features/trackers/state/series.ts
+resource: ../../apps/expo/src/features/trackers/state/series.ts
 tags: [persistence, mangaupdates, tracker, local-catalog]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T00:00:00Z }
 ---

@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Extension installs
 description: The extensions this user keeps, so every device installs and removes the same ones.
-resource: ../../src/features/extensions/state/installs.ts
+resource: ../../apps/expo/src/features/extensions/state/installs.ts
 tags: [extensions, sync, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-16T00:00:00Z }
 ---

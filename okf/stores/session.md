@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Session
 description: The AniList access token and the cached viewer — SecureStore plus MMKV on native, localStorage on web.
-resource: ../../src/state/session/
+resource: ../../apps/expo/src/state/session/
 tags: [auth, session, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ---

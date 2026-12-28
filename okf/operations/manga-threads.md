@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: MangaThreads
 description: One manga's forum threads, 20 a page, in one of AniList's thread orders, each with its opening post.
-resource: ../../src/features/manga/graphql/manga-threads.gql
+resource: ../../apps/expo/src/features/manga/graphql/manga-threads.gql
 tags: [manga, detail, discussions, community]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T00:00:00Z }
 ---

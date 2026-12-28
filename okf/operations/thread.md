@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: Thread
 description: One forum thread with its opening post, for a link that opens it with no row cached.
-resource: ../../src/features/manga/graphql/manga-threads.gql
+resource: ../../apps/expo/src/features/manga/graphql/manga-threads.gql
 tags: [manga, discussions, community]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T00:00:00Z }
 ---

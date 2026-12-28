@@ -2,7 +2,7 @@
 type: Derived Metric
 title: List counts
 description: How many entries the viewer has under each list status — null until loaded, custom lists excluded.
-resource: ../../src/features/manga/utils/to-counts.ts
+resource: ../../apps/expo/src/features/manga/utils/to-counts.ts
 tags: [metrics, list, counts]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
 ---

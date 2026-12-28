@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="desktop/build/icon.png" width="128" alt="Anipoex icon">
+<img src="apps/electron/build/icon.png" width="128" alt="Anipoex icon">
 
 # Anipoex
 
@@ -21,7 +21,7 @@
 >
 > **Extensions are third-party.** Anipoex ships with none: you add the repositories and extensions yourself, and you are responsible for what they load and for following the laws and terms that apply to you.
 >
-> **Not a Mihon fork, and not affiliated with AniList or Mihon.** Anipoex is its own app, written from scratch in React Native. Only its extension host adapts the extension API classes from Mihon (Apache-2.0, see [NOTICE](modules/extension-runtime/NOTICE)), so that Mihon extensions can run. AniList is used through its public API with your own account.
+> **Not a Mihon fork, and not affiliated with AniList or Mihon.** Anipoex is its own app, written from scratch in React Native. Only its extension host adapts the extension API classes from Mihon (Apache-2.0, see [NOTICE](packages/extension-runtime/NOTICE)), so that Mihon extensions can run. AniList is used through its public API with your own account.
 
 <div align="center">
   <a href="https://anipoex.github.io"><img src="https://anipoex.github.io/screens/desktop-list.jpg" height="300" alt="Anipoex manga list on desktop"></a>
@@ -95,7 +95,7 @@ There are no releases yet. Until then, build it from source: see [CONTRIBUTING.m
 
 - [Mihon extensions](docs/extensions.md): how extensions run on Android, iOS and the desktop app.
 - [Sync and source picking](docs/sync-and-sources.md): what syncs between your devices, and how a scan picks a source.
-- [Desktop app](desktop/README.md): run and package the desktop app.
+- [Desktop app](apps/electron/README.md): run and package the desktop app.
 - [Contributing](CONTRIBUTING.md): build and run, tech stack, project structure.
 
 ---

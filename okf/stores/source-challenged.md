@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Challenged sources
 description: Sources whose site has answered with a Cloudflare challenge; they load slower.
-resource: ../../src/features/manga/state/challenged.ts
+resource: ../../apps/expo/src/features/manga/state/challenged.ts
 tags: [sources, cloudflare, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-09T00:00:00Z }
 ---

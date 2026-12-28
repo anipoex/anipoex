@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Moved manga
 description: The moves this device has carried its own per-manga data for, by the manga's old key.
-resource: ../../src/features/local-catalog/state/move-data.ts
+resource: ../../apps/expo/src/features/local-catalog/state/move-data.ts
 tags: [persistence, local-catalog]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-23T00:00:00Z }
 ---

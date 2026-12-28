@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: MangaSearch
 description: One page of AniList manga matching a search — text, genre, format, country, status, start year and ranges of years, chapters and volumes — in one of eight sorts, or the viewer's Read next suggestions narrowed and sorted the same way on the device.
-resource: ../../src/features/manga/graphql/manga-search.gql
+resource: ../../apps/expo/src/features/manga/graphql/manga-search.gql
 tags: [search, discovery]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:00:00Z }
 ---

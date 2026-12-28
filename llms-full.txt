@@ -39,17 +39,17 @@ The same features ship on iOS (SwiftUI), Android (Jetpack Compose) and a desktop
 
 | Path | Role |
 |------|------|
-| `src/app/` | Expo Router routes, thin wrappers around feature screens |
-| `src/features/manga/` | list, detail, tracking, source picking, scans, reader |
-| `src/features/extensions/` | repos, catalog, install state, the `RuntimeApi` per platform |
-| `src/features/sync/` | sync engine, gist and folder targets, synced tables |
-| `src/features/settings/`, `src/features/home/`, `src/features/activity/` | settings, home sections, scan activity |
-| `src/state/` | app-wide stores: settings (one synced table), theme |
-| `modules/extension-runtime/android` | Kotlin Expo module and the `eu.kanade.tachiyomi.*` host classes; ART loads each APK as is |
-| `modules/extension-runtime/jvm` | JVM core for desktop and iOS: `Bridge.call`, apksig, dex repair, dex2jar, Android shims |
-| `modules/extension-runtime/ios` | embedded OpenJDK Zero (interpreter) reached over JNI |
-| `modules/*` | other local Expo modules (Compose top app bar, menus, carousel, native images, bookmarked folder) |
-| `desktop/` | Electron app: loads the web export, runs the JVM core as a sidecar over JSON lines |
+| `apps/expo/src/app/` | Expo Router routes, thin wrappers around feature screens |
+| `apps/expo/src/features/manga/` | list, detail, tracking, source picking, scans, reader |
+| `apps/expo/src/features/extensions/` | repos, catalog, install state, the `RuntimeApi` per platform |
+| `apps/expo/src/features/sync/` | sync engine, gist and folder targets, synced tables |
+| `apps/expo/src/features/settings/`, `apps/expo/src/features/home/`, `apps/expo/src/features/activity/` | settings, home sections, scan activity |
+| `apps/expo/src/state/` | app-wide stores: settings (one synced table), theme |
+| `packages/extension-runtime/android` | Kotlin Expo module and the `eu.kanade.tachiyomi.*` host classes; ART loads each APK as is |
+| `packages/extension-runtime/jvm` | JVM core for desktop and iOS: `Bridge.call`, apksig, dex repair, dex2jar, Android shims |
+| `packages/extension-runtime/ios` | embedded OpenJDK Zero (interpreter) reached over JNI |
+| `apps/expo/modules/*` | other local Expo modules (Compose top app bar, menus, carousel, native images, bookmarked folder) |
+| `apps/electron/` | Electron app: loads the web export, runs the JVM core as a sidecar over JSON lines |
 | `okf/` | domain knowledge in Open Knowledge Format: AniList operations, device stores, rules |
 | `docs/` | guides with diagrams: extensions, sync and source picking, app structure, app icon |
 
@@ -65,8 +65,8 @@ The same features ship on iOS (SwiftUI), Android (Jetpack Compose) and a desktop
 
 ## Run
 
-- `bun install`, then `bun run ios` or `bun run android` (Expo development build), `bun start` for Metro.
-- `bun run web` for the web app; `bun run desktop` for the desktop app on macOS or Windows (see `desktop/README.md`).
+- In `apps/expo`: `bun install`, then `bun run ios` or `bun run android` (Expo development build), `bun start` for Metro.
+- `bun run web` for the web app; `bun run desktop` for the desktop app on macOS or Windows (see `apps/electron/README.md`).
 - `bun run ios` also packages the embedded JDK and the extension runtime's jars, skipping what hasn't changed.
 - `.env.local` holds `EXPO_PUBLIC_ANILIST_GRAPHQL_URL`, `EXPO_PUBLIC_ANILIST_AUTHORIZE_URL`, `EXPO_PUBLIC_ANILIST_CLIENT_ID_NATIVE`, `EXPO_PUBLIC_ANILIST_CLIENT_ID_WEB` and `EXPO_PUBLIC_GITHUB_CLIENT_ID`.
 - Checks: `bun run typecheck`, `bun run check`, `bun test`; `bun run codegen` after changing a `.gql` operation.

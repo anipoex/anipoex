@@ -2,7 +2,7 @@
 type: GraphQL Query
 title: HomeSections
 description: Each Home section, one request per section — rails of manga, the viewer's Planning list, list activity and the genre list.
-resource: ../../src/features/home/graphql/home-sections.gql
+resource: ../../apps/expo/src/features/home/graphql/home-sections.gql
 tags: [home, discovery]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-05T00:00:00Z }
 ---

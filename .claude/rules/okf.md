@@ -1,13 +1,13 @@
 ---
 paths:
-  - "src/**/*.gql"
-  - "src/state/**"
-  - "src/features/*/state/**"
-  - "src/features/*/sources/**"
-  - "src/features/*/utils/**"
-  - "src/features/*/constants.ts"
-  - "src/features/auth/anilist/**"
-  - "src/graphql/client.ts"
+  - "apps/expo/src/**/*.gql"
+  - "apps/expo/src/state/**"
+  - "apps/expo/src/features/*/state/**"
+  - "apps/expo/src/features/*/sources/**"
+  - "apps/expo/src/features/*/utils/**"
+  - "apps/expo/src/features/*/constants.ts"
+  - "apps/expo/src/features/auth/anilist/**"
+  - "apps/expo/src/graphql/client.ts"
   - "okf/**"
 ---
 

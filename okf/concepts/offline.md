@@ -2,7 +2,7 @@
 type: Concept
 title: Offline
 description: When the app counts as offline, what that changes, and what waits until it is back.
-resource: ../../src/state/network/network.ts
+resource: ../../apps/expo/src/state/network/network.ts
 tags: [offline, network]
 generated: { by: claude-code, at: 2026-11-16T00:00:00Z }
 ---

@@ -2,7 +2,7 @@
 type: Domain Concept
 title: Manga key
 description: The one name of a manga across every per-manga store, route and save, the bare AniList id for AniList manga and source:id for any other.
-resource: ../../src/features/manga/utils/manga-key.ts
+resource: ../../apps/expo/src/features/manga/utils/manga-key.ts
 tags: [manga, identity, persistence]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-16T00:00:00Z }
 ---

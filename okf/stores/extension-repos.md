@@ -2,7 +2,7 @@
 type: Persisted Store
 title: Extension repos
 description: The repos the user added to install extensions from; the app ships with none.
-resource: ../../src/features/extensions/state/repos.ts
+resource: ../../apps/expo/src/features/extensions/state/repos.ts
 tags: [extensions, preferences, persistence]
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-10-18T00:00:00Z }
 ---

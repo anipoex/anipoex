@@ -1,7 +1,7 @@
 ---
 paths:
-  - "src/**/*.test.ts"
-  - "src/**/*.test.tsx"
+  - "apps/expo/src/**/*.test.ts"
+  - "apps/expo/src/**/*.test.tsx"
 ---
 
 # Bun tests
