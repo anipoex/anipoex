@@ -1,6 +1,5 @@
 package com.anipoex.ui.detail
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -90,20 +89,18 @@ internal fun TrackingSheet(
       isBackEnabled = editing != null,
       onBackCompleted = back,
     )
-    Column(Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
-      when (editing) {
-        null ->
-          Overview(manga.title, form, state, problem, removable = tracked != null, onEdit = { editing = it }) {
-            library.remove(manga.id)
-            close()
-          }
-        TrackingField.Status -> StatusField(form, manga, details, back, ::save)
-        TrackingField.Progress -> ProgressField(form, manga, details, back, ::save)
-        TrackingField.Score -> state.scale?.let { ScoreField(form.score, it, back) { score -> save(form.copy(score = score)) } }
-        TrackingField.StartedAt -> DateField("Start date", form.startedAt, back) { save(form.copy(startedAt = it)) }
-        TrackingField.CompletedAt -> DateField("Finish date", form.completedAt, back) { save(form.copy(completedAt = it)) }
-        TrackingField.Lists -> ListsField(form.lists, state.names, library::createList, back) { save(form.copy(lists = it)) }
-      }
+    when (editing) {
+      null ->
+        Overview(manga.title, form, state, problem, removable = tracked != null, onEdit = { editing = it }) {
+          library.remove(manga.id)
+          close()
+        }
+      TrackingField.Status -> StatusField(form, manga, details, back, ::save)
+      TrackingField.Progress -> ProgressField(form, manga, details, back, ::save)
+      TrackingField.Score -> state.scale?.let { ScoreField(form.score, it, back) { score -> save(form.copy(score = score)) } }
+      TrackingField.StartedAt -> DateField("Start date", form.startedAt, back) { save(form.copy(startedAt = it)) }
+      TrackingField.CompletedAt -> DateField("Finish date", form.completedAt, back) { save(form.copy(completedAt = it)) }
+      TrackingField.Lists -> ListsField(form.lists, state.names, library::createList, back) { save(form.copy(lists = it)) }
     }
   }
 }
