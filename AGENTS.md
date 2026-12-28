@@ -209,6 +209,14 @@ Legend State gotchas:
 
 - A hidden Electron window (`show: false`) paints no frames: `requestAnimationFrame` never fires and `IntersectionObserver` never reports, even with `backgroundThrottling: false`, so a Cloudflare check stalls there. To keep a page running unseen, show it with `showInactive()` at opacity 0 and `setIgnoreMouseEvents(true)` (`desktop/runtime/host/challenge.js`).
 
+# Native apps
+
+Native apps are replacing the Expo and Electron ones: Kotlin Multiplatform for the logic, Compose on Android and Windows, SwiftUI on Mac, iPad and iPhone. moon runs their tasks; Gradle and Xcode build them.
+
+- After a change, run the tests of every target it touches, and build all the configured targets before calling it done: one platform compiling says nothing about the others.
+- Keep platform APIs out of `commonMain`: review each change for one that leaked in.
+- Look for a multiplatform library with the `klibs` MCP server, and for moon and proto docs with `titon`, before answering from memory: moon is on a 3.0 alpha.
+
 # No source names
 
 The repo stays unassociated with any source, like the open-source apps it follows.

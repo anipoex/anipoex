@@ -8,6 +8,24 @@
       "type": "stdio",
       "command": "node",
       "args": ["node_modules/@swmansion/argent/dist/cli.js", "mcp"]
+    },
+    "moon": {
+      "type": "stdio",
+      "command": "moon",
+      "args": ["mcp"]
+    },
+    "proto": {
+      "type": "stdio",
+      "command": "proto",
+      "args": ["mcp"]
+    },
+    "titon": {
+      "type": "http",
+      "url": "https://titon.dev/api/mcp"
+    },
+    "klibs": {
+      "type": "http",
+      "url": "https://api.klibs.io/mcp"
     }
   }
 }

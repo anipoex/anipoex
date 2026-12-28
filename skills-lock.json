@@ -167,6 +167,20 @@
       "skillPath": "packages/skills/skills/argent-tv-interact/SKILL.md",
       "computedHash": "5e49242510cf666da19c1b0dd08a05919769f55cc97741606cbeaf04ace3f01f"
     },
+    "kotlin-tooling-agp9-migration": {
+      "source": "Kotlin/kotlin-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/kotlin-tooling-agp9-migration/SKILL.md",
+      "computedHash": "c5f205c9d223b1711e81e2dd3b56d02d24894507466582f987ded45ffd9a3d19",
+      "commit": "698af2dc51df8052a29284f14e6494805c23989d"
+    },
+    "kotlin-tooling-native-build-performance": {
+      "source": "Kotlin/kotlin-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/kotlin-tooling-native-build-performance/SKILL.md",
+      "computedHash": "1dda3f7c49311cef92e3a16df3d0592649c6ed72d0754c8dc7aa57fd0f8e77c1",
+      "commit": "698af2dc51df8052a29284f14e6494805c23989d"
+    },
     "panelui": {
       "source": "panel-ui/PanelUI",
       "commit": "880bd3d0788c3905bb61201bf8913ffa4581d0f8",

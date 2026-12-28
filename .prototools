@@ -1,0 +1,5 @@
+moon = "3.0.0-alpha.3"
+
+# moon 3 refuses the version that an older global proto passes to it.
+[env]
+PROTO_VERSION = "0.65.0"

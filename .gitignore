@@ -54,6 +54,10 @@ modules/*/android/build/
 modules/*/android/.gradle/
 modules/*/android/.cxx/
 
+# moon
+.moon/cache/
+.moon/docker/
+
 # local
 docs/design
 docs/superpowers
