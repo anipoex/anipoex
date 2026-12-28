@@ -30,12 +30,25 @@ import com.anipoex.ui.resources.maple_mono_semibold
 import com.anipoex.ui.settings.SettingsPage
 import com.anipoex.ui.shell.AdaptiveShell
 import com.anipoex.ui.shell.DetailPane
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.Font
 
+/** What a desktop's keyboard asks for, wherever the focus is. */
+enum class Shortcut {
+  Find,
+  Refresh,
+}
+
 @Composable
-fun AnipoexApp(anipoex: Anipoex, openSignIn: () -> Unit, engine: Engine?) {
+fun AnipoexApp(
+  anipoex: Anipoex,
+  openSignIn: () -> Unit,
+  engine: Engine?,
+  shortcuts: Flow<Shortcut> = emptyFlow(),
+) {
   val extensions = remember(engine) { engine?.let(::Extensions) }
-  val library = remember(anipoex) { LibraryModel(anipoex.library, anipoex.listOptions, openSignIn) }
+  val library = remember(anipoex) { LibraryModel(anipoex.library, anipoex.listOptions, shortcuts, openSignIn) }
   ForgetPages(library)
   LifecycleResumeEffect(anipoex) {
     anipoex.library.opened()

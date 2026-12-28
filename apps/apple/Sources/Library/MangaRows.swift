@@ -9,6 +9,8 @@ struct MangaRows: View {
   let onTop: (Int) -> Void
   let onOpen: (Int32) -> Void
 
+  @State private var placed = false
+
   /// Like Mail: moving the selection opens the manga beside the list.
   private var selection: Binding<Int32?> {
     Binding(get: { open.map(Int32.init) }, set: { if let id = $0 { onOpen(id) } })
@@ -16,13 +18,22 @@ struct MangaRows: View {
 
   var body: some View {
     ScrollViewReader { list in
-      List(manga, id: \.id, selection: selection) { MangaRow(manga: $0) }
-        .listStyle(.plain)
-        .modifier(TopOfList(count: manga.count, onTop: onTop))
-        .onAppear {
-          let top = top()
-          if manga.indices.contains(top), top > 0 { list.scrollTo(manga[top].id, anchor: .top) }
-        }
+      List(manga, id: \.id, selection: selection) { item in
+        MangaRow(manga: item)
+          #if os(iOS)
+            // The system's solid blue leaves the gray line unreadable, and its
+            // white text would be lost on this one.
+            .foregroundStyle(Color(.label), Color(.secondaryLabel))
+            .listRowBackground(open == Int(item.id) ? Color.accentColor.opacity(0.15) : nil)
+          #endif
+      }
+      .listStyle(.plain)
+      .modifier(TopOfList(count: manga.count, onTop: onTop))
+      .onAppear {
+        let top = top()
+        if !placed, manga.indices.contains(top), top > 0 { list.scrollTo(manga[top].id, anchor: .top) }
+        placed = true
+      }
     }
   }
 }

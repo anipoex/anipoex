@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.ListOptions
 import com.anipoex.shared.library.MangaItem
+import com.anipoex.shared.library.TitlePosition
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.check
 import kotlinx.coroutines.Dispatchers
@@ -92,7 +93,11 @@ internal fun MangaListPage(
       Nothing(search, genre, options.filtered, { model.options.set(options.unfiltered()) }) { genre = null }
     }
   if (asRows) MangaRows(shown.manga, marked, open, rows, header, empty)
-  else MangaGrid(shown.manga, options.columns(panes.x), options.title, marked, open, grid, header, empty)
+  else {
+    // Narrow cards have no room for a title of their own.
+    val title = if (panes.fits && panes.libraryIsNarrow) TitlePosition.Over else options.title
+    MangaGrid(shown.manga, options.columns(panes.x), title, marked, open, grid, header, empty)
+  }
 }
 
 @Composable

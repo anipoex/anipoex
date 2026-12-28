@@ -15,9 +15,8 @@
     let open: Int?
     let top: () -> Int
     let onTop: (Int) -> Void
-    let onOpen: (Int32) -> Void
-    /// A double click.
-    let onExpand: (Int32) -> Void
+    /// A double click opens it in full.
+    let onOpen: (Int32, _ full: Bool) -> Void
 
     func makeCoordinator() -> GridSource { GridSource(self) }
 
@@ -147,13 +146,13 @@
       super.mouseDown(with: event)
       let path = indexPathForItem(at: convert(event.locationInWindow, from: nil))
       guard let source, let manga = source.manga(at: path) else { return }
-      if event.clickCount == 2 { source.grid.onExpand(manga.id) } else { source.grid.onOpen(manga.id) }
+      source.grid.onOpen(manga.id, event.clickCount == 2)
     }
 
     override func keyDown(with event: NSEvent) {
       let isReturn = event.keyCode == 36 || event.keyCode == 76
       if isReturn, let source, let manga = source.manga(at: selectionIndexPaths.first) {
-        source.grid.onOpen(manga.id)
+        source.grid.onOpen(manga.id, false)
       } else {
         super.keyDown(with: event)
       }
@@ -237,7 +236,7 @@
       let focused = isSelected && view.window?.firstResponder === collectionView
       host?.rootView = Card(
         manga: manga, title: grid.options.title, marked: grid.open == Int(manga.id), focused: focused,
-        onOpen: { grid.onOpen(manga.id) })
+        onOpen: { grid.onOpen(manga.id, false) })
     }
 
     struct Card: View {

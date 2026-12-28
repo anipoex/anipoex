@@ -57,6 +57,7 @@ private struct MangaListPage: View {
 
   @State private var search: String
   @State private var manga: [MangaItem]?
+  @State private var asked: Question?
   /// A new identity is the plain way back to the top.
   @State private var answer = 0
 
@@ -74,10 +75,19 @@ private struct MangaListPage: View {
   private var beside: Bool { panes.fits && panes.x < panes.width }
   private var open: Int? { beside ? panes.manga?.intValue : nil }
   private var asRows: Bool { panes.fits && panes.libraryIsNarrow && model.options.narrowAsRows }
-  private var width: CGFloat { max(CGFloat(panes.x), CGFloat(PanesKt.LIBRARY_MIN)) }
+  private var width: CGFloat {
+    panes.fits ? max(CGFloat(panes.x), CGFloat(PanesKt.LIBRARY_MIN)) : CGFloat(panes.width)
+  }
+  private var lists: LibraryModel? {
+    #if os(iOS)
+      model
+    #else
+      nil
+    #endif
+  }
 
   var body: some View {
-    PaneHeader(title: list.title, panes: panes) {
+    PaneHeader(title: list.title, panes: panes, lists: lists) {
       FilterMenu(model: model, list: list.key)
       SortMenu(model: model, width: width)
       if panes.fits { LayoutMenu(panes: panes, model: model, onChange: onChange) }
@@ -92,10 +102,13 @@ private struct MangaListPage: View {
       search = model.search
     }
     .onChange(of: question, initial: true) {
-      if manga != nil {
+      // Coming back from the detail runs this again, with nothing new to ask.
+      guard asked != question else { return }
+      if asked != nil {
         model.tops[list.key] = 0
         answer += 1
       }
+      asked = question
       ask()
     }
     .onChange(of: model.state.revision) { ask() }
@@ -123,11 +136,11 @@ private struct MangaListPage: View {
           if manga.isEmpty {
             nothing
           } else if asRows {
-            MangaRows(manga: manga, open: open, top: top, onTop: onTop, onOpen: open)
+            MangaRows(manga: manga, open: open, top: top, onTop: onTop) { open($0, full: false) }
           } else {
             MangaGrid(
               manga: manga, options: model.options, width: width, open: open,
-              top: top, onTop: onTop, onOpen: open, onExpand: expand)
+              top: top, onTop: onTop, onOpen: open)
           }
         }
         .id(answer)
@@ -138,10 +151,9 @@ private struct MangaListPage: View {
     }
   }
 
-  private func open(_ id: Int32) { onChange(panes.opened(manga: id)) }
-
-  private func expand(_ id: Int32) {
-    if panes.fits { onChange(panes.opened(manga: id).preset(preset: .detail)) }
+  private func open(_ id: Int32, full: Bool) {
+    let next = panes.opened(manga: id)
+    onChange(full && panes.fits ? next.preset(preset: .detail) : next)
   }
 
   private var nothing: some View {

@@ -9,6 +9,8 @@ final class LibraryModel {
   private(set) var state: LibraryState
   private(set) var options: ListOptions
 
+  /// Where there is no sidebar to choose it from.
+  var list = "CURRENT"
   var search = ""
   var genres: [String: String] = [:]
   /// Counts the requests, so asking twice focuses the field twice.
@@ -44,6 +46,7 @@ final class LibraryModel {
     state = next
     guard next.lists.isEmpty else { return }
     // Nothing of one account may reach the next.
+    list = "CURRENT"
     search = ""
     genres = [:]
     tops = [:]

@@ -24,16 +24,21 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -59,6 +64,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
@@ -81,14 +88,17 @@ import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.MangaList
 import com.anipoex.shared.library.SavedListOptions
+import com.anipoex.ui.Shortcut
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_back
+import com.anipoex.ui.resources.arrow_drop_down
 import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.filter_list
 import com.anipoex.ui.resources.search
 import com.anipoex.ui.shell.LayoutMenu
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -100,10 +110,14 @@ private const val PAGER_SLOP = 2
 
 private const val SEARCH_WAIT = 150L
 
+/** Under this width the tabs hide most lists: a menu shows them all. */
+private const val TABS_FROM = 690
+
 /** What the library's page needs, and what it already worked out. */
 internal class LibraryModel(
   val library: Library,
   val options: SavedListOptions,
+  val shortcuts: Flow<Shortcut>,
   val openSignIn: () -> Unit,
 ) {
   /** The last result of each list: a page that comes back starts full. */
@@ -198,6 +212,19 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
     }
   }
 
+  val searchFocus = remember { FocusRequester() }
+  LaunchedEffect(model) {
+    model.shortcuts.collect {
+      when (it) {
+        Shortcut.Find -> {
+          bar.state.heightOffset = 0f
+          searchFocus.requestFocus()
+        }
+        Shortcut.Refresh -> refresh()
+      }
+    }
+  }
+
   val beside = panes.fits && panes.x < panes.width
   val sides = if (beside) WindowInsetsSides.Start else WindowInsetsSides.Horizontal
   Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides))) {
@@ -215,7 +242,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
       ) {
         Column {
           Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SearchField(field, scrolled, Modifier.weight(1f))
+            SearchField(field, scrolled, searchFocus, Modifier.weight(1f))
             IconButton({ optionsOpen = true }) {
               Icon(
                 painterResource(Res.drawable.filter_list),
@@ -227,7 +254,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
             }
             if (panes.fits) LayoutMenu(panes, options, model.options::set, onChange)
           }
-          ListTabs(state.lists, pager)
+          if (panes.fits && panes.x <= TABS_FROM) ListMenu(state.lists, pager) else ListTabs(state.lists, pager)
         }
       }
 
@@ -294,9 +321,39 @@ private fun ListTabs(lists: List<MangaList>, pager: PagerState) {
   }
 }
 
+@Composable
+private fun ListMenu(lists: List<MangaList>, pager: PagerState) {
+  val scope = rememberCoroutineScope()
+  val chosen = pager.currentPage.coerceAtMost(lists.lastIndex)
+  var open by remember { mutableStateOf(false) }
+  Box(Modifier.padding(horizontal = GUTTER)) {
+    AssistChip(
+      { open = true },
+      { Text("${lists[chosen].title} · ${lists[chosen].count}") },
+      trailingIcon = { Icon(painterResource(Res.drawable.arrow_drop_down), "Change list") },
+    )
+    DropdownMenuPopup(open, { open = false }) {
+      DropdownMenuGroup(MenuDefaults.groupShapes()) {
+        lists.forEachIndexed { index, list ->
+          SelectableDropdownMenuItem(
+            selected = index == chosen,
+            onClick = {
+              open = false
+              scope.launch { pager.animateScrollToPage(index) }
+            },
+            text = { Text(list.title) },
+            shapes = MenuDefaults.itemShape(index, lists.size),
+            trailingContent = { Text("${list.count}") },
+          )
+        }
+      }
+    }
+  }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchField(field: TextFieldState, scrolled: Boolean, modifier: Modifier) {
+private fun SearchField(field: TextFieldState, scrolled: Boolean, request: FocusRequester, modifier: Modifier) {
   val focus = LocalFocusManager.current
   val interaction = remember { MutableInteractionSource() }
   val focused by interaction.collectIsFocusedAsState()
@@ -321,7 +378,7 @@ private fun SearchField(field: TextFieldState, scrolled: Boolean, modifier: Modi
       field,
       rememberSearchBarState(),
       onSearch = { focus.clearFocus() },
-      Modifier.onPreviewKeyEvent {
+      Modifier.focusRequester(request).onPreviewKeyEvent {
         val escape = it.key == Key.Escape
         if (escape) close()
         escape

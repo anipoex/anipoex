@@ -1,22 +1,24 @@
 import Shared
 import SwiftUI
 
-/// Side by side each pane needs its own header; alone, the system's title does.
+/// Side by side each pane needs its own header; alone, only one with a menu.
 struct PaneHeader<Actions: View, Field: View, Content: View>: View {
   let title: String
   let panes: Panes
   var back: (() -> Void)?
+  /// Turns the title into the menu of lists.
+  var lists: LibraryModel?
   @ViewBuilder let actions: Actions
   @ViewBuilder let field: Field
   @ViewBuilder let content: Content
 
   var body: some View {
-    if panes.fits {
+    if panes.fits || lists != nil {
       VStack(spacing: 0) {
         VStack(spacing: 4) {
           HStack(spacing: 4) {
             if let back { Button(action: back) { HeaderIcon("Back", "chevron.backward") } }
-            Text(title).font(.maple(.title2, .bold)).lineLimit(1).accessibilityAddTraits(.isHeader)
+            if let lists { ListMenu(title: title, model: lists) } else { heading }
             Spacer()
             actions
           }
@@ -30,6 +32,9 @@ struct PaneHeader<Actions: View, Field: View, Content: View>: View {
         .background(.bar)
         content.frame(maxHeight: .infinity)
       }
+      #if os(iOS)
+        .toolbar(.hidden, for: .navigationBar)
+      #endif
     } else {
       VStack(spacing: 0) {
         field.padding(.horizontal, 16).padding(.bottom, 8)
@@ -38,6 +43,34 @@ struct PaneHeader<Actions: View, Field: View, Content: View>: View {
       .navigationTitle(title)
       .toolbar { ToolbarItemGroup { actions } }
     }
+  }
+
+  private var heading: some View {
+    Text(title).font(.maple(.title2, .bold)).lineLimit(1).accessibilityAddTraits(.isHeader)
+  }
+}
+
+private struct ListMenu: View {
+  let title: String
+  let model: LibraryModel
+
+  var body: some View {
+    Menu {
+      Picker("List", selection: Bindable(model).list) {
+        ForEach(model.state.lists, id: \.key) { Text("\($0.title) · \($0.count)").tag($0.key) }
+      }
+      .pickerStyle(.inline)
+      .labelsHidden()
+    } label: {
+      HStack(spacing: 6) {
+        Text(title).font(.maple(.title2, .bold)).lineLimit(1)
+        Image(systemName: "chevron.down").font(.footnote.bold()).foregroundStyle(.secondary)
+      }
+      .frame(minHeight: 44)
+      .contentShape(.rect)
+    }
+    .accessibilityLabel("\(title), change list")
+    .accessibilityAddTraits(.isHeader)
   }
 }
 

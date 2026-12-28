@@ -6,23 +6,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.Saved
 import com.anipoex.shared.layout.Panes
+import com.anipoex.shared.layout.Shown
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.ListOptions
@@ -31,10 +38,12 @@ import com.anipoex.shared.library.MangaList
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.library.SortBy
 import com.anipoex.shared.library.Tri
+import com.anipoex.ui.Shortcut
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 private fun manga(id: Int, title: String = "Manga $id") =
@@ -55,7 +64,12 @@ private class FakeLibrary(count: Int) : Library {
     state.value = loaded(manga.size, state.value.revision + 1)
   }
 
-  override fun refresh() = Job().apply { complete() }
+  var refreshes = 0
+
+  override fun refresh(): Job {
+    refreshes++
+    return Job().apply { complete() }
+  }
 
   override fun opened() = null
 
@@ -77,11 +91,12 @@ private class NoMemory : Saved {
 @OptIn(ExperimentalTestApi::class)
 class LibraryPaneTest {
   private val options = SavedListOptions(NoMemory())
+  private val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
   private var panes by mutableStateOf(Panes(412, compact = true))
 
   private fun app(library: FakeLibrary = FakeLibrary(2_000), check: ComposeUiTest.(FakeLibrary) -> Unit) =
     runComposeUiTest {
-      val model = LibraryModel(library, options) {}
+      val model = LibraryModel(library, options, shortcuts) {}
       setContent {
         Box(Modifier.requiredSize(panes.width.dp, 800.dp)) { LibraryPane(model, panes) { panes = it } }
       }
@@ -180,9 +195,50 @@ class LibraryPaneTest {
   }
 
   @Test
+  fun arrowsMoveAndEnterOpens() = app {
+    panes = Panes(963)
+    settle()
+    val columns = options.state.value.columns(panes.x)
+    card(1).requestFocus()
+    // Far enough to leave the first screen, and never out by the side.
+    val keys = List(columns) { Key.DirectionRight } + List(12) { Key.DirectionDown } + Key.Enter
+    keys.forEach {
+      onRoot().performKeyInput { pressKey(it) }
+      waitForIdle()
+    }
+    assertEquals(columns + 12 * columns, panes.manga)
+  }
+
+  @Test
+  fun aMediumPaneChoosesTheListFromAMenu() = app {
+    panes = Panes(963, shown = Shown.Library)
+    settle()
+    onNodeWithContentDescription("Planning, 0").assertIsDisplayed()
+    panes = Panes(963, manga = 1).moved(600)
+    settle()
+    onNodeWithContentDescription("Planning, 0").assertDoesNotExist()
+    onNodeWithText("Reading · 2000").performClick()
+    waitForIdle()
+    onNodeWithText("Planning").performClick()
+    settle()
+    onNodeWithText("Planning · 0").assertIsDisplayed()
+    onNodeWithText("This list is empty.").assertIsDisplayed()
+  }
+
+  @Test
+  fun shortcutsFindAndRefresh() = app { library ->
+    shortcuts.tryEmit(Shortcut.Find)
+    waitForIdle()
+    onNode(hasSetTextAction()).assertIsFocused()
+    shortcuts.tryEmit(Shortcut.Refresh)
+    waitForIdle()
+    assertEquals(1, library.refreshes)
+  }
+
+  @Test
   fun signingOutForgetsThePages() = runComposeUiTest {
     val library = FakeLibrary(3)
-    val model = LibraryModel(library, options) {}
+    val model = LibraryModel(library, options, shortcuts) {}
     model.pages["CURRENT"] = MangaPage(emptyList(), emptyList(), library.manga)
     setContent { ForgetPages(model) }
     waitForIdle()

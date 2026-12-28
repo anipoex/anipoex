@@ -1,5 +1,11 @@
 package com.anipoex.next
 
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -10,6 +16,7 @@ import com.anipoex.shared.Anipoex
 import com.anipoex.shared.Env
 import com.anipoex.shared.session.Session
 import com.anipoex.ui.AnipoexApp
+import com.anipoex.ui.Shortcut
 import java.awt.Desktop
 import java.awt.Dimension
 import java.io.File
@@ -17,20 +24,36 @@ import java.io.IOException
 import java.net.BindException
 import java.net.URI
 import javax.swing.SwingUtilities
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 fun main() {
   val anipoex = Anipoex(tokenStore(), SavedFile(File(appData, "options.properties")), Env.ANILIST_CLIENT_ID_WEB, appData.path)
   val signIn = LoopbackSignIn()
   val engine = extensionEngine()
+  val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
 
   application {
     val state = rememberWindowState(size = DpSize(1180.dp, 760.dp))
-    Window(onCloseRequest = ::exitApplication, state = state, title = APP_NAME) {
+    Window(
+      onCloseRequest = ::exitApplication,
+      state = state,
+      title = APP_NAME,
+      onPreviewKeyEvent = { event -> event.shortcut?.let(shortcuts::tryEmit) ?: false },
+    ) {
       window.minimumSize = Dimension(360, 480)
-      AnipoexApp(anipoex, openSignIn = { signIn.start(anipoex.session) }, engine = engine)
+      AnipoexApp(anipoex, openSignIn = { signIn.start(anipoex.session) }, engine = engine, shortcuts = shortcuts)
     }
   }
 }
+
+private val KeyEvent.shortcut
+  get() =
+    when {
+      type != KeyEventType.KeyDown -> null
+      key == Key.F && isCtrlPressed -> Shortcut.Find
+      key == Key.F5 -> Shortcut.Refresh
+      else -> null
+    }
 
 private fun LoopbackSignIn.start(session: Session) {
   try {

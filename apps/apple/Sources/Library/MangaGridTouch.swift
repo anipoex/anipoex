@@ -12,11 +12,10 @@
     let open: Int?
     let top: () -> Int
     let onTop: (Int) -> Void
-    let onOpen: (Int32) -> Void
-    /// A double click.
-    let onExpand: (Int32) -> Void
+    let onOpen: (Int32, _ full: Bool) -> Void
 
     @State private var position = ScrollPosition(idType: Int32.self)
+    @State private var placed = false
     @State private var cursor: Int?
     @FocusState private var focused: Bool
 
@@ -34,12 +33,11 @@
             Button {
               cursor = Int(item.id)
               focused = true
-              onOpen(item.id)
+              onOpen(item.id, false)
             } label: {
               MangaCard(manga: item, title: options.title, width: cell, marked: open == Int(item.id))
             }
             .buttonStyle(.plain)
-            .simultaneousGesture(TapGesture(count: 2).onEnded { onExpand(item.id) })
             .overlay {
               if focused, cursor == Int(item.id) {
                 RoundedRectangle(cornerRadius: 14).strokeBorder(.tint, lineWidth: 2).padding(-4)
@@ -54,7 +52,8 @@
       .scrollPosition($position)
       .modifier(TopOfList(count: manga.count, onTop: onTop))
       .onAppear {
-        if let first, top() > 0 { position.scrollTo(id: first.id, anchor: .top) }
+        if !placed, let first, top() > 0 { position.scrollTo(id: first.id, anchor: .top) }
+        placed = true
       }
       // Not `.activate`: like any list, Tab reaches it whatever the system setting.
       .focusable()
@@ -67,7 +66,7 @@
       .onKeyPress(.downArrow) { move(columns) }
       .onKeyPress(.return) {
         guard let cursor else { return .ignored }
-        onOpen(Int32(cursor))
+        onOpen(Int32(cursor), false)
         return .handled
       }
     }

@@ -27,7 +27,7 @@ struct AdaptiveShell: View {
         TabView(selection: $tab) {
           Tab("Home", systemImage: "house", value: Place.home) { Text("Home") }
           Tab("Manga", systemImage: "book", value: Place.list("CURRENT")) {
-            manga("CURRENT", landscape: landscape, compact: compact)
+            manga(app.library.list, landscape: landscape, compact: compact)
           }
           Tab("Extensions", systemImage: "puzzlepiece.extension", value: Place.extensions) {
             ExtensionsPage(extensions: app.extensions)
