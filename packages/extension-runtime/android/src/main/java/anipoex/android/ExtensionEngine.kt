@@ -1,8 +1,6 @@
-package expo.modules.extensionruntime
+package anipoex.android
 
 import android.app.Application
-import anipoex.runtime.ChapterArchive
-import anipoex.runtime.PageCache
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -12,11 +10,9 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.DocumentsContract
 import android.util.Log
-import com.bumptech.glide.Glide
-import com.bumptech.glide.integration.okhttp3.OkHttpUrlLoader
-import com.bumptech.glide.load.model.GlideUrl
+import anipoex.runtime.ChapterArchive
+import anipoex.runtime.PageCache
 import dalvik.system.DelegateLastClassLoader
 import dalvik.system.PathClassLoader
 import eu.kanade.tachiyomi.network.GET
@@ -31,9 +27,6 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
-import expo.modules.kotlin.functions.Coroutine
-import expo.modules.kotlin.modules.Module
-import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,9 +36,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.protobuf.ProtoBuf
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.addSingleton
-import uy.kohesive.injekt.api.get
 import java.io.File
-import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
@@ -58,8 +49,7 @@ private const val ICON_FILE = ".v2.png"
  * Installs and loads extension APKs: metadata, libs, class loader, signatures.
  * @see https://github.com/mihonapp/mihon/blob/main/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionLoader.kt
  */
-class ExtensionRuntimeModule : Module() {
-  private val app get() = requireNotNull(appContext.reactContext).applicationContext as Application
+class ExtensionEngine(private val app: Application) {
   private val extensionsDir get() = File(app.filesDir, "exts")
   private val pageCache by lazy { PageCache(File(app.cacheDir, "pages")) }
   private val staging by lazy { File(app.cacheDir, "staging") }
@@ -69,234 +59,124 @@ class ExtensionRuntimeModule : Module() {
   private val extensions = ConcurrentHashMap<String, Map<String, Any?>>()
   private val lock = Any()
 
+  // What extensions pull from Injekt: they read these four.
   @OptIn(ExperimentalSerializationApi::class)
-  override fun definition() = ModuleDefinition {
-    Name("ExtensionRuntime")
+  val network = NetworkHelper(app).also {
+    Injekt.addSingleton<Application>(app)
+    Injekt.addSingleton(it)
+    Injekt.addSingleton<Json>(Json { ignoreUnknownKeys = true; explicitNulls = false })
+    Injekt.addSingleton<ProtoBuf>(ProtoBuf)
+  }
 
-    // What extensions pull from Injekt: extensions read these four.
-    OnCreate {
-      Injekt.addSingleton<Application>(app)
-      val network = NetworkHelper(app)
-      Injekt.addSingleton(network)
-      // Covers (apps/expo/modules/image) load through the runtime's client, as Mihon's do:
-      // DNS over HTTPS, cookies, Cloudflare.
-      Glide.get(app).registry.replace(GlideUrl::class.java, InputStream::class.java, OkHttpUrlLoader.Factory(network.client))
-      Injekt.addSingleton<Json>(Json { ignoreUnknownKeys = true; explicitNulls = false })
-      Injekt.addSingleton<ProtoBuf>(ProtoBuf)
+  val challengedHosts get() = ChallengedHosts.hosts.toList()
+
+  suspend fun install(apkUrl: String, signingKey: String) = withContext(Dispatchers.IO) { store(apkUrl, signingKey) }
+
+  suspend fun installed() = withContext(Dispatchers.IO) { loadStored().values.toList() }
+
+  suspend fun uninstall(pkg: String) = withContext(Dispatchers.IO) { remove(pkg) }
+
+  // On IO: 1.4 sources answer through Rx, which runs the HTTP call
+  // blocking on the subscribing thread.
+  suspend fun popular(sourceId: String, page: Int) =
+    withContext(Dispatchers.IO) { source(sourceId).getPopularManga(page).toMap() }
+
+  suspend fun search(sourceId: String, query: String, page: Int) = withContext(Dispatchers.IO) {
+    val source = source(sourceId)
+    source.getSearchManga(page, query, source.getFilterList()).toMap()
+  }
+
+  suspend fun chapters(sourceId: String, mangaUrl: String, title: String, memo: String?) = withContext(Dispatchers.IO) {
+    val manga = SManga.create().apply {
+      url = mangaUrl
+      this.title = title
+      if (memo != null) this.memo = Json.parseToJsonElement(memo).jsonObject
     }
+    // No details: the app doesn't use them, and a parsed details SManga has
+    // no url (Mihon keeps the stored one).
+    val update = source(sourceId).getMangaUpdate(manga, emptyList(), fetchDetails = false, fetchChapters = true)
+    mapOf("chapters" to update.chapters.map { it.toMap() })
+  }
 
-    AsyncFunction("install") Coroutine { apkUrl: String, signingKey: String ->
-      withContext(Dispatchers.IO) { install(apkUrl, signingKey) }
-    }
-
-    AsyncFunction("installed") Coroutine { ->
-      withContext(Dispatchers.IO) { loadStored().values.toList() }
-    }
-
-    AsyncFunction("uninstall") Coroutine { pkg: String ->
-      withContext(Dispatchers.IO) { uninstall(pkg) }
-    }
-
-    // On IO: 1.4 sources answer through Rx, which runs the HTTP call
-    // blocking on the subscribing thread.
-    AsyncFunction("popular") Coroutine { sourceId: String, page: Int ->
-      withContext(Dispatchers.IO) { source(sourceId).getPopularManga(page).toMap() }
-    }
-
-    AsyncFunction("search") Coroutine { sourceId: String, query: String, page: Int ->
-      withContext(Dispatchers.IO) {
-        val source = source(sourceId)
-        source.getSearchManga(page, query, source.getFilterList()).toMap()
+  suspend fun mangaWebUrl(sourceId: String, mangaUrl: String) = withContext(Dispatchers.IO) {
+    try {
+      val manga = SManga.create().apply {
+        url = mangaUrl
+        title = ""
       }
-    }
-
-    AsyncFunction("chapters") Coroutine { sourceId: String, mangaUrl: String, title: String, memo: String? ->
-      withContext(Dispatchers.IO) {
-        val manga = SManga.create().apply {
-          url = mangaUrl
-          this.title = title
-          if (memo != null) this.memo = Json.parseToJsonElement(memo).jsonObject
-        }
-        // No details: the app doesn't use them, and a parsed details SManga has
-        // no url (Mihon keeps the stored one).
-        val update = source(sourceId).getMangaUpdate(manga, emptyList(), fetchDetails = false, fetchChapters = true)
-        mapOf("chapters" to update.chapters.map { it.toMap() })
-      }
-    }
-
-    AsyncFunction("getDns") { Injekt.get<NetworkHelper>().dns }
-
-    AsyncFunction("setDns") { dns: String -> Injekt.get<NetworkHelper>().dns = dns }
-
-    AsyncFunction("challengedHosts") { ChallengedHosts.hosts.toList() }
-
-    AsyncFunction("mangaWebUrl") Coroutine { sourceId: String, mangaUrl: String ->
-      withContext(Dispatchers.IO) {
-        try {
-          val manga = SManga.create().apply {
-            url = mangaUrl
-            title = ""
-          }
-          (source(sourceId) as? HttpSource)?.getMangaUrl(manga)
-        } catch (e: CancellationException) {
-          throw e
-        } catch (e: Throwable) {
-          null
-        }
-      }
-    }
-
-    AsyncFunction("pages") Coroutine { sourceId: String, chapterUrl: String, memo: String? ->
-      withContext(Dispatchers.IO) {
-        val source = source(sourceId) as HttpSource
-        val chapter = SChapter.create().apply {
-          url = chapterUrl
-          name = ""
-          if (memo != null) this.memo = Json.parseToJsonElement(memo).jsonObject
-        }
-        source.getPageList(chapter).map { page ->
-          if (page.imageUrl == null) page.imageUrl = source.getImageUrl(page)
-          val request = source.hostImageRequest(page)
-          // The page's own url: `image` builds its request (Mihon's getImage).
-          mapOf("index" to page.index, "url" to page.url, "imageUrl" to page.imageUrl, "headers" to request.headers.toMap())
-        }
-      }
-    }
-
-    // The reader shows each page from here, never its url: the source's
-    // interceptors may rewrite it (descramblers).
-    AsyncFunction("image") Coroutine { sourceId: String, url: String, imageUrl: String, index: Int ->
-      pageCache.fetch(source(sourceId) as HttpSource, url, imageUrl, index)
-    }
-
-    AsyncFunction("stagePage") Coroutine { sourceId: String, url: String, imageUrl: String, index: Int, stage: String, name: String ->
-      val dir = File(staging, ChapterArchive.checkId(stage))
-      ChapterArchive.checkId(name)
-      val page = pageCache.fetch(source(sourceId) as HttpSource, url, imageUrl, index)
-      withContext(Dispatchers.IO) {
-        ChapterArchive.stage(File(java.net.URI(page["uri"] as String)), page["type"] as String?, dir, name)
-      }
+      (source(sourceId) as? HttpSource)?.getMangaUrl(manga)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Throwable) {
       null
     }
+  }
 
-    AsyncFunction("pack") Coroutine { stage: String, comicInfo: String ->
-      withContext(Dispatchers.IO) {
-        val dest = File(packed, "${ChapterArchive.checkId(stage)}.cbz")
-        ChapterArchive.pack(File(staging, stage), comicInfo, dest)
-        mapOf("uri" to dest.toPath().toUri().toString())
-      }
+  suspend fun pages(sourceId: String, chapterUrl: String, memo: String?) = withContext(Dispatchers.IO) {
+    val source = source(sourceId) as HttpSource
+    val chapter = SChapter.create().apply {
+      url = chapterUrl
+      name = ""
+      if (memo != null) this.memo = Json.parseToJsonElement(memo).jsonObject
     }
-
-    AsyncFunction("dropStage") Coroutine { stage: String ->
-      withContext(Dispatchers.IO) {
-        File(staging, ChapterArchive.checkId(stage)).deleteRecursively()
-        File(packed, "$stage.cbz").delete()
-        null
-      }
-    }
-
-    AsyncFunction("unpack") Coroutine { uri: String, key: String ->
-      withContext(Dispatchers.IO) {
-        val dir = File(unpacked, ChapterArchive.checkId(key))
-        val parsed = Uri.parse(uri)
-        require(parsed.path.orEmpty().endsWith(".cbz")) { "Not a CBZ" }
-        val files = ChapterArchive.unpackCached({
-          if (parsed.scheme == "content") {
-            checkNotNull(app.contentResolver.openInputStream(parsed)) { "Can't open $uri" }
-          } else File(java.net.URI(uri)).inputStream()
-        }, dir)
-        ChapterArchive.prune(unpacked, 3)
-        files.mapIndexed { i, f -> mapOf("index" to i, "uri" to f.toPath().toUri().toString()) }
-      }
-    }
-
-    // Off the JS thread: expo-file-system's Directory.list() runs on it and
-    // looks up each child's type on its own (~10 ms each on SAF).
-    AsyncFunction("listFolder") Coroutine { uri: String ->
-      withContext(Dispatchers.IO) { listFolder(Uri.parse(uri)) }
-    }
-
-    // File.delete() on SAF blocks the JS thread too (~300 ms on an emulator).
-    AsyncFunction("deleteDocument") Coroutine { uri: String ->
-      withContext(Dispatchers.IO) {
-        if (!DocumentsContract.deleteDocument(app.contentResolver, Uri.parse(uri)))
-          throw IllegalStateException("Can't delete $uri")
-      }
-    }
-
-    // expo-file-system's createFile() runs on the JS thread (~340 ms a sync).
-    AsyncFunction("createDocument") Coroutine { folder: String, name: String, mime: String, text: String? ->
-      withContext(Dispatchers.IO) {
-        val parent = documentUri(Uri.parse(folder))
-        val uri = DocumentsContract.createDocument(app.contentResolver, parent, mime, name)
-          ?: throw IllegalStateException("Can't create $name in $folder")
-        try {
-          if (text != null) {
-            checkNotNull(app.contentResolver.openOutputStream(uri, "w")) { "Can't open $uri" }
-              .use { it.write(text.toByteArray()) }
-          }
-          mapOf("uri" to uri.toString(), "name" to (displayName(uri) ?: name))
-        } catch (e: Throwable) {
-          // A half-written file would stay behind as a broken sync file.
-          runCatching { DocumentsContract.deleteDocument(app.contentResolver, uri) }
-            .exceptionOrNull()?.let(e::addSuppressed)
-          throw e
-        }
-      }
-    }
-
-    AsyncFunction("unpacked") Coroutine { key: String ->
-      withContext(Dispatchers.IO) {
-        ChapterArchive.cached(File(unpacked, ChapterArchive.checkId(key)))
-          ?.mapIndexed { i, f -> mapOf("index" to i, "uri" to f.toPath().toUri().toString()) }
-      }
+    source.getPageList(chapter).map { page ->
+      if (page.imageUrl == null) page.imageUrl = source.getImageUrl(page)
+      val request = source.hostImageRequest(page)
+      // The page's own url: `image` builds its request (Mihon's getImage).
+      mapOf("index" to page.index, "url" to page.url, "imageUrl" to page.imageUrl, "headers" to request.headers.toMap())
     }
   }
 
-  private fun documentUri(folder: Uri): Uri =
-    if (DocumentsContract.isDocumentUri(app, folder)) folder
-    else DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
+  // The reader shows each page from here, never its url: the source's
+  // interceptors may rewrite it (descramblers).
+  suspend fun image(sourceId: String, url: String, imageUrl: String, index: Int) =
+    pageCache.fetch(source(sourceId) as HttpSource, url, imageUrl, index)
 
-  private fun displayName(document: Uri): String? =
-    app.contentResolver
-      .query(document, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
-      ?.use { if (it.moveToFirst()) it.getString(0) else null }
-
-  private fun listFolder(folder: Uri): List<Map<String, Any>> {
-    val id = DocumentsContract.getDocumentId(documentUri(folder))
-    val columns = arrayOf(
-      DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-      DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-      DocumentsContract.Document.COLUMN_MIME_TYPE,
-      DocumentsContract.Document.COLUMN_LAST_MODIFIED,
-      DocumentsContract.Document.COLUMN_SIZE,
-    )
-    val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, id)
-    val cursor = app.contentResolver.query(children, columns, null, null, null)
-      ?: throw IllegalStateException("Can't list $folder")
-    return cursor.use { c ->
-      // Optional columns: a provider may leave them out or null; 0 means unknown.
-      fun long(column: String) =
-        c.getColumnIndex(column).let { if (it < 0 || c.isNull(it)) 0L else c.getLong(it) }
-      buildList {
-        while (c.moveToNext()) {
-          add(mapOf(
-            "uri" to DocumentsContract.buildDocumentUriUsingTree(folder, c.getString(0)).toString(),
-            "name" to c.getString(1),
-            "dir" to (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR),
-            "modified" to long(DocumentsContract.Document.COLUMN_LAST_MODIFIED),
-            "size" to long(DocumentsContract.Document.COLUMN_SIZE),
-          ))
-        }
-      }
+  suspend fun stagePage(sourceId: String, url: String, imageUrl: String, index: Int, stage: String, name: String) {
+    val dir = File(staging, ChapterArchive.checkId(stage))
+    ChapterArchive.checkId(name)
+    val page = pageCache.fetch(source(sourceId) as HttpSource, url, imageUrl, index)
+    withContext(Dispatchers.IO) {
+      ChapterArchive.stage(File(java.net.URI(page["uri"] as String)), page["type"] as String?, dir, name)
     }
   }
 
-  private suspend fun install(apkUrl: String, signingKey: String): Map<String, Any?> {
+  suspend fun pack(stage: String, comicInfo: String) = withContext(Dispatchers.IO) {
+    val dest = File(packed, "${ChapterArchive.checkId(stage)}.cbz")
+    ChapterArchive.pack(File(staging, stage), comicInfo, dest)
+    mapOf("uri" to dest.toPath().toUri().toString())
+  }
+
+  suspend fun dropStage(stage: String) {
+    withContext(Dispatchers.IO) {
+      File(staging, ChapterArchive.checkId(stage)).deleteRecursively()
+      File(packed, "$stage.cbz").delete()
+    }
+  }
+
+  suspend fun unpack(uri: String, key: String) = withContext(Dispatchers.IO) {
+    val dir = File(unpacked, ChapterArchive.checkId(key))
+    val parsed = Uri.parse(uri)
+    require(parsed.path.orEmpty().endsWith(".cbz")) { "Not a CBZ" }
+    val files = ChapterArchive.unpackCached({
+      if (parsed.scheme == "content") {
+        checkNotNull(app.contentResolver.openInputStream(parsed)) { "Can't open $uri" }
+      } else File(java.net.URI(uri)).inputStream()
+    }, dir)
+    ChapterArchive.prune(unpacked, 3)
+    files.mapIndexed { i, f -> mapOf("index" to i, "uri" to f.toPath().toUri().toString()) }
+  }
+
+  suspend fun unpacked(key: String) = withContext(Dispatchers.IO) {
+    ChapterArchive.cached(File(unpacked, ChapterArchive.checkId(key)))
+      ?.mapIndexed { i, f -> mapOf("index" to i, "uri" to f.toPath().toUri().toString()) }
+  }
+
+  private suspend fun store(apkUrl: String, signingKey: String): Map<String, Any?> {
     extensionsDir.mkdirs()
     val download = File.createTempFile("download", ".apk", extensionsDir)
     try {
-      Injekt.get<NetworkHelper>().client.newCall(GET(apkUrl)).awaitSuccess().use { response ->
+      network.client.newCall(GET(apkUrl)).awaitSuccess().use { response ->
         download.outputStream().use { response.body.byteStream().copyTo(it) }
       }
       val info = packageInfo(download) ?: error("$apkUrl isn't an APK")
@@ -478,7 +358,7 @@ class ExtensionRuntimeModule : Module() {
     }
   }
 
-  private fun uninstall(pkg: String) = synchronized(lock) {
+  private fun remove(pkg: String) = synchronized(lock) {
     // The package names a file in extensionsDir: it must not reach outside.
     require(pkg.isNotEmpty() && '/' !in pkg && pkg != "." && pkg != "..") { "Invalid package name" }
     unregister(pkg)

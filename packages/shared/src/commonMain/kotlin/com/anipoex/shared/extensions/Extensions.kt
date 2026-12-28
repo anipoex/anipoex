@@ -1,0 +1,80 @@
+package com.anipoex.shared.extensions
+
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** Where extensions run: a method and its JSON in, `{result}` or `{error}` out. */
+interface Engine {
+  fun call(method: String, args: String, reply: (String) -> Unit)
+}
+
+@Serializable
+class Source(val id: String, val name: String, val lang: String)
+
+@Serializable
+class SourceManga(val url: String, val title: String)
+
+/** [memo]: the source's own notes, handed back to it as they came. */
+@Serializable
+class Chapter(val url: String, val name: String, val memo: String? = null)
+
+@Serializable
+class Page(val index: Int, val url: String, val imageUrl: String)
+
+@Serializable
+private class Installed(val sources: List<Source>)
+
+class Extensions(private val engine: Engine) {
+  /** [signingKey]: the repository's; an APK signed by another one is refused. */
+  @Throws(Exception::class)
+  suspend fun install(apkUrl: String, signingKey: String) {
+    call("install", "apkUrl" to apkUrl, "signingKey" to signingKey)
+  }
+
+  @Throws(Exception::class)
+  suspend fun sources(): List<Source> = json.decodeFromJsonElement<List<Installed>>(call("installed")).flatMap { it.sources }
+
+  @Throws(Exception::class)
+  suspend fun popular(source: Source): List<SourceManga> =
+    call("popular", "sourceId" to source.id, "page" to 1).list("mangas")
+
+  @Throws(Exception::class)
+  suspend fun chapters(source: Source, manga: SourceManga): List<Chapter> =
+    call("chapters", "sourceId" to source.id, "mangaUrl" to manga.url, "title" to manga.title).list("chapters")
+
+  @Throws(Exception::class)
+  suspend fun open(source: Source, chapter: Chapter): OpenChapter {
+    val pages = call("pages", "sourceId" to source.id, "chapterUrl" to chapter.url, "memo" to chapter.memo)
+    return OpenChapter(json.decodeFromJsonElement<List<Page>>(pages).map { page -> { image(source, page) } })
+  }
+
+  private suspend fun image(source: Source, page: Page): String = call(
+    "image", "sourceId" to source.id, "url" to page.url, "imageUrl" to page.imageUrl, "index" to page.index,
+  ).jsonObject.getValue("uri").jsonPrimitive.content
+
+  private suspend fun call(method: String, vararg args: Pair<String, Any?>): JsonElement {
+    val sent = JsonObject(args.associate { (name, value) ->
+      name to if (value is Int) JsonPrimitive(value) else JsonPrimitive(value as String?)
+    })
+    val reply = suspendCancellableCoroutine { waiting ->
+      engine.call(method, sent.toString()) { waiting.resume(it) }
+    }
+    val envelope = json.parseToJsonElement(reply).jsonObject
+    envelope["error"]?.let { error(it.jsonPrimitive.contentOrNull ?: "The extension failed") }
+    return envelope.getValue("result")
+  }
+}
+
+private val json = Json { ignoreUnknownKeys = true }
+
+private inline fun <reified T> JsonElement.list(name: String): List<T> =
+  json.decodeFromJsonElement(jsonObject.getValue(name))

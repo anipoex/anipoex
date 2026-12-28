@@ -16,6 +16,7 @@ dist/
 /apps/apple/*.xcodeproj/
 /apps/windows/build/
 /packages/compose-ui/build/
+/packages/extension-runtime/android-native/build/
 /packages/shared/build/
 *.orig.*
 *.jks

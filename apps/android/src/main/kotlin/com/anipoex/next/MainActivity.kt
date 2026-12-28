@@ -10,8 +10,9 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    val session = (application as App).session
+    val app = application as App
+    val session = app.session
     val signIn = SignIn(this, session)
-    setContent { AnipoexApp(session, openSignIn = signIn::open) }
+    setContent { AnipoexApp(session, openSignIn = signIn::open, engine = app.engine) }
   }
 }

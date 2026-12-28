@@ -15,8 +15,17 @@ dependencyResolutionManagement {
   repositories {
     google()
     mavenCentral()
+    maven("https://jitpack.io") {
+      content { includeGroup("com.github.zhanghai.quickjs-java") }
+    }
   }
 }
 
 rootProject.name = "anipoex"
-include(":apps:android", ":apps:windows", ":packages:compose-ui", ":packages:shared")
+include(
+  ":apps:android",
+  ":apps:windows",
+  ":packages:compose-ui",
+  ":packages:extension-runtime:android-native",
+  ":packages:shared",
+)

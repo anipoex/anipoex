@@ -14,7 +14,7 @@ repositories {
 // cover the few Android types they name.
 sourceSets.main {
     kotlin.srcDir("../android/src/main/java")
-    kotlin.exclude("expo/**")
+    kotlin.exclude("anipoex/android/**")
     // Android's solves in a WebView; the JVM has CloudflareInterceptor.jvm.kt.
     kotlin.exclude("eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt")
 }

@@ -24,7 +24,7 @@ fun main() {
     val state = rememberWindowState(size = DpSize(1180.dp, 760.dp))
     Window(onCloseRequest = ::exitApplication, state = state, title = APP_NAME) {
       window.minimumSize = Dimension(360, 480)
-      AnipoexApp(session, openSignIn = { signIn.start(session) })
+      AnipoexApp(session, openSignIn = { signIn.start(session) }, engine = null)
     }
   }
 }

@@ -2,6 +2,7 @@ plugins {
   id("org.jetbrains.kotlin.multiplatform")
   id("com.android.kotlin.multiplatform.library")
   id("com.apollographql.apollo")
+  id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 val generateEnv by tasks.registering {
@@ -60,6 +61,7 @@ kotlin {
       dependencies {
         implementation("com.apollographql.apollo:apollo-runtime:5.2.0")
         api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+        implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
       }
     }
     commonTest.dependencies {

@@ -11,6 +11,8 @@ android {
     versionName "1.0.0"
     consumerProguardFiles 'proguard-rules.pro'
   }
+  // Apart from the engine, which android-native builds too.
+  sourceSets.main.java.srcDir 'src/expo/java'
 }
 
 // Host side of Mihon's extensions-lib 1.4/1.6 (eu.kanade.tachiyomi.*, adapted from Mihon, Apache-2.0, see NOTICE): covers what those extensions commonly call; rateLimit/rateLimitHost, JavaScriptEngine (QuickJS) and HttpSource.fetchImage are not provided yet, so an extension fails when it reaches them.
