@@ -39,6 +39,24 @@ Create the AniList clients at [anilist.co/settings/developer](https://anilist.co
 </details>
 
 <details>
+<summary>Native apps (in progress)</summary>
+
+These will replace the Expo and Electron apps. They need JDK 17, the Android SDK, Xcode with [XcodeGen](https://github.com/yonaskolb/XcodeGen), and [proto](https://moonrepo.dev/proto), which installs moon with `proto use`. Run these from the repo root:
+
+| System | Build | Open it |
+|---|---|---|
+| Android | `moon run android:build` | `./gradlew :apps:android:installDebug` |
+| Mac | `moon run apple:build-mac` | `open "apps/apple/build/Build/Products/Debug/Anipoex Next.app"` |
+| iPhone, iPad | `moon run apple:build-ios` | from Xcode: `apps/apple/Anipoex.xcodeproj` |
+| Windows | `moon run windows:build` | `moon run windows:run`, on a Mac too |
+
+- **Tests**: `moon run shared:test compose-ui:test windows:test`.
+- **Mac**: sign with your own identity, or the Keychain asks for the session after every build. [Signing.xcconfig](apps/apple/Signing.xcconfig) has the lines.
+- **Windows sign-in** comes back to `localhost:8081`, so stop Metro first.
+
+</details>
+
+<details>
 <summary>Checks</summary>
 
 ```bash
