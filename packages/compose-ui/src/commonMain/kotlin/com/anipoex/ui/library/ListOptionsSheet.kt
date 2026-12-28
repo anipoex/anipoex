@@ -2,19 +2,15 @@ package com.anipoex.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,9 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
@@ -36,8 +30,24 @@ import com.anipoex.shared.library.Tri
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_downward
 import com.anipoex.ui.resources.arrow_upward
+import com.anipoex.ui.resources.calendar_today
+import com.anipoex.ui.resources.menu_book
+import com.anipoex.ui.resources.sort_by_alpha
+import com.anipoex.ui.resources.star
+import com.anipoex.ui.resources.update
 import com.anipoex.ui.shell.AdaptiveSheet
+import com.anipoex.ui.shell.Choices
 import org.jetbrains.compose.resources.painterResource
+
+private val SortBy.icon
+  get() =
+    when (this) {
+      SortBy.Title -> Res.drawable.sort_by_alpha
+      SortBy.Chapters -> Res.drawable.menu_book
+      SortBy.Updated -> Res.drawable.update
+      SortBy.Added -> Res.drawable.calendar_today
+      SortBy.Score -> Res.drawable.star
+    }
 
 private enum class OptionsTab { Filter, Sort, Display }
 
@@ -90,28 +100,6 @@ private fun Caption(text: String) {
   )
 }
 
-/** A connected button group with one choice. */
-@Composable
-private fun <T> Choices(all: List<T>, chosen: T, label: (T) -> String, onChange: (T) -> Unit) {
-  Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-    all.forEachIndexed { index, it ->
-      ToggleButton(
-        checked = it == chosen,
-        onCheckedChange = { _ -> onChange(it) },
-        Modifier.weight(1f).semantics { role = Role.RadioButton },
-        shapes =
-          when (index) {
-            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-            all.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-          },
-      ) {
-        Text(label(it), maxLines = 1)
-      }
-    }
-  }
-}
-
 @Composable
 private fun FilterRow(label: String, index: Int, state: Tri, onChange: (Tri) -> Unit) {
   val colors = MaterialTheme.colorScheme
@@ -146,6 +134,7 @@ private fun SortRow(by: SortBy, ascending: Boolean?, onClick: () -> Unit) {
     onClick = onClick,
     shapes = ListItemDefaults.segmentedShapes(by.ordinal, SortBy.entries.size),
     Modifier.semantics { direction?.let { stateDescription = it } },
+    leadingContent = { Icon(painterResource(by.icon), null) },
     trailingContent = {
       ascending?.let {
         Icon(painterResource(if (it) Res.drawable.arrow_upward else Res.drawable.arrow_downward), null)

@@ -50,7 +50,7 @@ import com.anipoex.shared.library.TitlePosition
 
 internal val GUTTER = 16.dp
 
-/** [header] and [empty] keep their place in the list: the first scrolls with it. */
+/** [header] scrolls with the list. */
 @Composable
 internal fun MangaGrid(
   manga: List<MangaItem>,
@@ -60,7 +60,6 @@ internal fun MangaGrid(
   onOpen: (Int) -> Unit,
   state: LazyGridState,
   header: @Composable () -> Unit,
-  empty: @Composable () -> Unit,
 ) {
   var focused by remember { mutableIntStateOf(0) }
   // The focus only finds composed cards: a row still out of view comes in first.
@@ -81,7 +80,6 @@ internal fun MangaGrid(
     verticalArrangement = Arrangement.spacedBy(20.dp),
   ) {
     item("header", { GridItemSpan(maxLineSpan) }, "header") { header() }
-    if (manga.isEmpty()) item("empty", { GridItemSpan(maxLineSpan) }, "empty") { empty() }
     itemsIndexed(manga, { _, it -> it.id }, contentType = { _, _ -> "manga" }) { index, it ->
       Box(Modifier.onFocusChanged { if (it.hasFocus) focused = index }) {
         MangaCard(it, title, marked(it.id)) { onOpen(it.id) }
@@ -99,7 +97,6 @@ internal fun MangaRows(
   onOpen: (Int) -> Unit,
   state: LazyListState,
   header: @Composable () -> Unit,
-  empty: @Composable () -> Unit,
 ) {
   LazyColumn(
     Modifier.fillMaxSize().arrowsMoveFocus(),
@@ -108,7 +105,6 @@ internal fun MangaRows(
     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
   ) {
     item("header", "header") { header() }
-    if (manga.isEmpty()) item("empty", "empty") { empty() }
     itemsIndexed(manga, { _, it -> it.id }, { _, _ -> "manga" }) { index, it ->
       SegmentedListItem(
         selected = marked(it.id) == true,

@@ -1,5 +1,6 @@
 package com.anipoex.ui.shell
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -9,12 +10,17 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.layout.SavedPanes
@@ -91,7 +98,7 @@ internal fun AdaptiveShell(
     val kept = rememberSaveableStateHolder()
 
     // The page keeps its place in the tree, and its state, when the bar becomes a rail.
-    Row {
+    Row(if (compact) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
       if (rail) Rail(destination) { destination = it }
       Column(Modifier.weight(1f)) {
         val used = if (rail) WindowInsetsSides.Start else WindowInsetsSides.Bottom
@@ -105,8 +112,8 @@ internal fun AdaptiveShell(
                 MangaPanes(panes, { chosen = it }, { library(panes, it) }) { manga, onChange ->
                   detail(panes, manga, onChange)
                 }
-              Destination.Extensions -> extensions()
-              Destination.Settings -> settings()
+              Destination.Extensions -> Panel(!compact) { extensions() }
+              Destination.Settings -> Panel(!compact) { settings() }
               Destination.Home ->
                 Box(Modifier.fillMaxSize(), Alignment.Center) { Text(destination.name) }
             }
@@ -118,9 +125,20 @@ internal fun AdaptiveShell(
   }
 }
 
+/** On a wide window the page sits on the tinted background, as a lighter card. */
+@Composable
+internal fun Panel(raised: Boolean, content: @Composable () -> Unit) {
+  if (!raised) return content()
+  Surface(
+    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, end = 16.dp, bottom = 16.dp),
+    MaterialTheme.shapes.extraLarge,
+    content = content,
+  )
+}
+
 @Composable
 private fun Rail(current: Destination, onSelect: (Destination) -> Unit) {
-  WideNavigationRail {
+  WideNavigationRail(colors = WideNavigationRailDefaults.colors(containerColor = Color.Transparent)) {
     Destination.entries.forEach {
       WideNavigationRailItem(
         selected = it == current,

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import com.anipoex.shared.library.Waiting
 import com.anipoex.shared.tracking.ScoreScale
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.ui.library.GUTTER
+import com.anipoex.ui.library.WavyProgress
 
 /** Sums the entry up, or invites one; the sheet edits it. */
 @Composable
@@ -63,12 +63,7 @@ private fun Card(form: TrackingForm, total: Int?, scale: ScoreScale?, onClick: (
         Text(if (total == null) "${form.progress}" else "${form.progress}/$total", style = MaterialTheme.typography.titleMedium)
       }
       total?.let {
-        LinearWavyProgressIndicator(
-          { (form.progress.toFloat() / it).coerceAtMost(1f) },
-          Modifier.fillMaxWidth(),
-          trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-          waveSpeed = 0.dp,
-        )
+        WavyProgress((form.progress.toFloat() / it).coerceAtMost(1f))
       }
       if (scale != null && form.score > 0)
         Text(

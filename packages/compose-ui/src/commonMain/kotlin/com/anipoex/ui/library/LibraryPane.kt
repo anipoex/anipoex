@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.pager.HorizontalPager
@@ -25,8 +26,8 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Badge
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -59,6 +60,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -72,16 +74,15 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -100,6 +101,7 @@ import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.filter_list
 import com.anipoex.ui.resources.search
 import com.anipoex.ui.shell.LayoutMenu
+import com.anipoex.ui.shell.Message
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -138,40 +140,17 @@ internal fun LibraryPane(model: LibraryModel, session: SessionState, panes: Pane
       key((session as? SessionState.SignedIn)?.viewer?.id) { Lists(model, state, panes, onChange) }
     state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
     state.failed ->
-      Message("Couldn't load your library", "Check your connection and try again.") {
-        Button({ model.library.refresh() }) { Text("Retry") }
-      }
+      Message(
+        "Couldn't load your library",
+        "Check your connection and try again.",
+        "Retry" to { model.library.refresh() },
+      )
     else ->
       Message(
         "Your library lives in AniList",
         (session as? SessionState.SignedOut)?.problem ?: "Sign in to see your lists.",
-      ) {
-        Button(model.openSignIn) { Text("Sign in") }
-      }
-  }
-}
-
-@Composable
-internal fun Message(
-  title: String,
-  text: String,
-  modifier: Modifier = Modifier.fillMaxSize(),
-  action: @Composable () -> Unit,
-) {
-  Column(
-    modifier.padding(GUTTER),
-    Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-    Alignment.CenterHorizontally,
-  ) {
-    Text(title, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
-    Text(
-      text,
-      Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-      style = MaterialTheme.typography.bodyMedium,
-    )
-    action()
+        "Sign in" to model.openSignIn,
+      )
   }
 }
 
@@ -192,13 +171,16 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
 
   // No snap: the content sits under the bar, so a bar springing back undid
   // every drag shorter than half its height.
-  val bar = TopAppBarDefaults.enterAlwaysScrollBehavior(snapAnimationSpec = null)
-  val scrolled by remember { derivedStateOf { bar.state.overlappedFraction > 0.01f } }
+  val compact by rememberUpdatedState(panes.compact)
+  val bar = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { compact }, snapAnimationSpec = null)
+  // A wide window's background is tinted already, scrolled or not.
+  val tinted by remember { derivedStateOf { !compact || bar.state.overlappedFraction > 0.01f } }
   val color by
     animateColorAsState(
-      if (scrolled) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface,
+      if (tinted) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface,
       MaterialTheme.motionScheme.defaultEffectsSpec(),
     )
+  LaunchedEffect(compact) { if (!compact) bar.state.heightOffset = 0f }
   val pager = rememberPagerState { state.lists.size }
   LaunchedEffect(pager) {
     snapshotFlow { pager.settledPage }
@@ -252,7 +234,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
       ) {
         Column {
           Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SearchField(field, scrolled, searchFocus, Modifier.weight(1f))
+            SearchField(field, tinted, searchFocus, Modifier.weight(1f))
             IconButton({ optionsOpen = true }) {
               Icon(
                 painterResource(Res.drawable.filter_list),
@@ -277,11 +259,18 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
           }
         }
       val pull = rememberPullToRefreshState()
+      // A wheel never lets go, which left the indicator hanging.
+      var pressed by remember { mutableStateOf(false) }
       PullToRefreshBox(
         pulled,
         refresh,
-        Modifier.weight(1f),
+        Modifier.weight(1f).pointerInput(Unit) {
+          awaitPointerEventScope {
+            while (true) pressed = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
+          }
+        },
         pull,
+        enabled = pressed,
         indicator = { PullToRefreshDefaults.LoadingIndicator(pull, pulled, Modifier.align(Alignment.TopCenter)) },
       ) {
         CompositionLocalProvider(LocalViewConfiguration provides pagerTouch) {
@@ -305,7 +294,8 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
 private fun ListTabs(lists: List<MangaList>, pager: PagerState) {
   val scope = rememberCoroutineScope()
   val chosen = pager.currentPage.coerceAtMost(lists.lastIndex)
-  PrimaryScrollableTabRow(chosen, containerColor = Color.Transparent) {
+  // A tab brings its own 16dp.
+  PrimaryScrollableTabRow(chosen, containerColor = Color.Transparent, edgePadding = 0.dp) {
     lists.forEachIndexed { index, list ->
       Tab(
         selected = index == chosen,
@@ -340,6 +330,7 @@ private fun ListMenu(lists: List<MangaList>, pager: PagerState) {
     AssistChip(
       { open = true },
       { Text("${lists[chosen].title} · ${lists[chosen].count}") },
+      leadingIcon = { Icon(painterResource(lists[chosen].icon), null, Modifier.size(AssistChipDefaults.IconSize)) },
       trailingIcon = { Icon(painterResource(Res.drawable.arrow_drop_down), "Change list") },
     )
     DropdownMenuPopup(open, { open = false }) {
@@ -352,6 +343,8 @@ private fun ListMenu(lists: List<MangaList>, pager: PagerState) {
               scope.launch { pager.animateScrollToPage(index) }
             },
             text = { Text(list.title) },
+            leadingIcon = { Icon(painterResource(list.icon), null) },
+            selectedLeadingIcon = { Icon(painterResource(list.icon), null) },
             shapes = MenuDefaults.itemShape(index, lists.size),
             trailingContent = { Text("${list.count}") },
           )
@@ -363,7 +356,7 @@ private fun ListMenu(lists: List<MangaList>, pager: PagerState) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchField(field: TextFieldState, scrolled: Boolean, request: FocusRequester, modifier: Modifier) {
+private fun SearchField(field: TextFieldState, tinted: Boolean, request: FocusRequester, modifier: Modifier) {
   val focus = LocalFocusManager.current
   val interaction = remember { MutableInteractionSource() }
   val focused by interaction.collectIsFocusedAsState()
@@ -379,9 +372,9 @@ private fun SearchField(field: TextFieldState, scrolled: Boolean, request: Focus
   Surface(
     modifier.padding(4.dp),
     shape = SearchBarDefaults.inputFieldShape,
-    // One step from the scrolled bar's own color, or the field blends in.
+    // Lighter than a tinted bar, or the field blends in.
     color =
-      if (scrolled) MaterialTheme.colorScheme.surfaceContainerHighest
+      if (tinted) MaterialTheme.colorScheme.surfaceBright
       else MaterialTheme.colorScheme.surfaceContainerHigh,
   ) {
     SearchBarDefaults.InputField(

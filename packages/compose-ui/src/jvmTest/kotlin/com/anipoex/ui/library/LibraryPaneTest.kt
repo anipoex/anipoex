@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -15,6 +17,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -23,13 +27,19 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import com.anipoex.shared.Saved
+import com.anipoex.shared.layout.PanePreset
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.layout.Shown
 import com.anipoex.shared.library.Library
@@ -39,15 +49,16 @@ import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.MangaList
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.library.SortBy
+import com.anipoex.shared.library.TitlePosition
 import com.anipoex.shared.library.Tri
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.session.Viewer
+import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.ui.Shortcut
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Job
-import com.anipoex.shared.tracking.TrackingForm
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -315,5 +326,77 @@ class LibraryPaneTest {
     panes = panes.moved(300)
     settle()
     onNodeWithText(first).assertIsDisplayed()
+  }
+
+  @Test
+  fun theEmptyTextIsInTheMiddle() = app {
+    options.set(ListOptions(started = Tri.Exclude))
+    settle()
+    val chips = onNodeWithText("All genres").getBoundsInRoot().bottom
+    val middle = (chips + 800.dp) / 2
+    val title = onNodeWithText("Nothing here").getBoundsInRoot()
+    val button = onNodeWithText("Clear filters").getBoundsInRoot()
+    assertTrue(title.top < middle && middle < button.bottom, "$title and $button around $middle")
+  }
+
+  @Test
+  fun aNarrowGridKeepsTheChosenTitle() = app {
+    options.set(ListOptions(narrowAsRows = false, title = TitlePosition.Split))
+    panes = Panes(963, manga = 1).moved(300)
+    settle()
+    val card = card(1).getBoundsInRoot()
+    assertTrue(card.height > card.width * 1.5f + 20.dp, "$card has no title under the cover")
+  }
+
+  @Test
+  fun theFirstTabStartsAtTheEdge() = app {
+    assertEquals(0.dp, onNodeWithContentDescription("Reading, 2000").getBoundsInRoot().left)
+  }
+
+  @Test
+  fun aPictureChoosesTheLayout() = app {
+    panes = Panes(963, manga = 1).moved(300)
+    settle()
+    onNodeWithContentDescription("Layout").performClick()
+    onNodeWithContentDescription("Show as grid").performClick()
+    waitForIdle()
+    assertEquals(false, options.state.value.narrowAsRows)
+    onNodeWithContentDescription("Layout").performClick()
+    onNodeWithContentDescription("Grid only").performClick()
+    waitForIdle()
+    assertEquals(PanePreset.Grid, panes.preset)
+  }
+
+  @Test
+  fun aPullRefreshes() = app { library ->
+    val before = library.refreshes
+    onNode(hasScrollToIndexAction() and scrollsDown).performTouchInput { swipeDown() }
+    settle()
+    assertEquals(before + 1, library.refreshes)
+  }
+
+  @Test
+  fun aWheelLeavesTheTopAsItWas() = app {
+    panes = Panes(963)
+    settle()
+    val chip = onNodeWithText("Action").fetchSemanticsNode().boundsInRoot
+    fun header(): List<Int> {
+      val image = onRoot().captureToImage().toPixelMap()
+      return (0..chip.bottom.toInt()).flatMap { y -> (0 until image.width).map { image[it, y].toArgb() } }
+    }
+    val before = header()
+    val list = onNode(hasScrollToIndexAction() and scrollsDown)
+    list.performMouseInput {
+      moveTo(center)
+      scroll(20f)
+    }
+    settle()
+    // Past the top: what is left over reaches the refresh, which never sees a wheel let go.
+    repeat(12) {
+      list.performMouseInput { scroll(-6f) }
+      mainClock.advanceTimeBy(8)
+    }
+    settle()
+    assertTrue(before == header(), "the header changed, or the refresh hangs over the list")
   }
 }

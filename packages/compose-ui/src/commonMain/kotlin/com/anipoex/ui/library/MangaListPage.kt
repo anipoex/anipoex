@@ -1,10 +1,11 @@
 package com.anipoex.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
@@ -13,7 +14,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -28,9 +28,9 @@ import androidx.compose.ui.unit.dp
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.ListOptions
 import com.anipoex.shared.library.MangaItem
-import com.anipoex.shared.library.TitlePosition
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.check
+import com.anipoex.ui.shell.Message
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
@@ -87,17 +87,15 @@ internal fun MangaListPage(
   val shown = page ?: return
   val marked = { id: Int -> if (panes.fits && panes.x < panes.width) id == panes.manga else null }
   val open = { id: Int -> onChange(panes.opened(id)) }
-  val header = @Composable { if (shown.genres.isNotEmpty()) GenreChips(shown.genres, genre) { genre = it } }
-  val empty =
-    @Composable {
+  val chips = rememberLazyListState()
+  val header = @Composable { if (shown.genres.isNotEmpty()) GenreChips(shown.genres, genre, chips) { genre = it } }
+  if (shown.manga.isEmpty())
+    Column(Modifier.padding(GUTTER, 8.dp)) {
+      header()
       Nothing(search, genre, options.filtered, { model.options.set(options.unfiltered()) }) { genre = null }
     }
-  if (asRows) MangaRows(shown.manga, marked, open, rows, header, empty)
-  else {
-    // Narrow cards have no room for a title of their own.
-    val title = if (panes.fits && panes.libraryIsNarrow) TitlePosition.Over else options.title
-    MangaGrid(shown.manga, options.columns(panes.x), title, marked, open, grid, header, empty)
-  }
+  else if (asRows) MangaRows(shown.manga, marked, open, rows, header)
+  else MangaGrid(shown.manga, options.columns(panes.x), options.title, marked, open, grid, header)
 }
 
 @Composable
@@ -117,15 +115,16 @@ private fun Nothing(
       genre != null -> "No manga in “$genre” yet."
       else -> "This list is empty."
     },
-    Modifier.fillMaxWidth().padding(vertical = 48.dp),
-  ) {
-    if (filtered) TextButton(onClearFilters) { Text("Clear filters") }
-    if (genre != null) TextButton(onShowAll) { Text("Show all") }
-  }
+    *listOfNotNull(
+        ("Clear filters" to onClearFilters).takeIf { filtered },
+        ("Show all" to onShowAll).takeIf { genre != null },
+      )
+      .toTypedArray(),
+  )
 }
 
 @Composable
-private fun GenreChips(genres: List<String>, chosen: String?, onChoose: (String?) -> Unit) {
+private fun GenreChips(genres: List<String>, chosen: String?, state: LazyListState, onChoose: (String?) -> Unit) {
   LazyRow(
     // Out to the pane's edges, past the grid's own padding.
     Modifier.layout { measurable, constraints ->
@@ -134,6 +133,7 @@ private fun GenreChips(genres: List<String>, chosen: String?, onChoose: (String?
       val row = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
       layout(constraints.maxWidth, row.height) { row.place(-gutter, 0) }
     },
+    state,
     contentPadding = PaddingValues(horizontal = GUTTER),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {

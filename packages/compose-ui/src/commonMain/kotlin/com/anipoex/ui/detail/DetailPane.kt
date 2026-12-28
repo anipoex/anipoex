@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -46,12 +45,12 @@ import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.Library
 import com.anipoex.ui.library.Cover
 import com.anipoex.ui.library.GUTTER
-import com.anipoex.ui.library.Message
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_back
 import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.open_in_full
 import com.anipoex.ui.shell.Action
+import com.anipoex.ui.shell.Message
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -68,7 +67,7 @@ internal fun DetailPane(library: Library, details: Details, panes: Panes, manga:
     when {
       page != null -> key(page.id) { Page(library, details, detail, page, panes.detailIsWide) }
       open == null && !(manga != null && lists.loading) ->
-        Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Choose a manga") }
+        Message("Choose a manga", "Its details open here.")
       detail.failed -> Failed(details)
       else -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
     }
@@ -92,9 +91,12 @@ private fun Bar(title: String, panes: Panes, open: Boolean, onChange: (Panes) ->
 
 @Composable
 private fun Failed(details: Details, modifier: Modifier = Modifier.fillMaxSize()) {
-  Message("Couldn't load this manga", "Check your connection and try again.", modifier) {
-    Button({ details.retry() }) { Text("Retry") }
-  }
+  Message(
+    "Couldn't load this manga",
+    "Check your connection and try again.",
+    "Retry" to { details.retry() },
+    modifier = modifier,
+  )
 }
 
 @Composable

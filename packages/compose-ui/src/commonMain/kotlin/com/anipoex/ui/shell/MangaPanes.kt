@@ -71,7 +71,7 @@ internal fun MangaPanes(
       kept.SaveableStateProvider("library") { library(settle) }
     }
     Pane(start + divider, width - start - divider, if (panes.fits) DETAIL_MIN.dp else width) {
-      detail(panes.manga ?: last.takeIf { panes.x == panes.width }, settle)
+      Panel(!panes.compact) { detail(panes.manga ?: last.takeIf { panes.x == panes.width }, settle) }
     }
     if (panes.fits) {
       PaneDivider(panes, onChange, Modifier.offset(x = start).width(DividerWidth).fillMaxHeight())

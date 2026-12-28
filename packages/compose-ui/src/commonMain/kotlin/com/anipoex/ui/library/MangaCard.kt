@@ -1,5 +1,6 @@
 package com.anipoex.ui.library
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +19,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,16 +85,21 @@ internal fun MangaCard(manga: MangaItem, title: TitlePosition, marked: Boolean?,
       )
       if (title == TitlePosition.Below) ProgressBadge(manga)
       manga.fraction?.let {
-        LinearWavyProgressIndicator(
-          { it },
-          Modifier.fillMaxWidth().height(6.dp),
-          trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-          // Still: a screen of moving waves never lets the device rest.
-          waveSpeed = 0.dp,
-        )
+        WavyProgress(it, Modifier.height(6.dp))
       }
     }
   }
+}
+
+/** The bar jumps to a new progress on its own: this slides it there. */
+@Composable
+internal fun WavyProgress(progress: Float, modifier: Modifier = Modifier) {
+  val shown by animateFloatAsState(progress, WavyProgressIndicatorDefaults.ProgressAnimationSpec)
+  LinearWavyProgressIndicator(
+    { shown },
+    modifier.fillMaxWidth(),
+    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+  )
 }
 
 @Composable
