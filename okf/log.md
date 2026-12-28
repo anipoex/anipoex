@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-28
+
+* **The native library**: the native apps read every list in one query, kept on the device and shown before AniList answers. Updated [MangaList](operations/manga-list.md).
+
 ## 2026-12-27
 
 * **Native sign-in**: the native apps keep the AniList token where the Expo app does, and end the session when AniList refuses it. Updated [Session](stores/session.md).

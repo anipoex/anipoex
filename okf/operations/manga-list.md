@@ -45,3 +45,22 @@ query MangaList($userId: Int!, $status: MediaListStatus, $forceSingleCompletedLi
   shows it. Which list an entry is filed under still changes only with the list's own
   fetch. A failure waits for the next open or return.
 - Error toast: "Couldn't load this list".
+
+## The native apps' query
+
+They ask for the whole library at once
+([`Library.graphql`](../../packages/shared/src/commonMain/graphql/Library.graphql)): every
+status, `forceSingleCompletedList: false`, the same entry and media fields, and the
+custom lists' names from `user`. One answer gives the lists, their counts and their
+manga, so these always agree and all open offline.
+
+- An entry's own `status` files it, not the group it came in. A
+  [custom list](../concepts/custom-list.md) holds its group's entries, matched by name
+  without regard to case: AniList capitalizes a group's first letter.
+- The last answer is kept on the device and shown first, then asked again: at launch, on
+  a refresh by hand, and when the app comes to the front with an answer older than 15
+  minutes.
+- A failure keeps the last known lists: Apple systems say "Couldn't refresh your library"
+  until an answer comes, Android and Windows only after a refresh by hand. With nothing
+  kept, the page offers Retry. An answer without the lists counts as a failure, and one
+  that refuses the token ends the [session](../stores/session.md).
