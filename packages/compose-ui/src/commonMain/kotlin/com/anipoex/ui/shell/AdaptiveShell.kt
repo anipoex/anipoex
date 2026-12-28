@@ -33,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.layout.SavedPanes
@@ -138,7 +137,7 @@ internal fun Panel(raised: Boolean, content: @Composable () -> Unit) {
 
 @Composable
 private fun Rail(current: Destination, onSelect: (Destination) -> Unit) {
-  WideNavigationRail(colors = WideNavigationRailDefaults.colors(containerColor = Color.Transparent)) {
+  WideNavigationRail(colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
     Destination.entries.forEach {
       WideNavigationRailItem(
         selected = it == current,

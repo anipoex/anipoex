@@ -22,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -85,6 +86,7 @@ import com.anipoex.ui.resources.add
 import com.anipoex.ui.resources.remove
 import com.anipoex.ui.resources.star
 import com.anipoex.ui.resources.star_filled
+import com.anipoex.ui.shell.sheetColor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -287,7 +289,7 @@ internal fun ColumnScope.DateField(title: String, before: Day?, onCancel: () -> 
   val state = rememberDatePickerState(before?.utcMillis)
   val day = state.selectedDateMillis?.let(::utcDay)
   Field(title, day != null && day != before, onCancel, { onSave(day) }, onRemove = { onSave(null) }, removable = before != null) {
-    DatePicker(state, title = null, headline = null, showModeToggle = false)
+    DatePicker(state, title = null, headline = null, showModeToggle = false, colors = DatePickerDefaults.colors(containerColor = sheetColor))
   }
 }
 

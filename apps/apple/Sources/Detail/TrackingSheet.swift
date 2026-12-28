@@ -26,14 +26,20 @@ struct TrackingSheet: View {
       .sheetTitle(manga.title)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-        ToolbarItem(placement: .primaryAction) {
-          Menu {
-            Button("Remove from list", systemImage: "trash", role: .destructive) { removing = true }
-              .disabled(tracked == nil)
-          } label: {
-            Label("More actions", systemImage: "ellipsis")
+        #if os(macOS)
+          ToolbarItem(placement: .destructiveAction) {
+            Button("Remove from List", role: .destructive) { removing = true }.disabled(tracked == nil)
           }
-        }
+        #else
+          ToolbarItem(placement: .primaryAction) {
+            Menu {
+              Button("Remove from list", systemImage: "trash", role: .destructive) { removing = true }
+                .disabled(tracked == nil)
+            } label: {
+              Label("More actions", systemImage: "ellipsis")
+            }
+          }
+        #endif
       }
       .navigationDestination(item: $field) { field in
         TrackingFieldPage(library: library, detail: detail, manga: manga, field: field) { problem = nil }

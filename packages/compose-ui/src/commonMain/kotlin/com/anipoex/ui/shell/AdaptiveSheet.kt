@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -39,19 +40,29 @@ internal fun AdaptiveSheet(onDismiss: () -> Unit, content: @Composable ColumnSco
       Column(Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) { latest(close) }
     }
   }
-  val window = LocalWindowInfo.current.containerDpSize
-  if (isCompact(window.width.value.toInt(), window.height.value.toInt())) {
+  if (isBottomSheet()) {
     // Always whole: half open, it hides its last rows.
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(onDismiss, sheetState = sheet) {
+    ModalBottomSheet(onDismiss, sheetState = sheet, containerColor = sheetColor) {
       kept { scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() } }
     }
   } else {
     BasicAlertDialog(onDismiss) {
-      Surface(shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor) {
+      Surface(shape = AlertDialogDefaults.shape, color = sheetColor) {
         Column(Modifier.padding(top = 24.dp)) { kept(onDismiss) }
       }
     }
   }
+}
+
+/** For what paints its own background inside the sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+internal val sheetColor
+  @Composable get() = if (isBottomSheet()) BottomSheetDefaults.ContainerColor else AlertDialogDefaults.containerColor
+
+@Composable
+private fun isBottomSheet(): Boolean {
+  val window = LocalWindowInfo.current.containerDpSize
+  return isCompact(window.width.value.toInt(), window.height.value.toInt())
 }

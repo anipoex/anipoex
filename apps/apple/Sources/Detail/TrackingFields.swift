@@ -121,21 +121,42 @@ private struct StatusPage: View {
 
   var body: some View {
     let change = form.changeStatus(status: status, total: total, today: DayKt.today(), read: read)
-    Form {
-      Section {
-        Picker("Status", selection: $status) {
-          ForEach(ListStatus.entries, id: \.self) { Label($0.label, systemImage: $0.symbol).tag(ListStatus?.some($0)) }
+    Group {
+      #if os(macOS)
+        // Rows that take the click anywhere: a form's radio buttons don't.
+        List(ListStatus.entries, id: \.self, selection: chosen) {
+          Label($0.label, systemImage: $0.symbol).padding(.vertical, 5)
         }
-        .pickerStyle(.inline)
-        .labelsHidden()
-      } footer: {
-        Text(change.effects.joined(separator: "\n"))
-      }
+        .scrollContentBackground(.hidden)
+        .safeAreaInset(edge: .bottom) {
+          Text(change.effects.joined(separator: "\n")).font(.footnote).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+        }
+      #else
+        Form {
+          Section {
+            Picker("Status", selection: $status) {
+              ForEach(ListStatus.entries, id: \.self) {
+                Label($0.label, systemImage: $0.symbol).tag(ListStatus?.some($0))
+              }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+          } footer: {
+            Text(change.effects.joined(separator: "\n"))
+          }
+        }
+        .formStyle(.grouped)
+      #endif
     }
-    .formStyle(.grouped)
     .announcing(change.effects)
     .confirming("Status", ready: change.ready) { save(change.form) }
   }
+
+  #if os(macOS)
+    /// A click under the rows would clear it.
+    private var chosen: Binding<ListStatus?> { Binding(get: { status }, set: { status = $0 ?? status }) }
+  #endif
 }
 
 private struct ProgressPage: View {
@@ -316,6 +337,11 @@ private struct DatePage: View {
     ScrollView {
       VStack(spacing: 16) {
         DatePicker(title, selection: $date, displayedComponents: .date).datePickerStyle(.graphical).labelsHidden()
+          #if os(macOS)
+            // AppKit draws it at one size only.
+            .scaleEffect(1.8)
+            .frame(width: 252, height: 267)
+          #endif
         RemoveButton { save(nil) }.disabled(before == nil)
       }
       .padding(16)

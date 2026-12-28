@@ -21,9 +21,7 @@ struct MangaCard: View {
         .overlay {
           if marked { RoundedRectangle(cornerRadius: Self.radius).strokeBorder(.tint, lineWidth: 3) }
         }
-        #if os(iOS)
-          .modifier(GlassCover(color: manga.color.flatMap(Color.init(hex:))))
-        #endif
+        .modifier(GlassCover(color: manga.color.flatMap(Color.init(hex:))))
       if title != .over {
         Text(manga.title)
           .font(.maple(.callout, .semibold))
@@ -68,24 +66,33 @@ struct MangaCard: View {
   }
 }
 
-#if os(iOS)
-  /// Lit by the cover's own color. Not on the Mac: glass per card slows its scroll.
-  private struct GlassCover: ViewModifier {
-    let color: Color?
+/// Lit by the cover's own color.
+private struct GlassCover: ViewModifier {
+  let color: Color?
 
-    func body(content: Content) -> some View {
-      let shape = RoundedRectangle(cornerRadius: MangaCard.radius)
-      Group {
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: MangaCard.radius)
+    Group {
+      #if os(macOS)
+        // Drawn: the system's glass on each card halves the frames of a scroll.
+        content.overlay { shape.strokeBorder(Self.rim, lineWidth: 1.5) }
+      #else
         if #available(iOS 26, *) {
           content.glassEffect(.regular.tint(color).interactive(), in: shape)
         } else {
           content
         }
-      }
-      .background { if let color { shape.fill(color).shadow(color: color.opacity(0.4), radius: 9, y: 6) } }
+      #endif
     }
+    .background { if let color { shape.fill(color).shadow(color: color.opacity(0.4), radius: 9, y: 6) } }
   }
-#endif
+
+  #if os(macOS)
+    private static let rim = LinearGradient(
+      colors: [.white.opacity(0.8), .white.opacity(0.1), .white.opacity(0.45)], startPoint: .topLeading,
+      endPoint: .bottomTrailing)
+  #endif
+}
 
 /// Most of a list is still releasing: only the exceptions get a mark.
 private struct StatusMark: View {

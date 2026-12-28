@@ -12,27 +12,43 @@ struct LayoutMenu: View {
     (.twopanes, "Two Panes", "rectangle.split.2x1"), (.detail, "Full Detail", "doc.richtext"),
   ]
 
+  #if os(macOS)
+    @State private var shown = false
+  #endif
+
   var body: some View {
-    Menu {
-      Picker("Layout", selection: preset) {
-        // A picker can't turn off one choice.
-        ForEach(presets.filter { $0.preset != .detail || panes.manga != nil }, id: \.name) {
-          Label($0.name, systemImage: $0.symbol).tag(PanePreset?.some($0.preset))
+    #if os(macOS)
+      // A menu sets its pictures off centre, past the room for a checkmark.
+      Button { shown = true } label: { label }
+        .help("Layout")
+        .popover(isPresented: $shown) {
+          VStack(spacing: 8) { choices }.pickerStyle(.segmented).labelsHidden().labelStyle(.iconOnly).padding(12)
         }
+    #else
+      Menu { choices } label: { label }
+        .pickerStyle(.palette)
+        .menuIndicator(.hidden)
+    #endif
+  }
+
+  private var label: some View {
+    let shown = presets.first { $0.preset == panes.preset }
+    return Label("Layout", systemImage: shown?.symbol ?? "rectangle.split.2x1")
+  }
+
+  @ViewBuilder private var choices: some View {
+    Picker("Layout", selection: preset) {
+      // A picker can't turn off one choice.
+      ForEach(presets.filter { $0.preset != .detail || panes.manga != nil }, id: \.name) {
+        Label($0.name, systemImage: $0.symbol).tag(PanePreset?.some($0.preset))
       }
-      if panes.libraryIsNarrow {
-        Picker("Show As", selection: rows) {
-          Label("Show as List", systemImage: "list.bullet").tag(true)
-          Label("Show as Grid", systemImage: "square.grid.2x2").tag(false)
-        }
-      }
-    } label: {
-      let shown = presets.first { $0.preset == panes.preset }
-      Label("Layout", systemImage: shown?.symbol ?? "rectangle.split.2x1")
     }
-    .pickerStyle(.palette)
-    .menuIndicator(.hidden)
-    .help("Layout")
+    if panes.libraryIsNarrow {
+      Picker("Show As", selection: rows) {
+        Label("Show as List", systemImage: "list.bullet").tag(true)
+        Label("Show as Grid", systemImage: "square.grid.2x2").tag(false)
+      }
+    }
   }
 
   private var preset: Binding<PanePreset?> {
