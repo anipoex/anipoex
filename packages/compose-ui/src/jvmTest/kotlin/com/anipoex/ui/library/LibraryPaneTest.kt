@@ -35,6 +35,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -373,6 +374,18 @@ class LibraryPaneTest {
     onNode(hasScrollToIndexAction() and scrollsDown).performTouchInput { swipeDown() }
     settle()
     assertEquals(before + 1, library.refreshes)
+  }
+
+  @Test
+  fun anEmptyPageNeverTintsTheBar() = app {
+    options.set(ListOptions(started = Tri.Exclude))
+    settle()
+    fun corner() = onRoot().captureToImage().toPixelMap()[1, 1].toArgb()
+    val before = corner()
+    repeat(3) { onRoot().performTouchInput { swipeUp() } }
+    repeat(3) { onRoot().performTouchInput { swipeDown(startY = centerY) } }
+    settle()
+    assertEquals(before, corner())
   }
 
   @Test

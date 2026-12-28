@@ -174,13 +174,17 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
   val compact by rememberUpdatedState(panes.compact)
   val bar = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { compact }, snapAnimationSpec = null)
   // A wide window's background is tinted already, scrolled or not.
-  val tinted by remember { derivedStateOf { !compact || bar.state.overlappedFraction > 0.01f } }
+  val tinted by remember { derivedStateOf { !compact || bar.state.contentOffset < -1f } }
   val color by
     animateColorAsState(
       if (tinted) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface,
       MaterialTheme.motionScheme.defaultEffectsSpec(),
     )
   LaunchedEffect(compact) { if (!compact) bar.state.heightOffset = 0f }
+  LaunchedEffect(bar) {
+    // The bar counts a pull to refresh as content scrolled, the other way.
+    snapshotFlow { bar.state.contentOffset }.collect { if (it > 0f) bar.state.contentOffset = 0f }
+  }
   val pager = rememberPagerState { state.lists.size }
   LaunchedEffect(pager) {
     snapshotFlow { pager.settledPage }
