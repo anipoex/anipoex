@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SettingsPage: View {
   let model: SessionModel
+  let library: LibraryModel
 
   var body: some View {
     Form {
@@ -18,6 +19,16 @@ struct SettingsPage: View {
           }
           if let problem = model.problem {
             Text(problem).foregroundStyle(.red)
+          }
+        }
+      }
+      if !library.state.waiting.isEmpty {
+        Section("Not sent yet") {
+          ForEach(library.state.waiting, id: \.manga) { waiting in
+            VStack(alignment: .leading) {
+              Text(waiting.title.isEmpty ? "Manga \(waiting.manga)" : waiting.title)
+              WaitingNote(waiting: waiting, library: library)
+            }
           }
         }
       }

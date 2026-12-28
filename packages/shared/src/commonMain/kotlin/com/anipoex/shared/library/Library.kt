@@ -75,9 +75,6 @@ interface Library {
 
   fun browse(list: String, search: String, genre: String?, options: ListOptions): List<MangaItem>
 
-  /** On any list, whatever the filters hide. */
-  fun find(manga: Int): MangaItem?
-
   /** Null when the manga is on no list. */
   fun tracking(manga: Int): TrackingForm?
 
@@ -166,8 +163,6 @@ internal class AniListLibrary(
 
   override fun browse(list: String, search: String, genre: String?, options: ListOptions): List<MangaItem> =
     shelves[list].browse(search, genre, options)
-
-  override fun find(manga: Int): MangaItem? = shelves.find(manga)?.item
 
   /** What is known of a manga without asking. */
   fun work(manga: Int): Work? = shelves.find(manga)?.work

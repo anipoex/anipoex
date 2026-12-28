@@ -1,0 +1,391 @@
+package com.anipoex.ui.detail
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import com.anipoex.shared.detail.DetailState
+import com.anipoex.shared.detail.Details
+import com.anipoex.shared.detail.MangaDetail
+import com.anipoex.shared.detail.TitleRow
+import com.anipoex.shared.layout.Panes
+import com.anipoex.shared.layout.Shown
+import com.anipoex.shared.library.Library
+import com.anipoex.shared.library.LibraryState
+import com.anipoex.shared.library.ListOptions
+import com.anipoex.shared.library.MangaItem
+import com.anipoex.shared.library.MangaList
+import com.anipoex.shared.library.Waiting
+import com.anipoex.shared.tracking.Day
+import com.anipoex.shared.tracking.ListStatus
+import com.anipoex.shared.tracking.ReadDates
+import com.anipoex.shared.tracking.ScoreScale
+import com.anipoex.shared.tracking.TrackingForm
+import com.anipoex.shared.tracking.today
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+private class OneManga(var form: TrackingForm?, scale: ScoreScale? = ScoreScale.Point10) : Library {
+  override val state =
+    MutableStateFlow(LibraryState(listOf(MangaList("CURRENT", "Reading", 1)), scale = scale, names = listOf("Best")))
+  var removed = false
+  var retried = false
+
+  override fun tracking(manga: Int) = form
+
+  override fun save(manga: Int, before: TrackingForm, after: TrackingForm): Job? {
+    form = after
+    state.value = state.value.copy(revision = state.value.revision + 1)
+    return null
+  }
+
+  override fun remove(manga: Int): Job? {
+    removed = true
+    return null
+  }
+
+  override fun retry(manga: Int): Job? {
+    retried = true
+    return null
+  }
+
+  override fun discard(manga: Int) = Unit
+
+  override fun refresh(): Job = Job()
+
+  override fun opened() = null
+
+  override fun genres(list: String) = emptyList<String>()
+
+  override fun browse(list: String, search: String, genre: String?, options: ListOptions) = emptyList<MangaItem>()
+
+  override val problems = MutableSharedFlow<String>(extraBufferCapacity = 1)
+}
+
+private val page =
+  MangaDetail(
+    id = 1,
+    title = "Name",
+    cover = null,
+    color = "#336699",
+    publication = "Finished · 2020",
+    origin = "Manhwa · South Korea",
+    author = "Writer",
+    titles = listOf(TitleRow("English", "Name"), TitleRow("Native", "名前")),
+    genres = listOf("Action"),
+    synopsis = "Long story. ".repeat(200),
+    total = 40,
+  )
+
+private class OnePage : Details {
+  override val state = MutableStateFlow(DetailState(page))
+  var retries = 0
+
+  override fun open(manga: Int) = Unit
+
+  override fun retry(): Job? {
+    retries++
+    return null
+  }
+
+  var read = CompletableDeferred(ReadDates())
+
+  override suspend fun readDates(manga: Int) = read.await()
+}
+
+@OptIn(ExperimentalTestApi::class)
+class DetailPaneTest {
+  private val reading = TrackingForm(ListStatus.Reading, 12, startedAt = today())
+  private val details = OnePage()
+
+  private fun app(library: OneManga, width: Int = 412, font: Float = 1f, check: ComposeUiTest.() -> Unit) =
+    runComposeUiTest {
+      setContent {
+        CompositionLocalProvider(LocalDensity provides Density(1f, font)) {
+          Box(Modifier.requiredSize(width.dp, 700.dp)) {
+            DetailPane(library, details, Panes(width, compact = true, manga = 1), 1) {}
+          }
+        }
+      }
+      waitForIdle()
+      check()
+    }
+
+  private fun ComposeUiTest.tap(text: String) {
+    onNodeWithText(text).performClick()
+    waitForIdle()
+  }
+
+  private fun ComposeUiTest.edit(field: String) {
+    tap("12/40")
+    tap(field)
+  }
+
+  @Test
+  fun completingSaysWhatElseChangesAndSaves() {
+    val library = OneManga(reading)
+    app(library) {
+      edit("Status")
+      onNodeWithText("OK").assertIsNotEnabled()
+      tap("Completed")
+      onNodeWithText("Progress → 40/40").assertIsDisplayed()
+      onNodeWithText("Finish date → ${today().label}").assertIsDisplayed()
+      assertEquals(reading, library.form, "not before OK")
+      tap("OK")
+      onNodeWithText("Custom lists").assertIsDisplayed()
+      onNodeWithText("40/40").assertExists()
+    }
+    assertEquals(ListStatus.Completed to today(), library.form?.run { status to completedAt })
+  }
+
+  @Test
+  fun cancelLeadsBackWithNothingSaved() {
+    val library = OneManga(reading)
+    app(library) {
+      edit("Status")
+      tap("Dropped")
+      tap("Cancel")
+      onNodeWithText("Custom lists").assertIsDisplayed()
+    }
+    assertEquals(reading, library.form)
+  }
+
+  @Test
+  fun goingBackLeavesTheFieldNotTheSheet() = runComposeUiTest {
+    val system = DirectNavigationEventInput()
+    val owner =
+      object : NavigationEventDispatcherOwner {
+        override val navigationEventDispatcher = NavigationEventDispatcher().apply { addInput(system) }
+      }
+    setContent {
+      CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
+        DetailPane(OneManga(reading), details, Panes(412, compact = true, manga = 1), 1) {}
+      }
+    }
+    edit("Status")
+    runOnIdle { system.backCompleted() }
+    onNodeWithText("Custom lists").assertIsDisplayed()
+  }
+
+  @Test
+  fun completingWaitsForTheReadDates() {
+    val library = OneManga(reading)
+    details.read = CompletableDeferred()
+    app(library) {
+      edit("Status")
+      tap("Completed")
+      onNodeWithText("OK").assertIsNotEnabled()
+      details.read.complete(ReadDates(completedAt = Day(2025, 5, 4)))
+      waitForIdle()
+      tap("OK")
+    }
+    assertEquals(ListStatus.Completed to Day(2025, 5, 4), library.form?.run { status to completedAt })
+  }
+
+  @Test
+  fun anotherLayoutKeepsWhatWasChosen() = runComposeUiTest {
+    val library = OneManga(reading)
+    var width by mutableStateOf(412)
+    setContent {
+      Box(Modifier.requiredSize(width.dp, 700.dp)) {
+        DetailPane(library, details, Panes(width, compact = true, manga = 1), 1) {}
+      }
+    }
+    edit("Status")
+    tap("Completed")
+    width = 900
+    waitForIdle()
+    onNodeWithText("OK").assertIsEnabled()
+  }
+
+  @Test
+  fun typingTheProgress() {
+    val library = OneManga(reading)
+    app(library) {
+      edit("Progress")
+      val field = onNodeWithContentDescription("Chapters read")
+      field.performTextReplacement("")
+      onNodeWithText("OK").assertIsNotEnabled()
+      field.performTextReplacement("2x7")
+      onNodeWithContentDescription("One chapter more").performClick()
+      tap("OK")
+      tap("Progress")
+      field.performTextReplacement("99")
+      onNodeWithText("Status → Completed", substring = true).assertIsDisplayed()
+    }
+    assertEquals(28, library.form?.progress)
+  }
+
+  @Test
+  fun aMangaOffTheListStartsWithAnyField() {
+    val library = OneManga(null)
+    app(library) {
+      tap("Add to list")
+      tap("Custom lists")
+      tap("Best")
+      tap("OK")
+    }
+    assertEquals(TrackingForm(lists = listOf("Best")), library.form)
+  }
+
+  @Test
+  fun aMangaOffTheListHasNothingToRemove() = app(OneManga(null)) {
+    tap("Add to list")
+    onNodeWithContentDescription("More actions").performClick()
+    onNodeWithText("Remove from list").assertIsNotEnabled()
+  }
+
+  @Test
+  fun removingAsksFirst() {
+    val library = OneManga(reading)
+    app(library) {
+      tap("12/40")
+      onNodeWithContentDescription("More actions").performClick()
+      waitForIdle()
+      tap("Remove from list")
+      assertEquals(false, library.removed)
+      tap("Remove")
+      onNodeWithText("Custom lists").assertDoesNotExist()
+    }
+    assertEquals(true, library.removed)
+  }
+
+  @Test
+  fun aSaveTurnedDownIsSaidInTheSheet() {
+    val library = OneManga(reading)
+    app(library) {
+      tap("12/40")
+      library.problems.tryEmit("Couldn't save your changes")
+      waitForIdle()
+      onNodeWithText("Couldn't save your changes").assertIsDisplayed()
+    }
+  }
+
+  @Test
+  fun theScoreWaitsForTheAccountsScale() = app(OneManga(reading, scale = null)) {
+    tap("12/40")
+    onNodeWithText("Score").assertIsNotEnabled()
+  }
+
+  @Test
+  fun theScoreFollowsTheAccountsScale() {
+    for ((scale, asked, kept) in listOf(Triple(ScoreScale.Point10Decimal, 7.46f, 7.5), Triple(ScoreScale.Point5, 3f, 3.0), Triple(ScoreScale.Point100, 86.4f, 86.0))) {
+      val library = OneManga(reading, scale)
+      app(library) {
+        edit("Score")
+        onNodeWithContentDescription("Score").performSemanticsAction(SemanticsActions.SetProgress) { it(asked) }
+        tap("OK")
+      }
+      assertEquals(kept, library.form?.score, "$scale")
+    }
+  }
+
+  @Test
+  fun aStarIsTheScoreItStandsFor() {
+    val library = OneManga(reading)
+    app(library) {
+      edit("Score")
+      // Eleven places: no score, then the ten stars.
+      onNodeWithContentDescription("Score").performTouchInput { click(Offset(width * 7.5f / 11, centerY)) }
+      tap("OK")
+    }
+    assertEquals(7.0, library.form?.score)
+  }
+
+  @Test
+  fun aScoreAndADateCanBeRemoved() {
+    val library = OneManga(reading.copy(score = 8.0))
+    app(library) {
+      edit("Score")
+      tap("Remove")
+      tap("Started")
+      tap("Remove")
+    }
+    assertEquals(reading.copy(startedAt = null), library.form)
+  }
+
+  @Test
+  fun aDateTheCalendarCantShowStillOpens() {
+    for (day in listOf(Day(202, 3, 4), Day(2024, 2, 30))) {
+      val library = OneManga(reading.copy(startedAt = day))
+      app(library) {
+        edit(day.label)
+        onNodeWithText("OK").assertIsNotEnabled()
+        tap("Remove")
+      }
+      assertEquals(null, library.form?.startedAt)
+    }
+  }
+
+  @Test
+  fun aRefusedChangeCanBeRetried() {
+    val library = OneManga(reading)
+    library.state.value = library.state.value.copy(waiting = listOf(Waiting(1, "Name", refused = true)))
+    app(library) { onNodeWithText("Retry").performClick() }
+    assertEquals(true, library.retried)
+  }
+
+  @Test
+  fun longTextAndLargeFontsStillFit() = app(OneManga(reading), width = 320, font = 2f) {
+    onNodeWithText("More").performScrollTo().performClick()
+    waitForIdle()
+    onNodeWithText("Less").performScrollTo().assertIsDisplayed()
+    onNodeWithText("12/40").performScrollTo().performClick()
+    waitForIdle()
+    onNodeWithText("Custom lists").performScrollTo().assertIsDisplayed()
+    tap("Status")
+    onNodeWithText("Dropped").performScrollTo().performClick()
+    onNodeWithText("OK").assertIsDisplayed().assertIsEnabled()
+  }
+
+  @Test
+  fun aFailedPageOffersRetryUnderWhatIsKnown() {
+    details.state.value = DetailState(page.copy(synopsis = null), failed = true)
+    app(OneManga(reading), width = 900) {
+      onNodeWithText("12/40").assertIsDisplayed()
+      onNodeWithText("Retry").performClick()
+    }
+    assertEquals(1, details.retries)
+  }
+
+  @Test
+  fun aMangaThatIsGoneStillLeadsBack() = runComposeUiTest {
+    val library = OneManga(null).apply { state.value = LibraryState() }
+    var panes by mutableStateOf(Panes(963, manga = 1, shown = Shown.Detail))
+    setContent { DetailPane(library, details, panes, 1) { panes = it } }
+    onNodeWithText("Choose a manga").assertIsDisplayed()
+    onNodeWithContentDescription("Back").performClick()
+    assertEquals(Shown.Both, panes.shown)
+  }
+}

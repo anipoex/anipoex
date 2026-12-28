@@ -44,3 +44,14 @@ query MangaDetail($id: Int!) {
   other queries cached for the same manga, so neither replaces the other.
 - Pull to refresh always hits the network.
 - Error toast: "Couldn't load this manga".
+
+## The native apps' query
+
+[`MangaDetail.graphql`](../../packages/shared/src/commonMain/graphql/MangaDetail.graphql)
+asks only for what the native page shows: the library's fields plus description, format,
+country of origin, start and end years and 6 staff by relevance. The list entry isn't in
+it: the page reads it from the library, with its
+[pending change](../stores/pending-progress.md) over it.
+
+- The page paints from the library or its own last answer, then asks again each time it
+  opens. A failure is only said when the page was never loaded before, with Retry.

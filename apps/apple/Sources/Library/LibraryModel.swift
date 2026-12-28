@@ -15,6 +15,10 @@ final class LibraryModel {
   var search = ""
   var query = ""
   var genres: [String: String] = [:]
+  /// A change AniList turned down, to tell the user.
+  var problem: String?
+  /// The tracking sheet is open and says `problem` itself: no alert opens over it.
+  var editing = false
   /// Counts the requests, so asking twice focuses the field twice.
   private(set) var searches = 0
 
@@ -27,6 +31,7 @@ final class LibraryModel {
     state = library.state.value as! LibraryState
     self.options = options.state.value as! ListOptions
     WatchKt.watch(library) { [weak self] in self?.show($0) }
+    WatchKt.watchProblems(library) { [weak self] in self?.problem = $0 }
     options.watch { [weak self] in self?.options = $0 }
   }
 
@@ -38,10 +43,11 @@ final class LibraryModel {
     await withCheckedContinuation { done in WatchKt.refresh(library) { done.resume() } }
   }
 
-  func manga(_ id: Int32?) -> MangaItem? {
-    // Every answer can rename or drop the open manga.
+  /// Nil when the manga is on no list.
+  func tracking(_ manga: Int32) -> TrackingForm? {
+    // Read so that every answer and change is seen.
     _ = state.revision
-    return id.flatMap { library.find(manga: $0) }
+    return library.tracking(manga: manga)
   }
 
   private func show(_ next: LibraryState) {

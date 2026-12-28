@@ -13,8 +13,10 @@
     android:label="Anipoex Next"
     android:supportsRtl="true"
     android:theme="@style/Theme.App">
+    <!-- Compose redraws by itself: made again on a rotation, the activity loses an unsaved sheet. -->
     <activity
       android:name=".MainActivity"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
       android:exported="true"
       android:windowSoftInputMode="adjustResize">
       <intent-filter>

@@ -6,6 +6,7 @@ import Shared
 final class AppModel {
   let session: SessionModel
   let library: LibraryModel
+  let detail: DetailModel
   let panes: SavedPanes
   let extensions = Extensions(engine: AppEngine())
 
@@ -17,6 +18,7 @@ final class AppModel {
       clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE, folder: folder.path(percentEncoded: false))
     session = SessionModel(session: anipoex.session)
     library = LibraryModel(library: anipoex.library, options: anipoex.listOptions)
+    detail = DetailModel(details: anipoex.details)
     panes = anipoex.panes
   }
 }

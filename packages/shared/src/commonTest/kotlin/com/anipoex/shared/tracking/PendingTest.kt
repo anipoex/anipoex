@@ -38,6 +38,15 @@ class PendingTest {
   }
 
   @Test
+  fun anEntryAddedWithNoStatusIsBeingRead() {
+    val pending = pending()
+    pending.edit(1, Edits(score = 8.0), add = true)
+    assertEquals(Pending(Edits(status = ListStatus.Reading, score = 8.0), add = true), pending[1])
+    pending.edit(1, Edits(status = ListStatus.Planning), add = false)
+    assertEquals(ListStatus.Planning, pending[1]?.edits?.status)
+  }
+
+  @Test
   fun editsMergeFieldByField() {
     val pending = pending()
     pending.edit(1, Edits(score = 8.0, progress = 11), add = false)

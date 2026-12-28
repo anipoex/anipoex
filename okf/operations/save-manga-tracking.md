@@ -37,3 +37,18 @@ Wraps AniList's `SaveMediaListEntry`.
   ([DeleteMangaTracking](delete-manga-tracking.md)). Offline it is queued like any edit,
   and Undo then drops it from the queue, so nothing is sent. A failure toasts as any save
   does and the card comes back.
+
+## In the native apps
+
+The same call
+([`Tracking.graphql`](../../packages/shared/src/commonMain/graphql/Tracking.graphql)),
+with these differences:
+
+- Every variable but `mediaId` is sent only when it changed.
+- The sheet has one page per field, and its OK saves that field at once. Status and
+  progress say what else changes with them
+  ([tracking rules](../concepts/tracking-rules.md)) before they are saved.
+- An entry added with any field but the status is saved as Reading.
+- A refusal is said inside the sheet while it is open.
+- An entry created or deleted makes the app ask for the
+  [library](manga-list.md) again.

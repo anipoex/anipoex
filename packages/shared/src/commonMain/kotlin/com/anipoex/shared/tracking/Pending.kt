@@ -89,7 +89,10 @@ internal class PendingChanges(private val saved: Saved) {
   fun edit(manga: Int, edits: Edits, add: Boolean) {
     val before = all[manga]
     val from = if (before?.remove == true) FRESH else before?.edits ?: Edits()
-    set(manga, Pending(from + edits, add = add || before?.add == true))
+    val next = from + edits
+    // The status AniList would give it, so it shows before the answer.
+    val status = next.status ?: ListStatus.Reading.takeIf { add }
+    set(manga, Pending(next.copy(status = status), add = add || before?.add == true))
   }
 
   /** [listed] is whether AniList has an entry to delete. */

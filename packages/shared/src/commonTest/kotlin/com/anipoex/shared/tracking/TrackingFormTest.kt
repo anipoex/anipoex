@@ -76,18 +76,6 @@ class TrackingFormTest {
   }
 
   @Test
-  fun theSheetSaysWhatElseChanges() {
-    val before = TrackingForm(ListStatus.Planning)
-    val after = before.status(ListStatus.Completed)
-    assertEquals(
-      listOf("Progress → 245/245", "Start date → Jun 10, 2025", "Finish date → Jun 10, 2025"),
-      sideEffects(before, after, setOf(TrackingField.Status), 245),
-    )
-    assertEquals(listOf("Finish date cleared"), sideEffects(after, after.status(ListStatus.Paused), setOf(TrackingField.Status), 245))
-    assertEquals(listOf("Status → Completed", "Finish date → Jun 10, 2025"), sideEffects(reading, reading.progress(245), setOf(TrackingField.Progress), 245))
-  }
-
-  @Test
   fun scoresFollowTheAccountsScale() {
     assertEquals("8.5", ScoreScale.Point10Decimal.label(8.5))
     assertEquals("9.0", ScoreScale.Point10Decimal.label(8.96))

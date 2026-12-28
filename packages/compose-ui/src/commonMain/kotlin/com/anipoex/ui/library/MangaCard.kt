@@ -62,7 +62,7 @@ internal fun MangaCard(manga: MangaItem, title: TitlePosition, marked: Boolean?,
     Arrangement.spacedBy(6.dp),
   ) {
     Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(COVER)) {
-      Cover(manga, Modifier.fillMaxSize())
+      Cover(manga.cover, manga.color, Modifier.fillMaxSize())
       StatusBadge(manga.publication, Modifier.align(Alignment.TopStart).padding(INSET))
       when (title) {
         TitlePosition.Below -> {}
@@ -95,12 +95,12 @@ internal fun MangaCard(manga: MangaItem, title: TitlePosition, marked: Boolean?,
 }
 
 @Composable
-internal fun Cover(manga: MangaItem, modifier: Modifier) {
-  val color = manga.color?.removePrefix("#")?.toLongOrNull(16)?.let { Color(it or 0xFF000000) }
+internal fun Cover(url: String?, color: String?, modifier: Modifier) {
+  val shade = color?.removePrefix("#")?.toLongOrNull(16)?.let { Color(it or 0xFF000000) }
   AsyncImage(
-    manga.cover,
+    url,
     contentDescription = null,
-    modifier.background(color ?: MaterialTheme.colorScheme.surfaceContainerHighest),
+    modifier.background(shade ?: MaterialTheme.colorScheme.surfaceContainerHighest),
     contentScale = ContentScale.Crop,
   )
 }

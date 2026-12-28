@@ -1,23 +1,33 @@
 package com.anipoex.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.extensions.Engine
 import com.anipoex.shared.extensions.Extensions
+import com.anipoex.shared.library.Library
+import com.anipoex.ui.detail.DetailPane
 import com.anipoex.ui.extensions.ExtensionsPage
 import com.anipoex.ui.library.ForgetPages
 import com.anipoex.ui.library.LibraryModel
@@ -29,7 +39,6 @@ import com.anipoex.ui.resources.maple_mono_regular
 import com.anipoex.ui.resources.maple_mono_semibold
 import com.anipoex.ui.settings.SettingsPage
 import com.anipoex.ui.shell.AdaptiveShell
-import com.anipoex.ui.shell.DetailPane
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.Font
@@ -66,14 +75,23 @@ fun AnipoexApp(
           LibraryPane(library, session, panes, onChange)
         },
         detail = { panes, manga, onChange ->
-          // Every answer can rename or drop the open manga.
-          val state by anipoex.library.state.collectAsState()
-          DetailPane(panes, remember(manga, state.revision) { manga?.let(anipoex.library::find) }, onChange)
+          DetailPane(anipoex.library, anipoex.details, panes, manga, onChange)
         },
         extensions = { extensions?.let { ExtensionsPage(it) } },
-        settings = { SettingsPage(anipoex.session, openSignIn) },
+        settings = { SettingsPage(anipoex.session, anipoex.library, openSignIn) },
       )
+      Problems(anipoex.library)
     }
+  }
+}
+
+/** A change can fail long after its sheet closed, on any page. */
+@Composable
+private fun Problems(library: Library) {
+  val snackbars = remember { SnackbarHostState() }
+  LaunchedEffect(library) { library.problems.collect { snackbars.showSnackbar(it) } }
+  Box(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 80.dp), Alignment.BottomCenter) {
+    SnackbarHost(snackbars)
   }
 }
 

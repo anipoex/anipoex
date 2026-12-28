@@ -84,8 +84,6 @@ private class FakeLibrary(count: Int) : Library {
     if (list != "CURRENT" || options.started == Tri.Exclude) emptyList()
     else manga.filter { search in it.title }.let { if (options.ascending) it else it.reversed() }
 
-  override fun find(manga: Int) = this.manga.find { it.id == manga }
-
   override fun tracking(manga: Int) = null
 
   override fun save(manga: Int, before: TrackingForm, after: TrackingForm) = null

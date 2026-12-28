@@ -302,7 +302,7 @@ class SaveTest {
 
     val reopened = open()
     reopened.library.state.first { it.lists.isNotEmpty() }
-    assertEquals("Manga 9", reopened.library.find(9)?.title)
+    assertEquals("Manga 9", reopened.library.browse("PLANNING", "", null, ListOptions()).single().title)
 
     lists = { library(group("Reading", false, entry(1), entry(2)), group("Planning", false, entry(9, "PLANNING"))) }
     save = { saved(entry(9, "PLANNING", progress = 0)) }

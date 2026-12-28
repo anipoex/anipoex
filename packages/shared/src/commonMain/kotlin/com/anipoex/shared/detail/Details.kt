@@ -78,8 +78,10 @@ internal class AniListDetails(
   override suspend fun readDates(manga: Int): ReadDates {
     val token = session.token ?: return ReadDates()
     val viewer = session.viewer ?: return ReadDates()
-    val form = library.tracking(manga)
-    val rereading = form != null && (form.repeat > 0 || form.status == ListStatus.Rereading)
+    val form = library.tracking(manga) ?: return ReadDates()
+    val dated = form.startedAt != null && form.completedAt != null
+    if (form.status == ListStatus.Completed || form.progress == 0 || dated) return ReadDates()
+    val rereading = form.repeat > 0 || form.status == ListStatus.Rereading
     return try {
       aniList.readDates(token, viewer.id, manga, rereading)
     } catch (_: TokenRefused) {

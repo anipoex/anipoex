@@ -114,7 +114,7 @@ internal fun MangaRows(
         selected = marked(it.id) == true,
         onClick = { onOpen(it.id) },
         shapes = ListItemDefaults.segmentedShapes(index, manga.size),
-        leadingContent = { Cover(it, Modifier.size(48.dp, 72.dp).clip(RoundedCornerShape(8.dp))) },
+        leadingContent = { Cover(it.cover, it.color, Modifier.size(48.dp, 72.dp).clip(RoundedCornerShape(8.dp))) },
         supportingContent = {
           Text(
             listOfNotNull(it.progress, it.publication?.label).joinToString(" · "),

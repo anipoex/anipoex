@@ -10,6 +10,10 @@ enum class ListStatus(val label: String, internal val raw: MediaListStatus) {
   Dropped("Dropped", MediaListStatus.DROPPED),
   Rereading("Rereading", MediaListStatus.REPEATING);
 
+  /** Of its [com.anipoex.shared.library.MangaList]. */
+  val key: String
+    get() = raw.rawValue
+
   internal companion object {
     fun of(raw: MediaListStatus?) = entries.find { it.raw == raw }
   }
@@ -66,17 +70,37 @@ data class TrackingForm(
     if (this@TrackingForm.status == ListStatus.Completed) copy(completedAt = null) else this
 }
 
-/** What a rule changed besides the fields the user [touched]. */
-fun sideEffects(before: TrackingForm, after: TrackingForm, touched: Set<TrackingField>, total: Int?): List<String> {
+/** A new value for one field, before it is confirmed. */
+class FieldChange internal constructor(before: TrackingForm, val form: TrackingForm, field: TrackingField, total: Int?, read: ReadDates?) {
+  /** Completing while the read dates still load would save today's. */
+  val ready: Boolean =
+    when (field) {
+      TrackingField.Status -> form.status != before.status
+      else -> form.progress != before.progress
+    } && (read != null || form.status != ListStatus.Completed || before.status == ListStatus.Completed)
+
+  /** What it changes in the other fields. */
+  val effects: List<String> = if (ready) sideEffects(before, form, field, total) else emptyList()
+}
+
+/** Without [read], they are still loading. */
+fun TrackingForm.changeStatus(status: ListStatus?, total: Int?, today: Day, read: ReadDates?): FieldChange {
+  val after = status?.let { withStatus(it, total, today, read ?: ReadDates()) } ?: this
+  return FieldChange(this, after, TrackingField.Status, total, read)
+}
+
+/** Without [read], they are still loading. */
+fun TrackingForm.changeProgress(progress: Int, total: Int?, today: Day, read: ReadDates?): FieldChange =
+  FieldChange(this, withProgress(progress, total, today, read ?: ReadDates()), TrackingField.Progress, total, read)
+
+private fun sideEffects(before: TrackingForm, after: TrackingForm, field: TrackingField, total: Int?): List<String> {
   fun date(label: String, before: Day?, after: Day?) =
     if (before == after) null else after?.let { "$label → ${it.label}" } ?: "$label cleared"
-  return listOf(
-      TrackingField.Status to after.status?.takeIf { it != before.status }?.let { "Status → ${it.label}" },
-      TrackingField.Progress to
-        "Progress → ${after.progress}${total?.takeIf { it > 0 }?.let { "/$it" }.orEmpty()}"
-          .takeIf { after.progress != before.progress },
-      TrackingField.StartedAt to date("Start date", before.startedAt, after.startedAt),
-      TrackingField.CompletedAt to date("Finish date", before.completedAt, after.completedAt),
-    )
-    .mapNotNull { (field, said) -> said.takeIf { field !in touched } }
+  return listOfNotNull(
+    after.status?.takeIf { field != TrackingField.Status && it != before.status }?.let { "Status → ${it.label}" },
+    "Progress → ${after.progress}${total?.takeIf { it > 0 }?.let { "/$it" }.orEmpty()}"
+      .takeIf { field != TrackingField.Progress && after.progress != before.progress },
+    date("Start date", before.startedAt, after.startedAt),
+    date("Finish date", before.completedAt, after.completedAt),
+  )
 }

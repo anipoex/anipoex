@@ -3,6 +3,7 @@ package com.anipoex.ui.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -18,14 +19,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.anipoex.shared.library.Library
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.SessionState
+import com.anipoex.ui.detail.WaitingNote
 
 @Composable
-internal fun SettingsPage(session: Session, openSignIn: () -> Unit) {
+internal fun SettingsPage(session: Session, library: Library, openSignIn: () -> Unit) {
   val state by session.state.collectAsState()
   Column(
     Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
@@ -34,6 +38,17 @@ internal fun SettingsPage(session: Session, openSignIn: () -> Unit) {
       .fillMaxWidth()
   ) {
     Account(state, openSignIn, session::signOut)
+    val lists by library.state.collectAsState()
+    if (lists.waiting.isNotEmpty())
+      Text(
+        "Not sent yet",
+        Modifier.padding(16.dp, 24.dp, 16.dp, 8.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+      )
+    lists.waiting.forEach {
+      Text(it.title.ifEmpty { "Manga ${it.manga}" }, Modifier.padding(horizontal = 16.dp))
+      WaitingNote(it, library, Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp))
+    }
   }
 }
 

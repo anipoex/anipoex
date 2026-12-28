@@ -88,3 +88,19 @@ Default empty. Stays on the device; it is not synced.
 - **Discard** drops the entry and puts the cache back to what it showed before the first
   change.
 - **Signing out** empties it: the next account must not receive this one's changes.
+
+## In the native apps
+
+The same idea with a smaller record, under `pending.<AniList user id>`: the edited fields,
+a removal, whether it creates the entry and whether AniList refused it. The lists on
+screen are AniList's last answer with these changes over it, so there is no `before` to
+put back: dropping a change is enough.
+
+- **Sent** at once, one manga at a time. With no answer it waits a minute, or the time
+  AniList asks for, and also goes out when the app opens or comes back to the front. What
+  is sent later asks for the library first, so an entry deleted elsewhere drops its edits.
+- **Refused** on its first try: said and dropped. One that had already waited stays:
+  Settings lists it, and the manga's page has Retry and Discard.
+- **Signing out** keeps it for that account, which finds it on signing in again; no other
+  account sees or sends it.
+- Not there yet: batches, the reader's progress, Undo and adding manga with no AniList id.

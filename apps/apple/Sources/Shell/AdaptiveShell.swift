@@ -19,7 +19,7 @@ struct AdaptiveShell: View {
           switch tab {
           case .home: Text("Home")
           case .extensions: ExtensionsPage(extensions: app.extensions)
-          case .settings: SettingsPage(model: app.session)
+          case .settings: SettingsPage(model: app.session, library: app.library)
           case .list(let key): manga(key, landscape: landscape, compact: compact)
           }
         }
@@ -32,7 +32,7 @@ struct AdaptiveShell: View {
           Tab("Extensions", systemImage: "puzzlepiece.extension", value: Place.extensions) {
             ExtensionsPage(extensions: app.extensions)
           }
-          Tab("Settings", systemImage: "gearshape", value: Place.settings) { SettingsPage(model: app.session) }
+          Tab("Settings", systemImage: "gearshape", value: Place.settings) { SettingsPage(model: app.session, library: app.library) }
         }
         .tabViewStyle(.sidebarAdaptable)
       #endif
@@ -44,6 +44,11 @@ struct AdaptiveShell: View {
     }
     .onAppear { panes = panes ?? app.panes.read() }
     .onChange(of: app.library.searches) { showLibrary() }
+    // Here, as a change can fail long after its sheet closed.
+    .alert(
+      app.library.problem ?? "",
+      isPresented: Binding(get: { app.library.problem != nil && !app.library.editing }, set: { if !$0 { app.library.problem = nil } })
+    ) {}
   }
 
   /// Out from under a manga that fills the pane.
@@ -107,15 +112,18 @@ private struct Kept: Equatable {
 }
 
 extension MangaList {
-  fileprivate var symbol: String {
-    switch key {
-    case "CURRENT": "book"
-    case "PLANNING": "bookmark"
-    case "COMPLETED": "checkmark.circle"
-    case "PAUSED": "pause.circle"
-    case "DROPPED": "xmark.circle"
-    case "REPEATING": "arrow.clockwise.circle"
-    default: "list.bullet"
+  fileprivate var symbol: String { ListStatus.entries.first { $0.key == key }?.symbol ?? "list.bullet" }
+}
+
+extension ListStatus {
+  var symbol: String {
+    switch self {
+    case .reading: "book"
+    case .planning: "bookmark"
+    case .completed: "checkmark.circle"
+    case .paused: "pause.circle"
+    case .dropped: "xmark.circle"
+    default: "arrow.clockwise.circle"
     }
   }
 }

@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -163,8 +162,6 @@ class LibraryTest {
     app.library.refresh().join()
 
     assertEquals(listOf("Manga 1", "Renamed"), titles())
-    assertEquals("Renamed", app.library.find(2)?.title)
-    assertNull(app.library.find(9))
     assertNotEquals(before, app.library.state.value)
   }
 

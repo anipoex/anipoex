@@ -26,7 +26,7 @@ internal class Shelves(entries: List<Entry>, names: List<String>) {
   init {
     val byStatus = entries.groupBy { it.form.status }
     val shelves =
-      ListStatus.entries.map { MangaList(it.raw.rawValue, it.label, byStatus[it].orEmpty().size) to byStatus[it].orEmpty() } +
+      ListStatus.entries.map { MangaList(it.key, it.label, byStatus[it].orEmpty().size) to byStatus[it].orEmpty() } +
         names.map { name ->
           val held = entries.filter { name in it.form.lists }
           MangaList("custom:$name", name, held.size) to held

@@ -132,7 +132,10 @@ extension Font {
 extension Font.TextStyle {
   fileprivate var native: NativeStyle {
     switch self {
+    case .largeTitle: .largeTitle
     case .title2: .title2
+    case .title3: .title3
+    case .headline: .headline
     case .callout: .callout
     case .caption: .caption1
     default: .body

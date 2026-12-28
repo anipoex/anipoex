@@ -185,4 +185,12 @@ class DetailsTest {
     reads = { offline() }
     assertEquals(ReadDates(), app.details.readDates(1))
   }
+
+  @Test
+  fun readDatesAreAskedOnlyWhenTheyCouldBeUsed() = test {
+    lists = { library(group("Completed", false, entry(1, "COMPLETED"), entry(2, progress = 0))) }
+    val app = open()
+    listOf(1, 2, 3).forEach { assertEquals(ReadDates(), app.details.readDates(it)) }
+    assertEquals(0, aniList.asked.count { it == "MangaReadDates" })
+  }
 }
