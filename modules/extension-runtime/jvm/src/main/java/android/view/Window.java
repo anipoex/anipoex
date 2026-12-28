@@ -2,7 +2,7 @@ package android.view;
 
 import android.graphics.drawable.Drawable;
 
-/** A dialog's window, which never opens here: its settings do nothing. */
+/** A dialog's window: here only its alpha counts (see Dialog). */
 public class Window {
     private WindowManager.LayoutParams attributes = new WindowManager.LayoutParams();
 

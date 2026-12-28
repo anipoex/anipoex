@@ -2,6 +2,7 @@ package android.view
 
 import android.content.Context
 import android.content.res.Resources
+import android.webkit.WebView
 
 /**
  * Android's View, as far as an offscreen WebView needs: it's never
@@ -10,8 +11,6 @@ import android.content.res.Resources
 open class View(val context: Context?) {
     var layoutParams: ViewGroup.LayoutParams? = null
 
-    // Null unless a Dialog takes the view: never in a window, as the
-    // extensions' WebView helper expects.
     var parent: ViewParent? = null
         internal set
 
@@ -101,10 +100,19 @@ class Display internal constructor()
 class Surface internal constructor()
 
 abstract class ViewGroup(context: Context?) : View(context), ViewParent {
-    open fun removeView(view: View?) {}
+    private val children = mutableListOf<View>()
+
+    open fun removeView(view: View?) {
+        if (children.remove(view)) view?.parent = null
+    }
 
     @JvmOverloads
-    open fun addView(view: View?, params: LayoutParams? = null) {}
+    open fun addView(view: View?, params: LayoutParams? = null) {
+        children += view ?: return
+        view.parent = this
+    }
+
+    internal fun findWebView(): WebView? = children.firstNotNullOfOrNull { it as? WebView ?: (it as? ViewGroup)?.findWebView() }
 
     fun setOnHierarchyChangeListener(listener: OnHierarchyChangeListener?) {}
 

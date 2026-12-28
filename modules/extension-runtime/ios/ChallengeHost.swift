@@ -93,15 +93,7 @@ final class ChallengeHost {
       let cookies = await store.httpCookieStore.allCookies().filter { host.hasSuffix($0.domain.trimmingCharacters(in: ["."])) }
       // Cloudflare can let the browser through without issuing a clearance.
       if watcher.passed(view) || cookies.contains(where: { $0.name == "cf_clearance" }) {
-        // A still stays in the sheet: the page goes back to the shelf at once,
-        // since a closed sheet would pause it.
-        if let stack = view.superview as? UIStackView, let still = view.snapshotView(afterScreenUpdates: false) {
-          stack.insertArrangedSubview(still, at: 1)
-        }
-        shelf.addSubview(view)
-        // Back from the sheet's stack, which laid it out with constraints.
-        view.translatesAutoresizingMaskIntoConstraints = true
-        view.frame = shelf.bounds
+        shelve(view)
         await settle(view, watcher, until: started.addingTimeInterval(Self.solveSeconds))
         if let banner = sheet?.banner, sheet?.sheet.presentingViewController != nil {
           _ = try? await banner.evaluateJavaScript(#"document.body.dataset.done = """#)
@@ -125,6 +117,37 @@ final class ChallengeHost {
     }
     view.removeFromSuperview()
     throw HostError(sheet?.sheet.presentingViewController == nil && sheet != nil ? "Cloudflare check closed" : "Cloudflare check timed out")
+  }
+
+  /// Shows a source's own page until the task is cancelled or the person
+  /// closes it, which returns true.
+  func show(_ view: WKWebView, host: String) async -> Bool {
+    var sheet: UIViewController?
+    while !Task.isCancelled {
+      if let sheet {
+        if sheet.presentingViewController == nil { break }
+      } else if shown?.presentingViewController == nil {
+        sheet = present(view, host: host, asking: true)?.sheet
+        shown = sheet
+      }
+      try? await Task.sleep(for: .milliseconds(500))
+    }
+    guard let sheet else { return false }
+    shelve(view)
+    sheet.dismiss(animated: true)
+    return !Task.isCancelled
+  }
+
+  /// Takes the page out of its sheet, which would pause it once closed, and
+  /// leaves a still there.
+  private func shelve(_ view: WKWebView) {
+    if let stack = view.superview as? UIStackView, let still = view.snapshotView(afterScreenUpdates: false) {
+      stack.insertArrangedSubview(still, at: 1)
+    }
+    shelf.addSubview(view)
+    // The sheet's stack laid it out with constraints.
+    view.translatesAutoresizingMaskIntoConstraints = true
+    view.frame = shelf.bounds
   }
 
   /// Waits out the reload Cloudflare does once cleared, which kills the page's
@@ -191,8 +214,8 @@ final class ChallengeHost {
   }
 
   /// Shows the page for a person to solve in a sheet they can close, under
-  /// a banner saying why it opened.
-  private func present(_ view: WKWebView, host: String) -> (sheet: UIViewController, banner: WKWebView)? {
+  /// a banner saying why it opened; `asking` when it's known to want a tap.
+  private func present(_ view: WKWebView, host: String, asking: Bool = false) -> (sheet: UIViewController, banner: WKWebView)? {
     guard var top = keyWindow?.rootViewController else { return nil }
     while let presented = top.presentedViewController { top = presented }
     let sheet = UIViewController()
@@ -205,7 +228,7 @@ final class ChallengeHost {
     if let resources = Bundle(for: ChallengeHost.self).url(forResource: "ExtensionRuntime", withExtension: "bundle"),
        let file = Bundle(url: resources)?.url(forResource: "challenge-banner", withExtension: "html"),
        var url = URLComponents(url: file, resolvingAgainstBaseURL: false) {
-      url.queryItems = [URLQueryItem(name: "host", value: host)]
+      url.queryItems = [URLQueryItem(name: "host", value: host)] + (asking ? [URLQueryItem(name: "ask", value: "")] : [])
       banner.loadFileURL(url.url ?? file, allowingReadAccessTo: file)
       Task { [weak banner] in
         // Measured once it has loaded: until then there's no header.

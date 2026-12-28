@@ -20,9 +20,11 @@ import {
   wvDestroyAll,
   wvEvaluate,
   wvEvents,
+  wvHide,
   wvLoad,
   wvLoadData,
   wvRespond,
+  wvShow,
   wvStop,
 } from "../runtime/host/webview/webview.js";
 import { startSidecar } from "../runtime/sidecar.js";
@@ -176,6 +178,8 @@ app.whenReady().then(() => {
       wvLoadData,
       wvEvaluate,
       wvStop,
+      wvShow,
+      wvHide,
       wvDestroy,
       wvEvents,
       wvRespond,

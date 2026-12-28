@@ -1,5 +1,6 @@
 package anipoex.server
 
+import android.app.ActivityThread
 import android.app.Application
 import anipoex.runtime.ChapterArchive
 import anipoex.runtime.PageCache
@@ -55,6 +56,7 @@ class ExtensionHost(dataDir: File) {
         if (System.getProperty("http.agent") == null) System.setProperty("http.agent", "Dalvik/2.1.0 (Linux; U; Android 10; K)")
         Pkcs7Padding.install()
         val app = Application(dataDir, "1.0.0", 1)
+        ActivityThread.attach(app)
         Injekt.addSingleton<Application>(app)
         Injekt.addSingleton(NetworkHelper(app))
         Injekt.addSingleton<Json>(Json { ignoreUnknownKeys = true; explicitNulls = false })

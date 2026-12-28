@@ -61,6 +61,12 @@ final class WebViewHost {
     case "wvStop":
       pages[id]?.view.stopLoading()
       return NSNull()
+    case "wvShow":
+      pages[id]?.show()
+      return NSNull()
+    case "wvHide":
+      pages[id]?.showing?.cancel()
+      return NSNull()
     case "wvDestroy":
       // The JVM stops polling at destroy, so the page goes now; a late poll
       // gets `closed`.
@@ -184,6 +190,7 @@ final class WebViewHost {
 private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
   let view: WKWebView
   private(set) var closed = false
+  private(set) var showing: Task<Void, Never>?
   private let controller = WKUserContentController()
   private var queue: [[String: Any]] = []
   private var waiter: CheckedContinuation<Void, Never>?
@@ -203,8 +210,8 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = store
     configuration.userContentController = controller
-    // Never shown, so nothing plays: media waits for a tap no one makes,
-    // inline rather than full screen.
+    // Off screen, so nothing plays: media waits for a tap, inline rather than
+    // full screen.
     configuration.mediaTypesRequiringUserActionForPlayback = .all
     configuration.allowsInlineMediaPlayback = true
     view = WKWebView(frame: frame, configuration: configuration)
@@ -294,9 +301,21 @@ private final class WebViewPage: NSObject, WKNavigationDelegate, WKScriptMessage
     return ["events": events, "closed": closed]
   }
 
+  /// Over the app, for the person to answer what the source's page asks.
+  func show() {
+    let last = showing
+    last?.cancel()
+    showing = Task {
+      await last?.value
+      let dismissed = await ChallengeHost.shared.show(view, host: view.url?.host ?? "")
+      if closed { view.removeFromSuperview() } else if dismissed { emit(["type": "dismissed"]) }
+    }
+  }
+
   func close() {
     guard !closed else { return }
     closed = true
+    showing?.cancel()
     view.stopLoading()
     view.navigationDelegate = nil
     // The controller holds its handlers strongly: this page, which holds the

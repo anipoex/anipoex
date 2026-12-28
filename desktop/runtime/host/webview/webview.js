@@ -1,5 +1,6 @@
 import path from "node:path";
-import { BrowserWindow, session } from "electron";
+import { BaseWindow, session, WebContentsView } from "electron";
+import { checkWindow } from "../check-window.js";
 import {
   CONSOLE_LEVELS,
   dataUrl,
@@ -74,8 +75,8 @@ const partition = () => {
   shared.webRequest.onErrorOccurred(
     ({ webContentsId, resourceType, url, error }) => {
       const view = [...views.values()].find(
-        ({ window }) =>
-          !window.isDestroyed() && window.webContents.id === webContentsId,
+        ({ contents }) =>
+          !contents.isDestroyed() && contents.id === webContentsId,
       );
       if (
         view &&
@@ -98,7 +99,7 @@ const partition = () => {
 // Intercepts through the DevTools Fetch domain, not protocol.handle: a request
 // forwarded from a handler reads as Sec-Fetch-Site "none" and fails Turnstile.
 const cdp = async (view, method, params, sessionId) =>
-  view.window.webContents.debugger.sendCommand(
+  view.contents.debugger.sendCommand(
     method,
     params,
     // The page's own messages come with an empty session id, which it refuses.
@@ -175,7 +176,7 @@ const intercept = async (view, sessionId, paused) => {
 };
 
 const debug = async (view) => {
-  const debuggee = view.window.webContents.debugger;
+  const debuggee = view.contents.debugger;
   debuggee.attach("1.3");
   debuggee.on("message", (_event, method, params, sessionId) => {
     if (method === "Fetch.requestPaused") intercept(view, sessionId, params);
@@ -221,7 +222,7 @@ const prepare = async (view, settings, cookies) => {
 };
 
 const watch = (view) => {
-  const contents = view.window.webContents;
+  const contents = view.contents;
   // A loaded document's URL is its data URL; the page and its origin are
   // the base URL's.
   const pageUrl = (url) =>
@@ -305,10 +306,17 @@ const watch = (view) => {
   );
 };
 
+const shelve = ({ window, page }) => {
+  window.contentView.addChildView(page);
+  const [width, height] = window.getContentSize();
+  page.setBounds({ x: 0, y: 0, width, height });
+};
+
 export async function wvCreate() {
   const id = ++nextId;
-  const window = new BrowserWindow({
-    show: false,
+  const window = new BaseWindow({ show: false });
+  // Its own view, so it can move to a window the user sees.
+  const page = new WebContentsView({
     webPreferences: {
       session: partition(),
       preload: PRELOAD,
@@ -319,13 +327,16 @@ export async function wvCreate() {
       nodeIntegrationInSubFrames: true,
     },
   });
-  window.webContents.setAudioMuted(true);
-  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  const contents = page.webContents;
+  contents.setAudioMuted(true);
+  contents.setWindowOpenHandler(() => ({ action: "deny" }));
   const view = {
     id,
     window,
+    page,
+    contents,
     // Rewritten only when an extension asks: a doctored one fails bot checks.
-    userAgent: window.webContents.getUserAgent(),
+    userAgent: contents.getUserAgent(),
     settings: {},
     baseUrl: null,
     queue: [],
@@ -340,11 +351,13 @@ export async function wvCreate() {
     nextReply: 0,
     replies: new Map(),
     mainFrameId: null,
+    check: null,
   };
   views.set(id, view);
   watch(view);
-  // Emulation waits for a renderer, which a window gets with its first page.
-  await window.loadURL("about:blank");
+  shelve(view);
+  // Emulation waits for a renderer, which a view gets with its first page.
+  await contents.loadURL("about:blank");
   await debug(view);
   return { id, userAgent: view.userAgent };
 }
@@ -364,7 +377,7 @@ export async function wvLoad({ id, url, headers, settings, cookies }) {
       value,
     ]),
   );
-  view.window.webContents
+  view.contents
     .loadURL(url, {
       // Chromium drops a Referer in extraHeaders.
       httpReferrer: referer,
@@ -389,7 +402,7 @@ export async function wvLoadData({
   const view = live(id);
   await prepare(view, settings, cookies);
   view.baseUrl = baseUrl || null;
-  view.window.webContents
+  view.contents
     .loadURL(
       dataUrl(data, mimeType, encoding),
       view.baseUrl ? { baseURLForDataURL: view.baseUrl } : {},
@@ -440,7 +453,38 @@ export async function wvEvaluate({ id, script, frame, world }) {
 }
 
 export async function wvStop({ id }) {
-  live(id).window.webContents.stop();
+  live(id).contents.stop();
+  return null;
+}
+
+/**
+ * `wvShow`: the page in a window for the user, for a check that wants a
+ * click. Closing that window comes back as a `dismissed` event.
+ */
+export async function wvShow({ id }) {
+  const view = live(id);
+  if (view.check) return null;
+  const url = view.baseUrl ?? view.contents.getURL();
+  const host = URL.parse(url)?.host ?? "";
+  const { window } = checkWindow(view.page, host, { ask: "" });
+  view.check = window;
+  window.once("ready-to-show", () => window.show());
+  window.once("closed", () => {
+    if (view.check !== window) return;
+    view.check = null;
+    shelve(view);
+    emit(view, { type: "dismissed" });
+  });
+  return null;
+}
+
+export async function wvHide({ id }) {
+  const view = live(id);
+  const { check } = view;
+  if (!check) return null;
+  view.check = null;
+  shelve(view);
+  check.destroy();
   return null;
 }
 
@@ -449,7 +493,9 @@ export async function wvDestroy({ id }) {
   if (!view || view.closed) return null;
   views.delete(id);
   view.closed = true;
+  view.check?.destroy();
   for (const resolve of view.requests.values()) resolve(null);
+  view.contents.close();
   view.window.destroy();
   view.wake?.();
   return null;

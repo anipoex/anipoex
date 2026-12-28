@@ -6,42 +6,84 @@ import android.view.Display
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowManager
+import android.webkit.WebView
 import android.widget.Button
 
 /**
- * Shows nothing. It gives its view a parent, which an extension reads back
- * after attaching a WebView to a virtual display.
+ * Shows the WebView in it over the app, for a check that wants the user's
+ * tap; any other view stays unseen.
  */
 open class Dialog @JvmOverloads constructor(val context: Context?, themeResId: Int = 0) : DialogInterface {
-    private val window = Window()
+    // shortcut: the whole page shows, not the part a source cuts out of it;
+    // send the hosts that box when a page around its check gets in the way.
+    private var shown: WebView? = null
+    private var visible = false
+    private var onCancel: DialogInterface.OnCancelListener? = null
+    private var onDismiss: DialogInterface.OnDismissListener? = null
+    private val decor = object : ViewGroup(context) {}
+
+    private val window = object : Window() {
+        override fun setAttributes(attributes: WindowManager.LayoutParams) {
+            super.setAttributes(attributes)
+            shown?.let(::update)
+        }
+    }
 
     fun getWindow(): Window = window
 
     @JvmOverloads
-    fun setContentView(view: View, params: ViewGroup.LayoutParams? = null) {
-        view.parent = object : ViewGroup(context) {}
-    }
+    fun setContentView(view: View, params: ViewGroup.LayoutParams? = null) = decor.addView(view)
 
     fun setOnShowListener(listener: DialogInterface.OnShowListener?) {}
 
-    fun setOnCancelListener(listener: DialogInterface.OnCancelListener?) {}
+    fun setOnCancelListener(listener: DialogInterface.OnCancelListener?) {
+        onCancel = listener
+    }
 
-    fun setOnDismissListener(listener: DialogInterface.OnDismissListener?) {}
+    fun setOnDismissListener(listener: DialogInterface.OnDismissListener?) {
+        onDismiss = listener
+    }
 
     fun setCancelable(cancelable: Boolean) {}
 
-    fun isShowing(): Boolean = false
+    fun isShowing(): Boolean = shown != null
 
-    open fun show() {}
+    open fun show() {
+        val page = decor.findWebView() ?: return
+        update(page)
+        shown = page
+    }
 
-    override fun dismiss() {}
+    // The extensions' helper hides an open dialog with its window's alpha.
+    private fun update(page: WebView) {
+        val visible = window.attributes.alpha > 0
+        if (visible == this.visible) return
+        if (visible) page.show(::cancel) else page.hide()
+        this.visible = visible
+    }
 
-    override fun cancel() {}
+    override fun dismiss() {
+        val page = shown ?: return
+        shown = null
+        if (visible) page.hide()
+        visible = false
+        onDismiss?.onDismiss(this)
+    }
+
+    override fun cancel() {
+        if (shown == null) return
+        onCancel?.onCancel(this)
+        dismiss()
+    }
 }
 
-class Presentation(context: Context?, display: Display?) : Dialog(context)
+/** On a virtual display, which nobody sees. */
+class Presentation(context: Context?, display: Display?) : Dialog(context) {
+    override fun show() {}
+}
 
-/** Like [Dialog], it never shows, so its buttons are never pressed. */
+/** Never shows, so its buttons are never pressed. */
 class AlertDialog(context: Context?) : Dialog(context) {
     fun getButton(whichButton: Int): Button = Button(null)
 
@@ -70,6 +112,7 @@ class AlertDialog(context: Context?) : Dialog(context) {
 
         fun create(): AlertDialog = AlertDialog(context)
 
-        fun show(): AlertDialog = create()
+        // Fails at once: a source waits for its answer, which never comes.
+        fun show(): AlertDialog = throw IllegalStateException("This app can't show a source's dialog")
     }
 }

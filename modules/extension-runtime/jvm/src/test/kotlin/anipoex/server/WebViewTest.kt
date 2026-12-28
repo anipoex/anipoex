@@ -1,5 +1,11 @@
 package anipoex.server
 
+import android.app.Activity
+import android.app.ActivityThread
+import android.app.AlertDialog
+import android.app.Application
+import android.app.Dialog
+import android.app.Presentation
 import android.graphics.Bitmap
 import android.os.Looper
 import android.webkit.ConsoleMessage
@@ -10,6 +16,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -27,6 +34,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.junit.jupiter.api.AfterEach
+import java.io.File
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
 import java.util.Base64
@@ -87,6 +95,69 @@ class WebViewTest {
     private fun sentArgs(method: String) = sent.filter { it.first == method }.map { it.second }
 
     private fun <T> onMain(block: suspend () -> T): T = runBlocking { withTimeout(5_000) { withContext(Dispatchers.Main) { block() } } }
+
+    // The screen as the extensions' helper finds it: by reflection.
+    private fun screen(): Activity {
+        ActivityThread.attach(Application(File("unused"), "1", 1))
+        val thread = ActivityThread.currentActivityThread()
+        val records = thread.javaClass.getDeclaredField("mActivities").apply { isAccessible = true }.get(thread) as Map<*, *>
+        val record = records.values.single()!!
+        assertEquals(false, record.javaClass.getDeclaredField("paused").apply { isAccessible = true }.get(record))
+        return record.javaClass.getDeclaredField("activity").apply { isAccessible = true }.get(record) as Activity
+    }
+
+    private fun shows() = sent.map { it.first }.filter { it == "wvShow" || it == "wvHide" }
+
+    @Test
+    fun aDialogShowsTheWebViewInIt() {
+        browser()
+        val closed = LinkedBlockingQueue<String>()
+        val dialog = onMain {
+            val view = WebView(null)
+            Dialog(screen()).apply {
+                setContentView(FrameLayout(context).apply { addView(view) })
+                setOnCancelListener { closed += "cancel" }
+                setOnDismissListener { closed += "dismiss" }
+                show()
+            }
+        }
+        assertTrue(dialog.isShowing())
+        assertEquals(listOf("wvShow"), shows())
+        events += event("dismissed")
+        assertEquals("cancel", closed.poll(5, TimeUnit.SECONDS))
+        assertEquals("dismiss", closed.poll(5, TimeUnit.SECONDS))
+        assertFalse(dialog.isShowing())
+    }
+
+    @Test
+    fun aDialogHidesWithItsWindowsAlpha() {
+        browser()
+        onMain {
+            val dialog = Dialog(screen()).apply { setContentView(WebView(null)) }
+            val window = dialog.getWindow()
+            fun alpha(value: Float) = window.setAttributes(window.attributes.apply { alpha = value })
+            alpha(0f)
+            dialog.show()
+            assertTrue(dialog.isShowing())
+            assertEquals(emptyList(), shows())
+            alpha(1f)
+            alpha(1f)
+            assertEquals(listOf("wvShow"), shows())
+            alpha(0f)
+            dialog.dismiss()
+            assertEquals(listOf("wvShow", "wvHide"), shows())
+        }
+    }
+
+    @Test
+    fun otherDialogsNeverShow() {
+        browser()
+        onMain {
+            Presentation(screen(), null).apply { setContentView(WebView(null)) }.show()
+            assertFailsWith<IllegalStateException> { AlertDialog.Builder(screen()).setView(WebView(null)).show() }
+        }
+        assertEquals(emptyList(), shows())
+    }
 
     @Test
     fun runsAPageLikeTheExtensionsHelper() {

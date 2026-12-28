@@ -1,6 +1,5 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { app, BrowserWindow, session, WebContentsView } from "electron";
+import { session, WebContentsView } from "electron";
+import { checkWindow } from "./check-window.js";
 
 // Under the runtime's 2-minute call timeout, which counts the time spent here.
 const SOLVE_MS = 60_000;
@@ -48,16 +47,6 @@ const keepPage = (host, window, site) => {
   pages.set(host, { window, site, idle });
 };
 
-// The note above the site, shared with iOS: it lives in the pod, which
-// can't take files from outside it.
-const BANNER = app.isPackaged
-  ? path.join(process.resourcesPath, "challenge-banner.html")
-  : fileURLToPath(
-      new URL(
-        "../../../modules/extension-runtime/ios/challenge-banner.html",
-        import.meta.url,
-      ),
-    );
 // How long the banner says it passed before the window hides.
 const DONE_MS = 1_000;
 
@@ -70,13 +59,6 @@ export async function solveChallenge({ url }) {
   const host = new URL(url).host;
   const cloudflare = session.fromPartition(PARTITION);
   await cloudflare.cookies.remove(url, "cf_clearance");
-  const window = new BrowserWindow({
-    show: false,
-    width: 480,
-    height: 760,
-    webPreferences: { sandbox: true, contextIsolation: true },
-  });
-  window.loadFile(BANNER, { query: { host, skip: "" } }).catch(() => {});
   // The site gets its own view below the banner, so its page stays untouched.
   const site = new WebContentsView({
     webPreferences: {
@@ -86,19 +68,7 @@ export async function solveChallenge({ url }) {
       backgroundThrottling: false,
     },
   });
-  window.contentView.addChildView(site);
-  // The banner's text wraps with the width: measure its height on each layout.
-  let top = 0;
-  const layout = async () => {
-    top = await window.webContents
-      .executeJavaScript(`document.querySelector("header").offsetHeight`)
-      .catch(() => top);
-    if (window.isDestroyed()) return;
-    const [width, height] = window.getContentSize();
-    site.setBounds({ x: 0, y: top, width, height: height - top });
-  };
-  window.webContents.on("did-finish-load", layout);
-  window.on("resize", layout);
+  const { window, layout } = checkWindow(site, host);
   // A view's page outlives its window unless closed.
   window.on("closed", () => site.webContents.close());
   site.webContents.setWindowOpenHandler(() => ({ action: "deny" }));

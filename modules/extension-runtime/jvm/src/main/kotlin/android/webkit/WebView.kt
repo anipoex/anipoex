@@ -55,6 +55,7 @@ open class WebView(context: Context?) : ViewGroup(context) {
     internal val listeners = CopyOnWriteArrayList<Listener>()
     internal val scripts = CopyOnWriteArrayList<Script>()
     private val destroyed = AtomicBoolean(false)
+    private var onClosed: (() -> Unit)? = null
 
     // One at a time, so scripts run in the order sent, as on Android.
     private val evaluator = Executors.newSingleThreadExecutor { Thread(it, "webview-evaluate").apply { isDaemon = true } }
@@ -136,6 +137,18 @@ open class WebView(context: Context?) : ViewGroup(context) {
         runCatching { call("wvDestroy", buildJsonObject { put("id", id) }) }.onFailure { Log.w(TAG, "destroy failed", it) }
     }
 
+    /** Over the app until [hide], or [onClosed] once the user closes it. */
+    internal fun show(onClosed: () -> Unit) {
+        call("wvShow", buildJsonObject { put("id", id) })
+        this.onClosed = onClosed
+    }
+
+    internal fun hide() {
+        onClosed = null
+        if (destroyed.get()) return
+        runCatching { call("wvHide", buildJsonObject { put("id", id) }) }.onFailure { Log.w(TAG, "hide failed", it) }
+    }
+
     abstract class VisualStateCallback {
         abstract fun onComplete(requestId: Long)
     }
@@ -192,6 +205,7 @@ open class WebView(context: Context?) : ViewGroup(context) {
                 val listener = listeners.firstOrNull { it.name == string("name") && it.world == string("world") } ?: return
                 onMain { SupportLibReflectionUtil.deliver(this, listener, string("message"), string("origin"), flag("mainFrame"), string("frame")) }
             }
+            "dismissed" -> onMain { onClosed?.invoke() }
             "request" -> bridge.execute { respond(event) }
         }
     }

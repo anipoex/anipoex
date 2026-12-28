@@ -1,6 +1,7 @@
 <!doctype html>
-<!-- The note above a site's Cloudflare check, shown by desktop/runtime/host/challenge.js and ChallengeHost.swift.
-     The host sets ?host=, ?skip (desktop: a Skip button that closes the window), data-state (trying, then ask) and data-done. -->
+<!-- The note above a site's check, shown by desktop/runtime/host/check-window.js and ChallengeHost.swift.
+     The host sets ?host=, ?skip (desktop: a Skip button that closes the window), ?ask (it waits for a tap from the
+     start), data-state (trying, then ask) and data-done. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -52,6 +53,7 @@
 <script>
   const params = new URLSearchParams(location.search);
   if (params.has("host")) document.title = params.get("host");
+  if (params.has("ask")) document.body.dataset.state = "ask";
   if (params.has("skip")) {
     skip.hidden = false;
     skip.onclick = () => window.close();
