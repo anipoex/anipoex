@@ -26,6 +26,11 @@
     "klibs": {
       "type": "http",
       "url": "https://api.klibs.io/mcp"
+    },
+    "compose-hot-reload": {
+      "type": "stdio",
+      "command": "./gradlew",
+      "args": ["--no-daemon", "--quiet", "--console=plain", ":apps:windows:hotMcpServer"]
     }
   }
 }

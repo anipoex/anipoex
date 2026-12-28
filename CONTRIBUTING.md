@@ -113,6 +113,7 @@ Publishing the release starts `.github/workflows/release.yml`, which builds the 
 ```
 anipoex/
 ├── apps/
+│   ├── android/ apple/ windows/  # the native apps that will replace the two below
 │   ├── expo/                 # today's app on iOS, Android and web
 │   │   ├── src/              # app (routes), features, components, state, utils
 │   │   ├── modules/          # local Expo modules
@@ -120,6 +121,8 @@ anipoex/
 │   │   └── scripts/          # app icon generator, IPA and APK builds
 │   └── electron/             # desktop app and JVM sidecar, showing expo's web export
 ├── packages/
+│   ├── shared/               # Kotlin logic of the native apps
+│   ├── compose-ui/           # interface of the native Android and Windows apps
 │   └── extension-runtime/    # runs Mihon extensions, on every platform
 ├── okf/                      # domain knowledge (what each record and rule means)
 └── docs/                     # guides with diagrams

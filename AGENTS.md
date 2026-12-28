@@ -1,12 +1,12 @@
 # Repo layout
 
-- `apps/`: one folder per app. `expo` (iOS, Android, web) and `electron` (desktop) are today's apps, until the native ones replace them: their dependencies are frozen, each keeps its own `bun.lock`, and neither is a moon project.
-- `packages/`: code the apps share. `extension-runtime` runs Mihon extensions for the Expo and native apps alike.
+- `apps/`: one folder per app. `android`, `apple` (iPhone, iPad, Mac) and `windows` are the native ones. `expo` (iOS, Android, web) and `electron` (desktop) are today's apps, until the native ones replace them: their dependencies are frozen, each keeps its own `bun.lock`, and neither is a moon project.
+- `packages/`: code the apps share. `shared` is the Kotlin logic, `compose-ui` the interface of Android and Windows, and `extension-runtime` runs Mihon extensions for the Expo and native apps alike.
 - Before touching `apps/expo` or `apps/electron`, read [apps/expo/AGENTS.md](apps/expo/AGENTS.md). Run their `bun` commands from their own folder.
 
 # Native apps
 
-Native apps are replacing the Expo and Electron ones: Kotlin Multiplatform for the logic, Compose on Android and Windows, SwiftUI on Mac, iPad and iPhone. moon runs their tasks; Gradle and Xcode build them.
+Native apps are replacing the Expo and Electron ones: Kotlin Multiplatform for the logic, Compose on Android and Windows, SwiftUI on Mac, iPad and iPhone. moon runs their tasks (`moon run shared:test android:build windows:build apple:build-mac apple:build-ios`; `windows:run` opens that app on any desktop); Gradle and Xcode build them.
 
 - After a change, run the tests of every target it touches, and build all the configured targets before calling it done: one platform compiling says nothing about the others.
 - Keep platform APIs out of `commonMain`: review each change for one that leaked in.

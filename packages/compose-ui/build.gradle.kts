@@ -1,0 +1,23 @@
+plugins {
+  id("org.jetbrains.kotlin.multiplatform")
+  id("com.android.kotlin.multiplatform.library")
+  id("org.jetbrains.compose")
+  id("org.jetbrains.kotlin.plugin.compose")
+}
+
+kotlin {
+  jvmToolchain(17)
+
+  android {
+    namespace = "com.anipoex.ui"
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
+    minSdk = 24
+  }
+  jvm()
+
+  sourceSets.commonMain.dependencies {
+    api(project(":packages:shared"))
+    implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+    implementation("org.jetbrains.compose.material3:material3:1.13.0")
+  }
+}

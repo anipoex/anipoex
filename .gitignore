@@ -8,6 +8,15 @@ dist/
 
 # Native
 .kotlin/
+/.gradle/
+/build/
+/local.properties
+/apps/android/build/
+/apps/apple/build/
+/apps/apple/*.xcodeproj/
+/apps/windows/build/
+/packages/compose-ui/build/
+/packages/shared/build/
 *.orig.*
 *.jks
 *.p8

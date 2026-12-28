@@ -1,0 +1,3 @@
+language: "kotlin"
+layer: "library"
+dependsOn: ["shared"]

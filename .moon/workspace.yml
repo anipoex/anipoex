@@ -1,4 +1,9 @@
-projects: []
+projects:
+  android: "apps/android"
+  apple: "apps/apple"
+  windows: "apps/windows"
+  compose-ui: "packages/compose-ui"
+  shared: "packages/shared"
 
 vcs:
   client: "git"

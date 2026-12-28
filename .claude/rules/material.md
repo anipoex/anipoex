@@ -1,0 +1,18 @@
+---
+paths:
+  - "packages/compose-ui/**"
+  - "apps/android/**"
+  - "apps/windows/**"
+---
+
+# Material 3 Expressive
+
+Android and Windows follow [Material 3 Expressive](https://m3.material.io); the Apple app follows Apple's guidelines instead.
+
+- **Newest stable library**: `org.jetbrains.compose.material3` in `packages/compose-ui/build.gradle.kts` (1.13.0 is Android's 1.5.0, where Expressive became stable). Never `androidx.compose.material` (Material 2), and no alpha without asking.
+- **Before building a screen or component, read its guidelines page** (`m3.material.io/components/<name>/guidelines`), which wins over memory. The site needs JavaScript: a plain fetch comes back empty, so open it in a browser.
+- **Theme**: everything sits in the one `MaterialExpressiveTheme` of `AnipoexApp.kt`. Take colors, shapes and type from `MaterialTheme`, never literals.
+- **Motion**: `MaterialTheme.motionScheme` springs, not durations and easings: `*SpatialSpec` for what moves, resizes or changes corners, `*EffectsSpec` for color and opacity.
+- **Current components**: connected `ButtonGroup` over segmented buttons, `SegmentedListItem` for grouped rows, `DropdownMenuPopup` with groups for menus, floating toolbars, wavy progress indicators, shape-morphing toggles.
+- **Width decides the layout** (dp): under 600 one pane and a navigation bar; 600–839 one pane, or two when content is light; from 840 two panes. Never by device. A navigation rail is the only navigation shown and holds 3–7 items.
+- **List and detail**: the back button shows only in one pane, the selected row only in two.

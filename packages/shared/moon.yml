@@ -1,0 +1,8 @@
+language: "kotlin"
+layer: "library"
+
+# Gradle keeps its own cache; the lock avoids two daemons at once.
+tasks:
+  test:
+    command: "./gradlew -q :packages:shared:allTests"
+    options: { cache: false, runFromWorkspaceRoot: true, lock: { type: "mutex", name: "gradle" } }
