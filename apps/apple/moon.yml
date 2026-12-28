@@ -1,6 +1,6 @@
 language: "swift"
 layer: "application"
-dependsOn: ["shared"]
+dependsOn: ["shared", "extension-runtime"]
 
 # Xcode asks Gradle for the shared framework itself (project.yml).
 tasks:
@@ -9,9 +9,9 @@ tasks:
     options: { cache: false }
   build-mac:
     command: "xcodebuild -quiet -project Anipoex.xcodeproj -scheme Anipoex -destination platform=macOS,arch=arm64 -derivedDataPath build build"
-    deps: ["~:project"]
+    deps: ["~:project", "extension-runtime:desktop"]
     options: { cache: false, lock: { type: "mutex", name: "gradle" } }
   build-ios:
     command: "xcodebuild -quiet -project Anipoex.xcodeproj -scheme Anipoex -destination 'generic/platform=iOS Simulator' -derivedDataPath build build"
-    deps: ["~:project"]
+    deps: ["~:project", "extension-runtime:ios"]
     options: { cache: false, lock: { type: "mutex", name: "gradle" } }

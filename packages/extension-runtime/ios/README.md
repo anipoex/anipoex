@@ -10,7 +10,7 @@ Mihon extensions run on an embedded OpenJDK Zero (a static JVM linked into `Anip
    JAVA_HOME=<jdk >= 17> bun run --cwd apps/expo extensions:ios-runtime
    ```
 
-   - It needs a `gradlew`: `apps/expo/android/gradlew`, or `GRADLEW=<path to a gradlew>` (that `android/` folder is generated, so a fresh clone or a worktree has none).
+   - It needs a `gradlew`: `apps/expo/android/gradlew`, or `GRADLEW=<path to a gradlew>` (that `android/` folder is generated, so a fresh clone or a worktree has none). `moon run extension-runtime:ios` passes the root one.
    - It downloads the pinned Mangatan runtime from GitHub (SHA-256 checked), so it needs network access.
 
 2. It rebuilds only what changed: the jars when the JVM core's sources do (`packages/extension-runtime/jvm`, and `android/src/main/java`, which the core shares), the framework when the downloads or its scripts do; otherwise it exits in under a second. The podspec only checks that `Runtime/` exists, so a build that skips this script (`bunx expo run:ios`, Xcode) can run stale jars.

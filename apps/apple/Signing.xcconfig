@@ -1,0 +1,7 @@
+MAC_SIGN_IDENTITY = -
+// Git-ignored. Your own signature keeps the Keychain from asking for the
+// session again after every Mac build. It takes three lines:
+//   MAC_SIGN_IDENTITY = Apple Development: …
+//   CODE_SIGN_STYLE[sdk=macosx*] = Manual
+//   DEVELOPMENT_TEAM[sdk=macosx*] = …
+#include? "Local.xcconfig"

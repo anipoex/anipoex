@@ -3,6 +3,7 @@ import SwiftUI
 
 struct AdaptiveShell: View {
   let model: SessionModel
+  let extensions: Extensions
   @State private var tab = "Manga"
   @State private var panes: Panes?
 
@@ -26,7 +27,7 @@ struct AdaptiveShell: View {
           }
         }
         Tab("Extensions", systemImage: "puzzlepiece.extension", value: "Extensions") {
-          Text("Extensions")
+          ExtensionsPage(extensions: extensions)
         }
         Tab("Settings", systemImage: "gearshape", value: "Settings") { SettingsPage(model: model) }
       }

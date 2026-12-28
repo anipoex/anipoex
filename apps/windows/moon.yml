@@ -1,10 +1,11 @@
 language: "kotlin"
 layer: "application"
-dependsOn: ["compose-ui"]
+dependsOn: ["compose-ui", "extension-runtime"]
 
 tasks:
   build:
     command: "./gradlew -q :apps:windows:assemble"
+    deps: ["extension-runtime:desktop"]
     options: { cache: false, runFromWorkspaceRoot: true, lock: { type: "mutex", name: "gradle" } }
   test:
     command: "./gradlew -q :apps:windows:test"
@@ -12,5 +13,6 @@ tasks:
   # Opens the app on any desktop and reloads it on every save.
   run:
     command: "./gradlew :apps:windows:hotRun --auto"
+    deps: ["extension-runtime:desktop"]
     preset: "server"
     options: { runFromWorkspaceRoot: true }

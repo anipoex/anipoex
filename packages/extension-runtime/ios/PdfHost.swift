@@ -1,5 +1,7 @@
 import CoreGraphics
-import UIKit
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 /// The runtime's `PdfRenderer` (`pdf*`, PdfRenderer.kt), on a file by its path.
 enum PdfHost {
@@ -39,7 +41,13 @@ enum PdfHost {
     context.concatenate(page.getDrawingTransform(.cropBox, rect: CGRect(origin: .zero, size: size), rotate: 0, preserveAspectRatio: true))
     context.clip(to: page.getBoxRect(.cropBox))
     context.drawPDFPage(page)
-    guard let png = context.makeImage().flatMap({ UIImage(cgImage: $0).pngData() }) else { throw PdfError(message: "Could not draw the page") }
+    let png = NSMutableData()
+    guard let image = context.makeImage(),
+          let destination = CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil) else {
+      throw PdfError(message: "Could not draw the page")
+    }
+    CGImageDestinationAddImage(destination, image, nil)
+    guard CGImageDestinationFinalize(destination) else { throw PdfError(message: "Could not draw the page") }
     return png.base64EncodedString()
   }
 }

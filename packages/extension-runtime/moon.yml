@@ -1,0 +1,14 @@
+language: "kotlin"
+layer: "library"
+
+# The engine as each system runs it; the apps copy it into their bundle.
+tasks:
+  # Mac and Windows: the jars and a Java to run them with, built on that system.
+  desktop:
+    command: "./gradlew -q -p packages/extension-runtime/jvm installDist jlinkRuntime"
+    options: { cache: false, runFromWorkspaceRoot: true, lock: { type: "mutex", name: "gradle" } }
+  # iPhone and iPad: the JVM that runs inside the app.
+  ios:
+    command: "sh packages/extension-runtime/ios/scripts/prepare-runtime.sh"
+    env: { GRADLEW: "./gradlew" }
+    options: { cache: false, runFromWorkspaceRoot: true, lock: { type: "mutex", name: "gradle" } }

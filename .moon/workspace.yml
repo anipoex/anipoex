@@ -3,6 +3,7 @@ projects:
   apple: "apps/apple"
   windows: "apps/windows"
   compose-ui: "packages/compose-ui"
+  extension-runtime: "packages/extension-runtime"
   shared: "packages/shared"
 
 vcs:

@@ -16,4 +16,21 @@ dependencies {
 
 tasks.test { useJUnitPlatform() }
 
-compose.desktop.application.mainClass = "com.anipoex.next.MainKt"
+// Built by `moon run extension-runtime:desktop`.
+val extensionRuntime by tasks.registering(Sync::class) {
+  val built = rootProject.layout.projectDirectory.dir("packages/extension-runtime/jvm/build")
+  from(built.dir("install/extension-runtime")) { include("boot/**", "lib/**") }
+  from(built.dir("jre")) { into("jre") }
+  into(layout.buildDirectory.dir("app-resources/common/runtime"))
+}
+
+compose.desktop.application {
+  mainClass = "com.anipoex.next.MainKt"
+  nativeDistributions.appResourcesRootDir = layout.dir(extensionRuntime.map { it.destinationDir.parentFile.parentFile })
+}
+
+// Hot Reload doesn't pass the resources on, as Compose's own `run` does.
+tasks.withType<JavaExec>().named { it.startsWith("hot") }.configureEach {
+  dependsOn(extensionRuntime)
+  systemProperty("compose.application.resources.dir", layout.buildDirectory.dir("app-resources/common").get().asFile.path)
+}

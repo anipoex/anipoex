@@ -6,6 +6,14 @@ targets:
     type: application
     supportedDestinations: [iOS, macOS]
     sources: [Sources]
+    configFiles: { Debug: Signing.xcconfig, Release: Signing.xcconfig }
+    dependencies:
+      - target: ExtensionHost
+      # Opened by JvmHost.m when the first extension runs, not at launch.
+      - framework: ../../packages/extension-runtime/ios/Frameworks/AnipoexJDK.xcframework
+        link: false
+        embed: true
+        destinationFilters: [iOS]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.anipoex.next
       PRODUCT_NAME: Anipoex Next
@@ -18,7 +26,7 @@ targets:
       GENERATE_INFOPLIST_FILE: true
       INFOPLIST_KEY_UILaunchScreen_Generation: true
       INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
-      "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
+      "CODE_SIGN_IDENTITY[sdk=macosx*]": $(MAC_SIGN_IDENTITY)
       # Gradle writes the framework outside Xcode's folders.
       ENABLE_USER_SCRIPT_SANDBOXING: false
       FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../../packages/shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
@@ -27,3 +35,26 @@ targets:
       - name: Build the shared Kotlin core
         script: cd "$SRCROOT/../.." && ./gradlew -q :packages:shared:embedAndSignAppleFrameworkForXcode
         basedOnDependencyAnalysis: false
+    postCompileScripts:
+      - name: Copy the extension engine
+        script: sh "$SRCROOT/scripts/copy-runtime.sh"
+        basedOnDependencyAnalysis: false
+  # The runtime's hosts, shared with the Expo app, are Swift 5.
+  ExtensionHost:
+    type: library.static
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - ExtensionHost
+      - path: ../../packages/extension-runtime/ios
+        includes: [GraphicsHost.swift, PdfHost.swift, ScriptHost.swift]
+      - path: ../../packages/extension-runtime/ios
+        name: ios-only
+        includes: [ChallengeHost.swift, WebViewHost.swift, JvmHost.h, JvmHost.m]
+        destinationFilters: [iOS]
+    settings:
+      SWIFT_VERSION: "5.0"
+      ARCHS: arm64
+      SKIP_INSTALL: true
+      "SWIFT_OBJC_BRIDGING_HEADER[sdk=iphone*]": ../../packages/extension-runtime/ios/JvmHost.h
+      "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]": ../../packages/extension-runtime/ios/Frameworks/AnipoexJDK.xcframework/ios-arm64
+      "FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]": ../../packages/extension-runtime/ios/Frameworks/AnipoexJDK.xcframework/ios-arm64-simulator

@@ -19,12 +19,13 @@ import javax.swing.SwingUtilities
 fun main() {
   val session = Session(tokenStore(), Env.ANILIST_CLIENT_ID_WEB)
   val signIn = LoopbackSignIn()
+  val engine = extensionEngine()
 
   application {
     val state = rememberWindowState(size = DpSize(1180.dp, 760.dp))
     Window(onCloseRequest = ::exitApplication, state = state, title = APP_NAME) {
       window.minimumSize = Dimension(360, 480)
-      AnipoexApp(session, openSignIn = { signIn.start(session) }, engine = null)
+      AnipoexApp(session, openSignIn = { signIn.start(session) }, engine = engine)
     }
   }
 }

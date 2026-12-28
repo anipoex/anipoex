@@ -8,11 +8,7 @@ import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 
 fun tokenStore(): TokenStore =
-  if (System.getProperty("os.name").startsWith("Windows")) {
-    DpapiTokenStore(File(System.getenv("LOCALAPPDATA"), "Anipoex Next/session"))
-  } else {
-    DevelopmentTokenStore(File("build/session"))
-  }
+  if (onWindows) DpapiTokenStore(File(appData, "session")) else DevelopmentTokenStore(File(appData, "session"))
 
 /** Encrypted by Windows for this user account. */
 private class DpapiTokenStore(private val file: File) : TokenStore {
