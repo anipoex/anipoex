@@ -44,6 +44,10 @@ struct AdaptiveShell: View {
     }
     .onAppear { panes = panes ?? app.panes.read() }
     .onChange(of: app.library.searches) { showLibrary() }
+    // Here, as a rotation makes the detail's views again and would close it.
+    .sheet(isPresented: Binding(get: { app.library.editing }, set: { app.library.editing = $0 })) {
+      if let manga = app.detail.state.manga { TrackingSheet(library: app.library, detail: app.detail, manga: manga) }
+    }
     // Here, as a change can fail long after its sheet closed.
     .alert(
       app.library.problem ?? "",

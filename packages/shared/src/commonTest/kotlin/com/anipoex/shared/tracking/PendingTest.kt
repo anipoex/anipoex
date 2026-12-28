@@ -67,14 +67,6 @@ class PendingTest {
   }
 
   @Test
-  fun removingAnAddThatNeverWentOutLeavesNothing() {
-    val pending = pending()
-    pending.edit(1, Edits(status = ListStatus.Planning), add = true)
-    pending.remove(1, listed = false)
-    assertNull(pending[1])
-  }
-
-  @Test
   fun pendingChangesSurviveARestartForTheirAccount() {
     pending().edit(1, Edits(completedAt = FuzzyDay(2025, 6, 10), lists = listOf("A")), add = false)
     assertEquals(Edits(completedAt = FuzzyDay(2025, 6, 10), lists = listOf("A")), pending()[1]?.edits)

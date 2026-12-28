@@ -175,9 +175,7 @@ internal class AniListLibrary(
     return change(manga) { pending.edit(manga, edits, add = before.status == null) }
   }
 
-  override fun remove(manga: Int): Job? =
-    // One being added now will be there to delete once AniList answers.
-    change(manga) { pending.remove(manga, listed = kept(manga) != null || manga in watched) }
+  override fun remove(manga: Int): Job? = change(manga) { pending.remove(manga) }
 
   override fun retry(manga: Int): Job? = change(manga) { pending.retry(manga) }
 
@@ -257,12 +255,14 @@ internal class AniListLibrary(
         session.refused(token)
         return false
       } catch (_: ChangeRefused) {
-        if (id in watched) {
-          pending.drop(id)
-          mutableProblems.tryEmit(
-            if (change.remove) "Couldn't remove this from your list" else "Couldn't save your changes"
-          )
-        } else pending.refuse(id)
+        // Changed again meanwhile: as above, the new change isn't the one refused.
+        if (pending[id] === change)
+          if (id in watched) {
+            pending.drop(id)
+            mutableProblems.tryEmit(
+              if (change.remove) "Couldn't remove this from your list" else "Couldn't save your changes"
+            )
+          } else pending.refuse(id)
       } catch (error: ApolloException) {
         watched.clear()
         later(error.wait())
@@ -278,6 +278,7 @@ internal class AniListLibrary(
     val lists = collection ?: return false
     val entry = kept(manga)
     if (change.remove) {
+      // Without an entry, it was being added and never got to AniList.
       aniList.delete(token, entry?.key ?: return false)
       collection = lists.with(manga, null)
       return true

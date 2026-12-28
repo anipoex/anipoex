@@ -184,7 +184,7 @@ internal fun ColumnScope.ProgressField(
   val total = manga.total
   fun step(to: Int) {
     blank = false
-    progress = to
+    progress = to.coerceAtMost(total ?: to)
   }
   val change = form.changeProgress(progress, total, today(), read)
   Field("Progress", change.ready && !blank, onCancel, { onSave(change.form) }, change.effects.takeUnless { blank }.orEmpty()) {

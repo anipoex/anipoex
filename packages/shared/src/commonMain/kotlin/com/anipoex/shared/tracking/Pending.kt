@@ -95,8 +95,7 @@ internal class PendingChanges(private val saved: Saved) {
     set(manga, Pending(next.copy(status = status), add = add || before?.add == true))
   }
 
-  /** [listed] is whether AniList has an entry to delete. */
-  fun remove(manga: Int, listed: Boolean = true) = set(manga, if (listed) Pending(remove = true) else null)
+  fun remove(manga: Int) = set(manga, Pending(remove = true))
 
   fun refuse(manga: Int) = set(manga, all[manga]?.copy(refused = true))
 

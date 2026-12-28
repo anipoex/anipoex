@@ -252,9 +252,14 @@ class SaveTest {
   fun aSecondEditWhileSendingGoesOutToo() = test {
     val app = open().apply { settled() }
     val answer = CompletableDeferred<HttpResponse>()
-    save = { answer.await() }
+    val sending = CompletableDeferred<Unit>()
+    save = {
+      sending.complete(Unit)
+      answer.await()
+    }
     app.edit { copy(progress = 6) }
-    runCurrent()
+    // Requests leave on another thread, which `runCurrent` does not wait for.
+    sending.await()
     val second = app.edit { copy(score = 9.0) }!!
     save = { saved(entry(1, progress = 6, score = 9.0)) }
     answer.complete(saved(entry(1, progress = 6)))
@@ -332,6 +337,54 @@ class SaveTest {
     removal.join()
     assertEquals("1009", aniList.variables[DELETE]!!["id"].toString())
     assertEquals(mapOf("Reading" to 2), app.counts())
+  }
+
+  @Test
+  fun removingAWaitingAddOnItsWayDeletesIt() = test {
+    val app = open().apply { settled() }
+    app.client.client.query(KnownMangaQuery(9)).execute()
+    app.edit(9) { copy(status = ListStatus.Planning) }!!.join()
+    val answer = CompletableDeferred<HttpResponse>()
+    val asked = CompletableDeferred<Unit>()
+    save = {
+      asked.complete(Unit)
+      answer.await()
+    }
+    app.library.refresh()
+    asked.await()
+    val removal = app.library.remove(9)!!
+    lists = { library(group("All", false, entry(1), entry(2), entry(9, "PLANNING"))) }
+    answer.complete(saved(entry(9, "PLANNING")))
+    removal.join()
+    assertEquals("1009", aniList.variables[DELETE]?.get("id")?.toString())
+  }
+
+  @Test
+  fun removingAnAddThatNeverWentOutLeavesNothing() = test {
+    val app = open().apply { settled() }
+    app.client.client.query(KnownMangaQuery(9)).execute()
+    app.edit(9) { copy(status = ListStatus.Planning) }!!.join()
+    app.library.remove(9)!!.join()
+    assertEquals(mapOf("Reading" to 2), app.counts())
+    assertTrue(app.library.state.value.waiting.isEmpty())
+    assertEquals(0, times(DELETE))
+  }
+
+  @Test
+  fun aRefusalKeepsWhatCameAfterIt() = test {
+    val app = open().apply { settled() }
+    val answer = CompletableDeferred<HttpResponse>()
+    val asked = CompletableDeferred<Unit>()
+    save = {
+      asked.complete(Unit)
+      answer.await()
+    }
+    app.edit { copy(progress = 6) }
+    asked.await()
+    val removal = app.library.remove(1)!!
+    answer.complete(invalid())
+    removal.join()
+    assertEquals("1001", aniList.variables[DELETE]?.get("id")?.toString())
   }
 
   @Test

@@ -17,7 +17,7 @@ final class LibraryModel {
   var genres: [String: String] = [:]
   /// A change AniList turned down, to tell the user.
   var problem: String?
-  /// The tracking sheet is open and says `problem` itself: no alert opens over it.
+  /// Whether the tracking sheet is open, which says `problem` itself: no alert opens over it.
   var editing = false
   /// Counts the requests, so asking twice focuses the field twice.
   private(set) var searches = 0

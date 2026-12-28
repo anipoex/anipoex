@@ -101,7 +101,7 @@ private struct DetailPage: View {
         }
       }
     }
-    TrackingCard(library: library, detail: detail, manga: manga)
+    TrackingCard(library: library, manga: manga)
   }
 
   @ViewBuilder private var about: some View {

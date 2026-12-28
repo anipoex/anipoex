@@ -4,17 +4,14 @@ import SwiftUI
 /// Sums the entry up, or invites one; the sheet edits it.
 struct TrackingCard: View {
   let library: LibraryModel
-  let detail: DetailModel
   let manga: MangaDetail
-
-  @State private var editing = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       if let form = library.tracking(manga.id) {
-        Button { editing = true } label: { summary(form) }.buttonStyle(.plain)
+        Button { library.editing = true } label: { summary(form) }.buttonStyle(.plain)
       } else {
-        Button { editing = true } label: { Text("Add to list").frame(maxWidth: .infinity) }
+        Button { library.editing = true } label: { Text("Add to list").frame(maxWidth: .infinity) }
           .buttonStyle(.borderedProminent)
           .controlSize(.large)
       }
@@ -22,7 +19,6 @@ struct TrackingCard: View {
         WaitingNote(waiting: waiting, library: library)
       }
     }
-    .sheet(isPresented: $editing) { TrackingSheet(library: library, detail: detail, manga: manga) }
   }
 
   private func summary(_ form: TrackingForm) -> some View {

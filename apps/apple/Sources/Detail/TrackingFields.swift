@@ -31,7 +31,10 @@ struct TrackingFieldPage: View {
       default: ListsPage(before: form.lists, names: library.state.names) { save(form.with(lists: $0)) }
       }
     }
-    .onAppear { detail.readDates(manga.id) { read = $0 } }
+    .onAppear {
+      // Only these can complete it, and each time asks AniList.
+      if field == .status || field == .progress { detail.readDates(manga.id) { read = $0 } }
+    }
   }
 }
 
@@ -72,6 +75,13 @@ extension View {
     #else
       navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     #endif
+  }
+
+  /// For VoiceOver: what a choice changes elsewhere shows under it.
+  fileprivate func announcing(_ effects: [String]) -> some View {
+    onChange(of: effects) { _, next in
+      if !next.isEmpty { AccessibilityNotification.Announcement(next.joined(separator: ", ")).post() }
+    }
   }
 
   fileprivate func confirming(_ title: String, ready: Bool, onConfirm: @escaping () -> Void) -> some View {
@@ -123,6 +133,7 @@ private struct StatusPage: View {
       }
     }
     .formStyle(.grouped)
+    .announcing(change.effects)
     .confirming("Status", ready: change.ready) { save(change.form) }
   }
 }
@@ -172,6 +183,7 @@ private struct ProgressPage: View {
       }
       .padding(16)
     }
+    .announcing(blank ? [] : change.effects)
     .confirming("Progress", ready: change.ready && !blank) { save(change.form) }
   }
 
@@ -188,7 +200,7 @@ private struct ProgressPage: View {
   private func step(_ label: String, _ symbol: String, to next: Int) -> some View {
     Button {
       blank = false
-      progress = next
+      progress = min(next, total?.intValue ?? next)
     } label: {
       Label(label, systemImage: symbol).labelStyle(.iconOnly).frame(width: 48, height: 24)
     }

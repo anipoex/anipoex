@@ -54,10 +54,9 @@ struct TrackingSheet: View {
       // Tall enough for a month and the button under it.
       .presentationDetents([.height(530), .large])
     #endif
-    .onAppear { library.editing = true }
-    .onDisappear { library.editing = false }
     .onChange(of: library.problem) { _, next in
-      guard let next else { return }
+      // One that arrives while it closes is the shell's to say.
+      guard let next, library.editing else { return }
       problem = next
       library.problem = nil
       AccessibilityNotification.Announcement(next).post()
