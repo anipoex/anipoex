@@ -6,21 +6,22 @@ import com.anipoex.shared.anilist.graphql.type.MediaStatus
 
 /** A manga on the user's list. */
 internal class Entry(
-  val id: Int,
+  val item: MangaItem,
   val status: MediaListStatus?,
   val progress: Int,
   val updatedAt: Int?,
   val createdAt: Int?,
   /** Null when unscored, which AniList says with a 0. */
   val score: Double?,
-  val title: String?,
-  val names: List<String>,
-  val cover: String?,
-  val color: String?,
-  val genres: List<String>,
-  val publication: MediaStatus?,
   val chapters: Int?,
-)
+  /** Every title and synonym, in lower case. */
+  val names: List<String>,
+  val genres: List<String>,
+  val sortTitle: String?,
+) {
+  val id
+    get() = item.id
+}
 
 internal class Shelf(val list: MangaList, val entries: List<Entry>)
 
@@ -62,24 +63,42 @@ internal fun LibraryQuery.Data.shelves(): Shelves {
 
 private fun LibraryQuery.List.manga(): List<Entry> = entries.orEmpty().mapNotNull { entry ->
   val media = entry?.media ?: return@mapNotNull null
-  val title = media.title
+  val names = media.title
+  val title = names?.userPreferred?.takeIf { it.isNotEmpty() }
+  val progress = entry.progress ?: 0
   Entry(
-    id = media.id,
+    item =
+      mangaItem(
+        id = media.id,
+        title = title,
+        cover = media.coverImage?.large,
+        color = media.coverImage?.color,
+        publication = media.status?.shown(),
+        read = progress,
+        total = media.chapters,
+      ),
     status = entry.status,
-    progress = entry.progress ?: 0,
+    progress = progress,
     updatedAt = entry.updatedAt,
     createdAt = entry.createdAt,
     score = entry.score?.takeIf { it > 0 },
-    title = title?.userPreferred?.takeIf { it.isNotEmpty() },
+    chapters = media.chapters,
     names =
-      (listOf(title?.userPreferred, title?.english, title?.romaji, title?.native) + media.synonyms.orEmpty())
+      (listOf(title, names?.english, names?.romaji, names?.native) + media.synonyms.orEmpty())
         .filterNotNull()
         .map { it.lowercase() }
         .distinct(),
-    cover = media.coverImage?.large,
-    color = media.coverImage?.color,
     genres = media.genres.orEmpty().filterNotNull(),
-    publication = media.status,
-    chapters = media.chapters,
+    sortTitle = title?.let(::sortTitle),
   )
 }
+
+private fun MediaStatus.shown(): Publication? =
+  when (this) {
+    MediaStatus.RELEASING -> Publication.Releasing
+    MediaStatus.FINISHED -> Publication.Finished
+    MediaStatus.HIATUS -> Publication.Hiatus
+    MediaStatus.NOT_YET_RELEASED -> Publication.NotYetReleased
+    MediaStatus.CANCELLED -> Publication.Cancelled
+    MediaStatus.UNKNOWN__ -> null
+  }

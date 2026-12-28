@@ -12,13 +12,14 @@ import com.anipoex.shared.session.Session
 import com.anipoex.ui.AnipoexApp
 import java.awt.Desktop
 import java.awt.Dimension
+import java.io.File
 import java.io.IOException
 import java.net.BindException
 import java.net.URI
 import javax.swing.SwingUtilities
 
 fun main() {
-  val anipoex = Anipoex(tokenStore(), Env.ANILIST_CLIENT_ID_WEB, appData.path)
+  val anipoex = Anipoex(tokenStore(), SavedFile(File(appData, "options.properties")), Env.ANILIST_CLIENT_ID_WEB, appData.path)
   val signIn = LoopbackSignIn()
   val engine = extensionEngine()
 

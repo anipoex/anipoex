@@ -28,6 +28,8 @@ data class LibraryState(
   val refreshing: Boolean = false,
   /** AniList didn't answer the last time; [lists] are the last known. */
   val failed: Boolean = false,
+  /** Moves with every answer: the same counts can hold other manga. */
+  val revision: Int = 0,
 )
 
 private val FRESH = 15.minutes
@@ -43,8 +45,7 @@ internal constructor(
   private val mutableState = MutableStateFlow(LibraryState(loading = session.token != null))
   val state: StateFlow<LibraryState> = mutableState
 
-  internal var shelves = Shelves(emptyList())
-    private set
+  private var shelves = Shelves(emptyList())
 
   private var loaded: Instant? = null
   private var load: Job? = null
@@ -61,9 +62,9 @@ internal constructor(
   private suspend fun open(signedIn: Boolean, viewer: Int?) {
     load?.cancel()
     loaded = null
-    show(Shelves(emptyList()), LibraryState(loading = signedIn))
+    show(Shelves(emptyList()), loading = signedIn)
     if (!signedIn) return
-    viewer?.let { aniList.knownLibrary(it) }?.let { show(it, LibraryState(it.lists)) }
+    viewer?.let { aniList.knownLibrary(it) }?.let { show(it) }
     refresh()
   }
 
@@ -74,6 +75,12 @@ internal constructor(
     val age = loaded?.let { now() - it }
     return if (age == null || age.absoluteValue > FRESH) refresh() else null
   }
+
+  /** Each genre in the list, sorted. */
+  fun genres(list: String): List<String> = shelves[list].flatMap { it.genres }.distinct().sorted()
+
+  fun browse(list: String, search: String, genre: String?, options: ListOptions): List<MangaItem> =
+    shelves[list].browse(search, genre, options)
 
   private suspend fun fetch() {
     val token = session.token ?: return
@@ -88,7 +95,7 @@ internal constructor(
     try {
       val answer = aniList.library(token, viewer.id)
       loaded = now()
-      show(answer, LibraryState(answer.lists))
+      show(answer)
     } catch (_: TokenRefused) {
       session.refused(token)
     } catch (_: ApolloException) {
@@ -97,11 +104,11 @@ internal constructor(
   }
 
   private fun fail() {
-    mutableState.value = LibraryState(state.value.lists, failed = true)
+    mutableState.value = state.value.copy(loading = false, refreshing = false, failed = true)
   }
 
-  private fun show(shelves: Shelves, state: LibraryState) {
+  private fun show(shelves: Shelves, loading: Boolean = false) {
     this.shelves = shelves
-    mutableState.value = state
+    mutableState.value = LibraryState(shelves.lists, loading, revision = state.value.revision + 1)
   }
 }

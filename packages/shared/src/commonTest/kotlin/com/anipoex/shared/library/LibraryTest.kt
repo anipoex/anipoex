@@ -15,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -133,6 +134,21 @@ class LibraryTest {
     app.library.state.first { it.lists.isNotEmpty() && !it.refreshing }
     assertEquals(2, app.count("CURRENT"))
     assertFalse(app.library.state.value.failed)
+  }
+
+  @Test
+  fun aChangeWithTheSameCountsIsSeen() = runTest {
+    val app = open()
+    val before = app.settled()
+    fun titles() = app.library.browse("CURRENT", "", null, ListOptions()).map { it.title }
+    assertEquals(listOf("Manga 1", "Manga 2"), titles())
+    assertEquals(listOf("Action"), app.library.genres("CURRENT"))
+
+    answer = { library(group("Reading", false, entry(1), entry(2, title = "Renamed"))) }
+    app.library.refresh().join()
+
+    assertEquals(listOf("Manga 1", "Renamed"), titles())
+    assertNotEquals(before, app.library.state.value)
   }
 
   @Test
