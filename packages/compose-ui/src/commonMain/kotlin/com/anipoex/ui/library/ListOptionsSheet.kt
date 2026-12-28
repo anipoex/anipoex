@@ -9,17 +9,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TriStateCheckbox
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,12 +36,12 @@ import com.anipoex.shared.library.Tri
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_downward
 import com.anipoex.ui.resources.arrow_upward
+import com.anipoex.ui.shell.AdaptiveSheet
 import org.jetbrains.compose.resources.painterResource
 
 private enum class OptionsTab { Filter, Sort, Display }
 
 /** [width] is the library's, which the column counts depend on. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ListOptionsSheet(
   options: ListOptions,
@@ -54,9 +50,7 @@ internal fun ListOptionsSheet(
   onDismiss: () -> Unit,
 ) {
   var tab by rememberSaveable { mutableStateOf(OptionsTab.Filter) }
-  // Always whole: half open, Sort hides its last rows.
-  val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-  ModalBottomSheet(onDismiss, sheetState = sheet) {
+  AdaptiveSheet(onDismiss) {
     Column(Modifier.padding(horizontal = GUTTER)) {
       Choices(OptionsTab.entries, tab, { it.name }) { tab = it }
       Column(

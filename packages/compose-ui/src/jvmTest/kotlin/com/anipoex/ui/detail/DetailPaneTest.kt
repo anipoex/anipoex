@@ -9,22 +9,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEventDispatcher
@@ -181,21 +184,23 @@ class DetailPaneTest {
     assertEquals(reading, library.form)
   }
 
+  // Escape on a desktop comes the same way.
   @Test
-  fun goingBackLeavesTheFieldNotTheSheet() = runComposeUiTest {
-    val system = DirectNavigationEventInput()
-    val owner =
-      object : NavigationEventDispatcherOwner {
-        override val navigationEventDispatcher = NavigationEventDispatcher().apply { addInput(system) }
-      }
-    setContent {
-      CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
-        DetailPane(OneManga(reading), details, Panes(412, compact = true, manga = 1), 1) {}
-      }
+  fun goingBackLeavesTheFieldThenTheSheet() {
+    for (width in listOf(412, 900)) runComposeUiTest {
+      val system = DirectNavigationEventInput()
+      val owner =
+        object : NavigationEventDispatcherOwner {
+          override val navigationEventDispatcher = NavigationEventDispatcher().apply { addInput(system) }
+        }
+      window(OneManga(reading), owner) { width }
+      edit("Status")
+      runOnIdle { system.backCompleted() }
+      onNodeWithText("Custom lists").assertIsDisplayed()
+      runOnIdle { system.backCompleted() }
+      waitForIdle()
+      onNodeWithText("Custom lists").assertDoesNotExist()
     }
-    edit("Status")
-    runOnIdle { system.backCompleted() }
-    onNodeWithText("Custom lists").assertIsDisplayed()
   }
 
   @Test
@@ -245,6 +250,36 @@ class DetailPaneTest {
       onNodeWithText("Status → Completed", substring = true).assertIsDisplayed()
     }
     assertEquals(28, library.form?.progress)
+  }
+
+  /** The app in a window of its own size, which decides between sheet and dialog. */
+  private fun ComposeUiTest.window(
+    library: OneManga,
+    owner: NavigationEventDispatcherOwner? = null,
+    width: () -> Int,
+  ) = setContent {
+    val real = LocalWindowInfo.current
+    val window =
+      object : WindowInfo by real {
+        override val containerDpSize = DpSize(width().dp, 700.dp)
+      }
+    val system = owner ?: LocalNavigationEventDispatcherOwner.current!!
+    CompositionLocalProvider(LocalWindowInfo provides window, LocalNavigationEventDispatcherOwner provides system) {
+      DetailPane(library, details, Panes(412, compact = true, manga = 1), 1) {}
+    }
+  }
+
+  @Test
+  fun aWindowThatShrinksKeepsWhatWasChosen() = runComposeUiTest {
+    var width by mutableStateOf(900)
+    window(OneManga(reading)) { width }
+    edit("Status")
+    tap("Completed")
+    for (next in listOf(412, 900)) {
+      width = next
+      waitForIdle()
+      onNodeWithText("OK").assertIsEnabled()
+    }
   }
 
   @Test

@@ -15,4 +15,5 @@ Android and Windows follow [Material 3 Expressive](https://m3.material.io); the 
 - **Motion**: `MaterialTheme.motionScheme` springs, not durations and easings: `*SpatialSpec` for what moves, resizes or changes corners, `*EffectsSpec` for color and opacity.
 - **Current components**: connected `ButtonGroup` over segmented buttons, `SegmentedListItem` for grouped rows, `DropdownMenuPopup` with groups for menus (never `DropdownMenu`, the old square one), floating toolbars, wavy progress indicators, shape-morphing toggles.
 - **Width decides the layout** (dp): under 600 one pane and a navigation bar; 600–839 one pane, or two when content is light; from 840 two panes. Never by device. A navigation rail is the only navigation shown and holds 3–7 items.
+- **Sheets**: `AdaptiveSheet` (`shell/AdaptiveSheet.kt`), a bottom sheet on phones and a dialog on wider windows; never `ModalBottomSheet` directly.
 - **List and detail**: the back button shows only in one pane, the selected row only in two.
