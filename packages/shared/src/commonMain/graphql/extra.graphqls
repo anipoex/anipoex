@@ -1,0 +1,6 @@
+extend schema
+@link(url: "https://specs.apollo.dev/kotlin_labs/v0.5", import: ["@typePolicy"])
+
+# One record each, so a save will reach every list.
+extend type Media @typePolicy(keyFields: "id")
+extend type MediaList @typePolicy(keyFields: "id")

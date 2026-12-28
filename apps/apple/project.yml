@@ -30,7 +30,9 @@ targets:
       # Gradle writes the framework outside Xcode's folders.
       ENABLE_USER_SCRIPT_SANDBOXING: false
       FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../../packages/shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
-      OTHER_LDFLAGS: -framework Shared
+      # Apple's SQLite can't load extensions; the cache's driver names those two
+      # functions and never calls them.
+      OTHER_LDFLAGS: -framework Shared -lsqlite3 -Wl,-U,_sqlite3_enable_load_extension -Wl,-U,_sqlite3_load_extension
     preBuildScripts:
       - name: Build the shared Kotlin core
         script: cd "$SRCROOT/../.." && ./gradlew -q :packages:shared:embedAndSignAppleFrameworkForXcode

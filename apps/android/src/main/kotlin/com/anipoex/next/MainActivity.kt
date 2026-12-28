@@ -11,8 +11,7 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     val app = application as App
-    val session = app.session
-    val signIn = SignIn(this, session)
-    setContent { AnipoexApp(session, openSignIn = signIn::open, engine = app.engine) }
+    val signIn = SignIn(this, app.anipoex.session)
+    setContent { AnipoexApp(app.anipoex, openSignIn = signIn::open, engine = app.engine) }
   }
 }

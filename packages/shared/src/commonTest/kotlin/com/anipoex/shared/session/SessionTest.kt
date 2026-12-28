@@ -1,10 +1,13 @@
 package com.anipoex.shared.session
 
 import com.anipoex.shared.anilist.AniList
-import com.apollographql.apollo.api.http.HttpRequest
+import com.anipoex.shared.anilist.Device
+import com.anipoex.shared.anilist.FakeAniList
+import com.anipoex.shared.anilist.json
+import com.anipoex.shared.anilist.offline
+import com.anipoex.shared.anilist.refused
+import com.anipoex.shared.anilist.viewer
 import com.apollographql.apollo.api.http.HttpResponse
-import com.apollographql.apollo.exception.ApolloNetworkException
-import com.apollographql.apollo.network.http.HttpEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -13,7 +16,6 @@ import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
-import okio.Buffer
 
 private class MemoryStore(var token: String? = null, val works: Boolean = true) : TokenStore {
   override fun read() = token
@@ -24,35 +26,15 @@ private class MemoryStore(var token: String? = null, val works: Boolean = true) 
   }
 }
 
-private class FakeAniList(var answer: suspend () -> HttpResponse) : HttpEngine {
-  val tokens = mutableListOf<String?>()
-
-  override suspend fun execute(request: HttpRequest): HttpResponse {
-    tokens += request.headers.find { it.name == "Authorization" }?.value
-    return answer()
-  }
-}
-
-private fun json(status: Int, body: String) =
-  HttpResponse.Builder(status)
-    .addHeader("Content-Type", "application/json")
-    .body(Buffer().writeUtf8(body))
-    .build()
-
-private fun viewer() =
-  json(200, """{"data":{"Viewer":{"__typename":"User","id":7,"name":"Reader","avatar":{"__typename":"UserAvatar","large":"a.png"}}}}""")
-
-private fun refused() = json(400, """{"data":null,"errors":[{"message":"Invalid token","status":400}]}""")
-
-private fun offline(): HttpResponse = throw ApolloNetworkException("offline")
-
 private const val REDIRECT = "anipoex://auth#access_token=abc&token_type=Bearer"
 private val reader = SessionState.SignedIn(Viewer(7, "Reader", "a.png"))
 
 class SessionTest {
   private val aniList = FakeAniList { viewer() }
 
-  private fun CoroutineScope.session(store: TokenStore) = Session(store, "5", AniList(aniList), this)
+  private val device = Device()
+
+  private fun CoroutineScope.session(store: TokenStore) = Session(store, "5", AniList(device, aniList), this)
 
   @Test
   fun signingInSavesTheTokenAndLoadsTheViewer() = runTest {
@@ -119,6 +101,28 @@ class SessionTest {
 
     assertEquals(SessionState.SignedIn(), session.state.value)
     assertEquals("abc", store.token)
+  }
+
+  @Test
+  fun startsOfflineKnowingTheViewer() = runTest {
+    session(MemoryStore("abc")).refresh().join()
+    aniList.answer = { offline() }
+
+    val session = session(MemoryStore("abc"))
+    session.refresh().join()
+
+    assertEquals(reader, session.state.value)
+  }
+
+  @Test
+  fun aNewSignInForgetsTheLastViewer() = runTest {
+    session(MemoryStore("abc")).refresh().join()
+    aniList.answer = { offline() }
+
+    val session = session(MemoryStore())
+    session.settle(REDIRECT).join()
+
+    assertEquals(SessionState.SignedIn(), session.state.value)
   }
 
   @Test

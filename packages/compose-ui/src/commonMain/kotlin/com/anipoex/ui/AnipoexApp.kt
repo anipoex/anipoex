@@ -9,21 +9,21 @@ import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import com.anipoex.shared.Anipoex
 import com.anipoex.shared.extensions.Engine
 import com.anipoex.shared.extensions.Extensions
-import com.anipoex.shared.session.Session
 import com.anipoex.ui.extensions.ExtensionsPage
 import com.anipoex.ui.settings.SettingsPage
 import com.anipoex.ui.shell.AdaptiveShell
 
 @Composable
-fun AnipoexApp(session: Session, openSignIn: () -> Unit, engine: Engine?) {
+fun AnipoexApp(anipoex: Anipoex, openSignIn: () -> Unit, engine: Engine?) {
   val extensions = remember(engine) { engine?.let(::Extensions) }
   MaterialExpressiveTheme(if (isSystemInDarkTheme()) darkColorScheme() else expressiveLightColorScheme()) {
     Surface(Modifier.fillMaxSize()) {
       AdaptiveShell(
         extensions = { extensions?.let { ExtensionsPage(it) } },
-        settings = { SettingsPage(session, openSignIn) },
+        settings = { SettingsPage(anipoex.session, openSignIn) },
       )
     }
   }

@@ -34,8 +34,10 @@ apollo {
   service("anilist") {
     packageName = "com.anipoex.shared.anilist.graphql"
     srcDir("src/commonMain/graphql")
-    schemaFiles.from(rootProject.file("apps/expo/schema.graphql"))
+    schemaFiles.from(rootProject.file("apps/expo/schema.graphql"), "src/commonMain/graphql/extra.graphqls")
     generateAsInternal = true
+    plugin("com.apollographql.cache:normalized-cache-apollo-compiler-plugin:1.0.9")
+    pluginArgument("com.apollographql.cache.packageName", packageName.get())
   }
 }
 
@@ -49,6 +51,7 @@ kotlin {
   }
   jvm()
   listOf(iosArm64(), iosSimulatorArm64(), macosArm64()).forEach {
+    it.binaries.all { linkerOpts("-lsqlite3") }
     it.binaries.framework {
       baseName = "Shared"
       isStatic = true
@@ -60,6 +63,7 @@ kotlin {
       kotlin.srcDir(generateEnv)
       dependencies {
         implementation("com.apollographql.apollo:apollo-runtime:5.2.0")
+        implementation("com.apollographql.cache:normalized-cache-sqlite:1.0.9")
         api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
         implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
       }

@@ -1,0 +1,43 @@
+# The whole library at once: every list, its count and the custom lists come
+# from it, so they agree and all open offline.
+query Library($userId: Int!) {
+  MediaListCollection(userId: $userId, type: MANGA, forceSingleCompletedList: false) {
+    lists {
+      name
+      isCustomList
+      entries {
+        id
+        status
+        progress
+        updatedAt
+        createdAt
+        score
+        media {
+          id
+          title {
+            userPreferred
+            english
+            romaji
+            native
+          }
+          synonyms
+          coverImage {
+            large
+            color
+          }
+          genres
+          status
+          chapters
+        }
+      }
+    }
+    user {
+      id
+      mediaListOptions {
+        mangaList {
+          customLists
+        }
+      }
+    }
+  }
+}

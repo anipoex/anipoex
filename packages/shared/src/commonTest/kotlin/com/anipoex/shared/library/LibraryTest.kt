@@ -1,0 +1,192 @@
+package com.anipoex.shared.library
+
+import com.anipoex.shared.anilist.AniList
+import com.anipoex.shared.anilist.Device
+import com.anipoex.shared.anilist.FakeAniList
+import com.anipoex.shared.anilist.json
+import com.anipoex.shared.anilist.offline
+import com.anipoex.shared.anilist.refused
+import com.anipoex.shared.anilist.viewer
+import com.anipoex.shared.session.Session
+import com.anipoex.shared.session.SessionState
+import com.anipoex.shared.session.TokenStore
+import com.apollographql.apollo.api.http.HttpResponse
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+private class MemoryStore(var token: String?) : TokenStore {
+  override fun read() = token
+
+  override fun write(token: String?): Boolean {
+    this.token = token
+    return true
+  }
+}
+
+internal fun entry(id: Int, status: String = "CURRENT", title: String = "Manga $id") =
+  """{"__typename":"MediaList","id":${id + 1000},"status":"$status","progress":5,"updatedAt":1,"createdAt":1,"score":0,
+  "media":{"__typename":"Media","id":$id,"title":{"__typename":"MediaTitle","userPreferred":"$title","english":null,
+  "romaji":null,"native":null},"synonyms":[],"coverImage":{"__typename":"MediaCoverImage","large":"c.jpg","color":null},
+  "genres":["Action"],"status":"RELEASING","chapters":null}}"""
+
+internal fun group(name: String, custom: Boolean, vararg entries: String) =
+  """{"__typename":"MediaListGroup","name":"$name","isCustomList":$custom,"entries":[${entries.joinToString()}]}"""
+
+internal fun library(vararg groups: String, custom: List<String> = emptyList(), user: Int = 7) =
+  json(
+    200,
+    """{"data":{"MediaListCollection":{"__typename":"MediaListCollection","lists":[${groups.joinToString()}],
+    "user":{"__typename":"User","id":$user,"mediaListOptions":{"__typename":"MediaListOptions","mangaList":
+    {"__typename":"MediaListTypeOptions","customLists":[${custom.joinToString { "\"$it\"" }}]}}}}}}""",
+  )
+
+private val reading = group("Reading", false, entry(1), entry(2))
+
+class LibraryTest {
+  private val device = Device()
+  private var now = Instant.fromEpochSeconds(1_000_000)
+  private var answer: suspend () -> HttpResponse = { library(reading) }
+  private var reader: suspend () -> HttpResponse = { viewer() }
+  private val aniList = FakeAniList { if (it == "Viewer") reader() else answer() }
+
+  private class App(val session: Session, val library: Library) {
+    suspend fun settled() = library.state.first { !it.loading && !it.refreshing }
+
+    fun count(key: String) = library.state.value.lists.first { it.key == key }.count
+  }
+
+  private fun TestScope.open(token: String? = "abc"): App {
+    val client = AniList(device, aniList)
+    val session = Session(MemoryStore(token), "5", client, backgroundScope)
+    return App(session, Library(client, session, backgroundScope) { now })
+  }
+
+  private fun List<MangaList>.counts() = associate { it.title to it.count }
+
+  @Test
+  fun aMangaInTwoGroupsShowsOnce() = runTest {
+    answer = {
+      library(reading, group("Split", false, entry(1)), group("Best", true, entry(1), entry(1)), custom = listOf("Best"))
+    }
+    val app = open()
+    app.settled()
+    assertEquals(2, app.count("CURRENT"))
+    assertEquals(1, app.count("custom:Best"))
+  }
+
+  @Test
+  fun aStatusTakesItsEntriesFromAnyGroup() = runTest {
+    answer = { library(reading, group("Best", true, entry(3, "PAUSED")), custom = listOf("Best")) }
+    val app = open()
+    app.settled()
+    assertEquals(1, app.count("PAUSED"))
+  }
+
+  @Test
+  fun listsAndCounts() = runTest {
+    answer = { library(reading, group("Completed", false, entry(3, "COMPLETED"))) }
+    assertEquals(
+      mapOf("Reading" to 2, "Planning" to 0, "Completed" to 1, "Paused" to 0, "Dropped" to 0, "Rereading" to 0),
+      open().settled().lists.counts(),
+    )
+  }
+
+  @Test
+  fun customListsKeepTheAccountsOrder() = runTest {
+    answer = { library(reading, group("Abcd", true, entry(1)), custom = listOf("zeta", "abcd", "abcd")) }
+    val custom = open().settled().lists.drop(6)
+    assertEquals(listOf("zeta" to 0, "abcd" to 1), custom.map { it.title to it.count })
+    assertEquals("custom:abcd", custom.last().key)
+  }
+
+  @Test
+  fun showsTheLastLibraryOffline() = runTest {
+    open().settled()
+    reader = { offline() }
+    answer = { offline() }
+
+    val app = open()
+    val state = app.library.state.first { it.failed }
+
+    assertEquals(2, app.count("CURRENT"))
+    assertFalse(state.loading)
+  }
+
+  @Test
+  fun aFirstLoadOfflineFails() = runTest {
+    reader = { offline() }
+    val app = open()
+    val state = app.library.state.first { it.failed }
+    assertTrue(state.lists.isEmpty())
+    assertFalse(state.loading || state.refreshing)
+
+    reader = { viewer() }
+    app.library.refresh()
+    app.library.state.first { it.lists.isNotEmpty() && !it.refreshing }
+    assertEquals(2, app.count("CURRENT"))
+    assertFalse(app.library.state.value.failed)
+  }
+
+  @Test
+  fun aFailedRefreshKeepsTheLists() = runTest {
+    val app = open()
+    app.settled()
+    answer = { json(500, "{}") }
+    app.library.refresh().join()
+    assertTrue(app.library.state.value.failed)
+    assertEquals(2, app.count("CURRENT"))
+  }
+
+  @Test
+  fun signingOutForgetsTheLibrary() = runTest {
+    val app = open()
+    app.settled()
+    app.session.signOut()
+    app.library.state.first { it.lists.isEmpty() }
+
+    reader = { viewer(8) }
+    answer = { offline() }
+    app.session.answer("anipoex://auth#access_token=other&token_type=Bearer")
+
+    assertTrue(app.library.state.first { it.failed }.lists.isEmpty())
+  }
+
+  @Test
+  fun aRevokedTokenSignsOut() = runTest {
+    answer = { refused() }
+    val app = open()
+    val ended = app.session.state.first { it is SessionState.SignedOut }
+    assertEquals("AniList ended this session. Sign in again.", assertIs<SessionState.SignedOut>(ended).problem)
+    assertTrue(app.library.state.first { !it.loading }.lists.isEmpty())
+  }
+
+  @Test
+  fun comingBackSoonAsksNothing() = runTest {
+    val app = open()
+    app.settled()
+    fun asked() = aniList.asked.count { it == "Library" }
+    assertEquals(1, asked())
+
+    now += 14.minutes
+    app.library.opened()?.join()
+    assertEquals(1, asked())
+
+    now += 2.minutes
+    app.library.opened()?.join()
+    assertEquals(2, asked())
+  }
+
+  @Test
+  fun signedOutThereIsNothingToLoad() = runTest {
+    val state = open(token = null).library.state.value
+    assertFalse(state.loading || state.failed)
+  }
+}

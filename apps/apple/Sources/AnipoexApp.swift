@@ -3,8 +3,17 @@ import SwiftUI
 
 @main
 struct AnipoexApp: App {
-  @State private var model = SessionModel()
+  @State private var model: SessionModel
   private let extensions = Extensions(engine: AppEngine())
+
+  init() {
+    // Of this app alone: outside the sandbox every Mac app shares the parent.
+    let folder = URL.applicationSupportDirectory.appending(path: Bundle.main.bundleIdentifier!)
+    let anipoex = Anipoex(
+      store: KeychainTokenStore(), clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE,
+      folder: folder.path(percentEncoded: false))
+    _model = State(initialValue: SessionModel(session: anipoex.session))
+  }
 
   var body: some Scene {
     #if os(macOS)

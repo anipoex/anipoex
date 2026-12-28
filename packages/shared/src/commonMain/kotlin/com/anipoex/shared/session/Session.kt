@@ -6,7 +6,6 @@ import com.anipoex.shared.anilist.TokenRefused
 import com.apollographql.apollo.exception.ApolloException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -36,16 +35,17 @@ internal constructor(
   private val aniList: AniList,
   private val scope: CoroutineScope,
 ) {
-  constructor(
-    store: TokenStore,
-    clientId: String,
-  ) : this(store, clientId, AniList(), MainScope()) {
-    refresh()
-  }
-
   val signInUrl = "${Env.ANILIST_AUTHORIZE_URL}?client_id=$clientId&response_type=token"
 
-  private var token = store.read()
+  internal var token = store.read()
+    private set
+
+  internal val viewer
+    get() = (state.value as? SessionState.SignedIn)?.viewer
+
+  private var load: Job? = null
+  private var forgetting: Job? = null
+
   private val mutableState =
     MutableStateFlow(if (token == null) SessionState.SignedOut() else SessionState.SignedIn())
   val state: StateFlow<SessionState> = mutableState
@@ -62,6 +62,7 @@ internal constructor(
       is Redirect.Token ->
         if (store.write(answer.value)) {
           token = answer.value
+          forget()
           mutableState.value = SessionState.SignedIn()
         } else {
           fail("This device couldn't save the sign-in.")
@@ -75,22 +76,40 @@ internal constructor(
     if (token == null) mutableState.value = SessionState.SignedOut(problem)
   }
 
-  internal fun refresh(): Job = scope.launch {
-    val asked = token ?: return@launch
-    try {
-      val viewer = aniList.viewer(asked)
+  /** The last known viewer first, so the app opens offline. */
+  internal fun refresh(): Job = load?.takeIf { it.isActive } ?: scope.launch { fetch() }.also { load = it }
+
+  private suspend fun fetch() {
+    val asked = token ?: return
+    forgetting?.join()
+    fun show(viewer: Viewer) {
       if (token == asked) mutableState.value = SessionState.SignedIn(viewer)
+    }
+    if (viewer == null) aniList.knownViewer()?.let(::show)
+    try {
+      show(aniList.viewer(asked))
     } catch (_: TokenRefused) {
-      if (token == asked) signOut("AniList ended this session. Sign in again.")
+      refused(asked)
     } catch (_: ApolloException) {
       // No network is no reason to sign out: the next refresh tries again.
     }
+  }
+
+  internal fun refused(asked: String) {
+    if (token == asked) signOut("AniList ended this session. Sign in again.")
+  }
+
+  /** Nothing of one account may reach the next. */
+  private fun forget() {
+    load?.cancel()
+    forgetting = scope.launch { aniList.forget() }
   }
 
   fun signOut() = signOut(null)
 
   private fun signOut(problem: String?) {
     token = null
+    forget()
     val deleted = store.write(null)
     mutableState.value =
       SessionState.SignedOut(
