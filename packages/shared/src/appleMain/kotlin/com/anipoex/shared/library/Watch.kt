@@ -16,6 +16,10 @@ fun Library.watchProblems(onProblem: (String) -> Unit) {
   MainScope().launch { problems.collect(onProblem) }
 }
 
+fun Library.createList(name: String, onDone: (problem: String?) -> Unit) {
+  MainScope().launch { onDone(createList(name)) }
+}
+
 /** Swift 6 can't wait for a `Job` from the main actor. */
 fun Library.refresh(onDone: () -> Unit) {
   MainScope().launch {

@@ -86,6 +86,8 @@ private class FakeLibrary(count: Int) : Library {
 
   override fun tracking(manga: Int) = null
 
+  override suspend fun createList(name: String) = null
+
   override fun save(manga: Int, before: TrackingForm, after: TrackingForm) = null
 
   override fun remove(manga: Int) = null

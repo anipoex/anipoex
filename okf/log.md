@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+* **The native apps make custom lists**: from the tracking sheet, and only online. Updated [UpdateMangaCustomLists](operations/update-manga-custom-lists.md).
 * **The native library**: the native apps read every list in one query, kept on the device and shown before AniList answers. Updated [MangaList](operations/manga-list.md).
 * **The native detail and tracking**: the native apps have a smaller detail query, save one field at a time and keep unsent changes per account. Updated [MangaDetail](operations/manga-detail.md), [SaveMangaTracking](operations/save-manga-tracking.md) and [Pending entries](stores/pending-progress.md).
 

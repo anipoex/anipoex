@@ -6,6 +6,7 @@ import com.anipoex.shared.anilist.FakeAniList
 import com.anipoex.shared.anilist.graphql.KnownMangaQuery
 import com.anipoex.shared.anilist.json
 import com.anipoex.shared.anilist.offline
+import com.anipoex.shared.anilist.refused
 import com.anipoex.shared.anilist.viewer
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.tracking.Day
@@ -23,6 +24,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
@@ -31,6 +33,7 @@ import kotlinx.coroutines.test.runTest
 
 private const val SAVE = "SaveTracking"
 private const val DELETE = "DeleteTracking"
+private const val LISTS = "SetCustomLists"
 
 private fun saved(entry: String) = json(200, """{"data":{"SaveMediaListEntry":$entry}}""")
 
@@ -48,6 +51,7 @@ class SaveTest {
   private var lists: suspend () -> HttpResponse = { library(group("Reading", false, entry(1), entry(2)), custom = listOf("Best")) }
   private var save: suspend () -> HttpResponse = { offline() }
   private var delete: suspend () -> HttpResponse = { deleted() }
+  private var setLists: suspend () -> HttpResponse = { json(200, """{"data":{"UpdateUser":{"__typename":"User","id":7}}}""") }
   private val aniList = FakeAniList {
     when (it) {
       "Viewer" -> viewer(user)
@@ -55,6 +59,7 @@ class SaveTest {
       "KnownManga" -> json(200, """{"data":{"Media":${work(9)}}}""")
       SAVE -> save()
       DELETE -> delete()
+      LISTS -> setLists()
       else -> error(it)
     }
   }
@@ -422,5 +427,69 @@ class SaveTest {
     assertTrue(state.waiting.isEmpty())
     assertEquals(5, app.form()?.progress)
     assertEquals(tries, times(SAVE))
+  }
+
+  @Test
+  fun aNewListGoesAfterTheOnesAniListHasNow() = test {
+    val app = open().apply { settled() }
+    // Made on another device since, one of them twice.
+    lists = { library(group("Reading", false, entry(1)), custom = listOf("Best", "Other", "Other")) }
+    setLists = {
+      lists = { library(group("Reading", false, entry(1, custom = listOf("New"))), custom = listOf("Best", "Other", "Other", "New")) }
+      json(200, """{"data":{"UpdateUser":{"__typename":"User","id":7}}}""")
+    }
+    assertNull(app.library.createList(" New "))
+    assertEquals("""["Best","Other","Other","New"]""", aniList.variables[LISTS]?.get("names").toString())
+    assertEquals(listOf("Best", "Other", "New"), app.library.state.value.names)
+
+    save = { saved(entry(1, custom = listOf("New"))) }
+    app.library.refresh().join()
+    assertEquals(listOf("New"), app.form()?.lists, "a deleted list's manga come back in it")
+  }
+
+  @Test
+  fun aNameTheAccountHasIsNotSent() = test {
+    val app = open().apply { settled() }
+    assertEquals("You already have this list", app.library.createList("best "))
+    assertEquals("Enter a name", app.library.createList("  "))
+    assertEquals(0, times(LISTS))
+  }
+
+  @Test
+  fun aListIsNotMadeFromOldNames() = test {
+    val app = open().apply { settled() }
+    lists = { offline() }
+    assertEquals("Couldn't create the list", app.library.createList("New"))
+    assertEquals(0, times(LISTS))
+    assertEquals(listOf("Best"), app.library.state.value.names)
+  }
+
+  @Test
+  fun aListAniListTurnsDownIsSaid() = test {
+    val app = open().apply { settled() }
+    for (answer in listOf<suspend () -> HttpResponse>({ invalid() }, { offline() })) {
+      setLists = answer
+      assertEquals("Couldn't create the list", app.library.createList("New"))
+      assertEquals(listOf("Best"), app.library.state.value.names)
+    }
+  }
+
+  @Test
+  fun aSessionThatEndsMeanwhileStillAnswers() = test {
+    val app = open().apply { settled() }
+    setLists = { refused() }
+    assertEquals("Couldn't create the list", app.library.createList("New"))
+    app.library.state.first { it.names.isEmpty() }
+
+    val other = open().apply { settled() }
+    val asked = CompletableDeferred<Unit>()
+    setLists = {
+      asked.complete(Unit)
+      awaitCancellation()
+    }
+    val answer = async { other.library.createList("New") }
+    asked.await()
+    other.session.signOut()
+    assertEquals("Couldn't create the list", answer.await())
   }
 }

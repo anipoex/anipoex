@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -22,13 +23,17 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
@@ -43,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.anipoex.shared.detail.Details
 import com.anipoex.shared.detail.MangaDetail
+import com.anipoex.shared.library.listNameError
 import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.ReadDates
@@ -84,6 +91,7 @@ import com.anipoex.ui.resources.sports_score
 import com.anipoex.ui.resources.star
 import com.anipoex.ui.resources.star_filled
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
 private val ListStatus.icon
@@ -303,6 +311,7 @@ internal fun ColumnScope.DateField(title: String, before: Day?, onCancel: () -> 
 internal fun ColumnScope.ListsField(
   before: List<String>,
   names: List<String>,
+  onCreate: suspend (String) -> String?,
   onCancel: () -> Unit,
   onSave: (List<String>) -> Unit,
 ) {
@@ -320,8 +329,53 @@ internal fun ColumnScope.ListsField(
           Text(name)
         }
       }
+      NewListField(names, onCreate) { chosen = chosen + it }
     }
   }
+}
+
+/** [onCreate] answers why it couldn't, or null. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun NewListField(names: List<String>, onCreate: suspend (String) -> String?, onCreated: (String) -> Unit) {
+  var name by remember { mutableStateOf("") }
+  var problem by remember { mutableStateOf<String?>(null) }
+  var busy by remember { mutableStateOf(false) }
+  val scope = rememberCoroutineScope()
+  fun create() {
+    if (busy) return
+    problem = listNameError(name, names)
+    if (problem != null) return
+    busy = true
+    scope.launch {
+      problem = onCreate(name)
+      if (problem == null) {
+        onCreated(name.trim())
+        name = ""
+      }
+      busy = false
+    }
+  }
+  OutlinedTextField(
+    name,
+    {
+      name = it
+      problem = null
+    },
+    Modifier.fillMaxWidth().padding(top = 8.dp),
+    readOnly = busy,
+    label = { Text("New list") },
+    trailingIcon = {
+      IconButton(::create, enabled = name.isNotBlank() && !busy) {
+        if (busy) LoadingIndicator(Modifier.size(24.dp)) else Icon(painterResource(Res.drawable.add), "Create list")
+      }
+    },
+    supportingText = problem?.let { { Text(it) } },
+    isError = problem != null,
+    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+    keyboardActions = KeyboardActions { create() },
+    singleLine = true,
+  )
 }
 
 @Composable

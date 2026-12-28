@@ -7,6 +7,7 @@ import com.anipoex.shared.anilist.graphql.LibraryQuery
 import com.anipoex.shared.anilist.graphql.MangaDetailQuery
 import com.anipoex.shared.anilist.graphql.MangaReadDatesQuery
 import com.anipoex.shared.anilist.graphql.SaveTrackingMutation
+import com.anipoex.shared.anilist.graphql.SetCustomListsMutation
 import com.anipoex.shared.anilist.graphql.ViewerQuery
 import com.anipoex.shared.anilist.graphql.cache.Cache.cache
 import com.anipoex.shared.anilist.graphql.type.FuzzyDateInput
@@ -118,6 +119,11 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
       // Already gone, which is what was asked.
       if (refused.status != 404) throw refused
     }
+  }
+
+  /** [names] is every custom list, in order: the ones left out are deleted. */
+  suspend fun setLists(token: String, names: List<String>) {
+    send(client.mutation(SetCustomListsMutation(Optional.present(names))), token).UpdateUser ?: throw ChangeRefused(null)
   }
 
   suspend fun forget() {

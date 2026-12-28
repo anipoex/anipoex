@@ -102,7 +102,7 @@ internal fun TrackingSheet(
         TrackingField.Score -> state.scale?.let { ScoreField(form.score, it, back) { score -> save(form.copy(score = score)) } }
         TrackingField.StartedAt -> DateField("Start date", form.startedAt, back) { save(form.copy(startedAt = it)) }
         TrackingField.CompletedAt -> DateField("Finish date", form.completedAt, back) { save(form.copy(completedAt = it)) }
-        TrackingField.Lists -> ListsField(form.lists, state.names, back) { save(form.copy(lists = it)) }
+        TrackingField.Lists -> ListsField(form.lists, state.names, library::createList, back) { save(form.copy(lists = it)) }
       }
     }
   }

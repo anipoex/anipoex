@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
@@ -84,6 +85,13 @@ private class OneManga(var form: TrackingForm?, scale: ScoreScale? = ScoreScale.
   }
 
   override fun discard(manga: Int) = Unit
+
+  var listProblem: String? = null
+
+  override suspend fun createList(name: String): String? {
+    if (listProblem == null) state.value = state.value.run { copy(names = names + name.trim()) }
+    return listProblem
+  }
 
   override fun refresh(): Job = Job()
 
@@ -279,6 +287,42 @@ class DetailPaneTest {
       width = next
       waitForIdle()
       onNodeWithText("OK").assertIsEnabled()
+    }
+  }
+
+  @Test
+  fun aListMadeHereStartsChosen() {
+    val library = OneManga(reading)
+    app(library) {
+      edit("Custom lists")
+      onNodeWithText("New list").performTextInput(" Later ")
+      onNodeWithContentDescription("Create list").performClick()
+      waitForIdle()
+      onNodeWithText("Later").assertIsDisplayed()
+      tap("OK")
+    }
+    assertEquals(listOf("Later"), library.form?.lists)
+  }
+
+  @Test
+  fun aListThatCantBeMadeKeepsItsName() {
+    val library = OneManga(reading)
+    app(library) {
+      edit("Custom lists")
+      val field = onNodeWithText("New list")
+      field.performTextInput("best")
+      onNodeWithContentDescription("Create list").performClick()
+      waitForIdle()
+      onNodeWithText("You already have this list").assertIsDisplayed()
+
+      library.listProblem = "Couldn't create the list"
+      onNodeWithText("best").performTextReplacement("Later")
+      onNodeWithText("You already have this list").assertDoesNotExist()
+      onNodeWithContentDescription("Create list").performClick()
+      waitForIdle()
+      onNodeWithText("Couldn't create the list").assertIsDisplayed()
+      onNodeWithText("Later").assertExists()
+      onNodeWithText("OK").assertIsNotEnabled()
     }
   }
 

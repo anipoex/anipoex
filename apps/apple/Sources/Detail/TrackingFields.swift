@@ -28,7 +28,7 @@ struct TrackingFieldPage: View {
         }
       case .startedat: DatePage(title: "Start date", before: form.startedAt) { save(form.with(startedAt: .some($0))) }
       case .completedat: DatePage(title: "Finish date", before: form.completedAt) { save(form.with(completedAt: .some($0))) }
-      default: ListsPage(before: form.lists, names: library.state.names) { save(form.with(lists: $0)) }
+      default: ListsPage(library: library.library, before: form.lists, names: library.state.names) { save(form.with(lists: $0)) }
       }
     }
     .onAppear {
@@ -326,12 +326,14 @@ private struct DatePage: View {
 }
 
 private struct ListsPage: View {
+  let library: any Library
   let before: [String]
   let names: [String]
   let save: ([String]) -> Void
   @State private var chosen: Set<String>
 
-  init(before: [String], names: [String], save: @escaping ([String]) -> Void) {
+  init(library: any Library, before: [String], names: [String], save: @escaping ([String]) -> Void) {
+    self.library = library
     self.before = before
     self.names = names
     self.save = save
@@ -340,16 +342,70 @@ private struct ListsPage: View {
 
   var body: some View {
     Form {
-      ForEach(names, id: \.self) { name in
-        Toggle(
-          name,
-          isOn: Binding(
-            get: { chosen.contains(name) },
-            set: { if $0 { chosen.insert(name) } else { chosen.remove(name) } }))
+      Section {
+        if names.isEmpty { Text("No custom lists yet").foregroundStyle(.secondary) }
+        ForEach(names, id: \.self) { name in
+          Toggle(
+            name,
+            isOn: Binding(
+              get: { chosen.contains(name) },
+              set: { if $0 { chosen.insert(name) } else { chosen.remove(name) } }))
+        }
       }
+      NewListSection(library: library, names: names) { chosen.insert($0) }
     }
     .formStyle(.grouped)
-    .overlay { if names.isEmpty { ContentUnavailableView("No custom lists yet", systemImage: "list.bullet.rectangle") } }
     .confirming("Custom lists", ready: chosen != Set(before)) { save(names.filter(chosen.contains)) }
+  }
+}
+
+private struct NewListSection: View {
+  let library: any Library
+  let names: [String]
+  let onCreated: (String) -> Void
+  @State private var name = ""
+  @State private var problem: String?
+  @State private var busy = false
+
+  var body: some View {
+    Section {
+      HStack {
+        TextField("New list", text: $name)
+          .onSubmit(create)
+          .onChange(of: name) { problem = nil }
+          .disabled(busy)
+        if busy {
+          ProgressView().controlSize(.small)
+        } else {
+          Button(action: create) {
+            Label("Create list", systemImage: "plus.circle.fill").labelStyle(.iconOnly)
+              #if os(iOS)
+                .frame(width: 44, height: 44, alignment: .trailing)
+                .contentShape(.rect)
+              #endif
+          }
+          .buttonStyle(.borderless)
+          .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+      }
+    } footer: {
+      if let problem { Text(problem).foregroundStyle(.red) }
+    }
+  }
+
+  private func create() {
+    if let error = ShelvesKt.listNameError(name: name, names: names) { return say(error) }
+    busy = true
+    WatchKt.createList(library, name: name) { error in
+      busy = false
+      if let error { return say(error) }
+      onCreated(name.trimmingCharacters(in: .whitespaces))
+      name = ""
+    }
+  }
+
+  private func say(_ error: String) {
+    problem = error
+    AccessibilityNotification.Announcement(error).post()
   }
 }

@@ -21,6 +21,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -61,6 +62,8 @@ data class Waiting(val manga: Int, val title: String, val refused: Boolean)
 
 private val FRESH = 15.minutes
 
+private const val NOT_CREATED = "Couldn't create the list"
+
 /** The signed-in user's manga. Only [genres] and [browse] may leave the main thread. */
 interface Library {
   val state: StateFlow<LibraryState>
@@ -86,6 +89,12 @@ interface Library {
   fun retry(manga: Int): Job?
 
   fun discard(manga: Int)
+
+  /**
+   * Adds a custom list to the account. Null once it is there, or why it isn't:
+   * it never waits for a connection, as by then the lists may have moved.
+   */
+  suspend fun createList(name: String): String?
 
   /** What to tell the user about a change AniList just turned down. */
   val problems: SharedFlow<String>
@@ -182,6 +191,38 @@ internal class AniListLibrary(
   override fun discard(manga: Int) {
     pending.drop(manga)
     show()
+  }
+
+  // On the account's scope, so leaving the page doesn't stop it halfway.
+  override suspend fun createList(name: String): String? {
+    val creation = account.async { turn.withLock { create(name.trim()) } }
+    creation.join()
+    // Cancelled when the session ends meanwhile.
+    return if (creation.isCancelled) NOT_CREATED else creation.await()
+  }
+
+  private suspend fun create(name: String): String? {
+    val token = session.token ?: return NOT_CREATED
+    // Every name is sent back, and old ones would restore a list deleted elsewhere.
+    if (!pull(token)) return NOT_CREATED
+    val lists = collection ?: return NOT_CREATED
+    listNameError(name, lists.names)?.let { return it }
+    val names = lists.account + name
+    try {
+      aniList.setLists(token, names)
+    } catch (_: TokenRefused) {
+      session.refused(token)
+      return NOT_CREATED
+    } catch (_: ChangeRefused) {
+      return NOT_CREATED
+    } catch (_: ApolloException) {
+      return NOT_CREATED
+    }
+    collection = Collection(lists.entries, names, lists.scale)
+    show()
+    // It can already hold manga: the ones a deleted list left at its position.
+    refresh()
+    return null
   }
 
   private fun change(manga: Int, edit: () -> Unit): Job? {
