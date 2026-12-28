@@ -1,0 +1,22 @@
+import Foundation
+import Shared
+
+/// One per process, like the `Anipoex` it opens.
+@MainActor
+final class AppModel {
+  let session: SessionModel
+  let library: LibraryModel
+  let panes: SavedPanes
+  let extensions = Extensions(engine: AppEngine())
+
+  init() {
+    // Of this app alone: outside the sandbox every Mac app shares the parent.
+    let folder = URL.applicationSupportDirectory.appending(path: Bundle.main.bundleIdentifier!)
+    let anipoex = Anipoex(
+      store: KeychainTokenStore(), saved: SavedDefaults(),
+      clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE, folder: folder.path(percentEncoded: false))
+    session = SessionModel(session: anipoex.session)
+    library = LibraryModel(library: anipoex.library, options: anipoex.listOptions)
+    panes = anipoex.panes
+  }
+}

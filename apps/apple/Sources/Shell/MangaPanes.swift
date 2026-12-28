@@ -2,6 +2,8 @@ import Shared
 import SwiftUI
 
 struct MangaPanes: View {
+  let app: AppModel
+  let list: String
   let panes: Panes
   let onChange: (Panes) -> Void
 
@@ -14,16 +16,16 @@ struct MangaPanes: View {
     // The system's own stack brings the swipe back when only one pane fits.
     NavigationStack {
       Group {
-        if panes.fits { sideBySide } else { LibraryPane(panes: panes, onChange: onChange) }
+        if panes.fits { sideBySide } else { library(onChange) }
       }
-      .navigationDestination(item: pushed) { _ in DetailPane(panes: panes, onChange: onChange) }
+      .navigationDestination(item: pushed) { _ in detail(onChange) }
     }
   }
 
   private var sideBySide: some View {
     ZStack(alignment: .leading) {
-      pane(width: x, min: PanesKt.LIBRARY_MIN) { LibraryPane(panes: panes, onChange: settle) }
-      pane(width: width - x, min: PanesKt.DETAIL_MIN) { DetailPane(panes: panes, onChange: settle) }
+      pane(width: x, min: PanesKt.LIBRARY_MIN) { library(settle) }
+      pane(width: width - x, min: PanesKt.DETAIL_MIN) { detail(settle) }
         .offset(x: x)
       PaneDivider(panes: panes, onChange: onChange).offset(x: x - PaneDivider.reach / 2)
     }
@@ -31,6 +33,14 @@ struct MangaPanes: View {
     #if os(iOS)
       .toolbar(.hidden, for: .navigationBar)
     #endif
+  }
+
+  private func library(_ onChange: @escaping (Panes) -> Void) -> some View {
+    LibraryPane(model: app.library, session: app.session, list: list, panes: panes, onChange: onChange)
+  }
+
+  private func detail(_ onChange: @escaping (Panes) -> Void) -> some View {
+    DetailPane(panes: panes, manga: app.library.manga(panes.manga?.int32Value), onChange: onChange)
   }
 
   private var pushed: Binding<Int?> {

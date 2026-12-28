@@ -4,7 +4,6 @@ import SwiftUI
 
 struct SettingsPage: View {
   let model: SessionModel
-  @Environment(\.webAuthenticationSession) private var webAuthentication
 
   var body: some View {
     Form {
@@ -15,7 +14,7 @@ struct SettingsPage: View {
           }
         } else {
           LabeledContent("Sign in to see your library") {
-            Button("Sign in") { Task { await signIn() } }
+            SignInButton(model: model)
           }
           if let problem = (model.state as? SessionStateSignedOut)?.problem {
             Text(problem).foregroundStyle(.red)
@@ -27,6 +26,15 @@ struct SettingsPage: View {
     .onChange(of: (model.state as? SessionStateSignedOut)?.problem) { _, problem in
       if let problem { AccessibilityNotification.Announcement(problem).post() }
     }
+  }
+}
+
+struct SignInButton: View {
+  let model: SessionModel
+  @Environment(\.webAuthenticationSession) private var webAuthentication
+
+  var body: some View {
+    Button("Sign in") { Task { await signIn() } }
   }
 
   private func signIn() async {

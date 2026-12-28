@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What Xcode can't generate; the rest comes from project.yml. -->
+<plist version="1.0">
+<dict>
+  <key>ATSApplicationFontsPath</key>
+  <string>font</string>
+  <key>UIAppFonts</key>
+  <array>
+    <string>font/maple_mono_regular.ttf</string>
+    <string>font/maple_mono_medium.ttf</string>
+    <string>font/maple_mono_semibold.ttf</string>
+    <string>font/maple_mono_bold.ttf</string>
+  </array>
+</dict>
+</plist>

@@ -7,3 +7,15 @@ import kotlinx.coroutines.launch
 fun Library.watch(onChange: (LibraryState) -> Unit) {
   MainScope().launch { state.collect(onChange) }
 }
+
+fun SavedListOptions.watch(onChange: (ListOptions) -> Unit) {
+  MainScope().launch { state.collect(onChange) }
+}
+
+/** Swift 6 can't wait for a `Job` from the main actor. */
+fun Library.refresh(onDone: () -> Unit) {
+  MainScope().launch {
+    refresh().join()
+    onDone()
+  }
+}

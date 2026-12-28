@@ -1,0 +1,90 @@
+#if os(iOS)
+  import Shared
+  import SwiftUI
+
+  private let gutter: CGFloat = 16
+  private let gap: CGFloat = 8
+
+  struct MangaGrid: View {
+    let manga: [MangaItem]
+    let options: ListOptions
+    let width: CGFloat
+    let open: Int?
+    let top: () -> Int
+    let onTop: (Int) -> Void
+    let onOpen: (Int32) -> Void
+    /// A double click.
+    let onExpand: (Int32) -> Void
+
+    @State private var position = ScrollPosition(idType: Int32.self)
+    @State private var cursor: Int?
+    @FocusState private var focused: Bool
+
+    private var columns: Int { Int(options.columns(width: Int32(width), density: options.density)) }
+    private var cell: CGFloat {
+      max(0, (width - 2 * gutter - gap * CGFloat(columns - 1)) / CGFloat(columns))
+    }
+
+    var body: some View {
+      ScrollView {
+        LazyVGrid(
+          columns: Array(repeating: GridItem(.fixed(cell), spacing: gap, alignment: .top), count: columns), spacing: 20
+        ) {
+          ForEach(manga, id: \.id) { item in
+            Button {
+              cursor = Int(item.id)
+              focused = true
+              onOpen(item.id)
+            } label: {
+              MangaCard(manga: item, title: options.title, width: cell, marked: open == Int(item.id))
+            }
+            .buttonStyle(.plain)
+            .simultaneousGesture(TapGesture(count: 2).onEnded { onExpand(item.id) })
+            .overlay {
+              if focused, cursor == Int(item.id) {
+                RoundedRectangle(cornerRadius: 14).strokeBorder(.tint, lineWidth: 2).padding(-4)
+              }
+            }
+            .accessibilityAddTraits(open == Int(item.id) ? .isSelected : [])
+          }
+        }
+        .padding(.horizontal, gutter)
+        .padding(.vertical, 12)
+      }
+      .scrollPosition($position)
+      .modifier(TopOfList(count: manga.count, onTop: onTop))
+      .onAppear {
+        if let first, top() > 0 { position.scrollTo(id: first.id, anchor: .top) }
+      }
+      // Not `.activate`: like any list, Tab reaches it whatever the system setting.
+      .focusable()
+      .focused($focused)
+      .focusEffectDisabled()
+      .onChange(of: focused) { if focused, index == nil { cursor = open ?? first.map { Int($0.id) } } }
+      .onKeyPress(.leftArrow) { move(-1) }
+      .onKeyPress(.rightArrow) { move(1) }
+      .onKeyPress(.upArrow) { move(-columns) }
+      .onKeyPress(.downArrow) { move(columns) }
+      .onKeyPress(.return) {
+        guard let cursor else { return .ignored }
+        onOpen(Int32(cursor))
+        return .handled
+      }
+    }
+
+    private var first: MangaItem? {
+      let top = top()
+      return manga.indices.contains(top) ? manga[top] : manga.first
+    }
+
+    private var index: Int? { manga.firstIndex { Int($0.id) == cursor } }
+
+    private func move(_ by: Int) -> KeyPress.Result {
+      let next = (index ?? -by) + by
+      guard manga.indices.contains(next) else { return .handled }
+      cursor = Int(manga[next].id)
+      position.scrollTo(id: manga[next].id)
+      return .handled
+    }
+  }
+#endif
