@@ -12,7 +12,7 @@ fun extensionEngine(): ProcessEngine {
       File(runtime, if (onWindows) "jre/bin/java.exe" else "jre/bin/java").path,
       "-Xmx512m",
       "-XX:+ExitOnOutOfMemoryError",
-      "-Xbootclasspath/a:${File(runtime, "boot/jul-shim.jar")}",
+      "-Xbootclasspath/a:${File(runtime, "boot/jul-shim.JAR")}",
       "-cp",
       File(runtime, "lib/*").path,
       "anipoex.server.MainKt",
