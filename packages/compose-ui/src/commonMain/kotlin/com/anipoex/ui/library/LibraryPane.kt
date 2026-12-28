@@ -1,0 +1,351 @@
+package com.anipoex.ui.library
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Badge
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.anipoex.shared.layout.Panes
+import com.anipoex.shared.library.Library
+import com.anipoex.shared.library.LibraryState
+import com.anipoex.shared.library.MangaList
+import com.anipoex.shared.library.SavedListOptions
+import com.anipoex.ui.resources.Res
+import com.anipoex.ui.resources.arrow_back
+import com.anipoex.ui.resources.close
+import com.anipoex.ui.resources.filter_list
+import com.anipoex.ui.resources.search
+import com.anipoex.ui.shell.LayoutMenu
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
+
+// A thumb's arc starts sideways: at the usual slop the pager took it, and the
+// list under it ignored the whole drag.
+private const val PAGER_SLOP = 2
+
+private const val SEARCH_WAIT = 150L
+
+/** What the library's page needs, and what it already worked out. */
+internal class LibraryModel(
+  val library: Library,
+  val options: SavedListOptions,
+  val openSignIn: () -> Unit,
+) {
+  /** The last result of each list: a page that comes back starts full. */
+  val pages = mutableMapOf<String, MangaPage>()
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun LibraryPane(model: LibraryModel, panes: Panes, onChange: (Panes) -> Unit) {
+  val state by model.library.state.collectAsState()
+  when {
+    state.lists.isNotEmpty() -> Lists(model, state, panes, onChange)
+    state.failed ->
+      Message("Couldn't load your library", "Check your connection and try again.") {
+        Button({ model.library.refresh() }) { Text("Retry") }
+      }
+    state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
+    else ->
+      Message("Your library lives in AniList", "Sign in to see your lists.") {
+        Button(model.openSignIn) { Text("Sign in") }
+      }
+  }
+}
+
+@Composable
+internal fun Message(
+  title: String,
+  text: String,
+  modifier: Modifier = Modifier.fillMaxSize(),
+  action: @Composable () -> Unit,
+) {
+  Column(
+    modifier.padding(GUTTER),
+    Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    Alignment.CenterHorizontally,
+  ) {
+    Text(title, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
+    Text(
+      text,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      textAlign = TextAlign.Center,
+      style = MaterialTheme.typography.bodyMedium,
+    )
+    action()
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChange: (Panes) -> Unit) {
+  val options by model.options.state.collectAsState()
+  var optionsOpen by rememberSaveable { mutableStateOf(false) }
+  val field = rememberTextFieldState()
+  var search by rememberSaveable { mutableStateOf("") }
+  LaunchedEffect(field) {
+    snapshotFlow { field.text.toString() }
+      .collectLatest {
+        delay(SEARCH_WAIT)
+        search = it
+      }
+  }
+
+  // No snap: the content sits under the bar, so a bar springing back undid
+  // every drag shorter than half its height.
+  val bar = TopAppBarDefaults.enterAlwaysScrollBehavior(snapAnimationSpec = null)
+  val scrolled by remember { derivedStateOf { bar.state.overlappedFraction > 0.01f } }
+  val color by
+    animateColorAsState(
+      if (scrolled) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface,
+      MaterialTheme.motionScheme.defaultEffectsSpec(),
+    )
+  val pager = rememberPagerState { state.lists.size }
+  LaunchedEffect(pager) {
+    snapshotFlow { pager.settledPage }
+      .collect {
+        // The new page may sit anywhere: show the bar again, unscrolled.
+        bar.state.heightOffset = 0f
+        bar.state.contentOffset = 0f
+      }
+  }
+
+  val snackbars = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+  var pulled by remember { mutableStateOf(false) }
+  val refresh: () -> Unit = {
+    scope.launch {
+      pulled = true
+      // An answer within a frame would leave the indicator hanging.
+      joinAll(model.library.refresh(), launch { delay(500) })
+      pulled = false
+      if (model.library.state.value.failed) snackbars.showSnackbar("Couldn't refresh your library")
+    }
+  }
+
+  val beside = panes.fits && panes.x < panes.width
+  val sides = if (beside) WindowInsetsSides.Start else WindowInsetsSides.Horizontal
+  Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides))) {
+    Column(Modifier.nestedScroll(bar.nestedScrollConnection)) {
+      Spacer(Modifier.fillMaxWidth().background(color).windowInsetsTopHeight(WindowInsets.safeDrawing))
+      Box(
+        Modifier.clipToBounds()
+          .layout { measurable, constraints ->
+            val content = measurable.measure(constraints)
+            bar.state.heightOffsetLimit = -content.height.toFloat()
+            val offset = bar.state.heightOffset.roundToInt()
+            layout(content.width, (content.height + offset).coerceAtLeast(0)) { content.place(0, offset) }
+          }
+          .background(color)
+      ) {
+        Column {
+          Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            SearchField(field, scrolled, Modifier.weight(1f))
+            IconButton({ optionsOpen = true }) {
+              Icon(
+                painterResource(Res.drawable.filter_list),
+                if (options.filtered) "List options, filtered" else "List options",
+                tint =
+                  if (options.filtered) MaterialTheme.colorScheme.primary
+                  else MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            if (panes.fits) LayoutMenu(panes, options, model.options::set, onChange)
+          }
+          ListTabs(state.lists, pager)
+        }
+      }
+
+      val touch = LocalViewConfiguration.current
+      val pagerTouch =
+        remember(touch) {
+          object : ViewConfiguration by touch {
+            override val touchSlop
+              get() = touch.touchSlop * PAGER_SLOP
+          }
+        }
+      val pull = rememberPullToRefreshState()
+      PullToRefreshBox(
+        pulled,
+        refresh,
+        Modifier.weight(1f),
+        pull,
+        indicator = { PullToRefreshDefaults.LoadingIndicator(pull, pulled, Modifier.align(Alignment.TopCenter)) },
+      ) {
+        CompositionLocalProvider(LocalViewConfiguration provides pagerTouch) {
+          HorizontalPager(pager, Modifier.fillMaxSize().clipToBounds(), key = { state.lists[it].key }) {
+            CompositionLocalProvider(LocalViewConfiguration provides touch) {
+              MangaListPage(model, state.lists[it].key, state.revision, search, options, panes, onChange)
+            }
+          }
+        }
+      }
+    }
+    SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
+  }
+
+  if (optionsOpen) {
+    ListOptionsSheet(options, panes.x, model.options::set) { optionsOpen = false }
+  }
+}
+
+@Composable
+private fun ListTabs(lists: List<MangaList>, pager: PagerState) {
+  val scope = rememberCoroutineScope()
+  val chosen = pager.currentPage.coerceAtMost(lists.lastIndex)
+  PrimaryScrollableTabRow(chosen, containerColor = Color.Transparent) {
+    lists.forEachIndexed { index, list ->
+      Tab(
+        selected = index == chosen,
+        onClick = { scope.launch { pager.animateScrollToPage(index) } },
+        Modifier.semantics { contentDescription = "${list.title}, ${list.count}" },
+        text = {
+          Row(
+            Modifier.clearAndSetSemantics {},
+            Arrangement.spacedBy(8.dp),
+            Alignment.CenterVertically,
+          ) {
+            Text(list.title, maxLines = 1)
+            Badge(
+              containerColor = MaterialTheme.colorScheme.secondaryContainer,
+              contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ) {
+              Text("${list.count}")
+            }
+          }
+        },
+      )
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SearchField(field: TextFieldState, scrolled: Boolean, modifier: Modifier) {
+  val focus = LocalFocusManager.current
+  val interaction = remember { MutableInteractionSource() }
+  val focused by interaction.collectIsFocusedAsState()
+  fun close() {
+    field.clearText()
+    focus.clearFocus()
+  }
+  NavigationBackHandler(
+    rememberNavigationEventState(NavigationEventInfo.None),
+    isBackEnabled = focused,
+    onBackCompleted = ::close,
+  )
+  Surface(
+    modifier.padding(4.dp),
+    shape = SearchBarDefaults.inputFieldShape,
+    // One step from the scrolled bar's own color, or the field blends in.
+    color =
+      if (scrolled) MaterialTheme.colorScheme.surfaceContainerHighest
+      else MaterialTheme.colorScheme.surfaceContainerHigh,
+  ) {
+    SearchBarDefaults.InputField(
+      field,
+      rememberSearchBarState(),
+      onSearch = { focus.clearFocus() },
+      Modifier.onPreviewKeyEvent {
+        val escape = it.key == Key.Escape
+        if (escape) close()
+        escape
+      },
+      placeholder = { Text("Search manga", maxLines = 1) },
+      leadingIcon = {
+        if (focused) {
+          IconButton(::close) { Icon(painterResource(Res.drawable.arrow_back), "Close search") }
+        } else {
+          Icon(painterResource(Res.drawable.search), null)
+        }
+      },
+      trailingIcon = {
+        if (field.text.isNotEmpty()) {
+          IconButton({ field.clearText() }) { Icon(painterResource(Res.drawable.close), "Clear search") }
+        }
+      },
+      interactionSource = interaction,
+    )
+  }
+}
+
+/** Nothing of one account may reach the next, whichever page is open. */
+@Composable
+internal fun ForgetPages(model: LibraryModel) {
+  LaunchedEffect(model) { model.library.state.collect { if (it.lists.isEmpty()) model.pages.clear() } }
+}

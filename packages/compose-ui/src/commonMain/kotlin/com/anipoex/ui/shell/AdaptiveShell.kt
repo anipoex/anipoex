@@ -17,15 +17,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.layout.Panes
+import com.anipoex.shared.layout.SavedPanes
 import com.anipoex.shared.layout.Shown
 import com.anipoex.shared.layout.isCompact
 import com.anipoex.ui.resources.Res
@@ -37,6 +41,9 @@ import com.anipoex.ui.resources.home
 import com.anipoex.ui.resources.home_filled
 import com.anipoex.ui.resources.settings
 import com.anipoex.ui.resources.settings_filled
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -56,7 +63,13 @@ private val PanesSaver =
   )
 
 @Composable
-internal fun AdaptiveShell(extensions: @Composable () -> Unit, settings: @Composable () -> Unit) {
+internal fun AdaptiveShell(
+  savedPanes: SavedPanes,
+  library: @Composable (Panes, onChange: (Panes) -> Unit) -> Unit,
+  detail: @Composable (Panes, manga: Int?, onChange: (Panes) -> Unit) -> Unit,
+  extensions: @Composable () -> Unit,
+  settings: @Composable () -> Unit,
+) {
   var destination by rememberSaveable { mutableStateOf(Destination.Manga) }
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -65,8 +78,17 @@ internal fun AdaptiveShell(extensions: @Composable () -> Unit, settings: @Compos
     val landscape = maxWidth > maxHeight
     var chosen by
       rememberSaveable(stateSaver = PanesSaver) {
-        mutableStateOf(Panes(0, shown = if (landscape) Shown.Both else Shown.Library))
+        mutableStateOf(savedPanes.read() ?: Panes(0, shown = if (landscape) Shown.Both else Shown.Library))
       }
+    LaunchedEffect(savedPanes) {
+      snapshotFlow { chosen.shown to chosen.library }
+        .drop(1)
+        .collectLatest {
+          delay(300)
+          savedPanes.write(chosen)
+        }
+    }
+    val kept = rememberSaveableStateHolder()
 
     // The page keeps its place in the tree, and its state, when the bar becomes a rail.
     Row {
@@ -76,12 +98,18 @@ internal fun AdaptiveShell(extensions: @Composable () -> Unit, settings: @Compos
         BoxWithConstraints(
           Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(used))
         ) {
-          when (destination) {
-            Destination.Manga ->
-              MangaPanes(chosen.resized(maxWidth.value.toInt(), compact)) { chosen = it }
-            Destination.Extensions -> extensions()
-            Destination.Settings -> settings()
-            Destination.Home -> Box(Modifier.fillMaxSize(), Alignment.Center) { Text(destination.name) }
+          val panes = chosen.resized(maxWidth.value.toInt(), compact)
+          kept.SaveableStateProvider(destination) {
+            when (destination) {
+              Destination.Manga ->
+                MangaPanes(panes, { chosen = it }, { library(panes, it) }) { manga, onChange ->
+                  detail(panes, manga, onChange)
+                }
+              Destination.Extensions -> extensions()
+              Destination.Settings -> settings()
+              Destination.Home ->
+                Box(Modifier.fillMaxSize(), Alignment.Center) { Text(destination.name) }
+            }
           }
         }
         if (!rail) Bar(destination) { destination = it }

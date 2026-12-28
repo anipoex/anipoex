@@ -23,6 +23,7 @@ kotlin {
     implementation("org.jetbrains.compose.components:components-resources:1.13.0")
     implementation("androidx.navigationevent:navigationevent-compose:1.1.1")
     implementation("io.coil-kt.coil3:coil-compose:3.7.0")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
   }
   sourceSets.jvmTest.dependencies {
     implementation(kotlin("test"))

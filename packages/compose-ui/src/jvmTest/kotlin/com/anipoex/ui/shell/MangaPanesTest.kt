@@ -12,8 +12,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
@@ -27,11 +25,12 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class MangaPanesTest {
-  private var panes by mutableStateOf(Panes(963))
+  private var panes by mutableStateOf(Panes(963, manga = 1))
 
   private fun shell(check: ComposeUiTest.() -> Unit) = runComposeUiTest {
-    setContent { Box(Modifier.requiredSize(963.dp, 700.dp)) { MangaPanes(panes) { panes = it } } }
-    onNodeWithText("Manga 1").performClick()
+    setContent {
+      Box(Modifier.requiredSize(963.dp, 700.dp)) { MangaPanes(panes, { panes = it }, {}, { _, _ -> }) }
+    }
     check()
   }
 

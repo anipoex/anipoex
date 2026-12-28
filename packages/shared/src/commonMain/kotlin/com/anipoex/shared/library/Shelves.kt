@@ -31,6 +31,8 @@ internal class Shelves(shelves: List<Shelf>) {
   val lists = shelves.map { it.list }
 
   operator fun get(key: String): List<Entry> = byKey[key].orEmpty()
+
+  fun find(manga: Int): MangaItem? = byKey.values.firstNotNullOfOrNull { list -> list.find { it.id == manga } }?.item
 }
 
 private val STATUSES =

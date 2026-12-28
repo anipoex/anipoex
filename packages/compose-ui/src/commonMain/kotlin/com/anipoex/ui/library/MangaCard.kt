@@ -1,0 +1,156 @@
+package com.anipoex.ui.library
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.anipoex.shared.library.MangaItem
+import com.anipoex.shared.library.Publication
+import com.anipoex.shared.library.TitlePosition
+import com.anipoex.ui.resources.Res
+import com.anipoex.ui.resources.close
+import com.anipoex.ui.resources.hourglass
+import com.anipoex.ui.resources.pause
+import com.anipoex.ui.resources.sports_score
+import org.jetbrains.compose.resources.painterResource
+
+private val COVER = RoundedCornerShape(12.dp)
+// The progress bar ends at the card's foot: a full corner would cut it.
+private val CARD = RoundedCornerShape(12.dp, 12.dp, 2.dp, 2.dp)
+private val INSET = 8.dp
+
+/** [marked] is the manga open beside the list; null when nothing opens beside it. */
+@Composable
+internal fun MangaCard(manga: MangaItem, title: TitlePosition, marked: Boolean?, onClick: () -> Unit) {
+  Column(
+    Modifier.clip(CARD)
+      .clickable(onClick = onClick)
+      .semantics { marked?.let { selected = it } }
+      .clearAndSetSemantics { contentDescription = manga.spoken },
+    Arrangement.spacedBy(6.dp),
+  ) {
+    Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(COVER)) {
+      Cover(manga, Modifier.fillMaxSize())
+      StatusBadge(manga.publication, Modifier.align(Alignment.TopStart).padding(INSET))
+      when (title) {
+        TitlePosition.Below -> {}
+        TitlePosition.Split -> ProgressBadge(manga, Modifier.align(Alignment.BottomCenter).padding(INSET))
+        TitlePosition.Over -> TitleOver(manga, Modifier.align(Alignment.BottomCenter))
+      }
+      if (marked == true) Box(Modifier.fillMaxSize().border(3.dp, MaterialTheme.colorScheme.primary, COVER))
+    }
+    if (title != TitlePosition.Over) {
+      Text(
+        manga.title,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.SemiBold,
+        minLines = 2,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+      )
+      if (title == TitlePosition.Below) ProgressBadge(manga)
+      manga.fraction?.let {
+        LinearWavyProgressIndicator(
+          { it },
+          Modifier.fillMaxWidth().height(6.dp),
+          trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+          // Still: a screen of moving waves never lets the device rest.
+          waveSpeed = 0.dp,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+internal fun Cover(manga: MangaItem, modifier: Modifier) {
+  val color = manga.color?.removePrefix("#")?.toLongOrNull(16)?.let { Color(it or 0xFF000000) }
+  AsyncImage(
+    manga.cover,
+    contentDescription = null,
+    modifier.background(color ?: MaterialTheme.colorScheme.surfaceContainerHighest),
+    contentScale = ContentScale.Crop,
+  )
+}
+
+@Composable
+private fun ProgressBadge(manga: MangaItem, modifier: Modifier = Modifier) {
+  Badge(
+    modifier,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    contentColor = MaterialTheme.colorScheme.onSurface,
+  ) {
+    Text(manga.progress, maxLines = 1, overflow = TextOverflow.Ellipsis)
+  }
+}
+
+@Composable
+private fun TitleOver(manga: MangaItem, modifier: Modifier) {
+  Column(
+    modifier
+      .fillMaxWidth()
+      .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
+      .padding(INSET, 48.dp, INSET, INSET),
+    Arrangement.spacedBy(4.dp),
+    Alignment.CenterHorizontally,
+  ) {
+    ProgressBadge(manga)
+    Text(
+      manga.title,
+      Modifier.fillMaxWidth(),
+      color = Color.White,
+      textAlign = TextAlign.Center,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+      style = MaterialTheme.typography.bodyMedium.copy(shadow = Shadow(Color.Black, Offset(0f, 1f), 3f)),
+    )
+  }
+}
+
+/** Most of a list is still releasing: only the exceptions get a badge. */
+@Composable
+private fun StatusBadge(status: Publication?, modifier: Modifier) {
+  val colors = MaterialTheme.colorScheme
+  val (icon, fill, ink) =
+    when (status) {
+      Publication.Finished -> Triple(Res.drawable.sports_score, colors.primary, colors.onPrimary)
+      Publication.Hiatus -> Triple(Res.drawable.pause, colors.tertiary, colors.onTertiary)
+      Publication.NotYetReleased -> Triple(Res.drawable.hourglass, colors.secondary, colors.onSecondary)
+      Publication.Cancelled -> Triple(Res.drawable.close, colors.error, colors.onError)
+      Publication.Releasing,
+      null -> return
+    }
+  Badge(modifier, fill, ink) { Icon(painterResource(icon), null, Modifier.size(12.dp)) }
+}

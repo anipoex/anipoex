@@ -16,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -67,7 +68,7 @@ class LibraryTest {
   private fun TestScope.open(token: String? = "abc"): App {
     val client = AniList(device, aniList)
     val session = Session(MemoryStore(token), "5", client, backgroundScope)
-    return App(session, Library(client, session, backgroundScope) { now })
+    return App(session, AniListLibrary(client, session, backgroundScope) { now })
   }
 
   private fun List<MangaList>.counts() = associate { it.title to it.count }
@@ -148,6 +149,8 @@ class LibraryTest {
     app.library.refresh().join()
 
     assertEquals(listOf("Manga 1", "Renamed"), titles())
+    assertEquals("Renamed", app.library.find(2)?.title)
+    assertNull(app.library.find(9))
     assertNotEquals(before, app.library.state.value)
   }
 

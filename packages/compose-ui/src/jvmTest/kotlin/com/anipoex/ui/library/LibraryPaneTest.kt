@@ -1,0 +1,205 @@
+package com.anipoex.ui.library
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import com.anipoex.shared.Saved
+import com.anipoex.shared.layout.Panes
+import com.anipoex.shared.library.Library
+import com.anipoex.shared.library.LibraryState
+import com.anipoex.shared.library.ListOptions
+import com.anipoex.shared.library.MangaItem
+import com.anipoex.shared.library.MangaList
+import com.anipoex.shared.library.SavedListOptions
+import com.anipoex.shared.library.SortBy
+import com.anipoex.shared.library.Tri
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+
+private fun manga(id: Int, title: String = "Manga $id") =
+  MangaItem(id, title, null, "#336699", null, "c.12/40", "$title, 12 of 40 chapters read", 0.3f)
+
+private class FakeLibrary(count: Int) : Library {
+  var manga = (1..count).map(::manga)
+  override val state = MutableStateFlow(loaded(count, 1))
+
+  private fun loaded(count: Int, revision: Int) =
+    LibraryState(
+      listOf(MangaList("CURRENT", "Reading", count), MangaList("PLANNING", "Planning", 0)),
+      revision = revision,
+    )
+
+  fun answer(manga: List<MangaItem>) {
+    this.manga = manga
+    state.value = loaded(manga.size, state.value.revision + 1)
+  }
+
+  override fun refresh() = Job().apply { complete() }
+
+  override fun opened() = null
+
+  override fun genres(list: String) = if (list == "CURRENT") listOf("Action", "Drama") else emptyList()
+
+  override fun browse(list: String, search: String, genre: String?, options: ListOptions) =
+    if (list != "CURRENT" || options.started == Tri.Exclude) emptyList()
+    else manga.filter { search in it.title }.let { if (options.ascending) it else it.reversed() }
+
+  override fun find(manga: Int) = this.manga.find { it.id == manga }
+}
+
+private class NoMemory : Saved {
+  override fun read(key: String) = null
+
+  override fun write(key: String, value: String) = Unit
+}
+
+@OptIn(ExperimentalTestApi::class)
+class LibraryPaneTest {
+  private val options = SavedListOptions(NoMemory())
+  private var panes by mutableStateOf(Panes(412, compact = true))
+
+  private fun app(library: FakeLibrary = FakeLibrary(2_000), check: ComposeUiTest.(FakeLibrary) -> Unit) =
+    runComposeUiTest {
+      val model = LibraryModel(library, options) {}
+      setContent {
+        Box(Modifier.requiredSize(panes.width.dp, 800.dp)) { LibraryPane(model, panes) { panes = it } }
+      }
+      settle()
+      check(library)
+    }
+
+  /** The list is worked out on another thread. */
+  private fun ComposeUiTest.settle() {
+    waitForIdle()
+    Thread.sleep(100)
+    waitForIdle()
+  }
+
+  private val ComposeUiTest.cards
+    get() = onAllNodes(hasContentDescription("chapters read", substring = true)).fetchSemanticsNodes()
+
+  private fun ComposeUiTest.scrollTo(id: Int) {
+    onNode(hasScrollToIndexAction() and scrollsDown)
+      .performScrollToNode(hasContentDescription("Manga $id, 12 of 40 chapters read"))
+    waitForIdle()
+  }
+
+  private val scrollsDown =
+    SemanticsMatcher("scrolls down") { SemanticsProperties.VerticalScrollAxisRange in it.config }
+
+  private val ComposeUiTest.firstTitle
+    get() =
+      cards.minWith(compareBy({ it.boundsInRoot.top }, { it.boundsInRoot.left })).config[
+          SemanticsProperties.ContentDescription].single().substringBefore(',')
+
+  private fun ComposeUiTest.card(id: Int) = onNodeWithContentDescription("Manga $id, 12 of 40 chapters read")
+
+  @Test
+  fun composesOnlyVisibleManga() = app {
+    assertTrue(cards.size in 4..60, "${cards.size} cards")
+    scrollTo(1_500)
+    assertTrue(cards.size in 4..60, "${cards.size} cards")
+  }
+
+  @Test
+  fun aCardSaysItsProgress() = app { card(1).assertIsDisplayed() }
+
+  @Test
+  fun aNewSortStartsAtTheTop() = app {
+    scrollTo(900)
+    options.set(options.state.value.sortedBy(SortBy.Title))
+    settle()
+    card(2_000).assertIsDisplayed()
+  }
+
+  @Test
+  fun aRefreshKeepsThePosition() = app { library ->
+    scrollTo(900)
+    val first = firstTitle
+    library.answer(listOf(manga(5_000, "New")) + library.manga)
+    settle()
+    onNodeWithContentDescription("$first,", substring = true).assertIsDisplayed()
+  }
+
+  @Test
+  fun theOpenMangaSurvivesAFilter() = app {
+    panes = Panes(963)
+    settle()
+    card(1).performClick()
+    assertEquals(1, panes.manga)
+    options.set(ListOptions(started = Tri.Exclude))
+    settle()
+    onNodeWithText("No manga match these filters.").assertIsDisplayed()
+    assertEquals(1, panes.manga)
+    onNodeWithText("Clear filters").performClick()
+    settle()
+    card(1).assertIsDisplayed()
+  }
+
+  @Test
+  fun searchFindsAndSaysWhenNothingMatches() = app(FakeLibrary(30)) {
+    onNode(hasSetTextAction()).performTextInput("Manga 30")
+    mainClock.advanceTimeBy(200)
+    settle()
+    assertEquals(1, cards.size)
+    onNode(hasSetTextAction()).performTextInput("x")
+    mainClock.advanceTimeBy(200)
+    settle()
+    onNodeWithText("Nothing here").assertIsDisplayed()
+  }
+
+  @Test
+  fun eachStateSaysWhatToDo() = app { library ->
+    library.state.value = LibraryState(failed = true)
+    settle()
+    onNodeWithText("Retry").assertIsDisplayed()
+    library.state.value = LibraryState()
+    settle()
+    onNodeWithText("Sign in").assertIsDisplayed()
+  }
+
+  @Test
+  fun signingOutForgetsThePages() = runComposeUiTest {
+    val library = FakeLibrary(3)
+    val model = LibraryModel(library, options) {}
+    model.pages["CURRENT"] = MangaPage(emptyList(), emptyList(), library.manga)
+    setContent { ForgetPages(model) }
+    waitForIdle()
+    assertEquals(1, model.pages.size)
+    library.state.value = LibraryState()
+    waitForIdle()
+    assertEquals(0, model.pages.size)
+  }
+
+  @Test
+  fun aNarrowPaneShowsRowsWhereTheGridWas() = app {
+    panes = Panes(963, manga = 1)
+    settle()
+    scrollTo(900)
+    val first = firstTitle
+    panes = panes.moved(300)
+    settle()
+    onNodeWithText(first).assertIsDisplayed()
+  }
+}

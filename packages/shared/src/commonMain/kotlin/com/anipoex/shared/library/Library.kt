@@ -34,16 +34,32 @@ data class LibraryState(
 
 private val FRESH = 15.minutes
 
-/** The signed-in user's manga. Call it from the main thread. */
-class Library
-internal constructor(
+/** The signed-in user's manga. Only [genres] and [browse] may leave the main thread. */
+interface Library {
+  val state: StateFlow<LibraryState>
+
+  fun refresh(): Job
+
+  /** The app came to the front: asks again when the last answer is old. */
+  fun opened(): Job?
+
+  /** Each genre in the list, sorted. */
+  fun genres(list: String): List<String>
+
+  fun browse(list: String, search: String, genre: String?, options: ListOptions): List<MangaItem>
+
+  /** On any list, whatever the filters hide. */
+  fun find(manga: Int): MangaItem?
+}
+
+internal class AniListLibrary(
   private val aniList: AniList,
   private val session: Session,
   private val scope: CoroutineScope,
   private val now: () -> Instant = Clock.System::now,
-) {
+) : Library {
   private val mutableState = MutableStateFlow(LibraryState(loading = session.token != null))
-  val state: StateFlow<LibraryState> = mutableState
+  override val state: StateFlow<LibraryState> = mutableState
 
   private var shelves = Shelves(emptyList())
 
@@ -68,19 +84,19 @@ internal constructor(
     refresh()
   }
 
-  fun refresh(): Job = load?.takeIf { it.isActive } ?: scope.launch { fetch() }.also { load = it }
+  override fun refresh(): Job = load?.takeIf { it.isActive } ?: scope.launch { fetch() }.also { load = it }
 
-  /** The app came to the front: asks again when the last answer is old. */
-  fun opened(): Job? {
+  override fun opened(): Job? {
     val age = loaded?.let { now() - it }
     return if (age == null || age.absoluteValue > FRESH) refresh() else null
   }
 
-  /** Each genre in the list, sorted. */
-  fun genres(list: String): List<String> = shelves[list].flatMap { it.genres }.distinct().sorted()
+  override fun genres(list: String): List<String> = shelves[list].flatMap { it.genres }.distinct().sorted()
 
-  fun browse(list: String, search: String, genre: String?, options: ListOptions): List<MangaItem> =
+  override fun browse(list: String, search: String, genre: String?, options: ListOptions): List<MangaItem> =
     shelves[list].browse(search, genre, options)
+
+  override fun find(manga: Int): MangaItem? = shelves.find(manga)
 
   private suspend fun fetch() {
     val token = session.token ?: return

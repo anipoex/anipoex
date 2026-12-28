@@ -3,6 +3,7 @@ package com.anipoex.shared
 import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.anilist.cacheFile
 import com.anipoex.shared.layout.SavedPanes
+import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.session.Session
@@ -17,7 +18,7 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String)
   private val aniList = AniList(cacheFile(folder))
 
   val session = Session(store, clientId, aniList, scope)
-  val library = Library(aniList, session, scope)
+  val library: Library = AniListLibrary(aniList, session, scope)
   val listOptions = SavedListOptions(saved)
   val panes = SavedPanes(saved)
 }

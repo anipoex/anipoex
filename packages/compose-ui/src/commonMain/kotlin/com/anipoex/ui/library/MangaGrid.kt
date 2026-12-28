@@ -1,0 +1,101 @@
+package com.anipoex.ui.library
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.anipoex.shared.library.MangaItem
+import com.anipoex.shared.library.TitlePosition
+
+internal val GUTTER = 16.dp
+
+/** [header] and [empty] keep their place in the list: the first scrolls with it. */
+@Composable
+internal fun MangaGrid(
+  manga: List<MangaItem>,
+  columns: Int,
+  title: TitlePosition,
+  marked: (Int) -> Boolean?,
+  onOpen: (Int) -> Unit,
+  state: LazyGridState,
+  header: @Composable () -> Unit,
+  empty: @Composable () -> Unit,
+) {
+  LazyVerticalGrid(
+    GridCells.Fixed(columns),
+    Modifier.fillMaxSize(),
+    state,
+    PaddingValues(GUTTER, 8.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalArrangement = Arrangement.spacedBy(20.dp),
+  ) {
+    item("header", { GridItemSpan(maxLineSpan) }, "header") { header() }
+    if (manga.isEmpty()) item("empty", { GridItemSpan(maxLineSpan) }, "empty") { empty() }
+    items(manga, { it.id }, contentType = { "manga" }) {
+      MangaCard(it, title, marked(it.id)) { onOpen(it.id) }
+    }
+    item("end", { GridItemSpan(maxLineSpan) }, "end") { End() }
+  }
+}
+
+/** What a narrow library shows beside an open manga. */
+@Composable
+internal fun MangaRows(
+  manga: List<MangaItem>,
+  marked: (Int) -> Boolean?,
+  onOpen: (Int) -> Unit,
+  state: LazyListState,
+  header: @Composable () -> Unit,
+  empty: @Composable () -> Unit,
+) {
+  LazyColumn(
+    Modifier.fillMaxSize(),
+    state,
+    PaddingValues(GUTTER, 8.dp),
+    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+  ) {
+    item("header", "header") { header() }
+    if (manga.isEmpty()) item("empty", "empty") { empty() }
+    itemsIndexed(manga, { _, it -> it.id }, { _, _ -> "manga" }) { index, it ->
+      SegmentedListItem(
+        selected = marked(it.id) == true,
+        onClick = { onOpen(it.id) },
+        shapes = ListItemDefaults.segmentedShapes(index, manga.size),
+        leadingContent = { Cover(it, Modifier.size(48.dp, 72.dp).clip(RoundedCornerShape(8.dp))) },
+        supportingContent = { Text(listOfNotNull(it.progress, it.publication?.label).joinToString(" · ")) },
+      ) {
+        Text(it.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+      }
+    }
+    item("end", "end") { End() }
+  }
+}
+
+/** Clears the system's bar and the keyboard where the navigation doesn't. */
+@Composable
+private fun End() {
+  Spacer(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
+}
