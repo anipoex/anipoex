@@ -43,12 +43,18 @@ struct AdaptiveShell: View {
       app.panes.write(panes: panes)
     }
     .onAppear { panes = panes ?? app.panes.read() }
+    .onChange(of: app.library.searches) { showLibrary() }
+  }
+
+  /// Out from under a manga that fills the pane.
+  private func showLibrary() {
+    if let current = panes, current.x == 0 { panes = current.back() }
   }
 
   #if os(macOS)
     private var sidebar: some View {
       // A click on empty space would leave nothing selected.
-      List(selection: Binding(get: { tab }, set: { if let next = $0 { tab = next } })) {
+      List(selection: Binding(get: { tab }, set: { if let next = $0 { choose(next) } })) {
         Label("Home", systemImage: "house").tag(Place.home)
         Section("My List") {
           ForEach(app.library.state.lists, id: \.key) { list in
@@ -64,6 +70,11 @@ struct AdaptiveShell: View {
         }
       }
     }
+
+    private func choose(_ next: Place) {
+      tab = next
+      if case .list = next { showLibrary() }
+    }
   #endif
 
   private func manga(_ list: String, landscape: Bool, compact: Bool) -> some View {
@@ -74,6 +85,7 @@ struct AdaptiveShell: View {
       MangaPanes(
         app: app, list: list, panes: chosen.resized(width: Int32(page.size.width), compact: compact),
         onChange: { panes = $0 })
+      .onChange(of: page.size.width) { panes = panes?.resized(width: Int32(page.size.width), compact: compact) }
     }
   }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -38,6 +40,8 @@ import com.anipoex.shared.library.MangaList
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.library.SortBy
 import com.anipoex.shared.library.Tri
+import com.anipoex.shared.session.SessionState
+import com.anipoex.shared.session.Viewer
 import com.anipoex.ui.Shortcut
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -93,12 +97,13 @@ class LibraryPaneTest {
   private val options = SavedListOptions(NoMemory())
   private val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
   private var panes by mutableStateOf(Panes(412, compact = true))
+  private var session by mutableStateOf<SessionState>(SessionState.SignedIn(Viewer(7, "Reader", null)))
 
   private fun app(library: FakeLibrary = FakeLibrary(2_000), check: ComposeUiTest.(FakeLibrary) -> Unit) =
     runComposeUiTest {
       val model = LibraryModel(library, options, shortcuts) {}
       setContent {
-        Box(Modifier.requiredSize(panes.width.dp, 800.dp)) { LibraryPane(model, panes) { panes = it } }
+        Box(Modifier.requiredSize(panes.width.dp, 800.dp)) { LibraryPane(model, session, panes) { panes = it } }
       }
       settle()
       check(library)
@@ -189,9 +194,49 @@ class LibraryPaneTest {
     library.state.value = LibraryState(failed = true)
     settle()
     onNodeWithText("Retry").assertIsDisplayed()
+    library.state.value = LibraryState(loading = true, failed = true)
+    settle()
+    onNodeWithText("Retry").assertDoesNotExist()
     library.state.value = LibraryState()
     settle()
     onNodeWithText("Sign in").assertIsDisplayed()
+    session = SessionState.SignedOut("AniList ended this session. Sign in again.")
+    settle()
+    onNodeWithText("AniList ended this session. Sign in again.").assertIsDisplayed()
+  }
+
+  @Test
+  fun anotherAccountStartsAfresh() = runComposeUiTest {
+    val library = FakeLibrary(30)
+    val model = LibraryModel(library, options, shortcuts) {}
+    var away by mutableStateOf(false)
+    setContent {
+      val kept = rememberSaveableStateHolder()
+      Box(Modifier.requiredSize(412.dp, 800.dp)) {
+        if (!away) kept.SaveableStateProvider("manga") { LibraryPane(model, session, panes) { panes = it } }
+      }
+    }
+    settle()
+    onNode(hasSetTextAction()).performTextInput("Manga 30")
+    away = true
+    waitForIdle()
+    away = false
+    settle()
+    onNode(hasSetTextAction()).assertTextContains("Manga 30")
+
+    away = true
+    waitForIdle()
+    session = SessionState.SignedIn(Viewer(8, "Other", null))
+    away = false
+    settle()
+    onNodeWithText("Manga 30").assertDoesNotExist()
+  }
+
+  @Test
+  fun aRowSaysItsProgress() = app {
+    panes = Panes(963, manga = 1).moved(300)
+    settle()
+    card(1).assertIsDisplayed()
   }
 
   @Test

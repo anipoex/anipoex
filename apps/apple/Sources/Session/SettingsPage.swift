@@ -16,16 +16,13 @@ struct SettingsPage: View {
           LabeledContent("Sign in to see your library") {
             SignInButton(model: model)
           }
-          if let problem = (model.state as? SessionStateSignedOut)?.problem {
+          if let problem = model.problem {
             Text(problem).foregroundStyle(.red)
           }
         }
       }
     }
     .formStyle(.grouped)
-    .onChange(of: (model.state as? SessionStateSignedOut)?.problem) { _, problem in
-      if let problem { AccessibilityNotification.Announcement(problem).post() }
-    }
   }
 }
 

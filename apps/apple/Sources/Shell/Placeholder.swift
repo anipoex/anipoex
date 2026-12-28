@@ -3,13 +3,15 @@ import SwiftUI
 
 /// Provisional, until the real detail.
 struct DetailPane: View {
+  let library: LibraryModel
   let panes: Panes
-  let manga: MangaItem?
   let onChange: (Panes) -> Void
 
   var body: some View {
-    if let manga {
-      PaneHeader(title: manga.title, panes: panes, back: panes.x == 0 ? { onChange(panes.back()) } : nil) {
+    let back = panes.x == 0 ? { onChange(panes.back()) } : nil
+    // Read here: a pushed page isn't made again when its parent changes.
+    if let manga = library.manga(panes.manga?.int32Value) {
+      PaneHeader(title: manga.title, panes: panes, back: back) {
         if panes.fits && panes.x > 0 {
           Button { onChange(panes.preset(preset: .detail)) } label: {
             HeaderIcon("Full detail", "arrow.up.left.and.arrow.down.right")
@@ -31,10 +33,19 @@ struct DetailPane: View {
           .padding(16)
         }
       }
+    } else if let back {
+      PaneHeader(title: "", panes: panes, back: back) {
+      } field: {
+      } content: {
+        nothing
+      }
     } else {
-      ContentUnavailableView("Choose a manga", systemImage: "book")
-        .frame(maxHeight: .infinity)
+      nothing
     }
+  }
+
+  private var nothing: some View {
+    ContentUnavailableView("Choose a manga", systemImage: "book").frame(maxHeight: .infinity)
   }
 
   private func block(_ text: String) -> some View {

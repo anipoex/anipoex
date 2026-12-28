@@ -11,7 +11,9 @@ final class LibraryModel {
 
   /// Where there is no sidebar to choose it from.
   var list = "CURRENT"
+  /// What is typed; `query` is what the list answers, once the typing stops.
   var search = ""
+  var query = ""
   var genres: [String: String] = [:]
   /// Counts the requests, so asking twice focuses the field twice.
   private(set) var searches = 0
@@ -48,6 +50,7 @@ final class LibraryModel {
     // Nothing of one account may reach the next.
     list = "CURRENT"
     search = ""
+    query = ""
     genres = [:]
     tops = [:]
   }

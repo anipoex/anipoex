@@ -165,6 +165,22 @@ class LibraryTest {
   }
 
   @Test
+  fun anAnswerWithoutTheListsIsAFailure() = runTest {
+    val app = open()
+    app.settled()
+    answer = { json(200, """{"data":{"MediaListCollection":null},"errors":[{"message":"Internal Server Error","path":["MediaListCollection"]}]}""") }
+    app.library.refresh().join()
+    assertTrue(app.library.state.value.failed)
+    assertEquals(2, app.count("CURRENT"))
+
+    reader = { offline() }
+    answer = { offline() }
+    val reopened = open()
+    reopened.library.state.first { it.failed }
+    assertEquals(2, reopened.count("CURRENT"))
+  }
+
+  @Test
   fun signingOutForgetsTheLibrary() = runTest {
     val app = open()
     app.settled()

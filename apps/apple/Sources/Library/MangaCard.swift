@@ -140,20 +140,18 @@ extension Font.TextStyle {
   }
 }
 
-extension MangaCard {
-  /// Of the tallest kind, for a grid whose rows are all the same.
-  @MainActor static func height(width: CGFloat, title: TitlePosition) -> CGFloat {
-    let cover = width * 1.5
-    if title == .over { return cover }
-    #if os(macOS)
+#if os(macOS)
+  extension MangaCard {
+    /// Of the tallest kind, for a grid whose rows are all the same.
+    @MainActor static func height(width: CGFloat, title: TitlePosition) -> CGFloat {
+      let cover = width * 1.5
+      if title == .over { return cover }
       func line(_ style: NSFont.TextStyle) -> CGFloat {
         let font = NSFont(name: "Maple Mono", size: NSFont.preferredFont(forTextStyle: style).pointSize)
         return NSLayoutManager().defaultLineHeight(for: font ?? .preferredFont(forTextStyle: style))
       }
-    #else
-      func line(_ style: UIFont.TextStyle) -> CGFloat { UIFont.preferredFont(forTextStyle: style).lineHeight }
-    #endif
-    let pill = title == .below ? 6 + line(.caption1) + 4 : 0
-    return (cover + 6 + 2 * line(.callout) + pill + 6 + 4).rounded(.up)
+      let pill = title == .below ? 6 + line(.caption1) + 4 : 0
+      return (cover + 6 + 2 * line(.callout) + pill + 6 + 4).rounded(.up)
+    }
   }
-}
+#endif

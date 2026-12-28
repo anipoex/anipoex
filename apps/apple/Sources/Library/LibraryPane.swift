@@ -13,6 +13,8 @@ struct LibraryPane: View {
     if let list = state.lists.first(where: { $0.key == list }) ?? state.lists.first {
       MangaListPage(model: model, list: list, panes: panes, onChange: onChange)
         .id(list.key)
+    } else if state.loading {
+      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     } else if state.failed {
       ContentUnavailableView {
         Label("Couldn't load your library", systemImage: "wifi.slash")
@@ -21,13 +23,11 @@ struct LibraryPane: View {
       } actions: {
         Button("Retry") { Task { await model.refresh() } }
       }
-    } else if state.loading {
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     } else {
       ContentUnavailableView {
         Label("Your library lives in AniList", systemImage: "books.vertical")
       } description: {
-        Text("Sign in to see your lists.")
+        Text(session.problem ?? "Sign in to see your lists.")
       } actions: {
         SignInButton(model: session)
       }
@@ -55,22 +55,13 @@ private struct MangaListPage: View {
   let panes: Panes
   let onChange: (Panes) -> Void
 
-  @State private var search: String
   @State private var manga: [MangaItem]?
   @State private var asked: Question?
   /// A new identity is the plain way back to the top.
   @State private var answer = 0
 
-  init(model: LibraryModel, list: MangaList, panes: Panes, onChange: @escaping (Panes) -> Void) {
-    self.model = model
-    self.list = list
-    self.panes = panes
-    self.onChange = onChange
-    _search = State(initialValue: model.search)
-  }
-
   private var question: Question {
-    Question(search: search, genre: model.genres[list.key], options: model.options)
+    Question(search: model.query, genre: model.genres[list.key], options: model.options)
   }
   private var beside: Bool { panes.fits && panes.x < panes.width }
   private var open: Int? { beside ? panes.manga?.intValue : nil }
@@ -96,11 +87,6 @@ private struct MangaListPage: View {
     } content: {
       content
     }
-    .task(id: model.search) {
-      // The same wait as the other apps, so a fast typist sorts once.
-      guard model.search != search, (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
-      search = model.search
-    }
     .onChange(of: question, initial: true) {
       // Coming back from the detail runs this again, with nothing new to ask.
       guard asked != question else { return }
@@ -120,7 +106,7 @@ private struct MangaListPage: View {
       model.genres[list.key] = nil
     }
     manga = model.library.browse(
-      list: list.key, search: search, genre: model.genres[list.key], options: model.options)
+      list: list.key, search: model.query, genre: model.genres[list.key], options: model.options)
   }
 
   @ViewBuilder private var content: some View {
@@ -134,7 +120,12 @@ private struct MangaListPage: View {
         }
         Group {
           if manga.isEmpty {
-            nothing
+            #if os(iOS)
+              // Only what scrolls can be pulled to refresh.
+              ScrollView { nothing.containerRelativeFrame(.vertical) }
+            #else
+              nothing
+            #endif
           } else if asRows {
             MangaRows(manga: manga, open: open, top: top, onTop: onTop) { open($0, full: false) }
           } else {
@@ -157,7 +148,7 @@ private struct MangaListPage: View {
   }
 
   private var nothing: some View {
-    let words = search.trimmingCharacters(in: .whitespaces)
+    let words = model.query.trimmingCharacters(in: .whitespaces)
     let genre = model.genres[list.key]
     let filtered = model.options.filtered
     return ContentUnavailableView {
@@ -205,6 +196,11 @@ private struct SearchField: View {
     .padding(.vertical, 6)
     .background(.quaternary, in: .rect(cornerRadius: 8))
     .onChange(of: model.searches) { focused = true }
+    .task(id: model.search) {
+      // The same wait as the other apps, so a fast typist sorts once.
+      guard model.query != model.search, (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+      model.query = model.search
+    }
   }
 }
 

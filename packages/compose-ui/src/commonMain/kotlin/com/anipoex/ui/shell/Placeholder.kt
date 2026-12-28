@@ -31,11 +31,14 @@ import com.anipoex.ui.resources.open_in_full
 /** Provisional, until the real detail. */
 @Composable
 internal fun DetailPane(panes: Panes, manga: MangaItem?, onChange: (Panes) -> Unit) {
+  val alone = panes.x == 0
   if (manga == null) {
-    Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Choose a manga") }
+    Box(Modifier.fillMaxSize()) {
+      Text("Choose a manga", Modifier.align(Alignment.Center))
+      if (alone) TopAppBar({}, navigationIcon = { Action(Res.drawable.arrow_back, "Back") { onChange(panes.back()) } })
+    }
     return
   }
-  val alone = panes.x == 0
   Column {
     TopAppBar(
       title = { Text(manga.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },

@@ -55,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,8 +76,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -88,6 +91,7 @@ import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.MangaList
 import com.anipoex.shared.library.SavedListOptions
+import com.anipoex.shared.session.SessionState
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_back
@@ -126,17 +130,22 @@ internal class LibraryModel(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun LibraryPane(model: LibraryModel, panes: Panes, onChange: (Panes) -> Unit) {
+internal fun LibraryPane(model: LibraryModel, session: SessionState, panes: Panes, onChange: (Panes) -> Unit) {
   val state by model.library.state.collectAsState()
   when {
-    state.lists.isNotEmpty() -> Lists(model, state, panes, onChange)
+    // Nothing of one account may reach the next.
+    state.lists.isNotEmpty() ->
+      key((session as? SessionState.SignedIn)?.viewer?.id) { Lists(model, state, panes, onChange) }
+    state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
     state.failed ->
       Message("Couldn't load your library", "Check your connection and try again.") {
         Button({ model.library.refresh() }) { Text("Retry") }
       }
-    state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
     else ->
-      Message("Your library lives in AniList", "Sign in to see your lists.") {
+      Message(
+        "Your library lives in AniList",
+        (session as? SessionState.SignedOut)?.problem ?: "Sign in to see your lists.",
+      ) {
         Button(model.openSignIn) { Text("Sign in") }
       }
   }
@@ -157,6 +166,7 @@ internal fun Message(
     Text(title, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
     Text(
       text,
+      Modifier.semantics { liveRegion = LiveRegionMode.Polite },
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,
       style = MaterialTheme.typography.bodyMedium,

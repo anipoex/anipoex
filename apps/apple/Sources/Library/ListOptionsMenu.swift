@@ -9,6 +9,8 @@ struct FilterMenu: View {
   private var active: Bool { options.filtered || model.genres[list] != nil }
 
   var body: some View {
+    // Every answer can bring new genres.
+    let _ = model.state.revision
     Menu {
       Picker("Genre", selection: Bindable(model).genres[list]) {
         Text("All genres").tag(String?.none)

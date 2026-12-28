@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.layout.Panes
+import com.anipoex.shared.layout.Shown
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -59,6 +61,13 @@ class MangaPanesTest {
     assertEquals(593, panes.x)
     divider.performKeyInput { pressKey(Key.DirectionRight) }
     assertEquals(633, panes.x)
+  }
+
+  @Test fun aMangaThatIsGoneStillLeadsBack() = runComposeUiTest {
+    var shown by mutableStateOf(Panes(963, manga = 1, shown = Shown.Detail))
+    setContent { DetailPane(shown, null) { shown = it } }
+    onNodeWithContentDescription("Back").performClick()
+    assertEquals(Shown.Both, shown.shown)
   }
 
   @Test fun aScreenReaderMovesTheDivider() = shell {

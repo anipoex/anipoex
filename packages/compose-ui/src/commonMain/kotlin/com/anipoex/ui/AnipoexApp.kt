@@ -61,7 +61,10 @@ fun AnipoexApp(
     Surface(Modifier.fillMaxSize()) {
       AdaptiveShell(
         anipoex.panes,
-        library = { panes, onChange -> LibraryPane(library, panes, onChange) },
+        library = { panes, onChange ->
+          val session by anipoex.session.state.collectAsState()
+          LibraryPane(library, session, panes, onChange)
+        },
         detail = { panes, manga, onChange ->
           // Every answer can rename or drop the open manga.
           val state by anipoex.library.state.collectAsState()

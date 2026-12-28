@@ -42,7 +42,8 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
 
   suspend fun knownViewer(): Viewer? = known(ViewerQuery())?.viewer()
 
-  suspend fun library(token: String, user: Int): Shelves = ask(LibraryQuery(user), token).sorted()
+  suspend fun library(token: String, user: Int): Shelves =
+    ask(LibraryQuery(user), token).sorted() ?: throw DefaultApolloException("AniList did not return the lists")
 
   suspend fun knownLibrary(user: Int): Shelves? = known(LibraryQuery(user))?.sorted()
 
@@ -66,7 +67,8 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
 
 private fun ViewerQuery.Data.viewer() = Viewer?.let { Viewer(it.id, it.name, it.avatar?.large) }
 
-private suspend fun LibraryQuery.Data.sorted() = withContext(Dispatchers.Default) { shelves() }
+private suspend fun LibraryQuery.Data.sorted() =
+  MediaListCollection?.let { withContext(Dispatchers.Default) { shelves() } }
 
 // A malformed query is a 400 too, and a block page can say anything.
 private fun ApolloHttpException.refusesToken(): Boolean {

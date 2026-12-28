@@ -48,8 +48,8 @@ private val STATUSES =
 /** AniList repeats an entry in each group that holds it: its status decides. */
 internal fun LibraryQuery.Data.shelves(): Shelves {
   val groups = MediaListCollection?.lists.orEmpty().filterNotNull()
-  val entries = groups.flatMap { it.manga() }.distinctBy { it.id }.associateBy { it.id }
-  val byStatus = entries.values.groupBy { it.status }
+  val entries = groups.flatMap { it.manga() }.distinctBy { it.id }
+  val byStatus = entries.groupBy { it.status }
   val names = MediaListCollection?.user?.mediaListOptions?.mangaList?.customLists.orEmpty().filterNotNull()
 
   fun shelf(key: String, title: String, manga: List<Entry>) = Shelf(MangaList(key, title, manga.size), manga)

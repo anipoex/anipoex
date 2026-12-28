@@ -40,6 +40,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.library.MangaItem
@@ -112,9 +115,14 @@ internal fun MangaRows(
         onClick = { onOpen(it.id) },
         shapes = ListItemDefaults.segmentedShapes(index, manga.size),
         leadingContent = { Cover(it, Modifier.size(48.dp, 72.dp).clip(RoundedCornerShape(8.dp))) },
-        supportingContent = { Text(listOfNotNull(it.progress, it.publication?.label).joinToString(" · ")) },
+        supportingContent = {
+          Text(
+            listOfNotNull(it.progress, it.publication?.label).joinToString(" · "),
+            Modifier.clearAndSetSemantics {},
+          )
+        },
       ) {
-        Text(it.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(it.title, Modifier.semantics { contentDescription = it.spoken }, maxLines = 2, overflow = TextOverflow.Ellipsis)
       }
     }
     item("end", "end") { End() }
