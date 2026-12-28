@@ -1,6 +1,27 @@
 import Shared
 import SwiftUI
 
+#if os(iOS)
+  /// The lists, where there is no sidebar to show them.
+  struct ListMenu: View {
+    let model: LibraryModel
+
+    var body: some View {
+      Menu {
+        ForEach(model.state.lists, id: \.key) { list in
+          Toggle(isOn: Binding(get: { model.list == list.key }, set: { _ in model.list = list.key })) {
+            Text(list.title)
+            Text("\(list.count) manga")
+            Image(systemName: list.symbol)
+          }
+        }
+      } label: {
+        Label("Change list", systemImage: "list.bullet")
+      }
+    }
+  }
+#endif
+
 struct FilterMenu: View {
   let model: LibraryModel
   let list: String
@@ -12,31 +33,37 @@ struct FilterMenu: View {
     // Every answer can bring new genres.
     let _ = model.state.revision
     Menu {
-      Picker("Genre", selection: Bindable(model).genres[list]) {
-        Text("All genres").tag(String?.none)
-        ForEach(model.library.genres(list: list), id: \.self) { Text($0).tag(String?.some($0)) }
-      }
-      .pickerStyle(.menu)
-      tri("Started", options.started) { options.with(started: $0) }
-      tri("Completed", options.completed) { options.with(completed: $0) }
-      if active {
-        Divider()
-        Button("Clear filters") {
-          model.genres[list] = nil
-          model.set(options.unfiltered())
+      Group {
+        Picker("Genre", systemImage: "tag", selection: Bindable(model).genres[list]) {
+          Text("All genres").tag(String?.none)
+          ForEach(model.library.genres(list: list), id: \.self) { Text($0).tag(String?.some($0)) }
+        }
+        .pickerStyle(.menu)
+        tri("Started", "book", options.started) { options.with(started: $0) }
+        tri("Completed", "flag.checkered", options.completed) { options.with(completed: $0) }
+        if active {
+          Divider()
+          Button("Clear filters", systemImage: "xmark") {
+            model.genres[list] = nil
+            model.set(options.unfiltered())
+          }
         }
       }
+      .labelStyle(.titleAndIcon)
     } label: {
-      HeaderIcon(active ? "Filter, on" : "Filter", "line.3.horizontal.decrease")
-        .foregroundStyle(active ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+      Label(
+        active ? "Filter, on" : "Filter",
+        systemImage: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
     }
     .menuIndicator(.hidden)
-    .fixedSize()
+    .help("Filter")
   }
 
-  private func tri(_ title: String, _ value: Tri, _ next: @escaping (Tri) -> ListOptions) -> some View {
-    Picker(title, selection: Binding(get: { value }, set: { model.set(next($0)) })) {
-      ForEach([Tri.any, .include, .exclude], id: \.label) { Text($0.label).tag($0) }
+  private func tri(_ title: String, _ symbol: String, _ value: Tri, _ next: @escaping (Tri) -> ListOptions) -> some View {
+    Picker(title, systemImage: symbol, selection: Binding(get: { value }, set: { model.set(next($0)) })) {
+      ForEach([(Tri.any, "circle"), (.include, "checkmark.circle"), (.exclude, "minus.circle")], id: \.1) {
+        Label($0.label, systemImage: $1).tag($0)
+      }
     }
     .pickerStyle(.menu)
   }
@@ -50,33 +77,38 @@ struct SortMenu: View {
 
   var body: some View {
     Menu {
-      Picker("Sort", selection: sort) {
-        ForEach([SortBy.title, .chapters, .updated, .added, .score], id: \.label) { Text($0.label).tag($0) }
-      }
-      .pickerStyle(.inline)
-      Picker("Direction", selection: ascending) {
-        Text("Ascending").tag(true)
-        Text("Descending").tag(false)
-      }
-      .pickerStyle(.inline)
-      Section("Display") {
-        Picker("Columns", selection: change(\.density) { options.with(density: $0) }) {
-          ForEach([Int32(-1), 0, 1], id: \.self) {
-            Text("\(options.columns(width: Int32(width), density: $0))").tag($0)
+      Group {
+        Picker("Sort", selection: sort) {
+          ForEach([SortBy.title, .chapters, .updated, .added, .score], id: \.label) {
+            Label($0.label, systemImage: $0.symbol).tag($0)
           }
         }
-        Picker("Title", selection: change(\.title) { options.with(title: $0) }) {
-          Text("Below").tag(TitlePosition.below)
-          Text("Split").tag(TitlePosition.split)
-          Text("Over").tag(TitlePosition.over)
+        .pickerStyle(.inline)
+        Picker("Direction", selection: ascending) {
+          Label("Ascending", systemImage: "arrow.up").tag(true)
+          Label("Descending", systemImage: "arrow.down").tag(false)
         }
+        .pickerStyle(.inline)
+        Section("Display") {
+          Picker("Columns", systemImage: "square.grid.3x3", selection: change(\.density) { options.with(density: $0) }) {
+            ForEach([Int32(-1), 0, 1], id: \.self) {
+              Text("\(options.columns(width: Int32(width), density: $0))").tag($0)
+            }
+          }
+          Picker("Title", systemImage: "textformat", selection: change(\.title) { options.with(title: $0) }) {
+            Label("Below", systemImage: "text.below.photo").tag(TitlePosition.below)
+            Label("Split", systemImage: "square.split.1x2").tag(TitlePosition.split)
+            Label("Over", systemImage: "photo").tag(TitlePosition.over)
+          }
+        }
+        .pickerStyle(.menu)
       }
-      .pickerStyle(.menu)
+      .labelStyle(.titleAndIcon)
     } label: {
-      HeaderIcon("Sort and display", "arrow.up.arrow.down")
+      Label("Sort and display", systemImage: "arrow.up.arrow.down")
     }
     .menuIndicator(.hidden)
-    .fixedSize()
+    .help("Sort and display")
   }
 
   private var sort: Binding<SortBy> {
@@ -94,5 +126,17 @@ struct SortMenu: View {
     _ value: KeyPath<ListOptions, Value>, _ next: @escaping (Value) -> ListOptions
   ) -> Binding<Value> {
     Binding(get: { options[keyPath: value] }, set: { model.set(next($0)) })
+  }
+}
+
+extension SortBy {
+  fileprivate var symbol: String {
+    switch self {
+    case .title: "textformat.abc"
+    case .chapters: "book"
+    case .updated: "clock"
+    case .added: "calendar.badge.plus"
+    default: "star"
+    }
   }
 }

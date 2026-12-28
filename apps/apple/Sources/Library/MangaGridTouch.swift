@@ -40,7 +40,7 @@
             .buttonStyle(.plain)
             .overlay {
               if focused, cursor == Int(item.id) {
-                RoundedRectangle(cornerRadius: 14).strokeBorder(.tint, lineWidth: 2).padding(-4)
+                RoundedRectangle(cornerRadius: MangaCard.radius + 4).strokeBorder(.tint, lineWidth: 2).padding(-4)
               }
             }
             .accessibilityAddTraits(open == Int(item.id) ? .isSelected : [])
@@ -50,7 +50,8 @@
         .padding(.vertical, 12)
       }
       .scrollPosition($position)
-      .modifier(TopOfList(count: manga.count, onTop: onTop))
+      // As in `MangaRows`: the first report comes before the list is placed.
+      .modifier(TopOfList(count: manga.count) { if placed { onTop($0) } })
       .onAppear {
         if !placed, let first, top() > 0 { position.scrollTo(id: first.id, anchor: .top) }
         placed = true

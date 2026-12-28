@@ -28,7 +28,8 @@ struct MangaRows: View {
           #endif
       }
       .listStyle(.plain)
-      .modifier(TopOfList(count: manga.count, onTop: onTop))
+      // Its first report, before it is placed, would erase where the grid was.
+      .modifier(TopOfList(count: manga.count) { if placed { onTop($0) } })
       .onAppear {
         let top = top()
         if !placed, manga.indices.contains(top), top > 0 { list.scrollTo(manga[top].id, anchor: .top) }

@@ -15,37 +15,31 @@ struct DetailPane: View {
     let page = detail.state.manga.flatMap { $0.id == open ? $0 : nil }
     let nothing = open == nil && !(panes.manga != nil && lists.loading)
     Group {
-      if nothing && panes.x > 0 {
-        choose
+      if let page {
+        DetailPage(library: library, detail: detail, manga: page, wide: panes.detailIsWide).id(page.id)
+      } else if nothing {
+        EmptyPage(title: "Choose a manga", message: "Its details open here.") {}
+      } else if detail.state.failed {
+        FailedDetail(detail: detail)
       } else {
-        PaneHeader(title: page?.title ?? "", panes: panes, back: panes.x == 0 ? { onChange(panes.back()) } : nil) {
-          if panes.fits && panes.x > 0 {
-            Button { onChange(panes.preset(preset: .detail)) } label: {
-              HeaderIcon("Full detail", "arrow.up.left.and.arrow.down.right")
-            }
-            Button { onChange(panes.preset(preset: .grid)) } label: {
-              HeaderIcon("Close detail", "xmark")
-            }
-          }
-        } field: {
-        } content: {
-          if let page {
-            DetailPage(library: library, detail: detail, manga: page, wide: panes.detailIsWide).id(page.id)
-          } else if nothing {
-            choose
-          } else if detail.state.failed {
-            FailedDetail(detail: detail)
-          } else {
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-          }
-        }
+        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
+    .modifier(PushedTitle(title: panes.fits ? nil : page?.title ?? ""))
     .onChange(of: open, initial: true) { if let open { detail.open(open) } }
   }
+}
 
-  private var choose: some View {
-    ContentUnavailableView("Choose a manga", systemImage: "book").frame(maxHeight: .infinity)
+/// Side by side the bar says the list's name instead.
+private struct PushedTitle: ViewModifier {
+  let title: String?
+
+  func body(content: Content) -> some View {
+    if let title {
+      content.navigationTitle(title).toolbarTitleDisplayMode(.inline)
+    } else {
+      content
+    }
   }
 }
 
@@ -53,11 +47,7 @@ private struct FailedDetail: View {
   let detail: DetailModel
 
   var body: some View {
-    ContentUnavailableView {
-      Label("Couldn't load this manga", systemImage: "wifi.slash")
-    } description: {
-      Text("Check your connection and try again.")
-    } actions: {
+    EmptyPage(title: "Couldn't load this manga", message: "Check your connection and try again.") {
       Button("Retry", action: detail.retry)
     }
   }

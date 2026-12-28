@@ -16,19 +16,11 @@ struct LibraryPane: View {
     } else if state.loading {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     } else if state.failed {
-      ContentUnavailableView {
-        Label("Couldn't load your library", systemImage: "wifi.slash")
-      } description: {
-        Text("Check your connection and try again.")
-      } actions: {
+      EmptyPage(title: "Couldn't load your library", message: "Check your connection and try again.") {
         Button("Retry") { Task { await model.refresh() } }
       }
     } else {
-      ContentUnavailableView {
-        Label("Your library lives in AniList", systemImage: "books.vertical")
-      } description: {
-        Text(session.problem ?? "Sign in to see your lists.")
-      } actions: {
+      EmptyPage(title: "Your library lives in AniList", message: session.problem ?? "Sign in to see your lists.") {
         SignInButton(model: session)
       }
     }
@@ -69,35 +61,32 @@ private struct MangaListPage: View {
   private var width: CGFloat {
     panes.fits ? max(CGFloat(panes.x), CGFloat(PanesKt.LIBRARY_MIN)) : CGFloat(panes.width)
   }
-  private var lists: LibraryModel? {
-    #if os(iOS)
-      model
-    #else
-      nil
-    #endif
-  }
 
   var body: some View {
-    PaneHeader(title: list.title, panes: panes, lists: lists) {
-      FilterMenu(model: model, list: list.key)
-      SortMenu(model: model, width: width)
-      if panes.fits { LayoutMenu(panes: panes, model: model, onChange: onChange) }
-    } field: {
-      SearchField(model: model)
-    } content: {
-      content
-    }
-    .onChange(of: question, initial: true) {
-      // Coming back from the detail runs this again, with nothing new to ask.
-      guard asked != question else { return }
-      if asked != nil {
-        model.tops[list.key] = 0
-        answer += 1
+    content
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .modifier(Search(model: model))
+      .toolbar {
+        if panes.x > 0 {
+          #if os(iOS)
+            ToolbarItem { ListMenu(model: model) }
+          #endif
+          ToolbarItem { FilterMenu(model: model, list: list.key) }
+          ToolbarItem { SortMenu(model: model, width: width) }
+        }
+        if panes.fits { ToolbarItem { LayoutMenu(panes: panes, model: model, onChange: onChange) } }
       }
-      asked = question
-      ask()
-    }
-    .onChange(of: model.state.revision) { ask() }
+      .onChange(of: question, initial: true) {
+        // Coming back from the detail runs this again, with nothing new to ask.
+        guard asked != question else { return }
+        if asked != nil {
+          model.tops[list.key] = 0
+          answer += 1
+        }
+        asked = question
+        ask()
+      }
+      .onChange(of: model.state.revision) { ask() }
   }
 
   private func ask() {
@@ -113,28 +102,39 @@ private struct MangaListPage: View {
     if let manga {
       let top = { model.tops[list.key] ?? 0 }
       let onTop: (Int) -> Void = { model.tops[list.key] = $0 }
-      VStack(spacing: 0) {
-        if model.state.failed {
-          Label("Couldn't refresh your library", systemImage: "wifi.slash")
-            .font(.maple(.callout)).foregroundStyle(.secondary).padding(.vertical, 8)
-        }
-        Group {
-          if manga.isEmpty {
-            #if os(iOS)
-              // Only what scrolls can be pulled to refresh.
-              ScrollView { nothing.containerRelativeFrame(.vertical) }
-            #else
-              nothing
-            #endif
-          } else if asRows {
-            MangaRows(manga: manga, open: open, top: top, onTop: onTop) { open($0, full: false) }
-          } else {
+      Group {
+        if manga.isEmpty {
+          #if os(iOS)
+            // Only what scrolls can be pulled to refresh.
+            ScrollView { nothing.containerRelativeFrame(.vertical) }
+          #else
+            nothing
+          #endif
+        } else if asRows {
+          MangaRows(manga: manga, open: open, top: top, onTop: onTop) { open($0, full: false) }
+        } else {
+          #if os(macOS)
+            GeometryReader { page in
+              MangaGrid(
+                manga: manga, options: model.options, width: width, bar: page.safeAreaInsets.top, open: open,
+                top: top, onTop: onTop, onOpen: open
+              )
+              .ignoresSafeArea(edges: .top)
+            }
+          #else
             MangaGrid(
               manga: manga, options: model.options, width: width, open: open,
               top: top, onTop: onTop, onOpen: open)
-          }
+          #endif
         }
-        .id(answer)
+      }
+      .id(answer)
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if model.state.failed {
+          Label("Couldn't refresh your library", systemImage: "wifi.slash")
+            .font(.maple(.callout)).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity).padding(.vertical, 8).background(.bar)
+        }
       }
       #if os(iOS)
         .refreshable { await model.refresh() }
@@ -151,65 +151,50 @@ private struct MangaListPage: View {
     let words = model.query.trimmingCharacters(in: .whitespaces)
     let genre = model.genres[list.key]
     let filtered = model.options.filtered
-    return ContentUnavailableView {
-      Label("Nothing here", systemImage: "books.vertical")
-    } description: {
+    let message =
       if !words.isEmpty {
-        Text("We couldn't find any manga for “\(words)”.")
+        "We couldn't find any manga for “\(words)”."
       } else if filtered {
-        Text("No manga match these filters.")
+        "No manga match these filters."
       } else if let genre {
-        Text("No manga in “\(genre)” yet.")
+        "No manga in “\(genre)” yet."
       } else {
-        Text("This list is empty.")
+        "This list is empty."
       }
-    } actions: {
+    return EmptyPage(title: "Nothing here", message: message) {
       if filtered { Button("Clear filters") { model.set(model.options.unfiltered()) } }
       if genre != nil { Button("Show all") { model.genres[list.key] = nil } }
     }
   }
 }
 
-/// Holds the text apart: beside the grid, each key rebuilt it.
-private struct SearchField: View {
+/// Reads the text apart: beside the grid, each key rebuilt it.
+private struct Search: ViewModifier {
   @Bindable var model: LibraryModel
   @FocusState private var focused: Bool
+  #if os(iOS)
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(\.horizontalSizeClass) private var width
+  #endif
 
-  var body: some View {
-    HStack(spacing: 6) {
-      Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-      TextField("Search manga", text: $model.search)
-        .textFieldStyle(.plain)
-        .focused($focused)
-        .onExitCommandIfMac {
-          model.search = ""
-          focused = false
-        }
-      if !model.search.isEmpty {
-        Button("Clear search", systemImage: "xmark.circle.fill") { model.search = "" }
-          .labelStyle(.iconOnly)
-          .buttonStyle(.plain)
-          .foregroundStyle(.secondary)
-      }
-    }
-    .padding(.horizontal, 10)
-    .padding(.vertical, 6)
-    .background(.quaternary, in: .rect(cornerRadius: 8))
-    .onChange(of: model.searches) { focused = true }
-    .task(id: model.search) {
-      // The same wait as the other apps, so a fast typist sorts once.
-      guard model.query != model.search, (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
-      model.query = model.search
-    }
-  }
-}
-
-extension View {
-  @ViewBuilder fileprivate func onExitCommandIfMac(_ action: @escaping () -> Void) -> some View {
-    #if os(macOS)
-      onExitCommand(perform: action)
+  /// On an iPhone held upright it stays under the large title.
+  private var placement: SearchFieldPlacement {
+    #if os(iOS)
+      height == .regular && width == .compact ? .navigationBarDrawer(displayMode: .always) : .automatic
     #else
-      self
+      .toolbar
     #endif
+  }
+
+  func body(content: Content) -> some View {
+    content
+      .searchable(text: $model.search, placement: placement, prompt: "Search manga")
+      .searchFocused($focused)
+      .onChange(of: model.searches) { focused = true }
+      .task(id: model.search) {
+        // The same wait as the other apps, so a fast typist sorts once.
+        guard model.query != model.search, (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+        model.query = model.search
+      }
   }
 }

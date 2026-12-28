@@ -2,6 +2,8 @@ import Shared
 import SwiftUI
 
 struct MangaCard: View {
+  static let radius: CGFloat = 24
+
   let manga: MangaItem
   let title: TitlePosition
   let width: CGFloat
@@ -11,14 +13,17 @@ struct MangaCard: View {
     VStack(spacing: 6) {
       Cover(url: manga.cover, color: manga.color, height: width * 1.5)
         .frame(width: width, height: width * 1.5)
-        .overlay(alignment: .topLeading) { StatusMark(publication: manga.publication).padding(6) }
+        .overlay(alignment: .topLeading) { StatusMark(publication: manga.publication).padding(8) }
         .overlay(alignment: .bottom) {
-          if title == .split { progress.padding(6) } else if title == .over { over }
+          if title == .split { progress.padding(8) } else if title == .over { over }
         }
-        .clipShape(.rect(cornerRadius: 12))
+        .clipShape(.rect(cornerRadius: Self.radius))
         .overlay {
-          if marked { RoundedRectangle(cornerRadius: 12).strokeBorder(.tint, lineWidth: 3) }
+          if marked { RoundedRectangle(cornerRadius: Self.radius).strokeBorder(.tint, lineWidth: 3) }
         }
+        #if os(iOS)
+          .modifier(GlassCover(color: manga.color.flatMap(Color.init(hex:))))
+        #endif
       if title != .over {
         Text(manga.title)
           .font(.maple(.callout, .semibold))
@@ -62,6 +67,25 @@ struct MangaCard: View {
     .background(LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom))
   }
 }
+
+#if os(iOS)
+  /// Lit by the cover's own color. Not on the Mac: glass per card slows its scroll.
+  private struct GlassCover: ViewModifier {
+    let color: Color?
+
+    func body(content: Content) -> some View {
+      let shape = RoundedRectangle(cornerRadius: MangaCard.radius)
+      Group {
+        if #available(iOS 26, *) {
+          content.glassEffect(.regular.tint(color).interactive(), in: shape)
+        } else {
+          content
+        }
+      }
+      .background { if let color { shape.fill(color).shadow(color: color.opacity(0.4), radius: 9, y: 6) } }
+    }
+  }
+#endif
 
 /// Most of a list is still releasing: only the exceptions get a mark.
 private struct StatusMark: View {

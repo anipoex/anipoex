@@ -66,7 +66,7 @@ struct Cover: View {
 }
 
 extension Color {
-  fileprivate init?(hex: String) {
+  init?(hex: String) {
     guard let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
     self.init(
       red: Double(value >> 16 & 0xFF) / 255, green: Double(value >> 8 & 0xFF) / 255,

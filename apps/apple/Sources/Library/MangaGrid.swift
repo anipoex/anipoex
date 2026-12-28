@@ -12,6 +12,8 @@
     let manga: [MangaItem]
     let options: ListOptions
     let width: CGFloat
+    /// The window's toolbar, which the cards scroll under: AppKit doesn't see it here.
+    let bar: CGFloat
     let open: Int?
     let top: () -> Int
     let onTop: (Int) -> Void
@@ -33,6 +35,8 @@
       scroll.documentView = view
       scroll.hasVerticalScroller = true
       scroll.drawsBackground = false
+      scroll.automaticallyAdjustsContentInsets = false
+      scroll.contentInsets.top = bar
       scroll.contentView.postsBoundsChangedNotifications = true
       context.coordinator.attach(view, start: top())
       return scroll
@@ -45,7 +49,8 @@
   final class GridSource: NSObject, NSCollectionViewDataSource {
     private(set) var grid: MangaGrid
     private weak var view: GridView?
-    private var start = 0
+    /// Nil once the list is where it starts.
+    private var start: Int?
 
     init(_ grid: MangaGrid) { self.grid = grid }
 
@@ -63,6 +68,7 @@
       let before = grid
       grid = next
       guard let view, let layout else { return }
+      view.enclosingScrollView?.contentInsets.top = next.bar
       let columns = Int(next.options.columns(width: Int32(next.width), density: next.options.density))
       if layout.columns != columns || layout.title != next.options.title {
         let top = layout.firstVisible
@@ -88,11 +94,11 @@
 
     /// Back to where the list was, once the grid is tall enough to get there.
     func arrived() {
-      guard start > 0, let view, let layout, layout.ready else { return }
+      guard let start, let view, let layout, layout.ready else { return }
       let y = layout.offset(of: min(start, grid.manga.count - 1))
       guard view.frame.height > y else { return }
       view.scroll(NSPoint(x: 0, y: y))
-      start = 0
+      self.start = nil
     }
 
     /// Redraws the cards on screen.
@@ -117,7 +123,7 @@
     }
 
     @objc private func scrolled() {
-      if start == 0, let layout, layout.ready { grid.onTop(layout.firstVisible) }
+      if start == nil, let layout, layout.ready { grid.onTop(layout.firstVisible) }
     }
 
     func collectionView(_ view: NSCollectionView, numberOfItemsInSection section: Int) -> Int {
@@ -182,12 +188,14 @@
 
     var firstVisible: Int {
       guard ready, let y = collectionView?.enclosingScrollView?.contentView.bounds.minY else { return 0 }
-      return max(0, Int(((y - sectionInset.top) / (itemSize.height + minimumLineSpacing)).rounded())) * columns
+      return max(0, Int(((y + bar - sectionInset.top) / (itemSize.height + minimumLineSpacing)).rounded())) * columns
     }
 
     func offset(of index: Int) -> CGFloat {
-      CGFloat(index / columns) * (itemSize.height + minimumLineSpacing)
+      CGFloat(index / columns) * (itemSize.height + minimumLineSpacing) - bar
     }
+
+    private var bar: CGFloat { collectionView?.enclosingScrollView?.contentInsets.top ?? 0 }
 
     /// The clip's width counts: a scroller that is always shown takes some.
     private var cell: CGFloat? {
@@ -252,7 +260,7 @@
             MangaCard(manga: manga, title: title, width: cell.size.width, marked: marked)
           }
           .overlay {
-            if focused { RoundedRectangle(cornerRadius: 14).strokeBorder(.tint, lineWidth: 2).padding(-4) }
+            if focused { RoundedRectangle(cornerRadius: MangaCard.radius + 4).strokeBorder(.tint, lineWidth: 2).padding(-4) }
           }
           .accessibilityElement(children: .combine)
           .accessibilityAddTraits(marked ? [.isButton, .isSelected] : .isButton)

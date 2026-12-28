@@ -44,6 +44,7 @@ struct AdaptiveShell: View {
     }
     .onAppear { panes = panes ?? app.panes.read() }
     .onChange(of: app.library.searches) { showLibrary() }
+    .onChange(of: app.library.query) { if !app.library.query.isEmpty { showLibrary() } }
     // Here, as a rotation makes the detail's views again and would close it.
     .sheet(isPresented: Binding(get: { app.library.editing }, set: { app.library.editing = $0 })) {
       if let manga = app.detail.state.manga { TrackingSheet(library: app.library, detail: app.detail, manga: manga) }
@@ -116,7 +117,7 @@ private struct Kept: Equatable {
 }
 
 extension MangaList {
-  fileprivate var symbol: String { ListStatus.entries.first { $0.key == key }?.symbol ?? "list.bullet" }
+  var symbol: String { ListStatus.entries.first { $0.key == key }?.symbol ?? "list.bullet" }
 }
 
 extension ListStatus {

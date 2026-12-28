@@ -9,6 +9,15 @@ struct MangaPanes: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  #if os(iOS)
+    @Environment(\.verticalSizeClass) private var height
+  #endif
+
+  private var title: String {
+    if panes.fits, panes.x == 0 { return app.detail.state.manga?.title ?? "" }
+    let lists = app.library.state.lists
+    return (lists.first { $0.key == list } ?? lists.first)?.title ?? "Manga"
+  }
   private var x: CGFloat { CGFloat(panes.x) }
   private var width: CGFloat { CGFloat(panes.width) }
 
@@ -18,6 +27,10 @@ struct MangaPanes: View {
       Group {
         if panes.fits { sideBySide } else { library(onChange) }
       }
+      .navigationTitle(title)
+      #if os(iOS)
+        .toolbarTitleDisplayMode(panes.fits ? .inlineLarge : height == .regular ? .large : .inline)
+      #endif
       .navigationDestination(item: pushed) { _ in detail(onChange) }
     }
   }
@@ -30,9 +43,13 @@ struct MangaPanes: View {
       PaneDivider(panes: panes, onChange: onChange).offset(x: x - PaneDivider.reach / 2)
     }
     .frame(width: width, alignment: .leading)
-    #if os(iOS)
-      .toolbar(.hidden, for: .navigationBar)
-    #endif
+    .toolbar {
+      if panes.x == 0 {
+        ToolbarItem(placement: .navigation) {
+          Button("Back", systemImage: "chevron.backward") { settle(panes.back()) }
+        }
+      }
+    }
   }
 
   private func library(_ onChange: @escaping (Panes) -> Void) -> some View {
@@ -55,7 +72,7 @@ struct MangaPanes: View {
     content()
       .frame(width: max(width, CGFloat(min)))
       .frame(width: max(width, 0), alignment: .leading)
-      .clipped()
+      .clipShape(Column())
       .allowsHitTesting(width > 0)
       .accessibilityHidden(width <= 0)
   }
@@ -64,6 +81,11 @@ struct MangaPanes: View {
   private func settle(_ next: Panes) {
     withAnimation(reduceMotion ? nil : .snappy) { onChange(next) }
   }
+}
+
+/// Cuts the sides only: up and down the content goes on under the bars.
+private struct Column: Shape {
+  nonisolated func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: 0, dy: -500)) }
 }
 
 struct PaneDivider: View {
