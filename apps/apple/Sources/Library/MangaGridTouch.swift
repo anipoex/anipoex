@@ -17,7 +17,10 @@
     @State private var position = ScrollPosition(idType: Int32.self)
     @State private var placed = false
     @State private var cursor: Int?
+    /// A tap marks the card already: the ring is for who moves with the keys.
+    @State private var keyed = false
     @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var columns: Int { Int(options.columns(width: Int32(width), density: options.density)) }
     private var cell: CGFloat {
@@ -32,6 +35,7 @@
           ForEach(manga, id: \.id) { item in
             Button {
               cursor = Int(item.id)
+              keyed = false
               focused = true
               onOpen(item.id, false)
             } label: {
@@ -39,13 +43,14 @@
             }
             .buttonStyle(.plain)
             .overlay {
-              if focused, cursor == Int(item.id) {
+              if focused, cursor == Int(item.id), keyed || cursor != open {
                 RoundedRectangle(cornerRadius: MangaCard.radius + 4).strokeBorder(.tint, lineWidth: 2).padding(-4)
               }
             }
             .accessibilityAddTraits(open == Int(item.id) ? .isSelected : [])
           }
         }
+        .animation(reduceMotion ? nil : .smooth, value: manga.map(\.id))
         .padding(.horizontal, gutter)
         .padding(.vertical, 12)
       }
@@ -80,6 +85,7 @@
     private var index: Int? { manga.firstIndex { Int($0.id) == cursor } }
 
     private func move(_ by: Int) -> KeyPress.Result {
+      keyed = true
       let next = (index ?? -by) + by
       guard manga.indices.contains(next) else { return .handled }
       cursor = Int(manga[next].id)

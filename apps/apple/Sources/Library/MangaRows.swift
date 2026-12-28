@@ -10,6 +10,7 @@ struct MangaRows: View {
   let onOpen: (Int32) -> Void
 
   @State private var placed = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// Like Mail: moving the selection opens the manga beside the list.
   private var selection: Binding<Int32?> {
@@ -28,6 +29,7 @@ struct MangaRows: View {
           #endif
       }
       .listStyle(.plain)
+      .animation(reduceMotion ? nil : .smooth, value: manga.map(\.id))
       // Its first report, before it is placed, would erase where the grid was.
       .modifier(TopOfList(count: manga.count) { if placed { onTop($0) } })
       .onAppear {

@@ -1,5 +1,7 @@
 package com.anipoex.shared.layout
 
+import kotlin.math.abs
+
 const val LIBRARY_MIN = 280
 const val DETAIL_MIN = 290
 private const val INSPECTOR = 330
@@ -63,6 +65,9 @@ data class Panes(
       PanePreset.TwoPanes -> copy(shown = Shown.Both, library = LIST)
       PanePreset.Detail -> copy(shown = Shown.Detail)
     }
+
+  /** Both panes again, at the closest of the menu's two divisions. */
+  fun nearest(): Panes = listOf(PanePreset.Inspector, PanePreset.TwoPanes).map(::preset).minBy { abs(it.x - x) }
 
   /** While dragging: past a pane's minimum it sticks, and further on it closes. */
   fun moved(to: Int): Panes =

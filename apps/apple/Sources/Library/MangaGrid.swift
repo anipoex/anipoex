@@ -66,6 +66,8 @@
 
     func show(_ next: MangaGrid) {
       let before = grid
+      // Loads the old cards first, so the new ones have something to move from.
+      let loaded = view?.numberOfItems(inSection: 0) == before.manga.count
       grid = next
       guard let view, let layout else { return }
       view.enclosingScrollView?.contentInsets.top = next.bar
@@ -82,14 +84,40 @@
         let top = layout.firstVisible
         let first = before.manga.indices.contains(top) ? before.manga[top].id : nil
         let selected = view.selectionIndexPaths.first.map { before.manga[$0.item].id }
-        view.reloadData()
+        let index = next.manga.firstIndex { $0.id == first }
+        // One that also scrolls would move the cards twice.
+        let still = top == 0 || index == nil || index == top
+        if loaded, still, view.window != nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+          slide(from: before.manga, to: next.manga)
+        } else {
+          view.reloadData()
+        }
         let kept = next.manga.firstIndex { $0.id == selected }
         view.selectionIndexPaths = kept.map { [IndexPath(item: $0, section: 0)] } ?? []
-        if top > 0, let index = next.manga.firstIndex(where: { $0.id == first }), index != top {
-          scroll(to: index)
-        }
+        if !still, let index { scroll(to: index) }
       }
       refresh()
+    }
+
+    private func slide(from old: [MangaItem], to new: [MangaItem]) {
+      guard let view else { return }
+      let path = { IndexPath(item: $0, section: 0) }
+      let known = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+      NSAnimationContext.runAnimationGroup { context in
+        context.duration = 0.3
+        view.animator().performBatchUpdates {
+          for change in new.map(\.id).difference(from: old.map(\.id)).inferringMoves() {
+            switch change {
+            case .remove(let at, _, nil): view.deleteItems(at: [path(at)])
+            case .insert(let at, _, nil): view.insertItems(at: [path(at)])
+            case .insert(let at, _, let from?): view.moveItem(at: path(from), to: path(at))
+            case .remove: break
+            }
+          }
+        }
+      }
+      let changed = new.indices.filter { at in known[new[at].id].map { $0 != new[at] } ?? false }
+      if !changed.isEmpty { view.reloadItems(at: Set(changed.map(path))) }
     }
 
     /// Back to where the list was, once the grid is tall enough to get there.
@@ -100,6 +128,8 @@
       view.scroll(NSPoint(x: 0, y: y))
       self.start = nil
     }
+
+    var showsFocus: Bool { view?.keyed == true }
 
     /// Redraws the cards on screen.
     func refresh() {
@@ -148,7 +178,11 @@
       source?.arrived()
     }
 
+    /// A click marks the card already: the ring is for who moves with the keys.
+    private(set) var keyed = false
+
     override func mouseDown(with event: NSEvent) {
+      keyed = false
       super.mouseDown(with: event)
       let path = indexPathForItem(at: convert(event.locationInWindow, from: nil))
       guard let source, let manga = source.manga(at: path) else { return }
@@ -156,6 +190,7 @@
     }
 
     override func keyDown(with event: NSEvent) {
+      keyed = true
       let isReturn = event.keyCode == 36 || event.keyCode == 76
       if isReturn, let source, let manga = source.manga(at: selectionIndexPaths.first) {
         source.grid.onOpen(manga.id, false)
@@ -165,6 +200,7 @@
     }
 
     override func becomeFirstResponder() -> Bool {
+      keyed = NSApp.currentEvent?.type == .keyDown
       defer {
         if selectionIndexPaths.isEmpty, let entry = source?.entry { selectionIndexPaths = [entry] }
         DispatchQueue.main.async { [weak source] in source?.refresh() }
@@ -221,6 +257,13 @@
     override func shouldInvalidateLayout(forBoundsChange bounds: NSRect) -> Bool {
       bounds.width != collectionView?.bounds.width
     }
+
+    /// Without it a new width keeps the cards at their old size.
+    override func invalidationContext(forBoundsChange bounds: NSRect) -> NSCollectionViewLayoutInvalidationContext {
+      let context = super.invalidationContext(forBoundsChange: bounds)
+      (context as? NSCollectionViewFlowLayoutInvalidationContext)?.invalidateFlowLayoutDelegateMetrics = true
+      return context
+    }
   }
 
   final class CardItem: NSCollectionViewItem {
@@ -241,7 +284,7 @@
     func draw() {
       guard let source, let manga else { return }
       let grid = source.grid
-      let focused = isSelected && view.window?.firstResponder === collectionView
+      let focused = isSelected && view.window?.firstResponder === collectionView && source.showsFocus
       host?.rootView = Card(
         manga: manga, title: grid.options.title, marked: grid.open == Int(manga.id), focused: focused,
         onOpen: { grid.onOpen(manga.id, false) })

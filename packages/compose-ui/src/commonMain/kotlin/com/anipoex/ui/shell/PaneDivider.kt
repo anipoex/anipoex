@@ -2,6 +2,7 @@ package com.anipoex.ui.shell
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.indication
@@ -24,6 +25,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -41,7 +43,7 @@ private const val STEP = 40
 internal expect val ResizeIcon: PointerIcon
 
 @Composable
-internal fun PaneDivider(panes: Panes, onChange: (Panes) -> Unit, modifier: Modifier) {
+internal fun PaneDivider(panes: Panes, onChange: (Panes) -> Unit, onSettle: (Panes) -> Unit, modifier: Modifier) {
   val interactions = remember { MutableInteractionSource() }
   val density = LocalDensity.current.density
   val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -51,6 +53,7 @@ internal fun PaneDivider(panes: Panes, onChange: (Panes) -> Unit, modifier: Modi
   Box(
     modifier
       .pointerHoverIcon(ResizeIcon)
+      .pointerInput(panes) { detectTapGestures(onDoubleTap = { onSettle(panes.nearest()) }) }
       .draggable(
         rememberDraggableState {
           pointer += it / density

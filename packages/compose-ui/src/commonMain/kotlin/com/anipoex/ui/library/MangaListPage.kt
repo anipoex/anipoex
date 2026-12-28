@@ -94,8 +94,8 @@ internal fun MangaListPage(
       header()
       Nothing(search, genre, options.filtered, { model.options.set(options.unfiltered()) }) { genre = null }
     }
-  else if (asRows) MangaRows(shown.manga, marked, open, rows, header)
-  else MangaGrid(shown.manga, options.columns(panes.x), options.title, marked, open, grid, header)
+  else if (asRows) MangaRows(shown.manga, panes.x, marked, open, rows, header)
+  else MangaGrid(shown.manga, panes.x, options.columns(panes.x), options.title, marked, open, grid, header)
 }
 
 @Composable

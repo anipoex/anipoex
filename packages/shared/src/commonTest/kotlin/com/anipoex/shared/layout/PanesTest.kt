@@ -35,6 +35,13 @@ class PanesTest {
     assertEquals(673, open.moved(963).stepped(-40).x)
   }
 
+  @Test fun aDoubleTapGoesToTheNearestDivision() {
+    assertEquals(360, open.moved(400).nearest().x)
+    assertEquals(633, open.moved(560).nearest().x)
+    assertEquals(360, open.moved(0).nearest().x)
+    assertEquals(633, open.moved(963).nearest().x)
+  }
+
   @Test fun aSmallerWindowKeepsTheDetailOpen() = assertEquals(410, open.moved(633).resized(700).x)
 
   @Test fun wideningAgainRestoresTheWidth() =

@@ -1,5 +1,6 @@
 package com.anipoex.ui.library
 
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,11 +23,14 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -44,9 +48,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.TitlePosition
+import kotlinx.coroutines.delay
 
 internal val GUTTER = 16.dp
 
@@ -54,6 +60,7 @@ internal val GUTTER = 16.dp
 @Composable
 internal fun MangaGrid(
   manga: List<MangaItem>,
+  width: Int,
   columns: Int,
   title: TitlePosition,
   marked: (Int) -> Boolean?,
@@ -71,6 +78,7 @@ internal fun MangaGrid(
       state.dispatchRawDelta(step * (shown.maxOfOrNull { it.size.height } ?: 0).toFloat())
     }
   }
+  val move = rememberMove(width)
   LazyVerticalGrid(
     GridCells.Fixed(columns),
     Modifier.fillMaxSize().arrowsMoveFocus(reveal),
@@ -81,7 +89,7 @@ internal fun MangaGrid(
   ) {
     item("header", { GridItemSpan(maxLineSpan) }, "header") { header() }
     itemsIndexed(manga, { _, it -> it.id }, contentType = { _, _ -> "manga" }) { index, it ->
-      Box(Modifier.onFocusChanged { if (it.hasFocus) focused = index }) {
+      Box(Modifier.animateItem(placementSpec = move).onFocusChanged { if (it.hasFocus) focused = index }) {
         MangaCard(it, title, marked(it.id)) { onOpen(it.id) }
       }
     }
@@ -93,11 +101,13 @@ internal fun MangaGrid(
 @Composable
 internal fun MangaRows(
   manga: List<MangaItem>,
+  width: Int,
   marked: (Int) -> Boolean?,
   onOpen: (Int) -> Unit,
   state: LazyListState,
   header: @Composable () -> Unit,
 ) {
+  val move = rememberMove(width)
   LazyColumn(
     Modifier.fillMaxSize().arrowsMoveFocus(),
     state,
@@ -109,6 +119,7 @@ internal fun MangaRows(
       SegmentedListItem(
         selected = marked(it.id) == true,
         onClick = { onOpen(it.id) },
+        modifier = Modifier.animateItem(placementSpec = move),
         shapes = ListItemDefaults.segmentedShapes(index, manga.size),
         leadingContent = { Cover(it.cover, it.color, Modifier.size(48.dp, 72.dp).clip(RoundedCornerShape(8.dp))) },
         supportingContent = {
@@ -123,6 +134,18 @@ internal fun MangaRows(
     }
     item("end", "end") { End() }
   }
+}
+
+/** Cards slide to a new order, but follow the divider at once. */
+@Composable
+private fun rememberMove(width: Int): FiniteAnimationSpec<IntOffset>? {
+  var still by remember(width) { mutableStateOf(false) }
+  LaunchedEffect(width) {
+    // The divider itself slides to where a button sends it.
+    delay(600)
+    still = true
+  }
+  return if (still) MaterialTheme.motionScheme.defaultSpatialSpec() else null
 }
 
 /** Compose moves the focus with the arrows on Android only. */

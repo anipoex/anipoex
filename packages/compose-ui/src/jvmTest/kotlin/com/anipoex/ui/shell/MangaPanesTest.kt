@@ -11,6 +11,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -51,6 +52,15 @@ class MangaPanesTest {
     }
     waitForIdle()
     assertEquals(0, panes.x)
+  }
+
+  @Test fun aDoubleClickGoesToTheNearestDivision() {
+    panes = panes.moved(560)
+    shell {
+      divider.performMouseInput { doubleClick() }
+      waitForIdle()
+      assertEquals(633, panes.x)
+    }
   }
 
   @Test fun arrowsMoveTheFocusedDivider() = shell {

@@ -40,7 +40,7 @@ struct MangaPanes: View {
       pane(width: x, min: PanesKt.LIBRARY_MIN) { library(settle) }
       pane(width: width - x, min: PanesKt.DETAIL_MIN) { detail(settle) }
         .offset(x: x)
-      PaneDivider(panes: panes, onChange: onChange).offset(x: x - PaneDivider.reach / 2)
+      PaneDivider(panes: panes, onChange: onChange, onSettle: settle).offset(x: x - PaneDivider.reach / 2)
     }
     .frame(width: width, alignment: .leading)
     .toolbar {
@@ -94,6 +94,7 @@ struct PaneDivider: View {
 
   let panes: Panes
   let onChange: (Panes) -> Void
+  let onSettle: (Panes) -> Void
 
   @State private var start: Int32?
   @FocusState private var focused: Bool
@@ -115,6 +116,7 @@ struct PaneDivider: View {
           }
           .onEnded { _ in start = nil }
       )
+      .simultaneousGesture(TapGesture(count: 2).onEnded { onSettle(panes.nearest()) })
       #if os(macOS)
         .pointerStyle(.columnResize)
       #else

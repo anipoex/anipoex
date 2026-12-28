@@ -74,7 +74,7 @@ internal fun MangaPanes(
       Panel(!panes.compact) { detail(panes.manga ?: last.takeIf { panes.x == panes.width }, settle) }
     }
     if (panes.fits) {
-      PaneDivider(panes, onChange, Modifier.offset(x = start).width(DividerWidth).fillMaxHeight())
+      PaneDivider(panes, onChange, settle, Modifier.offset(x = start).width(DividerWidth).fillMaxHeight())
     }
   }
 }
