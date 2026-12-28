@@ -1,6 +1,41 @@
 plugins {
   id("org.jetbrains.kotlin.multiplatform")
   id("com.android.kotlin.multiplatform.library")
+  id("com.apollographql.apollo")
+}
+
+val generateEnv by tasks.registering {
+  val file = rootProject.layout.projectDirectory.file(".env.local")
+  val text = providers.fileContents(file).asText.orElse("")
+  val output = layout.buildDirectory.dir("generated/env")
+  val keys =
+    listOf(
+      "ANILIST_GRAPHQL_URL",
+      "ANILIST_AUTHORIZE_URL",
+      "ANILIST_CLIENT_ID_NATIVE",
+      "ANILIST_CLIENT_ID_WEB",
+    )
+  inputs.property("text", text)
+  outputs.dir(output)
+  doLast {
+    val env =
+      text.get().lines().associate { line ->
+        line.substringBefore("=") to line.substringAfter("=", "").substringBefore(" #").trim()
+      }
+    val missing = keys.filter { env[it].isNullOrBlank() }
+    if (missing.isNotEmpty()) throw GradleException("Missing in .env.local: ${missing.joinToString()}")
+    val constants = keys.joinToString("\n") { "  const val $it = \"${env[it]}\"" }
+    output.get().file("Env.kt").asFile.writeText("package com.anipoex.shared\n\nobject Env {\n$constants\n}\n")
+  }
+}
+
+apollo {
+  service("anilist") {
+    packageName = "com.anipoex.shared.anilist.graphql"
+    srcDir("src/commonMain/graphql")
+    schemaFiles.from(rootProject.file("apps/expo/schema.graphql"))
+    generateAsInternal = true
+  }
 }
 
 kotlin {
@@ -19,5 +54,17 @@ kotlin {
     }
   }
 
-  sourceSets.commonTest.dependencies { implementation(kotlin("test")) }
+  sourceSets {
+    commonMain {
+      kotlin.srcDir(generateEnv)
+      dependencies {
+        implementation("com.apollographql.apollo:apollo-runtime:5.2.0")
+        api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+      }
+    }
+    commonTest.dependencies {
+      implementation(kotlin("test"))
+      implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    }
+  }
 }

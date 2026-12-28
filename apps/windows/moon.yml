@@ -6,6 +6,9 @@ tasks:
   build:
     command: "./gradlew -q :apps:windows:assemble"
     options: { cache: false, runFromWorkspaceRoot: true, lock: { type: "mutex", name: "gradle" } }
+  test:
+    command: "./gradlew -q :apps:windows:test"
+    options: { cache: false, runFromWorkspaceRoot: true, lock: { type: "mutex", name: "gradle" } }
   # Opens the app on any desktop and reloads it on every save.
   run:
     command: "./gradlew :apps:windows:hotRun --auto"

@@ -24,6 +24,8 @@ EXPO_PUBLIC_ANILIST_CLIENT_ID_WEB=12345      # AniList API client for the web
 EXPO_PUBLIC_GITHUB_CLIENT_ID=Iv1.0000000000  # GitHub OAuth app, for sync
 ```
 
+That file goes in `apps/expo`. The native apps read another at the repo root, with the four AniList values and no `EXPO_PUBLIC_` prefix; their build names any that is missing.
+
 Create the AniList clients at [anilist.co/settings/developer](https://anilist.co/settings/developer) and the GitHub OAuth app (device flow enabled) in your GitHub developer settings.
 
 </details>

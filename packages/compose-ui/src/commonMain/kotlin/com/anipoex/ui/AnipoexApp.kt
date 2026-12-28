@@ -8,11 +8,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.anipoex.shared.session.Session
+import com.anipoex.ui.settings.SettingsPage
 import com.anipoex.ui.shell.AdaptiveShell
 
 @Composable
-fun AnipoexApp() {
+fun AnipoexApp(session: Session, openSignIn: () -> Unit) {
   MaterialExpressiveTheme(if (isSystemInDarkTheme()) darkColorScheme() else expressiveLightColorScheme()) {
-    Surface(Modifier.fillMaxSize()) { AdaptiveShell() }
+    Surface(Modifier.fillMaxSize()) { AdaptiveShell { SettingsPage(session, openSignIn) } }
   }
 }

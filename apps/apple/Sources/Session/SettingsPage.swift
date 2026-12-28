@@ -1,0 +1,44 @@
+import AuthenticationServices
+import Shared
+import SwiftUI
+
+struct SettingsPage: View {
+  let model: SessionModel
+  @Environment(\.webAuthenticationSession) private var webAuthentication
+
+  var body: some View {
+    Form {
+      Section("AniList") {
+        if let signedIn = model.state as? SessionStateSignedIn {
+          LabeledContent(signedIn.viewer?.name ?? "Signed in") {
+            Button("Sign out") { model.session.signOut() }
+          }
+        } else {
+          LabeledContent("Sign in to see your library") {
+            Button("Sign in") { Task { await signIn() } }
+          }
+          if let problem = (model.state as? SessionStateSignedOut)?.problem {
+            Text(problem).foregroundStyle(.red)
+          }
+        }
+      }
+    }
+    .formStyle(.grouped)
+    .onChange(of: (model.state as? SessionStateSignedOut)?.problem) { _, problem in
+      if let problem { AccessibilityNotification.Announcement(problem).post() }
+    }
+  }
+
+  private func signIn() async {
+    guard let url = URL(string: model.session.signInUrl) else { return }
+    do {
+      let redirect = try await webAuthentication.authenticate(
+        using: url, callback: .customScheme("anipoex"), additionalHeaderFields: [:])
+      model.session.answer(redirect: redirect.absoluteString)
+    } catch ASWebAuthenticationSessionError.canceledLogin {
+      model.session.answer(redirect: nil)
+    } catch {
+      model.session.fail(problem: "Couldn't open the sign-in page.")
+    }
+  }
+}

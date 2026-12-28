@@ -56,7 +56,7 @@ private val PanesSaver =
   )
 
 @Composable
-internal fun AdaptiveShell() {
+internal fun AdaptiveShell(settings: @Composable () -> Unit) {
   var destination by rememberSaveable { mutableStateOf(Destination.Manga) }
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -76,10 +76,11 @@ internal fun AdaptiveShell() {
         BoxWithConstraints(
           Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(used))
         ) {
-          if (destination == Destination.Manga) {
-            MangaPanes(chosen.resized(maxWidth.value.toInt(), compact)) { chosen = it }
-          } else {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { Text(destination.name) }
+          when (destination) {
+            Destination.Manga ->
+              MangaPanes(chosen.resized(maxWidth.value.toInt(), compact)) { chosen = it }
+            Destination.Settings -> settings()
+            else -> Box(Modifier.fillMaxSize(), Alignment.Center) { Text(destination.name) }
           }
         }
         if (!rail) Bar(destination) { destination = it }

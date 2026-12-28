@@ -2,6 +2,7 @@ import Shared
 import SwiftUI
 
 struct AdaptiveShell: View {
+  let model: SessionModel
   @State private var tab = "Manga"
   @State private var panes: Panes?
 
@@ -27,7 +28,7 @@ struct AdaptiveShell: View {
         Tab("Extensions", systemImage: "puzzlepiece.extension", value: "Extensions") {
           Text("Extensions")
         }
-        Tab("Settings", systemImage: "gearshape", value: "Settings") { Text("Settings") }
+        Tab("Settings", systemImage: "gearshape", value: "Settings") { SettingsPage(model: model) }
       }
       .tabViewStyle(.sidebarAdaptable)
     }

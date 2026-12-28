@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-27
+
+* **Native sign-in**: the native apps keep the AniList token where the Expo app does, and end the session when AniList refuses it. Updated [Session](stores/session.md).
+
 ## 2026-12-25
 
 * **Add manga refuses impossible dates**: a day its month lacks, a month without a year, or an end before the start. Updated [Local manga](concepts/local-manga.md).
