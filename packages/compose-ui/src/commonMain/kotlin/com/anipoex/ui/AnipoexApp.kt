@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.anipoex.shared.Anipoex
+import com.anipoex.shared.community.OpenThread
 import com.anipoex.shared.extensions.Engine
 import com.anipoex.shared.extensions.Extensions
 import com.anipoex.shared.library.Library
@@ -42,6 +43,9 @@ import com.anipoex.ui.settings.SettingsPage
 import com.anipoex.ui.shell.AdaptiveShell
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.Font
 
 /** What a desktop's keyboard asks for, wherever the focus is. */
@@ -84,16 +88,22 @@ fun AnipoexApp(
         extensions = { extensions?.let { ExtensionsPage(it) } },
         settings = { SettingsPage(anipoex.session, anipoex.library, openSignIn) },
       )
-      Problems(anipoex.library)
+      Problems(anipoex.library, anipoex.openThread)
     }
   }
 }
 
-/** A change can fail long after its sheet closed, on any page. */
+/** A change can fail long after its sheet closed, on any page; a deleted thread closes its own. */
 @Composable
-private fun Problems(library: Library) {
+internal fun Problems(library: Library, openThread: OpenThread) {
   val snackbars = remember { SnackbarHostState() }
-  LaunchedEffect(library) { library.problems.collect { snackbars.showSnackbar(it) } }
+  LaunchedEffect(library, openThread) {
+    launch { merge(library.problems, openThread.problems).collect { snackbars.showSnackbar(it) } }
+    openThread.state.mapNotNull { it.gone }.collect {
+      openThread.close()
+      snackbars.showSnackbar(it)
+    }
+  }
   Box(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 80.dp), Alignment.BottomCenter) {
     SnackbarHost(snackbars)
   }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -20,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.anipoex.shared.community.Confirm
 import com.anipoex.shared.detail.Details
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.library.Library
@@ -58,6 +57,7 @@ import com.anipoex.ui.resources.list
 import com.anipoex.ui.resources.more_vert
 import com.anipoex.ui.resources.star
 import com.anipoex.ui.shell.AdaptiveSheet
+import com.anipoex.ui.shell.Ask
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -218,32 +218,27 @@ private fun MoreActions(removable: Boolean, onRemove: () -> Unit) {
     }
   }
   if (asking)
-    AlertDialog(
-      onDismissRequest = { asking = false },
-      title = { Text("Remove from list?") },
-      text = { Text("This action cannot be undone.") },
-      dismissButton = { TextButton({ asking = false }) { Text("Cancel") } },
-      confirmButton = {
-        TextButton({
-          asking = false
-          onRemove()
-        }) {
-          Text("Remove")
-        }
-      },
-    )
+    Ask(Confirm("Remove from list?", "This action cannot be undone.", "Remove", "Cancel"), { asking = false }) {
+      asking = false
+      onRemove()
+    }
 }
 
 @Composable
-internal fun SheetTitle(title: String, actions: @Composable RowScope.() -> Unit = {}) {
+internal fun SheetTitle(title: String, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
   Row(Modifier.padding(start = GUTTER, end = GUTTER, bottom = GUTTER), verticalAlignment = Alignment.CenterVertically) {
-    Text(
-      title,
-      Modifier.weight(1f).semantics { heading() },
-      maxLines = 2,
-      overflow = TextOverflow.Ellipsis,
-      style = MaterialTheme.typography.titleLarge,
-    )
+    Column(Modifier.weight(1f)) {
+      Text(
+        title,
+        Modifier.semantics { heading() },
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        style = MaterialTheme.typography.titleLarge,
+      )
+      subtitle?.let {
+        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+      }
+    }
     actions()
   }
 }

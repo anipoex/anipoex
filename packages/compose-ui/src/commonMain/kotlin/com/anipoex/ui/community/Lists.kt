@@ -51,6 +51,7 @@ import com.anipoex.shared.community.forumUrl
 import com.anipoex.shared.community.reviewsUrl
 import com.anipoex.ui.library.GUTTER
 import com.anipoex.ui.resources.Res
+import com.anipoex.ui.resources.add
 import com.anipoex.ui.resources.arrow_drop_down
 import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.open_in_new
@@ -81,10 +82,19 @@ internal fun LazyListScope.discussions(
   state: ThreadsState,
   onSort: (ThreadSort) -> Unit,
   onMore: (tapped: Boolean) -> Unit,
+  onStart: () -> Unit,
   onOpen: (ForumThread) -> Unit,
 ) {
   val list = if (state.manga == manga) state.list else Paged(loading = true)
-  item("sort", "sort") { SortMenu(manga, state.sort, onSort) }
+  item("sort", "sort") {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+      SortMenu(manga, state.sort, onSort)
+      TextButton(onStart) {
+        Icon(painterResource(Res.drawable.add), null, Modifier.padding(end = 8.dp).size(18.dp))
+        Text("New thread")
+      }
+    }
+  }
   itemsIndexed(list.items, { _, it -> "thread-${it.id}" }, { _, _ -> "thread" }) { index, it ->
     DiscussionRow(it, index, list.items.size) { onOpen(it) }
   }
@@ -179,7 +189,7 @@ private fun LazyItemScope.Segment(
 private fun SortMenu(manga: Int, chosen: ThreadSort, onSort: (ThreadSort) -> Unit) {
   val links = LocalUriHandler.current
   var open by remember { mutableStateOf(false) }
-  Box(Modifier.padding(vertical = 4.dp)) {
+  Box {
     TextButton({ open = true }, Modifier.semantics { contentDescription = "Sort, ${chosen.label}" }) {
       Text(chosen.label, Modifier.clearAndSetSemantics {})
       Icon(painterResource(Res.drawable.arrow_drop_down), null)

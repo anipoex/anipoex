@@ -54,6 +54,8 @@ import com.anipoex.shared.layout.PanePreset
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.Library
 import com.anipoex.ui.community.FiguresSheet
+import com.anipoex.ui.community.NewThreadSheet
+import com.anipoex.ui.community.ThreadSheet
 import com.anipoex.ui.community.discussions
 import com.anipoex.ui.community.reviews
 import com.anipoex.ui.library.Cover
@@ -137,6 +139,13 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, wid
   // Out of the layouts below: a rotation or a resize must not close them.
   var tracking by rememberSaveable { mutableStateOf(false) }
   var figures by rememberSaveable { mutableStateOf(false) }
+  var starting by rememberSaveable { mutableStateOf(false) }
+  if (starting)
+    NewThreadSheet(model.threads, { starting = false }) {
+      starting = false
+      model.openThread.open(it)
+    }
+  ThreadSheet(model.openThread)
   if (tracking) TrackingSheet(model.library, model.details, manga) { tracking = false }
   if (figures) manga.community?.let { FiguresSheet(it) { figures = false } }
 
@@ -155,7 +164,7 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, wid
   }
   val list: LazyListScope.() -> Unit = {
     when (tab) {
-      Tab.Discussions -> discussions(manga.id, threads, model.threads::sort, model.threads::more) {}
+      Tab.Discussions -> discussions(manga.id, threads, model.threads::sort, model.threads::more, { starting = true }, model.openThread::open)
       Tab.Reviews -> reviews(manga.id, reviews, model.reviews::more)
     }
   }

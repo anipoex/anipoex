@@ -70,6 +70,13 @@ class MarkdownTest {
   }
 
   @Test
+  fun aHiddenRunIsDrawnAsOneWord() {
+    val block = parseMarkdown("So ~!he **dies** here!~, sadly").single() as Block.Text
+    assertEquals(listOf(Span("So "), Span("Spoiler", spoiler = true), Span(", sadly")), block.shown(revealed = false))
+    assertEquals(block.spans, block.shown(revealed = true))
+  }
+
+  @Test
   fun aCopyKeepsSpoilersHidden() {
     val blocks = parseMarkdown("~!It was **him**!~\n\n> fair")
     assertEquals("[Spoiler]\n\n> fair", blocks.plain(revealed = false))

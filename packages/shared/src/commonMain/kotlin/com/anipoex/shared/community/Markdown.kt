@@ -116,6 +116,13 @@ internal fun sentences(parts: List<String>): String =
 private val STOPS = setOf('.', '!', '?', '…', ':')
 private const val HIDDEN = "Spoiler, hidden"
 
+/** To draw: unless [revealed], each run of spoilers is the one word "Spoiler". */
+fun Block.Text.shown(revealed: Boolean): List<Span> =
+  if (revealed) spans
+  else spans.mapIndexedNotNull { index, span ->
+    if (!span.spoiler) span else if (spans.getOrNull(index - 1)?.spoiler == true) null else Span("Spoiler", spoiler = true)
+  }
+
 /** As a screen reader says it: a spoiler not [revealed] is only named. */
 internal fun List<Block>.spoken(revealed: Boolean): String = sentences(
   map {
