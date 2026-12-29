@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -33,6 +34,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
@@ -40,6 +42,8 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
@@ -56,6 +60,9 @@ import kotlinx.coroutines.delay
 
 internal val GUTTER = 16.dp
 
+/** The floating toolbar and the gaps around it. */
+internal val SELECT_TOOLBAR = 88.dp
+
 /** [header] scrolls with the list. */
 @Composable
 internal fun MangaGrid(
@@ -64,7 +71,7 @@ internal fun MangaGrid(
   columns: Int,
   title: TitlePosition,
   marked: (Int) -> Boolean?,
-  onOpen: (Int) -> Unit,
+  actions: CardActions,
   state: LazyGridState,
   header: @Composable () -> Unit,
 ) {
@@ -81,7 +88,7 @@ internal fun MangaGrid(
   val move = rememberMove(width)
   LazyVerticalGrid(
     GridCells.Fixed(columns),
-    Modifier.fillMaxSize().arrowsMoveFocus(reveal),
+    Modifier.fillMaxSize().arrowsMoveFocus(actions::all, reveal),
     state,
     PaddingValues(GUTTER, 8.dp),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -90,10 +97,12 @@ internal fun MangaGrid(
     item("header", { GridItemSpan(maxLineSpan) }, "header") { header() }
     itemsIndexed(manga, { _, it -> it.id }, contentType = { _, _ -> "manga" }) { index, it ->
       Box(Modifier.animateItem(placementSpec = move).onFocusChanged { if (it.hasFocus) focused = index }) {
-        MangaCard(it, title, marked(it.id)) { onOpen(it.id) }
+        Actionable(it.id, actions, Modifier) { onMenu ->
+          MangaCard(it, title, marked(it.id), actions.picked(it.id), onMenu) { actions.tap(it.id) }
+        }
       }
     }
-    item("end", { GridItemSpan(maxLineSpan) }, "end") { End() }
+    item("end", { GridItemSpan(maxLineSpan) }, "end") { End(actions.selection.active) }
   }
 }
 
@@ -103,36 +112,45 @@ internal fun MangaRows(
   manga: List<MangaItem>,
   width: Int,
   marked: (Int) -> Boolean?,
-  onOpen: (Int) -> Unit,
+  actions: CardActions,
   state: LazyListState,
   header: @Composable () -> Unit,
 ) {
   val move = rememberMove(width)
   LazyColumn(
-    Modifier.fillMaxSize().arrowsMoveFocus(),
+    Modifier.fillMaxSize().arrowsMoveFocus(actions::all),
     state,
     PaddingValues(GUTTER, 8.dp),
     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
   ) {
     item("header", "header") { header() }
     itemsIndexed(manga, { _, it -> it.id }, { _, _ -> "manga" }) { index, it ->
-      SegmentedListItem(
-        selected = marked(it.id) == true,
-        onClick = { onOpen(it.id) },
-        modifier = Modifier.animateItem(placementSpec = move),
-        shapes = ListItemDefaults.segmentedShapes(index, manga.size),
-        leadingContent = { Cover(it.cover, it.color, Modifier.size(48.dp, 72.dp).clip(RoundedCornerShape(8.dp))) },
-        supportingContent = {
-          Text(
-            listOfNotNull(it.progress, it.publication?.label).joinToString(" · "),
-            Modifier.clearAndSetSemantics {},
-          )
-        },
-      ) {
-        Text(it.title, Modifier.semantics { contentDescription = it.spoken }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+      val picked = actions.picked(it.id)
+      Actionable(it.id, actions, Modifier.animateItem(placementSpec = move)) { onMenu ->
+        SegmentedListItem(
+          selected = picked ?: (marked(it.id) == true),
+          onClick = { actions.tap(it.id) },
+          shapes = ListItemDefaults.segmentedShapes(index, manga.size),
+          leadingContent = {
+            Box(contentAlignment = Alignment.Center) {
+              Cover(it.cover, it.color, Modifier.size(48.dp, 72.dp).clip(RoundedCornerShape(8.dp)))
+              picked?.let { PickMark(it) }
+            }
+          },
+          supportingContent = {
+            Text(
+              listOfNotNull(it.progress, it.publication?.label).joinToString(" · "),
+              Modifier.clearAndSetSemantics {},
+            )
+          },
+          onLongClick = onMenu,
+          onLongClickLabel = "Show actions",
+        ) {
+          Text(it.title, Modifier.semantics { contentDescription = it.spoken }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
       }
     }
-    item("end", "end") { End() }
+    item("end", "end") { End(actions.selection.active) }
   }
 }
 
@@ -148,11 +166,15 @@ private fun rememberMove(width: Int): FiniteAnimationSpec<IntOffset>? {
   return if (still) MaterialTheme.motionScheme.defaultSpatialSpec() else null
 }
 
-/** Compose moves the focus with the arrows on Android only. */
+/** Compose moves the focus with the arrows on Android only; Ctrl+A picks them all. */
 @Composable
-private fun Modifier.arrowsMoveFocus(reveal: (FocusDirection) -> Unit = {}): Modifier {
+private fun Modifier.arrowsMoveFocus(onAll: () -> Unit, reveal: (FocusDirection) -> Unit = {}): Modifier {
   val focus = LocalFocusManager.current
   return onKeyEvent {
+      if (it.key == Key.A && (it.isCtrlPressed || it.isMetaPressed)) {
+        if (it.type == KeyEventType.KeyDown) onAll()
+        return@onKeyEvent true
+      }
       val to =
         when (it.key) {
           Key.DirectionUp -> FocusDirection.Up
@@ -175,8 +197,11 @@ private fun Modifier.arrowsMoveFocus(reveal: (FocusDirection) -> Unit = {}): Mod
     .focusGroup()
 }
 
-/** Clears the system's bar and the keyboard where the navigation doesn't. */
+/** Clears the system's bar and the keyboard where the navigation doesn't, and the toolbar. */
 @Composable
-private fun End() {
-  Spacer(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
+private fun End(selecting: Boolean) {
+  Spacer(
+    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+      .height(if (selecting) SELECT_TOOLBAR else 0.dp)
+  )
 }

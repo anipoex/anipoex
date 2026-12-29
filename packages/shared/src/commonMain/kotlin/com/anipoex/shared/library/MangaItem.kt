@@ -46,3 +46,6 @@ internal fun mangaItem(
     fraction = known?.let { (read.toFloat() / it).coerceAtMost(1f) },
   )
 }
+
+/** Its page on AniList. */
+fun mangaUrl(manga: Int) = "https://anilist.co/manga/$manga"

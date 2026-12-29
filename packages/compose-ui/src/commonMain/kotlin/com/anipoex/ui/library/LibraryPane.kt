@@ -32,6 +32,7 @@ import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
@@ -52,6 +53,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -92,6 +94,7 @@ import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.MangaList
 import com.anipoex.shared.library.SavedListOptions
+import com.anipoex.shared.library.Selection
 import com.anipoex.shared.session.SessionState
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.resources.Res
@@ -116,6 +119,9 @@ private const val PAGER_SLOP = 2
 
 private const val SEARCH_WAIT = 150L
 
+/** The field and its margins. */
+internal val SEARCH_HEIGHT = 64.dp
+
 /** Under this width the tabs hide most lists: a menu shows them all. */
 private const val TABS_FROM = 690
 
@@ -128,6 +134,9 @@ internal class LibraryModel(
 ) {
   /** The last result of each list: a page that comes back starts full. */
   val pages = mutableMapOf<String, MangaPage>()
+
+  /** Of the list on screen, which doesn't change meanwhile. */
+  var selection by mutableStateOf(Selection())
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -172,7 +181,12 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
   // No snap: the content sits under the bar, so a bar springing back undid
   // every drag shorter than half its height.
   val compact by rememberUpdatedState(panes.compact)
-  val bar = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { compact }, snapAnimationSpec = null)
+  val selecting = model.selection.active
+  val bar =
+    TopAppBarDefaults.enterAlwaysScrollBehavior(
+      canScroll = { compact && !model.selection.active },
+      snapAnimationSpec = null,
+    )
   // A wide window's background is tinted already, scrolled or not.
   val tinted by remember { derivedStateOf { !compact || bar.state.contentOffset < -1f } }
   val color by
@@ -180,7 +194,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
       if (tinted) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface,
       MaterialTheme.motionScheme.defaultEffectsSpec(),
     )
-  LaunchedEffect(compact) { if (!compact) bar.state.heightOffset = 0f }
+  LaunchedEffect(compact, selecting) { if (!compact || selecting) bar.state.heightOffset = 0f }
   LaunchedEffect(bar) {
     // The bar counts a pull to refresh as content scrolled, the other way.
     snapshotFlow { bar.state.contentOffset }.collect { if (it > 0f) bar.state.contentOffset = 0f }
@@ -193,6 +207,13 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
         bar.state.heightOffset = 0f
         bar.state.contentOffset = 0f
       }
+  }
+
+  val list = state.lists[pager.currentPage.coerceAtMost(state.lists.lastIndex)].key
+  LaunchedEffect(state.revision) { model.selection = model.selection.kept(model.library.ids(list)) }
+  DisposableEffect(model) { onDispose { model.selection = Selection() } }
+  NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = selecting) {
+    model.selection = Selection()
   }
 
   val snackbars = remember { SnackbarHostState() }
@@ -237,7 +258,11 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
           .background(color)
       ) {
         Column {
-          Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+          if (selecting)
+            Box(Modifier.padding(horizontal = 4.dp)) {
+              SelectBar(model.selection, model.pages[list]?.manga.orEmpty().map { it.id }) { model.selection = it }
+            }
+          else Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             SearchField(field, tinted, searchFocus, Modifier.weight(1f))
             IconButton({ optionsOpen = true }) {
               Icon(
@@ -250,7 +275,8 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
             }
             if (panes.fits) LayoutMenu(panes, options, model.options::set, onChange)
           }
-          if (panes.fits && panes.x <= TABS_FROM) ListMenu(state.lists, pager) else ListTabs(state.lists, pager)
+          if (panes.fits && panes.x <= TABS_FROM) ListMenu(state.lists, pager, !selecting)
+          else ListTabs(state.lists, pager, !selecting)
         }
       }
 
@@ -278,7 +304,12 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
         indicator = { PullToRefreshDefaults.LoadingIndicator(pull, pulled, Modifier.align(Alignment.TopCenter)) },
       ) {
         CompositionLocalProvider(LocalViewConfiguration provides pagerTouch) {
-          HorizontalPager(pager, Modifier.fillMaxSize().clipToBounds(), key = { state.lists[it].key }) {
+          HorizontalPager(
+            pager,
+            Modifier.fillMaxSize().clipToBounds(),
+            userScrollEnabled = !selecting,
+            key = { state.lists[it].key },
+          ) {
             CompositionLocalProvider(LocalViewConfiguration provides touch) {
               MangaListPage(model, state.lists[it].key, state.revision, search, options, panes, onChange)
             }
@@ -286,7 +317,17 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
         }
       }
     }
-    SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
+    if (selecting)
+      SelectToolbar(
+        model.library,
+        model.selection.picked,
+        state.revision,
+        Modifier.align(Alignment.BottomCenter)
+          .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+          .padding(FloatingToolbarDefaults.ScreenOffset),
+      )
+    val above = if (selecting) SELECT_TOOLBAR else 0.dp
+    SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(bottom = above))
   }
 
   if (optionsOpen) {
@@ -295,7 +336,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
 }
 
 @Composable
-private fun ListTabs(lists: List<MangaList>, pager: PagerState) {
+private fun ListTabs(lists: List<MangaList>, pager: PagerState, enabled: Boolean) {
   val scope = rememberCoroutineScope()
   val chosen = pager.currentPage.coerceAtMost(lists.lastIndex)
   // A tab brings its own 16dp.
@@ -305,6 +346,7 @@ private fun ListTabs(lists: List<MangaList>, pager: PagerState) {
         selected = index == chosen,
         onClick = { scope.launch { pager.animateScrollToPage(index) } },
         Modifier.semantics { contentDescription = "${list.title}, ${list.count}" },
+        enabled = enabled,
         text = {
           Row(
             Modifier.clearAndSetSemantics {},
@@ -326,7 +368,7 @@ private fun ListTabs(lists: List<MangaList>, pager: PagerState) {
 }
 
 @Composable
-private fun ListMenu(lists: List<MangaList>, pager: PagerState) {
+private fun ListMenu(lists: List<MangaList>, pager: PagerState, enabled: Boolean) {
   val scope = rememberCoroutineScope()
   val chosen = pager.currentPage.coerceAtMost(lists.lastIndex)
   var open by remember { mutableStateOf(false) }
@@ -334,6 +376,7 @@ private fun ListMenu(lists: List<MangaList>, pager: PagerState) {
     AssistChip(
       { open = true },
       { Text("${lists[chosen].title} · ${lists[chosen].count}") },
+      enabled = enabled,
       leadingIcon = { Icon(painterResource(lists[chosen].icon), null, Modifier.size(AssistChipDefaults.IconSize)) },
       trailingIcon = { Icon(painterResource(Res.drawable.arrow_drop_down), "Change list") },
     )

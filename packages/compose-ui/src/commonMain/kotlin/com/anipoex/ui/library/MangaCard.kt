@@ -3,7 +3,7 @@ package com.anipoex.ui.library
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
@@ -43,6 +44,7 @@ import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Publication
 import com.anipoex.shared.library.TitlePosition
 import com.anipoex.ui.resources.Res
+import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.hourglass
 import com.anipoex.ui.resources.pause
@@ -54,13 +56,23 @@ private val COVER = RoundedCornerShape(12.dp)
 private val CARD = RoundedCornerShape(12.dp, 12.dp, 2.dp, 2.dp)
 private val INSET = 8.dp
 
-/** [marked] is the manga open beside the list; null when nothing opens beside it. */
+/**
+ * [marked] is the manga open beside the list; null when nothing opens beside it.
+ * [picked] is null unless the user is selecting, and [onMenu] when it is.
+ */
 @Composable
-internal fun MangaCard(manga: MangaItem, title: TitlePosition, marked: Boolean?, onClick: () -> Unit) {
+internal fun MangaCard(
+  manga: MangaItem,
+  title: TitlePosition,
+  marked: Boolean?,
+  picked: Boolean? = null,
+  onMenu: (() -> Unit)? = null,
+  onClick: () -> Unit,
+) {
   Column(
     Modifier.clip(CARD)
-      .clickable(onClick = onClick)
-      .semantics { marked?.let { selected = it } }
+      .combinedClickable(onLongClickLabel = "Show actions", onLongClick = onMenu, onClick = onClick)
+      .semantics { (picked ?: marked)?.let { selected = it } }
       .clearAndSetSemantics { contentDescription = manga.spoken },
     Arrangement.spacedBy(6.dp),
   ) {
@@ -72,7 +84,8 @@ internal fun MangaCard(manga: MangaItem, title: TitlePosition, marked: Boolean?,
         TitlePosition.Split -> ProgressBadge(manga, Modifier.align(Alignment.BottomCenter).padding(INSET))
         TitlePosition.Over -> TitleOver(manga, Modifier.align(Alignment.BottomCenter))
       }
-      if (marked == true) Box(Modifier.fillMaxSize().border(3.dp, MaterialTheme.colorScheme.primary, COVER))
+      if (picked ?: marked == true) Box(Modifier.fillMaxSize().border(3.dp, MaterialTheme.colorScheme.primary, COVER))
+      picked?.let { PickMark(it, Modifier.align(Alignment.TopEnd).padding(INSET)) }
     }
     if (title != TitlePosition.Over) {
       Text(
@@ -111,6 +124,16 @@ internal fun Cover(url: String?, color: String?, modifier: Modifier) {
     modifier.background(shade ?: MaterialTheme.colorScheme.surfaceContainerHighest),
     contentScale = ContentScale.Crop,
   )
+}
+
+/** Drawn over a cover of any colour. */
+@Composable
+internal fun PickMark(picked: Boolean, modifier: Modifier = Modifier) {
+  val colors = MaterialTheme.colorScheme
+  val base = modifier.size(24.dp).clip(CircleShape)
+  if (picked)
+    Icon(painterResource(Res.drawable.check), null, base.background(colors.primary).padding(4.dp), colors.onPrimary)
+  else Box(base.background(Color.Black.copy(alpha = 0.4f)).border(2.dp, Color.White, CircleShape))
 }
 
 @Composable

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.library.MangaItem
+import com.anipoex.shared.library.Selection
 import com.anipoex.shared.library.TitlePosition
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,11 +57,13 @@ class MangaGridTest {
     return onNodeWithContentDescription("Spoken 4").fetchSemanticsNode().positionInRoot
   }
 
+  private val still = CardActions(Selection(), emptyList(), {}, {})
+
   private fun list(rows: Boolean, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
     setContent {
       Box(Modifier.requiredSize(width.dp, 700.dp)) {
-        if (rows) MangaRows(manga, width, { null }, {}, rememberLazyListState()) {}
-        else MangaGrid(manga, width, 2, TitlePosition.Below, { null }, {}, rememberLazyGridState()) {}
+        if (rows) MangaRows(manga, width, { null }, still, rememberLazyListState()) {}
+        else MangaGrid(manga, width, 2, TitlePosition.Below, { null }, still, rememberLazyGridState()) {}
       }
     }
     mainClock.advanceTimeBy(1_000)

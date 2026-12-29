@@ -34,6 +34,7 @@ import com.anipoex.ui.extensions.ExtensionsPage
 import com.anipoex.ui.library.ForgetPages
 import com.anipoex.ui.library.LibraryModel
 import com.anipoex.ui.library.LibraryPane
+import com.anipoex.ui.library.SELECT_TOOLBAR
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.maple_mono_bold
 import com.anipoex.ui.resources.maple_mono_medium
@@ -88,14 +89,14 @@ fun AnipoexApp(
         extensions = { extensions?.let { ExtensionsPage(it) } },
         settings = { SettingsPage(anipoex.session, anipoex.library, openSignIn) },
       )
-      Problems(anipoex.library, anipoex.openThread)
+      Problems(anipoex.library, anipoex.openThread, library.selection.active)
     }
   }
 }
 
 /** A change can fail long after its sheet closed, on any page; a deleted thread closes its own. */
 @Composable
-internal fun Problems(library: Library, openThread: OpenThread) {
+internal fun Problems(library: Library, openThread: OpenThread, selecting: Boolean = false) {
   val snackbars = remember { SnackbarHostState() }
   LaunchedEffect(library, openThread) {
     launch { merge(library.problems, openThread.problems).collect { snackbars.showSnackbar(it) } }
@@ -104,7 +105,8 @@ internal fun Problems(library: Library, openThread: OpenThread) {
       snackbars.showSnackbar(it)
     }
   }
-  Box(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 80.dp), Alignment.BottomCenter) {
+  val above = 80.dp + if (selecting) SELECT_TOOLBAR else 0.dp
+  Box(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = above), Alignment.BottomCenter) {
     SnackbarHost(snackbars)
   }
 }

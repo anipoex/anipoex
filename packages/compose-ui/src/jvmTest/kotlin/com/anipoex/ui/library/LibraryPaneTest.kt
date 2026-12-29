@@ -43,12 +43,14 @@ import com.anipoex.shared.Saved
 import com.anipoex.shared.layout.PanePreset
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.layout.Shown
+import com.anipoex.shared.library.Held
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.ListOptions
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.MangaList
 import com.anipoex.shared.library.Picked
+import com.anipoex.shared.library.PickedList
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.library.SortBy
 import com.anipoex.shared.library.TitlePosition
@@ -69,7 +71,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 private fun manga(id: Int, title: String = "Manga $id") =
   MangaItem(id, title, null, "#336699", null, "c.12/40", "$title, 12 of 40 chapters read", 0.3f)
 
-private class FakeLibrary(count: Int) : Library {
+internal class FakeLibrary(count: Int) : Library {
   var manga = (1..count).map(::manga)
   override val state = MutableStateFlow(loaded(count, 1))
 
@@ -111,15 +113,29 @@ private class FakeLibrary(count: Int) : Library {
 
   override suspend fun deleteList(name: String) = null
 
-  override fun ids(list: String) = emptySet<Int>()
+  override fun ids(list: String) = if (list == "CURRENT") manga.map { it.id }.toSet() else emptySet()
 
-  override fun picked(manga: Set<Int>) = Picked(manga.size, null, emptyList())
+  /** What was asked of the picked manga. */
+  val asked = mutableListOf<String>()
 
-  override fun setStatus(manga: Set<Int>, status: ListStatus, today: Day) = null
+  override fun picked(manga: Set<Int>) =
+    Picked(manga.size, ListStatus.Reading, listOf(PickedList("Best", Held.Some), PickedList("Later", Held.All)))
 
-  override fun setList(manga: Set<Int>, list: String, holds: Boolean) = null
+  override fun setStatus(manga: Set<Int>, status: ListStatus, today: Day): Job? {
+    asked += "$status ${manga.sorted()}"
+    answer(this.manga.filter { it.id !in manga })
+    return null
+  }
 
-  override fun remove(manga: Set<Int>) = null
+  override fun setList(manga: Set<Int>, list: String, holds: Boolean): Job? {
+    asked += "$list $holds ${manga.sorted()}"
+    return null
+  }
+
+  override fun remove(manga: Set<Int>): Job? {
+    asked += "remove ${manga.sorted()}"
+    return null
+  }
 
   override fun retry(manga: Int) = null
 
@@ -128,7 +144,7 @@ private class FakeLibrary(count: Int) : Library {
   override val problems = MutableSharedFlow<String>()
 }
 
-private class NoMemory : Saved {
+internal class NoMemory : Saved {
   override fun read(key: String) = null
 
   override fun write(key: String, value: String) = Unit

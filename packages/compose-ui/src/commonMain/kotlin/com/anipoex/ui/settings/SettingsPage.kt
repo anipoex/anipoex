@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -31,23 +31,23 @@ import com.anipoex.ui.detail.WaitingNote
 @Composable
 internal fun SettingsPage(session: Session, library: Library, openSignIn: () -> Unit) {
   val state by session.state.collectAsState()
-  Column(
-    Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
-      .verticalScroll(rememberScrollState())
-      .widthIn(max = 640.dp)
-      .fillMaxWidth()
-  ) {
-    Account(state, openSignIn, session::signOut)
-    val lists by library.state.collectAsState()
+  val lists by library.state.collectAsState()
+  // Changing many manga offline leaves as many waiting.
+  LazyColumn(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).widthIn(max = 640.dp).fillMaxWidth()) {
+    item { Account(state, openSignIn, session::signOut) }
     if (lists.waiting.isNotEmpty())
-      Text(
-        "Not sent yet",
-        Modifier.padding(16.dp, 24.dp, 16.dp, 8.dp).semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-      )
-    lists.waiting.forEach {
-      Text(it.title.ifEmpty { "Manga ${it.manga}" }, Modifier.padding(horizontal = 16.dp))
-      WaitingNote(it, library, Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp))
+      item {
+        Text(
+          "Not sent yet",
+          Modifier.padding(16.dp, 24.dp, 16.dp, 8.dp).semantics { heading() },
+          style = MaterialTheme.typography.titleMedium,
+        )
+      }
+    items(lists.waiting, { it.manga }) {
+      Column {
+        Text(it.title.ifEmpty { "Manga ${it.manga}" }, Modifier.padding(horizontal = 16.dp))
+        WaitingNote(it, library, Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp))
+      }
     }
   }
 }

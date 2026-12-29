@@ -86,7 +86,8 @@ internal fun MangaListPage(
   // An empty list would lose the restored position.
   val shown = page ?: return
   val marked = { id: Int -> if (panes.fits && panes.x < panes.width) id == panes.manga else null }
-  val open = { id: Int -> onChange(panes.opened(id)) }
+  val ids = remember(shown) { shown.manga.map { it.id } }
+  val actions = CardActions(model.selection, ids, { model.selection = it }) { onChange(panes.opened(it)) }
   val chips = rememberLazyListState()
   val header = @Composable { if (shown.genres.isNotEmpty()) GenreChips(shown.genres, genre, chips) { genre = it } }
   if (shown.manga.isEmpty())
@@ -94,8 +95,8 @@ internal fun MangaListPage(
       header()
       Nothing(search, genre, options.filtered, { model.options.set(options.unfiltered()) }) { genre = null }
     }
-  else if (asRows) MangaRows(shown.manga, panes.x, marked, open, rows, header)
-  else MangaGrid(shown.manga, panes.x, options.columns(panes.x), options.title, marked, open, grid, header)
+  else if (asRows) MangaRows(shown.manga, panes.x, marked, actions, rows, header)
+  else MangaGrid(shown.manga, panes.x, options.columns(panes.x), options.title, marked, actions, grid, header)
 }
 
 @Composable
