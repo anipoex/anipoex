@@ -20,6 +20,8 @@ final class LibraryModel {
   var problem: String?
   /// Whether the tracking sheet is open, which says `problem` itself: no alert opens over it.
   var editing = false
+  /// Whether the custom lists' sheet is open.
+  var managing = false
   /// Counts the requests, so asking twice focuses the field twice.
   private(set) var searches = 0
 

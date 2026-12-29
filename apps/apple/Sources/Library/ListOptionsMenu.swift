@@ -15,12 +15,22 @@ import SwiftUI
             Image(systemName: list.symbol)
           }
         }
+        if !model.state.lists.isEmpty { ManageListsButton(model: model) }
       } label: {
         Label("Change list", systemImage: "list.bullet")
       }
     }
   }
 #endif
+
+/// Last in a menu of lists.
+struct ManageListsButton: View {
+  let model: LibraryModel
+
+  var body: some View {
+    Section { Button("Manage lists…", systemImage: "pencil") { model.managing = true }.labelStyle(.titleAndIcon) }
+  }
+}
 
 struct FilterMenu: View {
   let model: LibraryModel

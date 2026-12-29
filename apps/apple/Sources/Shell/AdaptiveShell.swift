@@ -47,6 +47,7 @@ struct AdaptiveShell: View {
       app.panes.write(panes: panes)
     }
     .onAppear { panes = panes ?? app.panes.read() }
+    .onChange(of: app.library.state.lists.map(\.key), follow)
     .onChange(of: app.library.searches) { showLibrary() }
     .onChange(of: app.library.query) { if !app.library.query.isEmpty { showLibrary() } }
     // Here, as a rotation makes the detail's views again and would close it.
@@ -63,14 +64,34 @@ struct AdaptiveShell: View {
         ThreadSheet(community: app.community)
       }
     }
+    .sheet(isPresented: $library.managing) { ManageListsSheet(model: app.library) }
     // Here, as a change can fail long after its sheet closed.
-    .tell($library.problem, when: !app.library.editing)
+    .tell($library.problem, when: !app.library.editing && !app.library.managing)
     .tell($community.problem, when: !app.community.inSheet)
   }
 
   /// Out from under a manga that fills the pane.
   private func showLibrary() {
     if let current = panes, current.x == 0 { panes = current.back() }
+  }
+
+  /// Stays on the open list when it is renamed; a deleted one leaves Reading.
+  private func follow(_ before: [String], _ now: [String]) {
+    #if os(macOS)
+      guard case .list(let open) = tab else { return }
+    #else
+      let open = app.library.list
+    #endif
+    guard !now.isEmpty, !now.contains(open) else { return }
+    let index = before.count == now.count ? before.firstIndex(of: open) : nil
+    let next = index.map { now[$0] } ?? "CURRENT"
+    let selection = app.library.selection
+    #if os(macOS)
+      tab = .list(next)
+    #else
+      app.library.list = next
+    #endif
+    app.library.selection = index == nil ? .none : selection
   }
 
   #if os(macOS)
@@ -84,6 +105,8 @@ struct AdaptiveShell: View {
           }
           if app.library.state.lists.isEmpty {
             Label("Reading", systemImage: "book").tag(Place.list("CURRENT"))
+          } else {
+            Button("Manage lists…", systemImage: "pencil") { app.library.managing = true }.buttonStyle(.plain)
           }
         }
         Section {

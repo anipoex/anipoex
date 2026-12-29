@@ -88,7 +88,7 @@ struct SelectToolbar: ToolbarContent {
       #if os(iOS)
         Spacer()
       #endif
-      if !picked.lists.isEmpty { ListsMenu(model: model, picked: picked) }
+      ListsMenu(model: model, picked: picked)
       #if os(iOS)
         Spacer()
       #endif
@@ -154,6 +154,7 @@ private struct ListsMenu: View {
         // Two that differ are how the system draws a dash.
         Toggle(list.name, sources: list.held == .some ? [holds(list), .constant(false)] : [holds(list)], isOn: \.self)
       }
+      ManageListsButton(model: model)
     }
     .menuIndicator(.hidden)
     .disabled(picked.count == 0)
