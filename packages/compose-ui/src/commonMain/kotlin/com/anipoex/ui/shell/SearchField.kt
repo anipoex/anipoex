@@ -1,7 +1,10 @@
 package com.anipoex.ui.shell
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -17,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -34,18 +38,35 @@ import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.search
 import org.jetbrains.compose.resources.painterResource
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** A page's search, with its [actions] beside it until something is typed there. */
 @Composable
 internal fun SearchField(
   field: TextFieldState,
   placeholder: String,
   tinted: Boolean,
   request: FocusRequester,
+  actions: @Composable RowScope.() -> Unit,
+) {
+  val interaction = remember { MutableInteractionSource() }
+  val focused by interaction.collectIsFocusedAsState()
+  Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Field(field, placeholder, tinted, request, interaction, focused, Modifier.weight(1f))
+    AnimatedVisibility(!focused) { Row(content = actions) }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Field(
+  field: TextFieldState,
+  placeholder: String,
+  tinted: Boolean,
+  request: FocusRequester,
+  interaction: MutableInteractionSource,
+  focused: Boolean,
   modifier: Modifier,
 ) {
   val focus = LocalFocusManager.current
-  val interaction = remember { MutableInteractionSource() }
-  val focused by interaction.collectIsFocusedAsState()
   fun close() {
     field.clearText()
     focus.clearFocus()

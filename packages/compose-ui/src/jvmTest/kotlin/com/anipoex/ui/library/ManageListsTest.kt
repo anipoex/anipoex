@@ -220,7 +220,7 @@ class ManageListsTest {
   fun aNarrowLibraryManagesThemFromItsMenu() = app("Best") {
     panes = Panes(963, manga = 1).moved(400)
     settle()
-    press("Change list")
+    press("List: Reading, 12")
     tap("Manage lists…")
     row("Best").assertIsDisplayed()
   }

@@ -38,6 +38,7 @@ import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import com.anipoex.shared.layout.LIBRARY_MIN
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.session.SessionState
@@ -183,19 +184,37 @@ class SelectTest {
   }
 
   @Test
-  fun theMenuPicksAllNoneAndTheOthers() = app {
+  fun theBarPicksAllNoneAndTheOthers() = app {
     select(2)
-    press("Select more")
-    tap("Select all")
+    press("Select all")
     onNodeWithText("12 selected").assertIsDisplayed()
-    press("Select more")
-    tap("Deselect all")
+    press("Deselect all")
     onNodeWithText("Select manga").assertIsDisplayed()
     card(1).performClick()
     waitForIdle()
-    press("Select more")
-    tap("Invert selection")
+    press("Invert selection")
     onNodeWithText("11 selected").assertIsDisplayed()
+  }
+
+  @Test
+  fun theNarrowestLibraryStillFitsTheBar() = app {
+    panes = Panes(963, manga = 1).moved(LIBRARY_MIN)
+    settle()
+    select(2)
+    for (label in listOf("Close selection", "Select all", "Deselect all", "Invert selection"))
+      onNodeWithContentDescription(label).assertIsDisplayed()
+    onNodeWithText("1 selected").assertIsDisplayed()
+  }
+
+  @Test
+  fun theOpenMangaIsNotMarkedWhileSelecting() = app {
+    panes = Panes(963, manga = 1)
+    settle()
+    card(1).assertIsSelected()
+    select(2)
+    card(1).assertIsNotSelected()
+    press("Close selection")
+    card(1).assertIsSelected()
   }
 
   @Test

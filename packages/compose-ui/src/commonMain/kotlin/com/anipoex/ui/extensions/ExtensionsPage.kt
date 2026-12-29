@@ -139,8 +139,7 @@ internal fun ExtensionsPage(model: ExtensionsModel) {
         Modifier.background(if (scrolled) colors.surfaceContainer else colors.surface)
           .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
       ) {
-        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-          SearchField(field, "Search extensions", scrolled, focus, Modifier.weight(1f))
+        SearchField(field, "Search extensions", scrolled, focus) {
           Action(Res.drawable.package_2, "Repositories") { managing = true }
         }
         Filters(state, filter, { filter = it }, language) { language = it }

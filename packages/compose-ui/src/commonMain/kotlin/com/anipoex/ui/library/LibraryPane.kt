@@ -21,8 +21,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Badge
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
@@ -83,7 +81,6 @@ import com.anipoex.shared.library.Selection
 import com.anipoex.shared.session.SessionState
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.resources.Res
-import com.anipoex.ui.resources.arrow_drop_down
 import com.anipoex.ui.resources.edit_note
 import com.anipoex.ui.resources.filter_list
 import com.anipoex.ui.resources.search
@@ -256,10 +253,10 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
           val inMenu = panes.fits && panes.x <= TABS_FROM
           if (selecting)
             Box(Modifier.padding(horizontal = 4.dp)) {
-              SelectBar(model.selection, model.pages[list]?.manga.orEmpty().map { it.id }) { model.selection = it }
+              SelectBar(model.selection, panes.libraryIsNarrow, model.pages[list]?.manga.orEmpty().map { it.id }) { model.selection = it }
             }
-          else Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SearchField(field, "Search manga", tinted, searchFocus, Modifier.weight(1f))
+          else SearchField(field, "Search manga", tinted, searchFocus) {
+            if (inMenu) ListMenu(state.lists, pager) { managing = true }
             IconButton({ optionsOpen = true }) {
               Icon(
                 painterResource(Res.drawable.filter_list),
@@ -272,8 +269,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
             if (!inMenu) Action(Res.drawable.edit_note, "Manage lists") { managing = true }
             if (panes.fits) LayoutMenu(panes, options, model.options::set, onChange)
           }
-          if (inMenu) ListMenu(state.lists, pager, !selecting) { managing = true }
-          else ListTabs(state.lists, pager, !selecting)
+          if (!inMenu) ListTabs(state.lists, pager, !selecting)
         }
       }
 
@@ -372,18 +368,12 @@ private fun ListTabs(lists: List<MangaList>, pager: PagerState, enabled: Boolean
 }
 
 @Composable
-private fun ListMenu(lists: List<MangaList>, pager: PagerState, enabled: Boolean, onManage: () -> Unit) {
+private fun ListMenu(lists: List<MangaList>, pager: PagerState, onManage: () -> Unit) {
   val scope = rememberCoroutineScope()
   val chosen = pager.currentPage.coerceAtMost(lists.lastIndex)
   var open by remember { mutableStateOf(false) }
-  Box(Modifier.padding(horizontal = GUTTER)) {
-    AssistChip(
-      { open = true },
-      { Text("${lists[chosen].title} · ${lists[chosen].count}") },
-      enabled = enabled,
-      leadingIcon = { Icon(painterResource(lists[chosen].icon), null, Modifier.size(AssistChipDefaults.IconSize)) },
-      trailingIcon = { Icon(painterResource(Res.drawable.arrow_drop_down), "Change list") },
-    )
+  Box {
+    lists[chosen].run { Action(icon, "List: $title, $count") { open = true } }
     DropdownMenuPopup(open, { open = false }) {
       DropdownMenuGroup(MenuDefaults.groupShape(0, 2)) {
         lists.forEachIndexed { index, list ->

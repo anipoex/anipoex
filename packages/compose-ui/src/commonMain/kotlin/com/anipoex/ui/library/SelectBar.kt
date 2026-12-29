@@ -43,7 +43,6 @@ import com.anipoex.ui.resources.edit
 import com.anipoex.ui.resources.edit_note
 import com.anipoex.ui.resources.flip
 import com.anipoex.ui.resources.list
-import com.anipoex.ui.resources.more_vert
 import com.anipoex.ui.resources.remove
 import com.anipoex.ui.resources.select_all
 import com.anipoex.ui.shell.Action
@@ -55,25 +54,18 @@ import org.jetbrains.compose.resources.painterResource
 
 /** In the search's place while selecting, and as tall, so the cards stay put. */
 @Composable
-internal fun SelectBar(selection: Selection, shown: List<Int>, onSelect: (Selection) -> Unit) {
+internal fun SelectBar(selection: Selection, narrow: Boolean, shown: List<Int>, onSelect: (Selection) -> Unit) {
   Row(Modifier.height(SEARCH_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
     Action(Res.drawable.close, "Close selection") { onSelect(Selection()) }
     Text(
       if (selection.picked.isEmpty()) "Select manga" else "${selection.picked.size} selected",
       Modifier.weight(1f).padding(horizontal = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-      maxLines = 1,
-      style = MaterialTheme.typography.titleLarge,
+      maxLines = 2,
+      style = if (narrow) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
     )
-    Menu(Res.drawable.more_vert, "Select more") { close ->
-      ActionGroup(
-        listOf(
-          Choice("Select all", Res.drawable.select_all) { onSelect(selection.all(shown)) },
-          Choice("Deselect all", Res.drawable.deselect) { onSelect(selection.copy(picked = emptySet())) },
-          Choice("Invert selection", Res.drawable.flip) { onSelect(selection.inverted(shown)) },
-        ),
-        close,
-      )
-    }
+    Action(Res.drawable.select_all, "Select all") { onSelect(selection.all(shown)) }
+    Action(Res.drawable.deselect, "Deselect all") { onSelect(selection.copy(picked = emptySet())) }
+    Action(Res.drawable.flip, "Invert selection") { onSelect(selection.inverted(shown)) }
   }
 }
 

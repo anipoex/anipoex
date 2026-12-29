@@ -338,12 +338,28 @@ class LibraryPaneTest {
     panes = Panes(963, manga = 1).moved(600)
     settle()
     onNodeWithContentDescription("Planning, 0").assertDoesNotExist()
-    onNodeWithText("Reading · 2000").performClick()
+    val button = onNodeWithContentDescription("List: Reading, 2000")
+    val search = onNode(hasSetTextAction()).getBoundsInRoot()
+    assertTrue(button.getBoundsInRoot().run { left >= search.right && top < search.bottom }, "not beside the search")
+    button.performClick()
     waitForIdle()
     onNodeWithText("Planning").performClick()
     settle()
-    onNodeWithText("Planning · 0").assertIsDisplayed()
+    onNodeWithContentDescription("List: Planning, 0").assertIsDisplayed()
     onNodeWithText("This list is empty.").assertIsDisplayed()
+  }
+
+  @Test
+  fun theSearchTakesTheWholeBarWhileTyping() = app {
+    val field = onNode(hasSetTextAction())
+    val before = field.getBoundsInRoot().width
+    field.performClick()
+    waitForIdle()
+    onNodeWithContentDescription("List options").assertDoesNotExist()
+    assertTrue(field.getBoundsInRoot().width > before + 80.dp)
+    onNodeWithContentDescription("Close search").performClick()
+    waitForIdle()
+    onNodeWithContentDescription("List options").assertIsDisplayed()
   }
 
   @Test

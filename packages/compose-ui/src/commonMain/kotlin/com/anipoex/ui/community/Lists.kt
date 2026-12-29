@@ -52,8 +52,10 @@ import com.anipoex.ui.library.GUTTER
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.add
 import com.anipoex.ui.resources.arrow_drop_down
-import com.anipoex.ui.resources.check
+import com.anipoex.ui.resources.fiber_new
+import com.anipoex.ui.resources.local_fire_department
 import com.anipoex.ui.resources.open_in_new
+import com.anipoex.ui.resources.schedule
 import com.anipoex.ui.resources.thumb_up
 import com.anipoex.ui.shell.ActionGroup
 import com.anipoex.ui.shell.Choice
@@ -88,7 +90,7 @@ internal fun LazyListScope.discussions(
 ) {
   val list = if (state.manga == manga) state.list else Paged(loading = true)
   item("sort", "sort") {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
       SortMenu(manga, state.sort, onSort)
       TextButton(onStart) {
         Icon(painterResource(Res.drawable.add), null, Modifier.padding(end = 8.dp).size(18.dp))
@@ -205,7 +207,8 @@ private fun SortMenu(manga: Int, chosen: ThreadSort, onSort: (ThreadSort) -> Uni
               onSort(sort)
             },
             text = { Text(sort.label) },
-            selectedLeadingIcon = { Icon(painterResource(Res.drawable.check), null) },
+            leadingIcon = { Icon(painterResource(sort.icon), null) },
+            selectedLeadingIcon = { Icon(painterResource(sort.icon), null) },
             shapes = MenuDefaults.itemShape(index, ThreadSort.entries.size),
           )
         }
@@ -219,6 +222,14 @@ private fun SortMenu(manga: Int, chosen: ThreadSort, onSort: (ThreadSort) -> Uni
     }
   }
 }
+
+private val ThreadSort.icon
+  get() =
+    when (this) {
+      ThreadSort.Latest -> Res.drawable.schedule
+      ThreadSort.New -> Res.drawable.fiber_new
+      ThreadSort.Popular -> Res.drawable.local_fire_department
+    }
 
 /** Asks for the next page when it shows, and says why there isn't one. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

@@ -53,7 +53,7 @@ class CommunityTest {
   private val links = mutableListOf<String>()
 
   private fun app(width: Int = 412, community: Community? = null, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
-    val page = MangaDetail(1, "Name", null, null, null, null, null, emptyList(), emptyList(), null, 40, community)
+    val page = MangaDetail(1, "Name", null, null, null, null, null, null, null, null, emptyList(), emptyList(), null, 40, community)
     val model = DetailModel(OneManga(null), OnePage(page), reviews, threads, FakeOpenThread())
     val handler =
       object : UriHandler {

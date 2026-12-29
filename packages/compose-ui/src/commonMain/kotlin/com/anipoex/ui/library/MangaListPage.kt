@@ -78,7 +78,9 @@ internal fun MangaListPage(
 
   // An empty list would lose the restored position.
   val shown = page ?: return
-  val marked = { id: Int -> if (panes.fits && panes.x < panes.width) id == panes.manga else null }
+  // While selecting, the mark says what is picked.
+  val beside = panes.fits && panes.x < panes.width && !model.selection.active
+  val marked = { id: Int -> if (beside) id == panes.manga else null }
   val ids = remember(shown) { shown.manga.map { it.id } }
   val actions = CardActions(model.selection, ids, { model.selection = it }) { onChange(panes.opened(it)) }
   val chips = rememberLazyListState()

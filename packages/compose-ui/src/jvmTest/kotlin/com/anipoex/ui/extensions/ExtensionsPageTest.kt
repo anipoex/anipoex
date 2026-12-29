@@ -70,6 +70,13 @@ class ExtensionsPageTest {
   }
 
   @Test
+  fun theSearchTakesTheWholeBarWhileTyping() = page(FakeCatalog(extension(1))) {
+    onNode(hasSetTextAction()).performClick()
+    waitForIdle()
+    onNodeWithContentDescription("Repositories").assertDoesNotExist()
+  }
+
+  @Test
   fun theButtonOfEachRowDoesWhatItSays() {
     val catalog = FakeCatalog(extension(1), extension(2, installed = true, latest = "1.6.2"))
     page(catalog) {
