@@ -9,6 +9,7 @@ import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,7 +80,7 @@ internal fun SelectToolbar(library: Library, manga: Set<Int>, revision: Int, onM
   val picked = remember(manga, revision) { library.picked(manga) }
   val some = picked.count > 0
   var removing by remember { mutableStateOf(false) }
-  HorizontalFloatingToolbar(true, modifier) {
+  HorizontalFloatingToolbar(true, modifier, FloatingToolbarDefaults.vibrantFloatingToolbarColors()) {
     Menu(Res.drawable.list, "Status", some) { close ->
       DropdownMenuGroup(MenuDefaults.groupShapes()) {
         ListStatus.entries.forEachIndexed { at, status ->

@@ -1,9 +1,11 @@
 package com.anipoex.ui.shell
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -15,6 +17,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.BottomAppBarDefaults
+import androidx.compose.material3.BottomAppBarState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
@@ -28,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -35,9 +42,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.layout.SavedPanes
@@ -52,6 +69,7 @@ import com.anipoex.ui.resources.home
 import com.anipoex.ui.resources.home_filled
 import com.anipoex.ui.resources.settings
 import com.anipoex.ui.resources.settings_filled
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -73,10 +91,13 @@ private val PanesSaver =
     },
   )
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun AdaptiveShell(
   savedPanes: SavedPanes,
   updates: Int,
+  /** The library's floating toolbar takes the bar's place. */
+  selecting: Boolean,
   /** The open tab was pressed once more. */
   onAgain: () -> Unit,
   library: @Composable (Panes, onChange: (Panes) -> Unit) -> Unit,
@@ -105,31 +126,86 @@ internal fun AdaptiveShell(
     }
     val kept = rememberSaveableStateHolder()
 
+    val exploring = rememberTouchExploration()
+    val scroll = BottomAppBarDefaults.exitAlwaysScrollBehavior(canScroll = { !selecting && !exploring })
+    val offset = scroll.state
+    val away = animateFloatAsState(if (selecting) 1f else 0f, MaterialTheme.motionScheme.defaultEffectsSpec())
+    val bar = remember(offset) { BarSpace { (offset.heightOffset - offset.heightOffsetLimit) * (1 - away.value) } }
+    LaunchedEffect(destination, chosen.manga, selecting, exploring) {
+      if (!selecting) animate(offset.heightOffset, 0f) { value, _ -> offset.heightOffset = value }
+    }
+
     // The page keeps its place in the tree, and its state, when the bar becomes a rail.
     Row(if (compact) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
       if (rail) Rail(destination, updates, select)
-      Column(Modifier.weight(1f)) {
-        val used = if (rail) WindowInsetsSides.Start else WindowInsetsSides.Bottom
+      Box(Modifier.weight(1f)) {
+        // Before the page, which is measured with what the bar leaves it.
+        if (!rail)
+          Bar(
+            destination,
+            updates,
+            Modifier.align(Alignment.BottomCenter)
+              .focusProperties { canFocus = !selecting }
+              .onFocusChanged { if (it.hasFocus) offset.heightOffset = 0f }
+              .clipToBounds()
+              .layout { measurable, constraints ->
+                val content = measurable.measure(constraints)
+                offset.heightOffsetLimit = -content.height.toFloat()
+                layout(content.width, bar.height) { content.place(0, 0) }
+              },
+            select,
+          )
         BoxWithConstraints(
-          Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(used))
+          if (rail) Modifier.fillMaxSize().consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+          else Modifier.fillMaxSize().nestedScroll(remember(offset) { Leftover(offset) }).nestedScroll(scroll.nestedScrollConnection)
         ) {
           val panes = chosen.resized(maxWidth.value.toInt(), compact)
-          kept.SaveableStateProvider(destination) {
-            when (destination) {
-              Destination.Manga ->
-                MangaPanes(panes, { chosen = it }, { library(panes, it) }) { manga, onChange ->
-                  detail(panes, manga, onChange)
-                }
-              Destination.Extensions -> Panel(!compact) { extensions() }
-              Destination.Settings -> Panel(!compact) { settings() }
-              Destination.Home ->
-                Box(Modifier.fillMaxSize(), Alignment.Center) { Text(destination.name) }
+          Box(if (rail) Modifier else Modifier.above(bar)) {
+            kept.SaveableStateProvider(destination) {
+              when (destination) {
+                Destination.Manga ->
+                  MangaPanes(panes, { chosen = it }, { library(panes, it) }) { manga, onChange ->
+                    detail(panes, manga, onChange)
+                  }
+                Destination.Extensions -> Panel(!compact) { extensions() }
+                Destination.Settings -> Panel(!compact) { settings() }
+                Destination.Home ->
+                  Box(Modifier.fillMaxSize(), Alignment.Center) { Text(destination.name) }
+              }
             }
           }
         }
-        if (!rail) Bar(destination, updates, select)
       }
     }
+  }
+}
+
+/** What the bar still covers of the bottom, the system's own bar included. */
+private class BarSpace(private val shown: () -> Float) : WindowInsets {
+  val height
+    get() = shown().roundToInt().coerceAtLeast(0)
+
+  override fun getLeft(density: Density, layoutDirection: LayoutDirection) = 0
+  override fun getTop(density: Density) = 0
+  override fun getRight(density: Density, layoutDirection: LayoutDirection) = 0
+  override fun getBottom(density: Density) = height
+}
+
+/** Read as it lays out: the page isn't composed again for every pixel. */
+private fun Modifier.above(bar: BarSpace) =
+  layout { measurable, constraints ->
+      val height = (constraints.maxHeight - bar.height).coerceAtLeast(0)
+      val page = measurable.measure(constraints.copy(minHeight = 0, maxHeight = height))
+      layout(page.width, page.height) { page.place(0, 0) }
+    }
+    .consumeWindowInsets(bar)
+
+/** A page with nothing left to scroll must still bring the bar back. */
+@OptIn(ExperimentalMaterial3Api::class)
+private class Leftover(private val bar: BottomAppBarState) : NestedScrollConnection {
+  override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+    if (available.y > 0) bar.heightOffset += available.y
+    return Offset.Zero
   }
 }
 
@@ -147,7 +223,10 @@ internal fun Panel(raised: Boolean, content: @Composable () -> Unit) {
 
 @Composable
 private fun Rail(current: Destination, updates: Int, onSelect: (Destination) -> Unit) {
-  WideNavigationRail(colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+  WideNavigationRail(
+    colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    arrangement = Arrangement.Center,
+  ) {
     Destination.entries.forEach {
       WideNavigationRailItem(
         selected = it == current,
@@ -161,8 +240,8 @@ private fun Rail(current: Destination, updates: Int, onSelect: (Destination) -> 
 }
 
 @Composable
-private fun Bar(current: Destination, updates: Int, onSelect: (Destination) -> Unit) {
-  ShortNavigationBar {
+private fun Bar(current: Destination, updates: Int, modifier: Modifier, onSelect: (Destination) -> Unit) {
+  ShortNavigationBar(modifier) {
     Destination.entries.forEach {
       ShortNavigationBarItem(
         selected = it == current,

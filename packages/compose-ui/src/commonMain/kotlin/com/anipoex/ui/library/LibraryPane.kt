@@ -2,15 +2,14 @@ package com.anipoex.ui.library
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -22,6 +21,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -308,7 +308,12 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
           .padding(FloatingToolbarDefaults.ScreenOffset),
       )
     val above = if (selecting) SELECT_TOOLBAR else 0.dp
-    SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(bottom = above))
+    SnackbarHost(
+      snackbars,
+      Modifier.align(Alignment.BottomCenter)
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+        .padding(bottom = above),
+    )
   }
 
   if (managing)
@@ -348,21 +353,22 @@ private fun ListTabs(lists: List<MangaList>, pager: PagerState, enabled: Boolean
         onClick = { scope.launch { pager.animateScrollToPage(index) } },
         Modifier.semantics { contentDescription = "${list.title}, ${list.count}" },
         enabled = enabled,
-        text = {
-          Row(
-            Modifier.clearAndSetSemantics {},
-            Arrangement.spacedBy(8.dp),
-            Alignment.CenterVertically,
-          ) {
-            Text(list.title, maxLines = 1)
+        text = { Text(list.title, Modifier.clearAndSetSemantics {}, maxLines = 1) },
+        icon = {
+          BadgedBox({
+            // Thousands would hide the icon.
             Badge(
+              Modifier.offset(x = 10.dp).clearAndSetSemantics {},
               containerColor = MaterialTheme.colorScheme.secondaryContainer,
               contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ) {
               Text("${list.count}")
             }
+          }) {
+            Icon(painterResource(list.icon), null)
           }
         },
+        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
   }

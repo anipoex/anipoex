@@ -92,6 +92,7 @@ import com.anipoex.ui.resources.sell
 import com.anipoex.ui.resources.translate
 import com.anipoex.ui.shell.Action
 import com.anipoex.ui.shell.Choices
+import com.anipoex.ui.shell.ListEnd
 import com.anipoex.ui.shell.Message
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -223,7 +224,10 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
         Box(Modifier.weight(1f).verticalScroll(left).padding(vertical = GUTTER)) { facts() }
         Column(Modifier.weight(1f)) {
           switch(Modifier.padding(top = GUTTER, bottom = under))
-          LazyColumn(Modifier.fillMaxSize(), aside[tab.ordinal], PaddingValues(bottom = GUTTER), verticalArrangement = gap, content = list)
+          LazyColumn(Modifier.fillMaxSize(), aside[tab.ordinal], PaddingValues(bottom = GUTTER), verticalArrangement = gap) {
+            list()
+            item("end", "end") { ListEnd(0.dp) }
+          }
         }
       }
     else
@@ -231,6 +235,7 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
         item("facts", "facts") { facts() }
         item("switch", "switch") { switch(Modifier.padding(top = 24.dp, bottom = under)) }
         list()
+        item("end", "end") { ListEnd(0.dp) }
       }
   }
 }

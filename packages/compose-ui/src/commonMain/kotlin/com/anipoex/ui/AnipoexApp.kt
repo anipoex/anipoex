@@ -86,6 +86,7 @@ fun AnipoexApp(
       AdaptiveShell(
         anipoex.panes,
         updates,
+        library.selection.active,
         onAgain = { tabs.tryEmit(Shortcut.Tab) },
         library = { panes, onChange ->
           val session by anipoex.session.state.collectAsState()
@@ -118,7 +119,7 @@ internal fun Problems(
       snackbars.showSnackbar(it)
     }
   }
-  val above = 80.dp + if (selecting) SELECT_TOOLBAR else 0.dp
+  val above = if (selecting) SELECT_TOOLBAR else 80.dp
   Box(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = above), Alignment.BottomCenter) {
     SnackbarHost(snackbars)
   }
