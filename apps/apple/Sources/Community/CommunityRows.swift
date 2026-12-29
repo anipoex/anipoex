@@ -33,14 +33,18 @@ struct CommunityRows: View {
     let mine = community.threads.manga?.int32Value == manga
     let list = mine ? community.threads.list : Paged<ForumThread>.waiting
     Section {
-      DiscussionsMenu(community: community, manga: manga)
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-        .onAppear { community.discuss(manga) }
+      HStack {
+        DiscussionsMenu(community: community, manga: manga)
+        Spacer(minLength: 8)
+        Button("New thread", systemImage: "square.and.pencil") { community.startThread() }.buttonStyle(.borderless)
+      }
+      .listRowBackground(Color.clear)
+      .listRowSeparator(.hidden)
+      .onAppear { community.discuss(manga) }
     }
     Section {
       ForEach(list.items as! [ForumThread], id: \.id) { thread in
-        Row(spoken: thread.spoken) {} label: { DiscussionLabel(thread: thread) }
+        Row(spoken: thread.spoken) { community.openThread.open(thread: thread) } label: { DiscussionLabel(thread: thread) }
       }
     }
     Section {

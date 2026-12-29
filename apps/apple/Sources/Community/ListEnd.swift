@@ -25,7 +25,13 @@ struct ListEnd<Item: AnyObject, Empty: View>: View {
         .frame(maxWidth: .infinity)
       } else {
         ProgressView().frame(maxWidth: .infinity).padding(16)
-          .task(id: Asked(count: list.items.count, loading: list.loading)) { if !list.loading { more(false) } }
+          .task(id: Asked(count: list.items.count, loading: list.loading)) {
+            if list.loading { return }
+            // Until the rows just added slide this one away, it would ask for
+            // page after page.
+            if !list.items.isEmpty { try? await Task.sleep(for: .milliseconds(400)) }
+            if !Task.isCancelled { more(false) }
+          }
       }
     }
     .listRowBackground(Color.clear)

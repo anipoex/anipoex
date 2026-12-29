@@ -21,6 +21,8 @@ struct Cover: View {
   let color: String?
   /// In points, the longest side: decoding any larger wastes memory.
   let height: CGFloat
+  /// Shows all of it, at its start, instead of filling the space.
+  var whole = false
 
   @Environment(\.displayScale) private var scale
   @State private var loaded: (key: String, image: CGImage)?
@@ -31,11 +33,11 @@ struct Cover: View {
 
   var body: some View {
     Rectangle()
-      .fill(color.flatMap(Color.init(hex:)).map(AnyShapeStyle.init) ?? AnyShapeStyle(.quaternary))
-      .overlay {
+      .fill(whole ? AnyShapeStyle(.clear) : color.flatMap(Color.init(hex:)).map(AnyShapeStyle.init) ?? AnyShapeStyle(.quaternary))
+      .overlay(alignment: whole ? .leading : .center) {
         // A recycled card still holds the cover of the manga before.
         if let image = decoded.object(forKey: key as NSString) ?? (loaded?.key == key ? loaded?.image : nil) {
-          Image(decorative: image, scale: 1).resizable().scaledToFill()
+          Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: whole ? .fit : .fill)
         }
       }
       .clipped()

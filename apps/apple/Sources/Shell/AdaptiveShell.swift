@@ -7,6 +7,8 @@ struct AdaptiveShell: View {
   @State private var panes: Panes?
 
   var body: some View {
+    @Bindable var library = app.library
+    @Bindable var community = app.community
     GeometryReader { window in
       let compact = PanesKt.isCompact(
         windowWidth: Int32(window.size.width), windowHeight: Int32(window.size.height))
@@ -49,11 +51,19 @@ struct AdaptiveShell: View {
     .sheet(isPresented: Binding(get: { app.library.editing }, set: { app.library.editing = $0 })) {
       if let manga = app.detail.state.manga { TrackingSheet(library: app.library, detail: app.detail, manga: manga) }
     }
+    .sheet(
+      isPresented: Binding(get: { app.community.inSheet }, set: { if !$0 { app.community.closeSheet() } }),
+      onDismiss: app.community.sheetClosed
+    ) {
+      if app.community.showsForm {
+        NewThreadSheet(community: app.community)
+      } else {
+        ThreadSheet(community: app.community)
+      }
+    }
     // Here, as a change can fail long after its sheet closed.
-    .alert(
-      app.library.problem ?? "",
-      isPresented: Binding(get: { app.library.problem != nil && !app.library.editing }, set: { if !$0 { app.library.problem = nil } })
-    ) {}
+    .tell($library.problem, when: !app.library.editing)
+    .tell($community.problem, when: !app.community.inSheet)
   }
 
   /// Out from under a manga that fills the pane.
