@@ -66,6 +66,12 @@ appears as installed, but can't be updated until a repo lists it again.
   nothing. Removing one only stops listing its extensions: what is already installed
   stays installed. Both reload the list.
 
+In the native apps the tab is the same on every system, with three differences: "Update all"
+sits on the title of the section that has updates, a failure is an alert
+on Mac, iPad and iPhone (a snackbar on Android and Windows), and extensions change
+one at a time, in the order asked; the ones waiting already show as installing, updating or
+uninstalling.
+
 # Repository formats
 
 A repo is read the way Mihon reads it, so any address Mihon accepts works here:

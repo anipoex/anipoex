@@ -15,5 +15,9 @@ installed on the device. Install, Update, Update all and Uninstall change the de
 rebuild the list. Nothing in the list is persisted: the device itself is the record of
 what is installed, and the repos the user added are the only thing kept between launches.
 
+The native apps differ in one thing: they keep what is installed under `device.extensions`,
+without the icons, as the engine last said it. So the update count at launch, which asks only
+the repos, needs no engine; opening the tab asks the engine and corrects it.
+
 An extension has at most one install or removal running at a time; a second tap on the
 same one is ignored. A failure is shown as a toast, never thrown at the button.

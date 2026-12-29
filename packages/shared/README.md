@@ -14,7 +14,7 @@ flowchart LR
 
 ## What is inside
 
-Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt) when it opens, and reaches the first five through it.
+Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt) when it opens, and reaches the rest through it.
 
 | Folder | What it does |
 |---|---|
@@ -25,7 +25,7 @@ Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt
 | `layout` | How the library and the open manga share the window, and what dragging the divider does. |
 | `tracking` | The rules of the tracking form, such as the last chapter marking it Completed. Also the changes still waiting to be sent. |
 | `anilist` | The only place that talks to AniList. Keeps its answers in a local database. |
-| `extensions` | Asks the extension engine for sources, manga, chapters and pages. The app creates its `Extensions` apart, as each system runs the engine its own way. |
+| `extensions` | The repositories you trust, what they list and what is installed, with the changes on their way. Also asks the extension engine for sources, manga, chapters and pages: each app hands over its own engine, as each system runs it its own way. |
 
 What a list entry, a status or a tracking rule *means* is in [okf/](../../okf/index.md).
 

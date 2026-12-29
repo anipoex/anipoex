@@ -29,3 +29,5 @@ Section `extensions.repos` of [settings](settings.md): the list of repos [extens
 - **Removing** a repo asks first, and only stops listing what it offers; an extension
   already installed from it stays installed.
 - Signing out of AniList does not touch it: the repos belong to the device, not the account.
+- **In the native apps** the same fields are kept under the key `extensions`, as
+  `{ repos: [...] }`: the shape of the Expo app's section. They don't sync yet.
