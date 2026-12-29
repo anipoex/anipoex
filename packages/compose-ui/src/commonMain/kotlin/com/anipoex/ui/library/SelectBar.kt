@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -40,6 +39,7 @@ import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.delete
 import com.anipoex.ui.resources.deselect
+import com.anipoex.ui.resources.edit
 import com.anipoex.ui.resources.edit_note
 import com.anipoex.ui.resources.flip
 import com.anipoex.ui.resources.list
@@ -47,7 +47,9 @@ import com.anipoex.ui.resources.more_vert
 import com.anipoex.ui.resources.remove
 import com.anipoex.ui.resources.select_all
 import com.anipoex.ui.shell.Action
+import com.anipoex.ui.shell.ActionGroup
 import com.anipoex.ui.shell.Ask
+import com.anipoex.ui.shell.Choice
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -63,33 +65,24 @@ internal fun SelectBar(selection: Selection, shown: List<Int>, onSelect: (Select
       style = MaterialTheme.typography.titleLarge,
     )
     Menu(Res.drawable.more_vert, "Select more") { close ->
-      DropdownMenuGroup(MenuDefaults.groupShapes()) {
-        val choices =
-          listOf(
-            Triple("Select all", Res.drawable.select_all, selection.all(shown)),
-            Triple("Deselect all", Res.drawable.deselect, selection.copy(picked = emptySet())),
-            Triple("Invert selection", Res.drawable.flip, selection.inverted(shown)),
-          )
-        choices.forEachIndexed { at, (label, icon, next) ->
-          DropdownMenuItem(
-            onClick = {
-              close()
-              onSelect(next)
-            },
-            text = { Text(label) },
-            shape = MenuDefaults.itemShape(at, choices.size).shape,
-            leadingIcon = { Icon(painterResource(icon), null) },
-          )
-        }
-      }
+      ActionGroup(
+        listOf(
+          Choice("Select all", Res.drawable.select_all) { onSelect(selection.all(shown)) },
+          Choice("Deselect all", Res.drawable.deselect) { onSelect(selection.copy(picked = emptySet())) },
+          Choice("Invert selection", Res.drawable.flip) { onSelect(selection.inverted(shown)) },
+        ),
+        close,
+      )
     }
   }
 }
 
+internal fun manageLists(open: () -> Unit) = Choice("Manage lists…", Res.drawable.edit, open)
+
 /** What can be done to the picked manga. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SelectToolbar(library: Library, manga: Set<Int>, revision: Int, modifier: Modifier) {
+internal fun SelectToolbar(library: Library, manga: Set<Int>, revision: Int, onManage: () -> Unit, modifier: Modifier) {
   // The revision, so that a change to them shows in the menus.
   val picked = remember(manga, revision) { library.picked(manga) }
   val some = picked.count > 0
@@ -112,10 +105,11 @@ internal fun SelectToolbar(library: Library, manga: Set<Int>, revision: Int, mod
         }
       }
     }
-    if (picked.lists.isNotEmpty())
-      Menu(Res.drawable.edit_note, "Custom lists", some) { close ->
-        DropdownMenuGroup(MenuDefaults.groupShapes()) {
-          picked.lists.forEachIndexed { at, list ->
+    Menu(Res.drawable.edit_note, "Custom lists") { close ->
+      val lists = picked.lists
+      if (lists.isNotEmpty())
+        DropdownMenuGroup(MenuDefaults.groupShape(0, 2)) {
+          lists.forEachIndexed { at, list ->
             CheckableDropdownMenuItem(
               checked = list.held == Held.All,
               onCheckedChange = {
@@ -123,16 +117,18 @@ internal fun SelectToolbar(library: Library, manga: Set<Int>, revision: Int, mod
                 library.setList(manga, list.name, list.held != Held.All)
               },
               text = { Text(list.name) },
-              shapes = MenuDefaults.itemShape(at, picked.lists.size),
+              shapes = MenuDefaults.itemShape(at, lists.size),
               modifier = Modifier.semantics { if (list.held == Held.Some) stateDescription = "Holds some of them" },
               leadingIcon = {
                 if (list.held == Held.Some) Icon(painterResource(Res.drawable.remove), null) else Box(Modifier.size(24.dp))
               },
               checkedLeadingIcon = { Icon(painterResource(Res.drawable.check), null) },
+              enabled = some,
             )
           }
         }
-      }
+      ActionGroup(listOf(manageLists(onManage)), close, if (lists.isEmpty()) 0 else 1, if (lists.isEmpty()) 1 else 2)
+    }
     IconButton({ removing = true }, enabled = some) { Icon(painterResource(Res.drawable.delete), "Remove from list") }
   }
   if (removing)

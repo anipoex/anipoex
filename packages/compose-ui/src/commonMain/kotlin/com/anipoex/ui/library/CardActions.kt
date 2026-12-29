@@ -1,12 +1,6 @@
 package com.anipoex.ui.library
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,10 +25,10 @@ import com.anipoex.ui.resources.content_copy
 import com.anipoex.ui.resources.open_in_new
 import com.anipoex.ui.resources.select_check_box
 import com.anipoex.ui.resources.share
+import com.anipoex.ui.shell.ActionMenu
+import com.anipoex.ui.shell.Choice
 import com.anipoex.ui.shell.open
 import com.anipoex.ui.shell.rememberShare
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 
 /** What the cards of a list do; [shown] are its manga as they are on screen. */
 internal class CardActions(
@@ -108,23 +102,14 @@ private fun CardMenu(manga: Int, onSelect: () -> Unit, onClose: () -> Unit) {
   @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
   val share = rememberShare()
   val url = mangaUrl(manga)
-  DropdownMenuPopup(true, onClose) {
-    @Composable
-    fun Item(label: String, icon: DrawableResource, at: Int, count: Int, onClick: () -> Unit) =
-      DropdownMenuItem(
-        onClick = {
-          onClose()
-          onClick()
-        },
-        text = { Text(label) },
-        shape = MenuDefaults.itemShape(at, count).shape,
-        leadingIcon = { Icon(painterResource(icon), null) },
-      )
-    DropdownMenuGroup(MenuDefaults.groupShape(0, 2)) { Item("Select", Res.drawable.select_check_box, 0, 1, onSelect) }
-    DropdownMenuGroup(MenuDefaults.groupShape(1, 2)) {
-      if (share != null) Item("Share", Res.drawable.share, 0, 2) { share(url) }
-      else Item("Copy link", Res.drawable.content_copy, 0, 2) { clipboard.setText(AnnotatedString(url)) }
-      Item("Open on AniList", Res.drawable.open_in_new, 1, 2) { links.open(url) }
-    }
-  }
+  ActionMenu(
+    true,
+    onClose,
+    listOf(Choice("Select", Res.drawable.select_check_box, onSelect)),
+    listOf(
+      if (share != null) Choice("Share", Res.drawable.share) { share(url) }
+      else Choice("Copy link", Res.drawable.content_copy) { clipboard.setText(AnnotatedString(url)) },
+      Choice("Open on AniList", Res.drawable.open_in_new) { links.open(url) },
+    ),
+  )
 }

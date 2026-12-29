@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Badge
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -56,6 +55,8 @@ import com.anipoex.ui.resources.arrow_drop_down
 import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.open_in_new
 import com.anipoex.ui.resources.thumb_up
+import com.anipoex.ui.shell.ActionGroup
+import com.anipoex.ui.shell.Choice
 import com.anipoex.ui.shell.Message
 import com.anipoex.ui.shell.open
 import org.jetbrains.compose.resources.painterResource
@@ -209,17 +210,12 @@ private fun SortMenu(manga: Int, chosen: ThreadSort, onSort: (ThreadSort) -> Uni
           )
         }
       }
-      DropdownMenuGroup(MenuDefaults.groupShape(1, 2)) {
-        DropdownMenuItem(
-          onClick = {
-            open = false
-            links.open(forumUrl(manga))
-          },
-          text = { Text("Open the forum on AniList") },
-          shape = MenuDefaults.standaloneItemShape,
-          leadingIcon = { Icon(painterResource(Res.drawable.open_in_new), null) },
-        )
-      }
+      ActionGroup(
+        listOf(Choice("Open the forum on AniList", Res.drawable.open_in_new) { links.open(forumUrl(manga)) }),
+        { open = false },
+        1,
+        2,
+      )
     }
   }
 }

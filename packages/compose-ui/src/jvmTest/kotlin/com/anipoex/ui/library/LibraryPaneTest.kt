@@ -71,14 +71,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 private fun manga(id: Int, title: String = "Manga $id") =
   MangaItem(id, title, null, "#336699", null, "c.12/40", "$title, 12 of 40 chapters read", 0.3f)
 
-internal class FakeLibrary(count: Int) : Library {
+internal class FakeLibrary(count: Int, private var names: List<String> = emptyList()) : Library {
   var manga = (1..count).map(::manga)
   override val state = MutableStateFlow(loaded(count, 1))
 
   private fun loaded(count: Int, revision: Int) =
     LibraryState(
-      listOf(MangaList("CURRENT", "Reading", count), MangaList("PLANNING", "Planning", 0)),
+      listOf(MangaList("CURRENT", "Reading", count), MangaList("PLANNING", "Planning", 0)) +
+        names.map { MangaList("custom:$it", it, 12) },
       revision = revision,
+      names = names,
     )
 
   fun answer(manga: List<MangaItem>) {
@@ -103,15 +105,28 @@ internal class FakeLibrary(count: Int) : Library {
 
   override fun tracking(manga: Int) = null
 
-  override suspend fun createList(name: String) = null
+  /** Why the lists can't change, and what an answer waits for. */
+  var listProblem: String? = null
+  var listAnswer: Job = Job().apply { complete() }
+
+  private suspend fun lists(names: List<String>): String? {
+    listAnswer.join()
+    if (listProblem == null) {
+      this.names = names
+      answer(manga)
+    }
+    return listProblem
+  }
+
+  override suspend fun createList(name: String) = lists(names + name.trim())
 
   override fun save(manga: Int, before: TrackingForm, after: TrackingForm) = null
 
   override fun remove(manga: Int) = null
 
-  override suspend fun renameList(from: String, to: String) = null
+  override suspend fun renameList(from: String, to: String) = lists(names.map { if (it == from) to.trim() else it })
 
-  override suspend fun deleteList(name: String) = null
+  override suspend fun deleteList(name: String) = lists(names - name)
 
   override fun ids(list: String) = if (list == "CURRENT") manga.map { it.id }.toSet() else emptySet()
 

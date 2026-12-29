@@ -41,7 +41,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** A list to open: [key] is a status, or `custom:` and the user's name for it. */
-data class MangaList(val key: String, val title: String, val count: Int)
+data class MangaList(val key: String, val title: String, val count: Int) {
+  /** Made by the user; the others are the statuses. */
+  val custom
+    get() = key.startsWith(CUSTOM)
+}
+
+internal const val CUSTOM = "custom:"
 
 data class LibraryState(
   /** The six statuses, then the custom lists. Empty until something loads. */

@@ -35,7 +35,7 @@ internal class Shelves(entries: List<Entry>, names: List<String>) {
       ListStatus.entries.map { MangaList(it.key, it.label, byStatus[it].orEmpty().size) to byStatus[it].orEmpty() } +
         names.map { name ->
           val held = entries.filter { name in it.form.lists }
-          MangaList("custom:$name", name, held.size) to held
+          MangaList("$CUSTOM$name", name, held.size) to held
         }
     lists = shelves.map { it.first }
     byKey = shelves.associate { (list, held) -> list.key to held }

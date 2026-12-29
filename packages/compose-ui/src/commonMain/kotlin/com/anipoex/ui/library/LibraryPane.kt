@@ -101,8 +101,11 @@ import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_back
 import com.anipoex.ui.resources.arrow_drop_down
 import com.anipoex.ui.resources.close
+import com.anipoex.ui.resources.edit_note
 import com.anipoex.ui.resources.filter_list
 import com.anipoex.ui.resources.search
+import com.anipoex.ui.shell.Action
+import com.anipoex.ui.shell.ActionGroup
 import com.anipoex.ui.shell.LayoutMenu
 import com.anipoex.ui.shell.Message
 import kotlin.math.roundToInt
@@ -168,6 +171,7 @@ internal fun LibraryPane(model: LibraryModel, session: SessionState, panes: Pane
 private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChange: (Panes) -> Unit) {
   val options by model.options.state.collectAsState()
   var optionsOpen by rememberSaveable { mutableStateOf(false) }
+  var managing by rememberSaveable { mutableStateOf(false) }
   val field = rememberTextFieldState()
   var search by rememberSaveable { mutableStateOf("") }
   LaunchedEffect(field) {
@@ -258,6 +262,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
           .background(color)
       ) {
         Column {
+          val inMenu = panes.fits && panes.x <= TABS_FROM
           if (selecting)
             Box(Modifier.padding(horizontal = 4.dp)) {
               SelectBar(model.selection, model.pages[list]?.manga.orEmpty().map { it.id }) { model.selection = it }
@@ -273,9 +278,10 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
                   else MaterialTheme.colorScheme.onSurfaceVariant,
               )
             }
+            if (!inMenu) Action(Res.drawable.edit_note, "Manage lists") { managing = true }
             if (panes.fits) LayoutMenu(panes, options, model.options::set, onChange)
           }
-          if (panes.fits && panes.x <= TABS_FROM) ListMenu(state.lists, pager, !selecting)
+          if (inMenu) ListMenu(state.lists, pager, !selecting) { managing = true }
           else ListTabs(state.lists, pager, !selecting)
         }
       }
@@ -322,6 +328,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
         model.library,
         model.selection.picked,
         state.revision,
+        { managing = true },
         Modifier.align(Alignment.BottomCenter)
           .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
           .padding(FloatingToolbarDefaults.ScreenOffset),
@@ -330,6 +337,18 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
     SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(bottom = above))
   }
 
+  if (managing)
+    ManageListsSheet(
+      model.library,
+      state.lists.filter { it.custom },
+      onDelete = {
+        val open = it.key == list
+        // The next list would take its place.
+        model.library.deleteList(it.title).also { problem -> if (open && problem == null) pager.scrollToPage(0) }
+      },
+    ) {
+      managing = false
+    }
   if (optionsOpen) {
     ListOptionsSheet(options, panes.x, model.options::set) { optionsOpen = false }
   }
@@ -368,7 +387,7 @@ private fun ListTabs(lists: List<MangaList>, pager: PagerState, enabled: Boolean
 }
 
 @Composable
-private fun ListMenu(lists: List<MangaList>, pager: PagerState, enabled: Boolean) {
+private fun ListMenu(lists: List<MangaList>, pager: PagerState, enabled: Boolean, onManage: () -> Unit) {
   val scope = rememberCoroutineScope()
   val chosen = pager.currentPage.coerceAtMost(lists.lastIndex)
   var open by remember { mutableStateOf(false) }
@@ -381,7 +400,7 @@ private fun ListMenu(lists: List<MangaList>, pager: PagerState, enabled: Boolean
       trailingIcon = { Icon(painterResource(Res.drawable.arrow_drop_down), "Change list") },
     )
     DropdownMenuPopup(open, { open = false }) {
-      DropdownMenuGroup(MenuDefaults.groupShapes()) {
+      DropdownMenuGroup(MenuDefaults.groupShape(0, 2)) {
         lists.forEachIndexed { index, list ->
           SelectableDropdownMenuItem(
             selected = index == chosen,
@@ -397,6 +416,7 @@ private fun ListMenu(lists: List<MangaList>, pager: PagerState, enabled: Boolean
           )
         }
       }
+      ActionGroup(listOf(manageLists(onManage)), { open = false }, 1, 2)
     }
   }
 }

@@ -10,12 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,9 +47,10 @@ import com.anipoex.ui.resources.edit
 import com.anipoex.ui.resources.open_in_new
 import com.anipoex.ui.resources.reply
 import com.anipoex.ui.resources.thumb_up
+import com.anipoex.ui.shell.ActionMenu
 import com.anipoex.ui.shell.Ask
+import com.anipoex.ui.shell.Choice
 import com.anipoex.ui.shell.open
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /** Read as one sentence; a tap on it, or a long press, opens its menu. */
@@ -131,8 +128,6 @@ private fun Quick(row: ThreadRow.Reply, thread: OpenThread, modifier: Modifier) 
   }
 }
 
-private class Choice(val label: String, val icon: DrawableResource, val pick: () -> Unit)
-
 @Composable
 private fun CommentMenu(open: Boolean, row: ThreadRow.Reply, thread: OpenThread, onClose: () -> Unit) {
   val comment = row.comment
@@ -143,39 +138,18 @@ private fun CommentMenu(open: Boolean, row: ThreadRow.Reply, thread: OpenThread,
   val what = if (comment.id < 0) "thread" else "comment"
   val delete = "Delete" + if (comment.id < 0) " thread" else ""
 
-  DropdownMenuPopup(open, onClose) {
-    val choices = buildList {
-      if (row.allowed.reply) add(Choice("Reply", Res.drawable.reply) { thread.reply(comment) })
-      add(Choice(if (comment.liked) "Unlike" else "Like", Res.drawable.thumb_up) { thread.like(comment) })
-      add(Choice("Copy text", Res.drawable.content_copy) { clipboard.setText(AnnotatedString(comment.plain(row.revealed))) })
-      comment.links(row.revealed).forEach { add(Choice(it.label, Res.drawable.open_in_new) { links.open(it.url) }) }
-      comment.url?.let { add(Choice("Open on AniList", Res.drawable.open_in_new) { links.open(it) }) }
-    }
-    val own = buildList {
-      if (row.allowed.edit) add(Choice("Edit", Res.drawable.edit) { thread.edit(comment) })
-      if (row.allowed.remove) add(Choice(delete, Res.drawable.delete) { asking = true })
-    }
-    val groups = listOf(choices, own).filter { it.isNotEmpty() }
-    groups.forEachIndexed { at, group ->
-      DropdownMenuGroup(
-        if (groups.size == 1) MenuDefaults.groupShapes() else MenuDefaults.groupShape(at, groups.size),
-        // The default is the sheet's own colour.
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-      ) {
-        group.forEach {
-          DropdownMenuItem(
-            onClick = {
-              onClose()
-              it.pick()
-            },
-            text = { Text(it.label) },
-            shape = MenuDefaults.standaloneItemShape,
-            leadingIcon = { Icon(painterResource(it.icon), null) },
-          )
-        }
-      }
-    }
+  val choices = buildList {
+    if (row.allowed.reply) add(Choice("Reply", Res.drawable.reply) { thread.reply(comment) })
+    add(Choice(if (comment.liked) "Unlike" else "Like", Res.drawable.thumb_up) { thread.like(comment) })
+    add(Choice("Copy text", Res.drawable.content_copy) { clipboard.setText(AnnotatedString(comment.plain(row.revealed))) })
+    comment.links(row.revealed).forEach { add(Choice(it.label, Res.drawable.open_in_new) { links.open(it.url) }) }
+    comment.url?.let { add(Choice("Open on AniList", Res.drawable.open_in_new) { links.open(it) }) }
   }
+  val own = buildList {
+    if (row.allowed.edit) add(Choice("Edit", Res.drawable.edit) { thread.edit(comment) })
+    if (row.allowed.remove) add(Choice(delete, Res.drawable.delete) { asking = true })
+  }
+  ActionMenu(open, onClose, choices, own)
   if (asking)
     Ask(Confirm("Delete this $what?", null, "Delete", "Cancel", destructive = true), { asking = false }) {
       asking = false
