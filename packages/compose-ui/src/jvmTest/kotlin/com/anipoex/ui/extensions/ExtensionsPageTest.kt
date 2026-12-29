@@ -96,6 +96,11 @@ class ExtensionsPageTest {
   }
 
   @Test
+  fun itsBadgesAreReadAsOneLine() = page(FakeCatalog(extension(1))) {
+    onNode(hasText("Source 1") and hasText(extension(1).details)).assertIsDisplayed()
+  }
+
+  @Test
   fun uninstallingAsksFirst() {
     val catalog = FakeCatalog(extension(1, installed = true))
     page(catalog) {

@@ -92,6 +92,13 @@ class ExtensionTest {
   }
 
   @Test
+  fun aNameHasTheShadeExpoGivesIt() {
+    val names = listOf("Source Alpha", "Example", "Página", "名前", "")
+    assertEquals(listOf("#eedbc4", "#d6c4ee", "#d9c4ee", "#c4eecf", "#eec4c4"), names.map { tint(it, dark = false) })
+    assertEquals(listOf("#8d6535", "#5b358d", "#61358d", "#358d4d", "#8d3535"), names.map { tint(it, dark = true) })
+  }
+
+  @Test
   fun aWebsiteComesFromTheInstalledBuildFirst() {
     val listed = entry("a", "en").copy(sources = listOf(RepoSource(1, "A", "en", "https://repo.example.org")))
     val installed = local("a", "en").copy(sources = listOf(Source("1", "A", "en", "https://own.example.org")))

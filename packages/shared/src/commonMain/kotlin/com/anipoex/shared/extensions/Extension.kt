@@ -2,6 +2,7 @@ package com.anipoex.shared.extensions
 
 import com.anipoex.shared.community.Confirm
 import com.anipoex.shared.library.sortTitle
+import kotlin.math.roundToInt
 
 /** The versions of Mihon's library the engine runs. */
 private val SUPPORTED_LIBS = setOf("1.4", "1.6")
@@ -45,6 +46,9 @@ data class Extension(
 
   val initials
     get() = initials(name)
+
+  /** Behind the initials: a shade of its own, as "#eedbc4". */
+  fun tint(dark: Boolean) = tint(name, dark)
 }
 
 fun uninstalling(extension: Extension) =
@@ -120,6 +124,18 @@ internal fun initials(name: String): String {
   val words = name.split(' ').filter { it.isNotEmpty() }
   val letters = if (words.size > 1) "${words[0][0]}${words[1][0]}" else name.filter { it.isUpperCase() }.take(2)
   return (if (letters.length == 2) letters else name.take(2)).uppercase()
+}
+
+/** The same shade the Expo app gives each name; a pastel on light. */
+internal fun tint(name: String, dark: Boolean): String {
+  val hue = name.fold(0) { hash, letter -> (hash * 31 + letter.code) % 360 }
+  val light = if (dark) 0.38 else 0.85
+  val reach = (if (dark) 0.45 else 0.55) * minOf(light, 1 - light)
+  return listOf(0, 8, 4).joinToString("", "#") { channel ->
+    val step = (channel + hue / 30.0) % 12
+    val level = light - reach * minOf(step - 3, 9 - step, 1.0).coerceAtLeast(-1.0)
+    (level * 255).roundToInt().toString(16).padStart(2, '0')
+  }
 }
 
 internal fun RepoEntry.supported() = lib in SUPPORTED_LIBS

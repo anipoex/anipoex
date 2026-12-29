@@ -6,10 +6,12 @@ struct Avatar: View {
   let url: String?
   var size: CGFloat = 40
   var letters: String?
+  /// Behind the letters, instead of grey.
+  var color: String?
   var shape = AnyShape(.circle)
 
   var body: some View {
-    Cover(url: url, color: nil, height: size, letters: letters ?? name.prefix(1).uppercased())
+    Cover(url: url, color: color, height: size, letters: letters ?? name.prefix(1).uppercased())
       .frame(width: size, height: size)
       .clipShape(shape)
       .accessibilityHidden(true)

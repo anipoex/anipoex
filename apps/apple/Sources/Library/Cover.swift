@@ -36,16 +36,18 @@ struct Cover: View {
   private var key: String { "\(pixels) \(url ?? "")" }
 
   var body: some View {
+    // A recycled card still holds the cover of the manga before.
+    let image = decoded.object(forKey: key as NSString) ?? (loaded?.key == key ? loaded?.image : nil)
     Rectangle()
-      .fill(whole ? AnyShapeStyle(.clear) : color.flatMap(Color.init(hex:)).map(AnyShapeStyle.init) ?? AnyShapeStyle(.quaternary))
+      // A logo with clear edges would show it as a border.
+      .fill(whole || image != nil ? AnyShapeStyle(.clear) : color.flatMap(Color.init(hex:)).map(AnyShapeStyle.init) ?? AnyShapeStyle(.quaternary))
       .overlay(alignment: whole ? .leading : .center) {
-        // A recycled card still holds the cover of the manga before.
-        if let image = decoded.object(forKey: key as NSString) ?? (loaded?.key == key ? loaded?.image : nil) {
+        if let image {
           Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: whole ? .fit : .fill)
         } else if whole, failed == key {
           Text("This image didn't load. Open it on the web.").font(.caption).foregroundStyle(.secondary)
         } else if let letters {
-          Text(letters).font(.maple(.callout, .bold)).foregroundStyle(.secondary)
+          Text(letters).font(.maple(.callout, .bold)).foregroundStyle(color == nil ? .secondary : .primary)
         }
       }
       .clipped()

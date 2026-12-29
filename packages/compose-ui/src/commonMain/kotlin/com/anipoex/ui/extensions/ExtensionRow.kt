@@ -1,7 +1,11 @@
 package com.anipoex.ui.extensions
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -16,17 +20,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.extensions.Catalog
 import com.anipoex.shared.extensions.Extension
 import com.anipoex.ui.community.Avatar
+import com.anipoex.ui.library.shade
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.delete
 import com.anipoex.ui.resources.download
@@ -51,6 +60,7 @@ internal fun ExtensionRow(
 ) {
   var menu by remember { mutableStateOf(false) }
   val links = LocalUriHandler.current
+  val colors = MaterialTheme.colorScheme
   val busy = extension.operation != null
   val install = { catalog.install(extension.pkg).let {} }
   val update = { catalog.update(extension.pkg).let {} }
@@ -59,11 +69,18 @@ internal fun ExtensionRow(
     shapes = ListItemDefaults.segmentedShapes(index, count),
     modifier.semantics { role = Role.Button },
     leadingContent = {
-      Avatar(extension.name, extension.icon, shape = RoundedCornerShape(12.dp), letters = extension.initials)
+      Avatar(
+        extension.name,
+        extension.icon,
+        shape = RoundedCornerShape(12.dp),
+        letters = extension.initials,
+        fill = shade(extension.tint(isSystemInDarkTheme())) ?: colors.primaryContainer,
+        ink = colors.onSurface,
+      )
     },
-    supportingContent = { Text(extension.details, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    supportingContent = { if (busy) Text(extension.details) else Badges(extension) },
     // The default is the page's own colour.
-    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    colors = ListItemDefaults.segmentedColors(containerColor = colors.surfaceContainer),
     trailingContent = {
       when {
         busy -> LoadingIndicator(Modifier.size(24.dp))
@@ -88,5 +105,24 @@ internal fun ExtensionRow(
     },
   ) {
     Text(extension.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+  }
+}
+
+/** Its language, whether it is for adults and its version, read as one line. */
+@Composable
+private fun Badges(extension: Extension) {
+  val colors = MaterialTheme.colorScheme
+  Row(
+    Modifier.clearAndSetSemantics { text = AnnotatedString(extension.details) },
+    Arrangement.spacedBy(6.dp),
+    Alignment.CenterVertically,
+  ) {
+    Badge(containerColor = colors.surfaceContainerHighest, contentColor = colors.onSurface) {
+      Text(extension.language.code.uppercase())
+    }
+    if (extension.nsfw) Badge(containerColor = colors.error, contentColor = colors.onError) { Text("18+") }
+    Badge(containerColor = colors.surfaceContainerHighest, contentColor = colors.onSurface) {
+      Text(extension.versions, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
   }
 }

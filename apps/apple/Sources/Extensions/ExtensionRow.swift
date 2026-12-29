@@ -6,13 +6,20 @@ struct ExtensionRow: View {
   let item: Extension
   let model: ExtensionsModel
 
+  @Environment(\.colorScheme) private var scheme
+
   var body: some View {
     HStack(spacing: 12) {
       Avatar(
-        name: item.name, url: item.icon, letters: item.initials, shape: AnyShape(.rect(cornerRadius: 9)))
+        name: item.name, url: item.icon, letters: item.initials, color: item.tint(dark: scheme == .dark),
+        shape: AnyShape(.rect(cornerRadius: 9)))
       VStack(alignment: .leading, spacing: 2) {
         Text(item.name).font(.maple(.body)).lineLimit(1)
-        Text(item.details).font(.maple(.caption)).foregroundStyle(.secondary).lineLimit(2)
+        if item.operation == nil {
+          badges
+        } else {
+          Text(item.details).font(.maple(.caption)).foregroundStyle(.secondary)
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .combine)
@@ -20,6 +27,16 @@ struct ExtensionRow: View {
     }
     .contentShape(.rect)
     .contextMenu { actions }
+  }
+
+  private var badges: some View {
+    HStack(spacing: 6) {
+      Badge(text: item.language.code.uppercased())
+      if item.nsfw { Badge(text: "18+", warns: true) }
+      Badge(text: item.versions)
+    }
+    .accessibilityElement()
+    .accessibilityLabel(item.details)
   }
 
   @ViewBuilder private var trailing: some View {
@@ -54,6 +71,18 @@ struct ExtensionRow: View {
       }
     }
     .labelStyle(.titleAndIcon)
+  }
+}
+
+private struct Badge: View {
+  let text: String
+  var warns = false
+
+  var body: some View {
+    Text(text).font(.maple(.caption)).foregroundStyle(warns ? .white : .primary).lineLimit(1).minimumScaleFactor(0.7)
+      .padding(.horizontal, 6)
+      .padding(.vertical, 2)
+      .background(warns ? AnyShapeStyle(.red) : AnyShapeStyle(.fill.tertiary), in: .capsule)
   }
 }
 

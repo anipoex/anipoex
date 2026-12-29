@@ -32,18 +32,19 @@ internal fun Avatar(
   size: Dp = 40.dp,
   shape: Shape = CircleShape,
   letters: String = name.take(1).uppercase(),
+  fill: Color = MaterialTheme.colorScheme.primaryContainer,
+  ink: Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
   // Some pictures are partly clear, and the letters would show through.
   var loaded by remember(url) { mutableStateOf(false) }
-  val colors = MaterialTheme.colorScheme
   Box(
     modifier.size(size)
       .clip(shape)
-      .background(if (loaded) Color.Transparent else colors.primaryContainer)
+      .background(if (loaded) Color.Transparent else fill)
       .clearAndSetSemantics {},
     Alignment.Center,
   ) {
-    if (!loaded) Text(letters, color = colors.onPrimaryContainer, style = MaterialTheme.typography.labelLarge)
+    if (!loaded) Text(letters, color = ink, style = MaterialTheme.typography.labelLarge)
     AsyncImage(
       url,
       contentDescription = null,

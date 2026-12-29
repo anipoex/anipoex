@@ -117,13 +117,15 @@ internal fun WavyProgress(progress: Float, modifier: Modifier = Modifier) {
   )
 }
 
+/** From "#eedbc4". */
+internal fun shade(hex: String) = hex.removePrefix("#").toLongOrNull(16)?.let { Color(it or 0xFF000000) }
+
 @Composable
 internal fun Cover(url: String?, color: String?, modifier: Modifier) {
-  val shade = color?.removePrefix("#")?.toLongOrNull(16)?.let { Color(it or 0xFF000000) }
   AsyncImage(
     url,
     contentDescription = null,
-    modifier.background(shade ?: MaterialTheme.colorScheme.surfaceContainerHighest),
+    modifier.background(color?.let(::shade) ?: MaterialTheme.colorScheme.surfaceContainerHighest),
     contentScale = ContentScale.Crop,
   )
 }
