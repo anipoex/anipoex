@@ -1,7 +1,6 @@
 package com.anipoex.shared.detail
 
 import com.anipoex.shared.anilist.AniList
-import com.anipoex.shared.anilist.TokenRefused
 import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.tracking.ListStatus
@@ -62,13 +61,9 @@ internal class AniListDetails(
   private suspend fun fetch(manga: Int) {
     val known = aniList.knownManga(manga)
     if (known != null) mutableState.value = DetailState(known, loading = true)
-    val token = session.token
     val answer =
       try {
-        token?.let { aniList.manga(it, manga) }
-      } catch (_: TokenRefused) {
-        session.refused(token!!)
-        null
+        session.ask { aniList.manga(it, manga) }
       } catch (_: ApolloException) {
         null
       }
@@ -76,17 +71,13 @@ internal class AniListDetails(
   }
 
   override suspend fun readDates(manga: Int): ReadDates {
-    val token = session.token ?: return ReadDates()
     val viewer = session.viewer ?: return ReadDates()
     val form = library.tracking(manga) ?: return ReadDates()
     val dated = form.startedAt != null && form.completedAt != null
     if (form.status == ListStatus.Completed || form.progress == 0 || dated) return ReadDates()
     val rereading = form.repeat > 0 || form.status == ListStatus.Rereading
     return try {
-      aniList.readDates(token, viewer.id, manga, rereading)
-    } catch (_: TokenRefused) {
-      session.refused(token)
-      ReadDates()
+      session.ask { aniList.readDates(it, viewer.id, manga, rereading) } ?: ReadDates()
     } catch (_: ApolloException) {
       ReadDates()
     }

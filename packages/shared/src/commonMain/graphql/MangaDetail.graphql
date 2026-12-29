@@ -21,6 +21,25 @@ query MangaDetail($id: Int!) {
         }
       }
     }
+    weightedScore
+    popularity
+    favourites
+    rankings {
+      rank
+      type
+      allTime
+    }
+    stats {
+      statusDistribution {
+        status
+        amount
+      }
+    }
+    reviews(perPage: 3, sort: RATING_DESC) {
+      nodes {
+        ...MangaReview
+      }
+    }
   }
 }
 

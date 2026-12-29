@@ -1,0 +1,28 @@
+query MangaReviews($mediaId: Int!, $page: Int!) {
+  Media(id: $mediaId) {
+    id
+    reviews(page: $page, perPage: 10, sort: RATING_DESC) {
+      pageInfo {
+        hasNextPage
+      }
+      nodes {
+        ...MangaReview
+      }
+    }
+  }
+}
+
+fragment MangaReview on Review {
+  id
+  summary
+  score
+  rating
+  siteUrl
+  user {
+    id
+    name
+    avatar {
+      medium
+    }
+  }
+}

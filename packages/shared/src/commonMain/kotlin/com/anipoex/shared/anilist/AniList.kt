@@ -6,11 +6,15 @@ import com.anipoex.shared.anilist.graphql.KnownMangaQuery
 import com.anipoex.shared.anilist.graphql.LibraryQuery
 import com.anipoex.shared.anilist.graphql.MangaDetailQuery
 import com.anipoex.shared.anilist.graphql.MangaReadDatesQuery
+import com.anipoex.shared.anilist.graphql.MangaReviewsQuery
 import com.anipoex.shared.anilist.graphql.SaveTrackingMutation
 import com.anipoex.shared.anilist.graphql.SetCustomListsMutation
 import com.anipoex.shared.anilist.graphql.ViewerQuery
 import com.anipoex.shared.anilist.graphql.cache.Cache.cache
 import com.anipoex.shared.anilist.graphql.type.FuzzyDateInput
+import com.anipoex.shared.community.Page
+import com.anipoex.shared.community.Review
+import com.anipoex.shared.community.review
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.detail.detail
 import com.anipoex.shared.detail.readDates
@@ -83,10 +87,15 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
 
   suspend fun knownManga(id: Int): MangaDetail? = known(MangaDetailQuery(id))?.Media?.detail()
 
-  /** Read anew each time, and never kept. */
+  /** Past the ones that come with the manga. Never kept, like the pages below. */
+  suspend fun reviews(token: String, manga: Int, page: Int): Page<Review> {
+    val reviews = pass(MangaReviewsQuery(manga, page), token).Media?.reviews
+    return Page(reviews?.nodes.orEmpty().mapNotNull { it?.mangaReview?.review() }, reviews?.pageInfo?.hasNextPage == true)
+  }
+
+  /** Read anew each time. */
   suspend fun readDates(token: String, user: Int, manga: Int, rereading: Boolean): ReadDates {
-    val query = client.query(MangaReadDatesQuery(user, manga)).fetchPolicy(FetchPolicy.NetworkOnly).doNotStore(true)
-    val pages = answer(query, token)
+    val pages = pass(MangaReadDatesQuery(user, manga), token)
     return readDates(
       pages.latest?.activities.orEmpty().mapNotNull { it?.readActivity },
       pages.earliest?.activities.orEmpty().mapNotNull { it?.readActivity },
@@ -132,6 +141,10 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
 
   private suspend fun <D : Query.Data> ask(query: Query<D>, token: String): D =
     answer(client.query(query).fetchPolicy(FetchPolicy.NetworkOnly), token)
+
+  /** Like [ask], leaving nothing in the cache. */
+  private suspend fun <D : Query.Data> pass(query: Query<D>, token: String): D =
+    answer(client.query(query).fetchPolicy(FetchPolicy.NetworkOnly).doNotStore(true), token)
 
   /** Throws [ChangeRefused] too: what the user changed is not worth sending again. */
   private suspend fun <D : Operation.Data> send(change: ApolloCall<D>, token: String): D =

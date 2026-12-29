@@ -95,6 +95,17 @@ internal constructor(
     }
   }
 
+  /** Null without a session, which a refused token ends. */
+  internal suspend fun <T> ask(question: suspend (token: String) -> T): T? {
+    val asked = token ?: return null
+    return try {
+      question(asked)
+    } catch (_: TokenRefused) {
+      refused(asked)
+      null
+    }
+  }
+
   internal fun refused(asked: String) {
     if (token == asked) signOut("AniList ended this session. Sign in again.")
   }

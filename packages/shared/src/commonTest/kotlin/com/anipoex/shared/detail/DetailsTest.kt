@@ -33,7 +33,7 @@ private fun staff(vararg people: Pair<String, String>) =
     "name":{"__typename":"StaffName","full":"${person.second}"}}}"""
   }
 
-private fun page(id: Int = 1, synopsis: String = "Plot") =
+internal fun page(id: Int = 1, synopsis: String = "Plot", more: String = "") =
   json(
     200,
     """{"data":{"Media":{"__typename":"Media","id":$id,"title":{"__typename":"MediaTitle","userPreferred":"Name",
@@ -41,7 +41,7 @@ private fun page(id: Int = 1, synopsis: String = "Plot") =
     "coverImage":{"__typename":"MediaCoverImage","large":"c.jpg","color":null},"genres":["Action"],"status":"FINISHED",
     "chapters":40,"description":"$synopsis","format":"MANGA","countryOfOrigin":"KR",
     "startDate":{"__typename":"FuzzyDate","year":2018},"endDate":{"__typename":"FuzzyDate","year":2020},
-    "staff":{"__typename":"StaffConnection","edges":[${staff("Art" to "Artist", "Story" to "Writer")}]}}}}""",
+    "staff":{"__typename":"StaffConnection","edges":[${staff("Art" to "Artist", "Story" to "Writer")}]}$more}}}""",
   )
 
 private fun reads(latest: List<Triple<Long, String, String?>>, earliest: List<Triple<Long, String, String?>>): HttpResponse {

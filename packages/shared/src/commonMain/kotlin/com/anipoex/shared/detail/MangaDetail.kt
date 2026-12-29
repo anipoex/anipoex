@@ -2,6 +2,11 @@ package com.anipoex.shared.detail
 
 import com.anipoex.shared.anilist.graphql.MangaDetailQuery
 import com.anipoex.shared.anilist.graphql.type.MediaFormat
+import com.anipoex.shared.community.Community
+import com.anipoex.shared.community.PREVIEW
+import com.anipoex.shared.community.Review
+import com.anipoex.shared.community.community
+import com.anipoex.shared.community.review
 import com.anipoex.shared.library.Publication
 import com.anipoex.shared.library.Work
 import com.anipoex.shared.library.sortTitle
@@ -28,6 +33,10 @@ data class MangaDetail(
   val synopsis: String?,
   /** Null while AniList doesn't know the last chapter. */
   val total: Int?,
+  /** Null while nothing is known of it. */
+  val community: Community? = null,
+  /** The most helpful [PREVIEW]; null while AniList hasn't said. */
+  val reviews: List<Review>? = null,
 )
 
 /** What the library already knows, while AniList answers. */
@@ -61,6 +70,8 @@ internal fun MangaDetailQuery.Media.detail(): MangaDetail {
       origin = origin(format, countryOfOrigin?.toString()),
       author = staff?.author(),
       synopsis = description?.let(::plainText)?.takeIf { it.isNotEmpty() },
+      community = community(),
+      reviews = reviews?.nodes.orEmpty().mapNotNull { it?.mangaReview?.review() },
     )
 }
 
