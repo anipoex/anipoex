@@ -27,9 +27,9 @@ import javax.swing.SwingUtilities
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 fun main() {
-  val anipoex = Anipoex(tokenStore(), SavedFile(File(appData, "options.properties")), Env.ANILIST_CLIENT_ID_WEB, appData.path)
+  val saved = SavedFile(File(appData, "options.properties"))
+  val anipoex = Anipoex(tokenStore(), saved, Env.ANILIST_CLIENT_ID_WEB, appData.path, extensionEngine())
   val signIn = LoopbackSignIn()
-  val engine = extensionEngine()
   val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
 
   application {
@@ -41,7 +41,7 @@ fun main() {
       onPreviewKeyEvent = { event -> event.shortcut?.let(shortcuts::tryEmit) ?: false },
     ) {
       window.minimumSize = Dimension(360, 480)
-      AnipoexApp(anipoex, openSignIn = { signIn.start(anipoex.session) }, engine = engine, shortcuts = shortcuts)
+      AnipoexApp(anipoex, openSignIn = { signIn.start(anipoex.session) }, shortcuts = shortcuts)
     }
   }
 }

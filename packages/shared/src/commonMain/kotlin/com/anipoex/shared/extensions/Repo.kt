@@ -59,7 +59,8 @@ internal class LegacyExtension(
   fun entry(folder: String) =
     RepoEntry(
       pkg,
-      name,
+      // As Mihon shows it.
+      name.removePrefix("Tachiyomi: "),
       version,
       version.substringBeforeLast('.', ""),
       "$folder/apk/$apk",

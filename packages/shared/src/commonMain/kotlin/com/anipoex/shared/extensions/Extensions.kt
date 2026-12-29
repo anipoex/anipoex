@@ -1,7 +1,9 @@
 package com.anipoex.shared.extensions
 
 import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -18,7 +20,7 @@ interface Engine {
 }
 
 @Serializable
-class Source(val id: String, val name: String, val lang: String)
+data class Source(val id: String, val name: String, val lang: String, val homeUrl: String? = null)
 
 @Serializable
 class SourceManga(val url: String, val title: String)
@@ -31,17 +33,29 @@ class Chapter(val url: String, val name: String, val memo: String? = null)
 class Page(val index: Int, val url: String, val imageUrl: String)
 
 @Serializable
-private class Installed(val sources: List<Source>)
+internal data class InstalledExtension(
+  val pkg: String,
+  val name: String,
+  val version: String,
+  val signingKey: String,
+  /** An address an image loader opens. */
+  val icon: String? = null,
+  val sources: List<Source> = emptyList(),
+)
 
 class Extensions(private val engine: Engine) {
   /** [signingKey]: the repository's; an APK signed by another one is refused. */
-  @Throws(Exception::class)
-  suspend fun install(apkUrl: String, signingKey: String) {
-    call("install", "apkUrl" to apkUrl, "signingKey" to signingKey)
+  internal suspend fun install(apkUrl: String, signingKey: String): InstalledExtension =
+    json.decodeFromJsonElement(call("install", "apkUrl" to apkUrl, "signingKey" to signingKey))
+
+  internal suspend fun installed(): List<InstalledExtension> = json.decodeFromJsonElement(call("installed"))
+
+  internal suspend fun uninstall(pkg: String) {
+    call("uninstall", "pkg" to pkg)
   }
 
   @Throws(Exception::class)
-  suspend fun sources(): List<Source> = json.decodeFromJsonElement<List<Installed>>(call("installed")).flatMap { it.sources }
+  suspend fun sources(): List<Source> = installed().flatMap { it.sources }
 
   @Throws(Exception::class)
   suspend fun popular(source: Source): List<SourceManga> =
@@ -68,7 +82,8 @@ class Extensions(private val engine: Engine) {
     val reply = suspendCancellableCoroutine { waiting ->
       engine.call(method, sent.toString()) { waiting.resume(it) }
     }
-    val envelope = json.parseToJsonElement(reply).jsonObject
+    // Installed extensions answer with whole icons.
+    val envelope = withContext(Dispatchers.Default) { json.parseToJsonElement(reply).jsonObject }
     envelope["error"]?.let { error(it.jsonPrimitive.contentOrNull ?: "The extension failed") }
     return envelope.getValue("result")
   }

@@ -9,18 +9,20 @@ final class AppModel {
   let detail: DetailModel
   let community: CommunityModel
   let panes: SavedPanes
-  let extensions = Extensions(engine: AppEngine())
+  let extensions: Extensions
 
   init() {
     // Of this app alone: outside the sandbox every Mac app shares the parent.
     let folder = URL.applicationSupportDirectory.appending(path: Bundle.main.bundleIdentifier!)
     let anipoex = Anipoex(
       store: KeychainTokenStore(), saved: SavedDefaults(),
-      clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE, folder: folder.path(percentEncoded: false))
+      clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE, folder: folder.path(percentEncoded: false),
+      engine: AppEngine())
     session = SessionModel(session: anipoex.session)
     library = LibraryModel(library: anipoex.library, options: anipoex.listOptions)
     detail = DetailModel(details: anipoex.details)
     community = CommunityModel(reviews: anipoex.reviews, threads: anipoex.threads, openThread: anipoex.openThread)
     panes = anipoex.panes
+    extensions = anipoex.extensions
   }
 }

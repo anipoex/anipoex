@@ -1,58 +1,19 @@
 import Shared
 import SwiftUI
 
-/// Provisional: walks from an APK's address to a page, to try the engine on each system.
+/// Provisional: walks from a source to a page, to try the engine on each system.
 struct ExtensionsPage: View {
   let extensions: Extensions
-  @State private var installs = 0
 
   var body: some View {
     NavigationStack {
-      VStack(spacing: 0) {
-        InstallForm(extensions: extensions) { installs += 1 }
-        Loading { try await extensions.sources() } content: { sources in
-          List(sources, id: \.id) { source in
-            NavigationLink("\(source.name) (\(source.lang))") { PopularPage(extensions: extensions, source: source) }
-          }
+      Loading { try await extensions.sources() } content: { sources in
+        List(sources, id: \.id) { source in
+          NavigationLink("\(source.name) (\(source.lang))") { PopularPage(extensions: extensions, source: source) }
         }
-        .id(installs)
       }
       .navigationTitle("Extensions")
     }
-  }
-}
-
-private struct InstallForm: View {
-  let extensions: Extensions
-  let onInstalled: () -> Void
-  @State private var address = ""
-  @State private var key = ""
-  @State private var problem: String?
-  @State private var busy = false
-
-  var body: some View {
-    VStack(alignment: .leading) {
-      TextField("APK address", text: $address)
-      TextField("Signing key", text: $key)
-      Button(busy ? "Installing…" : "Install") { Task { await install() } }
-        .disabled(busy || address.isEmpty || key.isEmpty)
-      if let problem { Text(problem).foregroundStyle(.red) }
-    }
-    .textFieldStyle(.roundedBorder)
-    .autocorrectionDisabled()
-    .padding()
-  }
-
-  private func install() async {
-    busy = true
-    problem = nil
-    do {
-      try await extensions.install(apkUrl: address, signingKey: key)
-      onInstalled()
-    } catch {
-      problem = error.localizedDescription
-    }
-    busy = false
   }
 }
 

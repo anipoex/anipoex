@@ -1,0 +1,238 @@
+package com.anipoex.shared.extensions
+
+import com.anipoex.shared.Saved
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+// The Expo app's name and shape for the first, which it syncs.
+private const val REPOS = "extensions"
+private const val INSTALLED = "device.extensions"
+
+/** What an address turned out to be: a repository to trust, or why not. */
+class FoundRepo(val repo: Repo?, val problem: String?)
+
+/** The extensions the repositories offer and the ones installed here. */
+interface Catalog {
+  val state: StateFlow<CatalogState>
+
+  /** What went wrong, to say once. */
+  val problems: Flow<String>
+
+  /** Asks the engine and every repository again. */
+  fun refresh(): Job
+
+  /** Looks for updates and says nothing if it can't. Never starts the engine. */
+  fun check(): Job
+
+  fun install(pkg: String): Job
+
+  fun update(pkg: String): Job
+
+  fun updateAll(): Job
+
+  fun uninstall(pkg: String): Job
+
+  /** Adds nothing: its extensions run inside the app, so the user has to [trust] it. */
+  suspend fun find(address: String): FoundRepo
+
+  fun trust(repo: Repo): Job
+
+  /** What it installed stays. */
+  fun removeRepo(repo: Repo)
+}
+
+@Serializable private class SavedRepos(val repos: List<Repo> = emptyList())
+
+private data class Known(
+  val repos: List<Repo>,
+  val installed: List<InstalledExtension>,
+  /** What each repository listed last, by its index. */
+  val listed: Map<String, List<RepoEntry>> = emptyMap(),
+  val running: Map<String, Operation> = emptyMap(),
+  val loading: Boolean = false,
+)
+
+internal class EngineCatalog(
+  private val engine: Extensions,
+  private val reader: RepoReader,
+  private val saved: Saved,
+  private val scope: CoroutineScope,
+  private val language: String = deviceLanguage(),
+) : Catalog {
+  private val known =
+    MutableStateFlow(
+      Known(read<SavedRepos>(REPOS)?.repos.orEmpty(), read<List<InstalledExtension>>(INSTALLED).orEmpty())
+    )
+  override val state: StateFlow<CatalogState> =
+    known.map(::shown).flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.Eagerly, shown(known.value))
+
+  private val mutableProblems = MutableSharedFlow<String>(extraBufferCapacity = 4)
+  override val problems: Flow<String> = mutableProblems
+
+  /** The engine changes one package at a time, and isn't read halfway. */
+  private val turn = Mutex()
+  private var loading: Job? = null
+
+  private fun shown(now: Known): CatalogState {
+    val extensions =
+      extensions(now.repos.map { it to now.listed[it.indexUrl].orEmpty() }, now.installed).map { one ->
+        now.running[one.pkg]?.let { one.copy(operation = it) } ?: one
+      }
+    return CatalogState(extensions, now.repos, now.loading, yours(now.installed, language))
+  }
+
+  override fun refresh(): Job =
+    load {
+      known.update { it.copy(loading = true) }
+      launch {
+        attempt { turn.withLock { keep(engine.installed()) } }
+          ?.let { mutableProblems.tryEmit("Couldn't read your extensions: $it") }
+      }
+      val failed = readRepos()
+      if (failed.isNotEmpty()) {
+        mutableProblems.tryEmit("Couldn't load ${failed.singleOrNull()?.name ?: "${failed.size} repositories"}")
+      }
+    }
+
+  override fun check(): Job = if (loading?.isActive == true) loading!! else load { readRepos() }
+
+  /** A newer load takes the place of the last one, which could end after it. */
+  private fun load(work: suspend CoroutineScope.() -> Unit): Job {
+    loading?.cancel()
+    return scope
+      .launch {
+        coroutineScope { work() }
+        known.update { it.copy(loading = false) }
+      }
+      .also { loading = it }
+  }
+
+  /** The ones that couldn't be read, which keep what they listed before. */
+  private suspend fun readRepos(): List<Repo> {
+    val failed = mutableListOf<Repo>()
+    coroutineScope {
+      for (repo in known.value.repos) launch {
+        val problem = attempt {
+          val entries = reader.entries(repo)
+          known.update { it.copy(listed = it.listed + (repo.indexUrl to entries)) }
+        }
+        if (problem != null) failed += repo
+      }
+    }
+    return failed
+  }
+
+  override fun install(pkg: String) = change(listOf(pkg), Operation.Installing)
+
+  override fun update(pkg: String) = change(listOf(pkg), Operation.Updating)
+
+  override fun updateAll() = change(state.value.extensions.filter { it.hasUpdate }.map { it.pkg }, Operation.Updating)
+
+  override fun uninstall(pkg: String) = change(listOf(pkg), Operation.Uninstalling)
+
+  private fun change(all: List<String>, operation: Operation): Job {
+    val mine = all.filter { it !in known.value.running }
+    known.update { it.copy(running = it.running + mine.associateWith { operation }) }
+    return scope.launch {
+      val problems = mutableListOf<String>()
+      for (pkg in mine) {
+        val name = state.value.extensions.find { it.pkg == pkg }?.name ?: pkg
+        turn.withLock {
+          val problem = attempt {
+            val others = { known.value.installed.filter { it.pkg != pkg } }
+            if (operation == Operation.Uninstalling) {
+              engine.uninstall(pkg)
+              keep(others(), done = pkg)
+            } else {
+              val (repo, entry) = offer(pkg) ?: error("no repository lists it")
+              val build = engine.install(entry.apkUrl, repo.signingKey)
+              keep(others() + build, done = pkg)
+            }
+          }
+          if (problem != null) {
+            problems += "$name: $problem"
+            known.update { it.copy(running = it.running - pkg) }
+          }
+        }
+      }
+      if (problems.isEmpty()) return@launch
+      mutableProblems.tryEmit("Couldn't ${operation.verb} ${problems.singleOrNull() ?: "${problems.size} extensions"}")
+    }
+  }
+
+  /** From the repository that signed the installed build, or the first. */
+  private fun offer(pkg: String): Pair<Repo, RepoEntry>? {
+    val now = known.value
+    val key = now.installed.find { it.pkg == pkg }?.signingKey
+    return now.repos.firstNotNullOfOrNull { repo ->
+      if (key != null && repo.signingKey != key) return@firstNotNullOfOrNull null
+      now.listed[repo.indexUrl]?.find { it.pkg == pkg && it.supported() }?.let { repo to it }
+    }
+  }
+
+  private fun keep(installed: List<InstalledExtension>, done: String? = null) {
+    known.update { it.copy(installed = installed, running = if (done == null) it.running else it.running - done) }
+    // Its icons can be whole images: too much for small choices.
+    saved.write(INSTALLED, json.encodeToString(installed.map { it.copy(icon = null) }))
+  }
+
+  override suspend fun find(address: String): FoundRepo {
+    val repo =
+      try {
+        reader.repo(address)
+      } catch (problem: RepoProblem) {
+        return FoundRepo(null, problem.message)
+      }
+    val added = known.value.repos.any { it.indexUrl == repo.indexUrl }
+    return if (added) FoundRepo(null, "${repo.name} is already added") else FoundRepo(repo, null)
+  }
+
+  override fun trust(repo: Repo): Job {
+    keepRepos(known.value.repos.filter { it.indexUrl != repo.indexUrl } + repo)
+    return refresh()
+  }
+
+  override fun removeRepo(repo: Repo) = keepRepos(known.value.repos.filter { it.indexUrl != repo.indexUrl })
+
+  private fun keepRepos(repos: List<Repo>) {
+    known.update { it.copy(repos = repos) }
+    saved.write(REPOS, json.encodeToString(SavedRepos(repos)))
+  }
+
+  private inline fun <reified T> read(key: String): T? =
+    try {
+      saved.read(key)?.let { json.decodeFromString<T>(it) }
+    } catch (_: IllegalArgumentException) {
+      null
+    }
+}
+
+private val json = Json { ignoreUnknownKeys = true }
+
+/** Why it failed, or null. */
+private suspend fun attempt(work: suspend () -> Unit): String? =
+  try {
+    work()
+    null
+  } catch (cancelled: CancellationException) {
+    throw cancelled
+  } catch (error: Exception) {
+    error.message ?: error.toString()
+  }

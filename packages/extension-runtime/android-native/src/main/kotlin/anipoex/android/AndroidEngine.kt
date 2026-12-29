@@ -42,6 +42,7 @@ class AndroidEngine(app: Application) : Engine {
     return when (method) {
       "install" -> engine.install(text("apkUrl"), text("signingKey"))
       "installed" -> engine.installed()
+      "uninstall" -> engine.uninstall(text("pkg"))
       "popular" -> engine.popular(text("sourceId"), number("page"))
       "chapters" ->
         engine.chapters(text("sourceId"), text("mangaUrl"), text("title"), optional("memo"))

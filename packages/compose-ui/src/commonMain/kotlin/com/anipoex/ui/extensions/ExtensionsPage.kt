@@ -1,9 +1,7 @@
 package com.anipoex.ui.extensions
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,13 +11,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,7 +26,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +43,6 @@ import com.anipoex.shared.extensions.SourceManga
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_back
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
 private sealed interface Step {
@@ -61,7 +55,7 @@ private sealed interface Step {
   data class Reader(val source: Source, val chapter: Chapter) : Step
 }
 
-/** Provisional: walks from an APK's address to a page, to try the engine on each system. */
+/** Provisional: walks from a source to a page, to try the engine on each system. */
 @Composable
 internal fun ExtensionsPage(extensions: Extensions) {
   val steps = remember { mutableStateListOf<Step>(Step.Sources) }
@@ -96,54 +90,8 @@ internal fun ExtensionsPage(extensions: Extensions) {
 
 @Composable
 private fun Sources(extensions: Extensions, onOpen: (Source) -> Unit) {
-  var installs by remember { mutableIntStateOf(0) }
-  Install(extensions) { installs++ }
-  Loaded(installs, extensions::sources) { found ->
+  Loaded(Unit, extensions::sources) { found ->
     Rows(found, { "${it.name} (${it.lang})" }, onOpen)
-  }
-}
-
-@Composable
-private fun Install(extensions: Extensions, onInstalled: () -> Unit) {
-  var address by remember { mutableStateOf("") }
-  var key by remember { mutableStateOf("") }
-  var problem by remember { mutableStateOf<String?>(null) }
-  var busy by remember { mutableStateOf(false) }
-  val scope = rememberCoroutineScope()
-
-  Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-    OutlinedTextField(
-      address,
-      { address = it },
-      Modifier.fillMaxWidth(),
-      label = { Text("APK address") },
-      singleLine = true,
-    )
-    OutlinedTextField(
-      key,
-      { key = it },
-      Modifier.fillMaxWidth(),
-      label = { Text("Signing key") },
-      singleLine = true,
-    )
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Button(
-        onClick = {
-          scope.launch {
-            busy = true
-            problem = attempt { extensions.install(address.trim(), key.trim()) }.exceptionOrNull()?.message
-            busy = false
-            if (problem == null) onInstalled()
-          }
-        },
-        enabled = !busy && address.isNotBlank() && key.isNotBlank(),
-      ) {
-        Text(if (busy) "Installing…" else "Install")
-      }
-      problem?.let {
-        Text(it, Modifier.padding(start = 12.dp), color = MaterialTheme.colorScheme.error)
-      }
-    }
   }
 }
 

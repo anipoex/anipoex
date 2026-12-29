@@ -25,8 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.community.OpenThread
-import com.anipoex.shared.extensions.Engine
-import com.anipoex.shared.extensions.Extensions
 import com.anipoex.shared.library.Library
 import com.anipoex.ui.detail.DetailModel
 import com.anipoex.ui.detail.DetailPane
@@ -59,10 +57,8 @@ enum class Shortcut {
 fun AnipoexApp(
   anipoex: Anipoex,
   openSignIn: () -> Unit,
-  engine: Engine?,
   shortcuts: Flow<Shortcut> = emptyFlow(),
 ) {
-  val extensions = remember(engine) { engine?.let(::Extensions) }
   val library = remember(anipoex) { LibraryModel(anipoex.library, anipoex.listOptions, shortcuts, openSignIn) }
   val detail = remember(anipoex) {
     anipoex.run { DetailModel(this.library, details, reviews, threads, openThread) }
@@ -86,7 +82,7 @@ fun AnipoexApp(
         detail = { panes, manga, onChange ->
           DetailPane(detail, panes, manga, onChange)
         },
-        extensions = { extensions?.let { ExtensionsPage(it) } },
+        extensions = { ExtensionsPage(anipoex.extensions) },
         settings = { SettingsPage(anipoex.session, anipoex.library, openSignIn) },
       )
       Problems(anipoex.library, anipoex.openThread, library.selection.active)

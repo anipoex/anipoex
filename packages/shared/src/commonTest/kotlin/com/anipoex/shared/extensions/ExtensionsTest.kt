@@ -40,7 +40,8 @@ class ExtensionsTest {
 
   @Test
   fun installingSendsTheAddressAndTheKey() = runBlocking {
-    engine { _, _ -> """{"result":{"pkg":"p"}}""" }.install("https://example.com/a.apk", "abc")
+    engine { _, _ -> """{"result":{"pkg":"p","name":"P","version":"1.6.1","signingKey":"abc"}}""" }
+      .install("https://example.com/a.apk", "abc")
     assertEquals("""install {"apkUrl":"https://example.com/a.apk","signingKey":"abc"}""", asked.single())
   }
 
