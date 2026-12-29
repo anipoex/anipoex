@@ -46,10 +46,11 @@ internal fun entry(
   score: Double = 0.0,
   custom: List<String> = emptyList(),
   chapters: Int? = null,
+  finished: Int? = null,
 ) =
   """{"__typename":"MediaList","id":${id + 1000},"status":"$status","progress":$progress,"updatedAt":1,"createdAt":1,
   "repeat":0,"score":$score,"startedAt":{"__typename":"FuzzyDate","year":2019,"month":null,"day":null},
-  "completedAt":{"__typename":"FuzzyDate","year":null,"month":null,"day":null},
+  "completedAt":{"__typename":"FuzzyDate","year":$finished,"month":null,"day":null},
   "customLists":{${custom.joinToString { "\"$it\":true" }}},"media":${work(id, title, chapters)}}"""
 
 internal fun group(name: String, custom: Boolean, vararg entries: String) =

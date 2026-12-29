@@ -33,7 +33,7 @@ import SwiftUI
     model.selection = Selection(active: true, picked: Set(manga.map { KotlinInt(int: $0) }), last: nil)
   }
 
-  func all() { model.selection = selection.started(manga: nil).all(shown: shown.ids) }
+  func all() { model.selection = (selection.active ? selection : selection.started(manga: nil)).all(shown: shown.ids) }
 }
 
 extension [MangaItem] {

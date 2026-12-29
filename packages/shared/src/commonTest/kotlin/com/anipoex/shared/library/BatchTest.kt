@@ -60,6 +60,33 @@ class BatchTest {
   }
 
   @Test
+  fun leavingCompletedErasesAFinishWithOnlyItsYear() = test {
+    account.rows[1]!!.run {
+      status = "COMPLETED"
+      finished = 2020
+    }
+    val app = open()
+    app.library.setStatus(setOf(1), ListStatus.Paused, TODAY)!!.join()
+    val sent = account.aniList.variables[SAVE]!!
+    assertEquals("""{"day":null,"month":null,"year":null}""", sent["completedAt"].toString())
+    assertFalse("startedAt" in sent)
+  }
+
+  @Test
+  fun aRateLimitAsksForNothingElse() = test {
+    val app = open()
+    var left = 2
+    account.instead = { operation, _ ->
+      if (operation == "DeleteTracking" && left-- > 0) null
+      else HttpResponse.Builder(429).headers(listOf(HttpHeader("Retry-After", "17"))).build()
+    }
+    val before = times("Library")
+    app.library.remove((1..5).toSet())!!.join()
+    assertEquals(before, times("Library"))
+    assertFalse(app.library.state.value.failed)
+  }
+
+  @Test
   fun oneThatAlreadyHasItSendsNothing() = test {
     account.rows[1]!!.status = "PAUSED"
     val app = open()

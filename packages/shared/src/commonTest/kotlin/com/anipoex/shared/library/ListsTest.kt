@@ -21,6 +21,8 @@ private const val LISTS = "SetCustomLists"
 private const val NOT_DELETED = "Couldn't delete the list"
 private const val NOT_RENAMED = "Couldn't rename the list"
 
+private fun invalid() = json(400, """{"data":null,"errors":[{"message":"validation","status":400}]}""")
+
 class ListsTest {
   /** A holds 1 and 2, B holds 2 and 3, C holds 4; 5 is in none. */
   private val account = FakeAccount(listOf("A", "B", "C"), 1..5).apply {
@@ -126,6 +128,7 @@ class ListsTest {
 
     account.instead = { _, _ -> null }
     val reopened = open()
+    reopened.library.refresh().join()
     reopened.sent()
     assertEquals(withoutA, reopened.lists())
     assertEquals(withoutA, (1..5).associateWith(account::lists).filterValues { it.isNotEmpty() })
@@ -237,12 +240,115 @@ class ListsTest {
     assertEquals(before, app.lists())
 
     account.instead = { operation, _ ->
-      if (operation == LISTS) json(400, """{"data":null,"errors":[{"message":"validation","status":400}]}""") else null
+      if (operation == LISTS) invalid() else null
     }
     assertEquals(NOT_DELETED, app.library.deleteList("A"))
     assertEquals(NOT_RENAMED, app.library.renameList("A", "Z"))
     assertEquals(before, app.lists())
     assertTrue(app.waiting().isEmpty())
+  }
+
+  @Test
+  fun aRenameIsKnownWhenOpenedOffline() = test {
+    val app = open()
+    assertNull(app.library.renameList("A", "Z"))
+    val renamed = app.library.state.value.revision
+    app.library.state.first { it.revision > renamed }
+    app.close()
+
+    account.instead = { _, _ -> offline() }
+    val reopened = open()
+    assertEquals(listOf("Z", "B", "C"), reopened.names())
+    reopened.library.setList(setOf(1), "B", true)!!.join()
+    account.instead = { _, _ -> null }
+    reopened.sent()
+    assertEquals(listOf("Z", "B"), account.lists(1))
+  }
+
+  @Test
+  fun aListPickedBeforeKnowingOfADeletionCounts() = test {
+    val app = open()
+    var answers = true
+    account.instead = { operation, _ ->
+      if (operation == LISTS) {
+        account.names = listOf("B", "C")
+        answers = false
+      }
+      if (answers) null else offline()
+    }
+    assertEquals(NOT_DELETED, app.library.deleteList("A"))
+    account.instead = { _, _ -> null }
+    app.library.setList(setOf(3), "C", true)!!.join()
+    app.library.refresh().join()
+    app.sent()
+    val held = (1..5).associateWith(account::lists).filterValues { it.isNotEmpty() }
+    assertEquals(withoutA + (3 to listOf("B", "C")), held)
+  }
+
+  @Test
+  fun aRefusalWithTheNamesChangedStillRepairs() = test {
+    val app = open()
+    account.instead = { operation, _ ->
+      if (operation != LISTS) null
+      else {
+        account.names = listOf("B", "C")
+        invalid()
+      }
+    }
+    assertNull(app.library.deleteList("A"))
+    app.sent()
+    assertEquals(withoutA, (1..5).associateWith(account::lists).filterValues { it.isNotEmpty() })
+  }
+
+  @Test
+  fun discardingARefusedChangeKeepsTheRepair() = test {
+    val app = open()
+    account.instead = { operation, manga -> if (operation == SAVE && manga == 3) invalid() else null }
+    app.library.setStatus(setOf(3), ListStatus.Paused, Day(2026, 12, 29))!!.join()
+    assertNull(app.library.deleteList("A"))
+    app.library.state.first { state -> state.waiting.map { it.refused } == listOf(true) }
+    account.instead = { _, _ -> null }
+    app.library.discard(3)
+    app.sent()
+    assertEquals("CURRENT" to listOf("B"), account.rows[3]!!.status to account.lists(3))
+  }
+
+  @Test
+  fun discardingARefusedRemovalKeepsItsLists() = test {
+    val app = open()
+    account.instead = { operation, _ -> if (operation == "DeleteTracking") invalid() else null }
+    app.library.remove(setOf(3))!!.join()
+    assertNull(app.library.deleteList("A"))
+    app.library.state.first { state -> state.waiting.map { it.manga } == listOf(3) }
+    assertNull(app.library.tracking(3), "still being removed")
+    app.library.discard(3)
+    app.sent()
+    assertEquals(withoutA, (1..5).associateWith(account::lists).filterValues { it.isNotEmpty() })
+  }
+
+  @Test
+  fun aSaveRefusedWhileItDeletesKeepsTheRepair() = test {
+    val app = open()
+    val asked = CompletableDeferred<Unit>()
+    val answer = CompletableDeferred<Unit>()
+    account.instead = { operation, _ ->
+      when {
+        operation == LISTS -> {
+          asked.complete(Unit)
+          answer.await()
+          null
+        }
+        operation == SAVE && "score" in account.aniList.variables.getValue(SAVE) -> invalid()
+        else -> null
+      }
+    }
+    val deletion = async { app.library.deleteList("A") }
+    asked.await()
+    app.library.save(3, app.form(3), app.form(3).copy(score = 9.0))
+    answer.complete(Unit)
+    assertNull(deletion.await())
+    app.sent()
+    assertEquals(withoutA, (1..5).associateWith(account::lists).filterValues { it.isNotEmpty() })
   }
 
   @Test

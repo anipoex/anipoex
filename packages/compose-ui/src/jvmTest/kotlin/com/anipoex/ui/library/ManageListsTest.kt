@@ -36,10 +36,11 @@ import kotlinx.coroutines.flow.emptyFlow
 @OptIn(ExperimentalTestApi::class)
 class ManageListsTest {
   private var panes by mutableStateOf(Panes(412, compact = true))
+  private lateinit var model: LibraryModel
 
   private fun app(vararg names: String, check: ComposeUiTest.(FakeLibrary) -> Unit) = runComposeUiTest {
     val library = FakeLibrary(12, names.toList())
-    val model = LibraryModel(library, SavedListOptions(NoMemory()), emptyFlow()) {}
+    model = LibraryModel(library, SavedListOptions(NoMemory()), emptyFlow()) {}
     setContent {
       Box(Modifier.requiredSize(panes.width.dp, 800.dp)) {
         LibraryPane(model, SessionState.SignedIn(Viewer(7, "Reader", null)), panes) { panes = it }
@@ -161,6 +162,52 @@ class ManageListsTest {
     tap("Delete")
     settle()
     onNodeWithContentDescription("Manga 1, 12 of 40 chapters read").assertIsDisplayed()
+  }
+
+  @Test
+  fun closingTheSheetDoesNotStopADeletion() = app("Best", "Later") { library ->
+    val answer: CompletableJob = Job()
+    library.listAnswer = answer
+    onNodeWithContentDescription("Best, 12").performScrollTo().performClick()
+    settle()
+    manage()
+    menu("Best", "Delete")
+    tap("Delete")
+    press("Close")
+    settle()
+    answer.complete()
+    settle()
+    onNodeWithContentDescription("Manga 1, 12 of 40 chapters read").assertIsDisplayed()
+  }
+
+  @Test
+  fun aDeletionThatFailsWithTheSheetClosedSaysSo() = app("Best") { library ->
+    val answer: CompletableJob = Job()
+    library.listAnswer = answer
+    library.listProblem = "Couldn't delete the list"
+    manage()
+    menu("Best", "Delete")
+    tap("Delete")
+    press("Close")
+    settle()
+    answer.complete()
+    settle()
+    onNodeWithText("Couldn't delete the list").assertIsDisplayed()
+  }
+
+  @Test
+  fun deletingAnEarlierListKeepsTheSelection() = app("Best", "Later", "Last") { library ->
+    library.held["custom:Later"] = setOf(1)
+    onNodeWithContentDescription("Later, 12").performScrollTo().performClick()
+    settle()
+    model.selection = model.selection.started(1)
+    waitForIdle()
+    press("Custom lists")
+    tap("Manage lists…")
+    menu("Best", "Delete")
+    tap("Delete")
+    settle()
+    assertEquals(setOf(1), model.selection.picked)
   }
 
   @Test

@@ -8,7 +8,10 @@ import com.anipoex.shared.anilist.viewer
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.tracking.Notes
 import com.apollographql.apollo.api.http.HttpResponse
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -17,7 +20,12 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** An account as AniList keeps it: an entry is in a custom list by the list's position. */
 internal class FakeAccount(var names: List<String>, manga: Iterable<Int>) {
-  class Row(var status: String = "CURRENT", var progress: Int = 5, var held: Set<Int> = emptySet())
+  class Row(
+    var status: String = "CURRENT",
+    var progress: Int = 5,
+    var held: Set<Int> = emptySet(),
+    var finished: Int? = null,
+  )
 
   val rows = manga.associateWith { Row() }.toMutableMap()
 
@@ -63,7 +71,9 @@ internal class FakeAccount(var names: List<String>, manga: Iterable<Int>) {
   }
 
   private fun shown(manga: Int) =
-    rows.getValue(manga).let { entry(manga, it.status, progress = it.progress, custom = lists(manga).distinct(), chapters = 40) }
+    rows.getValue(manga).let {
+      entry(manga, it.status, "Manga $manga", it.progress, 0.0, lists(manga).distinct(), 40, it.finished)
+    }
 
   private fun JsonElement.int() = jsonPrimitive.content.toInt()
 
@@ -75,21 +85,20 @@ internal class Reopening(private val account: FakeAccount) {
   private val device = Device()
   private val notes = Notes()
 
-  class App(val session: Session, val library: Library) {
+  class App(val library: Library, private val running: Job) {
     fun form(manga: Int) = library.tracking(manga)!!
 
     fun waiting() = library.state.value.waiting.map { it.manga }
 
-    suspend fun close() {
-      session.signOut()
-      library.state.first { it.lists.isEmpty() }
-    }
+    suspend fun close() = running.cancelAndJoin()
   }
 
   suspend fun open(scope: TestScope): App {
     val client = AniList(device, account.aniList)
-    val session = Session(MemoryStore("abc"), "5", client, scope.backgroundScope)
-    val app = App(session, AniListLibrary(client, session, notes, scope.backgroundScope))
+    val running = Job(scope.backgroundScope.coroutineContext[Job])
+    val inside = scope.backgroundScope + running
+    val session = Session(MemoryStore("abc"), "5", client, inside)
+    val app = App(AniListLibrary(client, session, notes, inside), running)
     app.library.state.first { !it.loading && !it.refreshing && it.lists.isNotEmpty() }
     return app
   }

@@ -130,7 +130,7 @@ internal class PendingChanges(private val saved: Saved) {
 
   fun remove(manga: Int) = remove(listOf(manga))
 
-  fun remove(manga: List<Int>) = set(manga.associateWith { Pending(remove = true) })
+  fun remove(manga: List<Int>) = set(manga.associateWith { repair(it)?.copy(remove = true) ?: Pending(remove = true) })
 
   fun refuse(manga: Int) = again(manga, refused = true)
 
@@ -146,17 +146,26 @@ internal class PendingChanges(private val saved: Saved) {
     val moved = all.mapValues { (_, it) -> it.copy(edits = it.edits.copy(lists = it.edits.lists?.let(change::over))) }
     val resaved =
       change.lists
-        .filterKeys { moved[it]?.remove != true }
         .mapValues { (manga, lists) ->
           val kept = moved[manga] ?: Pending()
-          // Lists picked meanwhile win.
-          kept.copy(edits = kept.edits.copy(lists = kept.edits.lists ?: lists), refused = false, resave = true)
+          // Lists picked meanwhile win. A refused removal stays so: the lists don't change it.
+          val refused = kept.refused && kept.remove
+          kept.copy(edits = kept.edits.copy(lists = kept.edits.lists ?: lists), refused = refused, resave = true)
         }
     keep(moved + resaved)
     relisting = null
   }
 
   fun drop(manga: Int) = keep(all - manga)
+
+  /** What the user gives up on; a deleted list's repair still has to go out. */
+  fun discard(manga: Int) {
+    val repair = repair(manga)
+    if (repair == null || repair == all[manga]?.copy(refused = false)) drop(manga) else set(mapOf(manga to repair))
+  }
+
+  private fun repair(manga: Int) =
+    all[manga]?.takeIf { it.resave }?.let { Pending(Edits(lists = it.edits.lists), resave = true) }
 
   private fun set(changes: Map<Int, Pending>) = keep(all + changes)
 

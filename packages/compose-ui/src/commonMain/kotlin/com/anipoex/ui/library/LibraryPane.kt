@@ -66,6 +66,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -109,6 +110,7 @@ import com.anipoex.ui.shell.ActionGroup
 import com.anipoex.ui.shell.LayoutMenu
 import com.anipoex.ui.shell.Message
 import kotlin.math.roundToInt
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -214,7 +216,12 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
   }
 
   val list = state.lists[pager.currentPage.coerceAtMost(state.lists.lastIndex)].key
-  LaunchedEffect(state.revision) { model.selection = model.selection.kept(model.library.ids(list)) }
+  LaunchedEffect(state.revision) {
+    // When the lists change, the pager only finds its page again as it lays out.
+    withFrameNanos {}
+    val open = state.lists[pager.currentPage.coerceAtMost(state.lists.lastIndex)].key
+    model.selection = model.selection.kept(model.library.ids(open))
+  }
   DisposableEffect(model) { onDispose { model.selection = Selection() } }
   NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = selecting) {
     model.selection = Selection()
@@ -342,9 +349,17 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
       model.library,
       state.lists.filter { it.custom },
       onDelete = {
-        val open = it.key == list
-        // The next list would take its place.
-        model.library.deleteList(it.title).also { problem -> if (open && problem == null) pager.scrollToPage(0) }
+        val shown = it.key == list
+        // Not in the sheet's scope, which ends as it closes.
+        scope
+          .async {
+            val problem = model.library.deleteList(it.title)
+            // The next list would take its place.
+            if (shown && problem == null) pager.scrollToPage(0)
+            if (problem != null && !managing) launch { snackbars.showSnackbar(problem) }
+            problem
+          }
+          .await()
       },
     ) {
       managing = false

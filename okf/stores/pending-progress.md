@@ -108,6 +108,8 @@ put back: dropping a change is enough.
   `relisting.<AniList user id>`, with the lists of each manga a delete moves. Once AniList's
   names say it happened, the waiting changes speak of the lists as they are now, and those
   manga get a change that sends their lists even if AniList seems to have them already.
+  Until then nothing else goes out, and discarding one of those changes gives up the user's
+  part but still sends the lists.
 - **Signing out** keeps it for that account, which finds it on signing in again; no other
   account sees or sends it.
 - Not there yet: the reader's progress, Undo and adding manga with no AniList id.

@@ -128,7 +128,10 @@ internal class FakeLibrary(count: Int, private var names: List<String> = emptyLi
 
   override suspend fun deleteList(name: String) = lists(names - name)
 
-  override fun ids(list: String) = if (list == "CURRENT") manga.map { it.id }.toSet() else emptySet()
+  /** The manga of each custom list, by its key. */
+  val held = mutableMapOf<String, Set<Int>>()
+
+  override fun ids(list: String) = if (list == "CURRENT") manga.map { it.id }.toSet() else held[list].orEmpty()
 
   /** What was asked of the picked manga. */
   val asked = mutableListOf<String>()

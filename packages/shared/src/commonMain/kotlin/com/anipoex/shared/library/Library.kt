@@ -76,8 +76,6 @@ private const val NOT_CREATED = "Couldn't create the list"
 private const val NOT_RENAMED = "Couldn't rename the list"
 private const val NOT_DELETED = "Couldn't delete the list"
 
-private enum class Answer { Done, Refused, None }
-
 /** The signed-in user's manga. Only [genres] and [browse] may leave the main thread. */
 interface Library {
   val state: StateFlow<LibraryState>
@@ -260,8 +258,10 @@ internal class AniListLibrary(
   override fun retry(manga: Int): Job? = change(manga) { pending.retry(manga) }
 
   override fun discard(manga: Int) {
-    pending.drop(manga)
+    pending.discard(manga)
     show()
+    val token = session.token ?: return
+    if (pending[manga] != null) account.launch { sendAll(token, listOf(manga)) }
   }
 
   override suspend fun createList(name: String) = onLists(NOT_CREATED) { create(name.trim()) }
@@ -285,7 +285,7 @@ internal class AniListLibrary(
     val lists = collection ?: return NOT_CREATED
     listNameError(name, lists.names)?.let { return it }
     val names = lists.account + name
-    if (setLists(token, names) != Answer.Done) return NOT_CREATED
+    if (!setLists(token, names)) return NOT_CREATED
     collection = Collection(lists.entries, names, lists.scale)
     show()
     // It can already hold manga: the ones a deleted list left at its position.
@@ -304,20 +304,18 @@ internal class AniListLibrary(
     val change = Relisting(from, to, if (to == null) movedWithout(from, lists) else emptyMap())
     val names = change.over(lists.account)
     pending.relisting = change
-    when (setLists(token, names)) {
-      Answer.Refused -> {
-        pending.relisting = null
-        return failed
-      }
+    if (setLists(token, names)) {
+      collection = Collection(lists.entries.map { it.relisted(change) }, names, lists.scale)
+      pending.relisted()
+      show()
+    } else {
       // It may have happened all the same: the names tell, now or later.
-      Answer.None -> if (!pull(token) || from in collection?.names.orEmpty()) return failed
-      Answer.Done -> {
-        collection = Collection(lists.entries.map { it.relisted(change) }, names, lists.scale)
-        pending.relisted()
-        show()
-      }
+      if (!pull(token) || from in collection?.names.orEmpty()) return failed
     }
-    account.launch { sendAll(token, change.lists.keys) }
+    account.launch {
+      // The device's copy still has the old names, and would open with them.
+      if (turn.withLock { pull(token) }) sendAll(token, change.lists.keys)
+    }
     return null
   }
 
@@ -329,23 +327,25 @@ internal class AniListLibrary(
     val moved = lists.account.drop(lists.account.indexOf(list)).toSet()
     return lists.entries
       .mapNotNull { entry ->
-        val shown = tracking(entry.id)?.lists ?: return@mapNotNull null
+        // One being removed isn't shown, but discarding that brings it back.
+        val shown = tracking(entry.id)?.lists ?: pending[entry.id]?.edits?.lists ?: entry.form.lists
         if ((entry.form.lists + shown).none { it in moved }) null else entry.id to shown - list
       }
       .toMap()
   }
 
-  private suspend fun setLists(token: String, names: List<String>): Answer =
+  /** False when AniList didn't say it did. */
+  private suspend fun setLists(token: String, names: List<String>): Boolean =
     try {
       aniList.setLists(token, names)
-      Answer.Done
+      true
     } catch (_: TokenRefused) {
       session.refused(token)
-      Answer.Refused
+      false
     } catch (_: ChangeRefused) {
-      Answer.Refused
+      false
     } catch (_: ApolloException) {
-      Answer.None
+      false
     }
 
   private fun change(manga: Int, edit: () -> Unit): Job? {
@@ -429,7 +429,10 @@ internal class AniListLibrary(
   /** Each in its own turn, so another change needn't wait for them all. */
   private suspend fun sendAll(token: String, manga: Iterable<Int>) {
     var moved = false
-    for (id in manga) moved = (turn.withLock { send(token, id) } ?: break) || moved
+    // Until a deletion is settled, what goes out may be undone by its repair.
+    val settled = pending.relisting == null || turn.withLock { pending.relisting == null || pull(token) }
+    if (!settled) return watched.clear()
+    for (id in manga) moved = (turn.withLock { send(token, id) } ?: return) || moved
     // An entry came or went: the lists on the device need a new answer.
     if (moved) turn.withLock { pull(token) }
   }
@@ -448,11 +451,12 @@ internal class AniListLibrary(
     } catch (_: ChangeRefused) {
       // Changed again meanwhile: as above, the new change isn't the one refused.
       if (pending[id] === change)
-        if (id in watched) {
-          pending.drop(id)
+        if (watched.remove(id)) {
+          pending.discard(id)
           mutableProblems.tryEmit(
             if (change.remove) "Couldn't remove this from your list" else "Couldn't save your changes"
           )
+          if (pending[id] != null) return send(token, id)
         } else pending.refuse(id)
     } catch (error: ApolloException) {
       watched.clear()
@@ -474,9 +478,12 @@ internal class AniListLibrary(
       return true
     }
     if (entry == null && !change.add) return false
-    val form = entry?.form ?: TrackingForm()
-    val next = change.edits.over(form, lists.names)
-    val edits = edits(form, next).let { if (change.resave) it.copy(lists = next.lists) else it }
+    fun changed(form: TrackingForm): Edits {
+      val next = change.edits.over(form, lists.names)
+      return edits(form, next).let { if (change.resave) it.copy(lists = next.lists) else it }
+    }
+    // A date missing a part is only in `dated`, which tells when it is erased.
+    val edits = if (entry == null) changed(TrackingForm()) else changed(entry.dated) + changed(entry.form)
     if (edits == Edits()) return false
     collection = lists.with(manga, aniList.save(token, manga, entry?.key, edits, lists.names))
     return entry == null
