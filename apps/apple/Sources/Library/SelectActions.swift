@@ -68,56 +68,99 @@ struct CardMenu: View {
   }
 }
 
-/// The bars' buttons while selecting.
-struct SelectToolbar: ToolbarContent {
-  let model: LibraryModel
-  let shown: [MangaItem]
+#if os(iOS)
+  /// As in Photos: the bar takes the tabs' place, with the count between what picks and what acts.
+  struct SelectToolbar: ToolbarContent {
+    let model: LibraryModel
+    let shown: [MangaItem]
 
-  #if os(iOS)
-    private let place = ToolbarItemPlacement.bottomBar
-  #else
-    private let place = ToolbarItemPlacement.automatic
-  #endif
-
-  var body: some ToolbarContent {
-    // The revision, so that a change to them shows in the menus.
-    let _ = model.state.revision
-    let picked = model.library.picked(manga: model.selection.picked)
-    ToolbarItemGroup(placement: place) {
-      StatusMenu(model: model, picked: picked)
-      #if os(iOS)
-        Spacer()
-      #endif
-      ListsMenu(model: model, picked: picked)
-      #if os(iOS)
-        Spacer()
-      #endif
-      RemoveButton(model: model, count: picked.count)
+    var body: some ToolbarContent {
+      ToolbarItem(placement: .bottomBar) { SelectMenu(title: "Selection", model: model, shown: shown) }
+      ToolbarItem(placement: .bottomBar) { Spacer() }
+      if #available(iOS 26, *) {
+        count.sharedBackgroundVisibility(.hidden)
+      } else {
+        count
+      }
+      ToolbarItem(placement: .bottomBar) { Spacer() }
+      ToolbarItem(placement: .bottomBar) { ActionsMenu(model: model) }
     }
-    ToolbarItem {
-      Menu("Select more", systemImage: "checklist") {
+
+    private var count: some ToolbarContent {
+      ToolbarItem(placement: .bottomBar) {
+        Text("\(model.selection.picked.count) Selected").font(.maple(.body, .semibold)).fixedSize()
+      }
+    }
+  }
+
+  private struct ActionsMenu: View {
+    let model: LibraryModel
+    @State private var asking: Confirm?
+
+    var body: some View {
+      // The revision, so that a change to them shows in the menus.
+      let _ = model.state.revision
+      let picked = model.library.picked(manga: model.selection.picked)
+      Menu("Actions", systemImage: "ellipsis.circle") {
         Group {
-          Button("Select All", systemImage: "checkmark.circle.badge.plus") {
-            model.selection = model.selection.all(shown: shown.ids)
-          }
-          Button("Deselect All", systemImage: "circle.badge.minus") {
-            model.selection = Selection.none.started(manga: nil)
-          }
-          Button("Invert Selection", systemImage: "circle.dotted.and.circle") {
-            model.selection = model.selection.inverted(shown: shown.ids)
+          StatusMenu(model: model, picked: picked)
+          ListsMenu(model: model, picked: picked)
+          Section {
+            Button("Remove from list", systemImage: "trash", role: .destructive) {
+              asking = SelectionKt.leavingLibrary(count: picked.count)
+            }
+            .disabled(picked.count == 0)
           }
         }
         .labelStyle(.titleAndIcon)
       }
-      .menuIndicator(.hidden)
-      .help("Select more")
+      // Not in the menu, which is gone by then.
+      .ask($asking) { model.library.remove(manga_: model.selection.picked) }
     }
-    ToolbarItem {
-      Button("Done") { model.selection = .none }
-        #if os(iOS)
-          .keyboardShortcut(.cancelAction)
-        #endif
+  }
+#else
+  /// The window's buttons while selecting.
+  struct SelectToolbar: ToolbarContent {
+    let model: LibraryModel
+    let shown: [MangaItem]
+
+    var body: some ToolbarContent {
+      // The revision, so that a change to them shows in the menus.
+      let _ = model.state.revision
+      let picked = model.library.picked(manga: model.selection.picked)
+      ToolbarItemGroup {
+        StatusMenu(model: model, picked: picked)
+        ListsMenu(model: model, picked: picked)
+        RemoveButton(model: model, count: picked.count)
+      }
+      ToolbarItem { SelectMenu(title: "Select more", model: model, shown: shown) }
+      ToolbarItem { Button("Done") { model.selection = .none } }
     }
+  }
+#endif
+
+private struct SelectMenu: View {
+  let title: String
+  let model: LibraryModel
+  let shown: [MangaItem]
+
+  var body: some View {
+    Menu(title, systemImage: "checklist") {
+      Group {
+        Button("Select All", systemImage: "checkmark.circle.badge.plus") {
+          model.selection = model.selection.all(shown: shown.ids)
+        }
+        Button("Deselect All", systemImage: "circle.badge.minus") {
+          model.selection = Selection.none.started(manga: nil)
+        }
+        Button("Invert Selection", systemImage: "circle.dotted.and.circle") {
+          model.selection = model.selection.inverted(shown: shown.ids)
+        }
+      }
+      .labelStyle(.titleAndIcon)
+    }
+    .menuIndicator(.hidden)
+    .help(title)
   }
 }
 
@@ -154,10 +197,10 @@ private struct ListsMenu: View {
         // Two that differ are how the system draws a dash.
         Toggle(list.name, sources: list.held == .some ? [holds(list), .constant(false)] : [holds(list)], isOn: \.self)
       }
+      .disabled(picked.count == 0)
       ManageListsButton(model: model)
     }
     .menuIndicator(.hidden)
-    .disabled(picked.count == 0)
     .help("Custom lists")
   }
 
@@ -168,15 +211,17 @@ private struct ListsMenu: View {
   }
 }
 
-private struct RemoveButton: View {
-  let model: LibraryModel
-  let count: Int32
-  @State private var asking: Confirm?
+#if os(macOS)
+  private struct RemoveButton: View {
+    let model: LibraryModel
+    let count: Int32
+    @State private var asking: Confirm?
 
-  var body: some View {
-    Button("Remove from list", systemImage: "trash") { asking = SelectionKt.leavingLibrary(count: count) }
-      .disabled(count == 0)
-      .help("Remove from list")
-      .ask($asking) { model.library.remove(manga_: model.selection.picked) }
+    var body: some View {
+      Button("Remove from list", systemImage: "trash") { asking = SelectionKt.leavingLibrary(count: count) }
+        .disabled(count == 0)
+        .help("Remove from list")
+        .ask($asking) { model.library.remove(manga_: model.selection.picked) }
+    }
   }
-}
+#endif

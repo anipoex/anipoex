@@ -32,51 +32,66 @@ struct ManageListsButton: View {
   }
 }
 
-struct FilterMenu: View {
-  let model: LibraryModel
-  let list: String
+#if os(macOS)
+  struct FilterMenu: View {
+    let model: LibraryModel
+    let list: String
 
-  var body: some View {
-    let active = model.filtered(list)
-    Menu {
-      Group {
-        FilterChoices(model: model, list: list)
-        if active {
-          Divider()
-          ClearFilters(model: model, list: list)
+    var body: some View {
+      let active = model.filtered(list)
+      Menu {
+        Group {
+          FilterChoices(model: model, list: list)
+          if active {
+            Divider()
+            ClearFilters(model: model, list: list)
+          }
         }
+        .labelStyle(.titleAndIcon)
+      } label: {
+        Label(
+          active ? "Filter, on" : "Filter",
+          systemImage: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
       }
-      .labelStyle(.titleAndIcon)
-    } label: {
-      Label(
-        active ? "Filter, on" : "Filter",
-        systemImage: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
+      .menuIndicator(.hidden)
+      .help("Filter")
     }
-    .menuIndicator(.hidden)
-    .help("Filter")
   }
-}
 
-struct SortMenu: View {
-  let model: LibraryModel
+  struct SortMenu: View {
+    let model: LibraryModel
 
-  var body: some View {
-    Menu {
-      Group {
-        SortChoices(model: model)
-        Section("Display") { DisplayChoices(model: model).pickerStyle(.menu) }
+    var body: some View {
+      Menu {
+        Group {
+          SortChoices(model: model)
+          Section("Display") { DisplayChoices(model: model).pickerStyle(.menu) }
+        }
+        .labelStyle(.titleAndIcon)
+      } label: {
+        Label("Sort and display", systemImage: "arrow.up.arrow.down")
       }
-      .labelStyle(.titleAndIcon)
-    } label: {
-      Label("Sort and display", systemImage: "arrow.up.arrow.down")
+      .menuIndicator(.hidden)
+      .help("Sort and display")
     }
-    .menuIndicator(.hidden)
-    .help("Sort and display")
   }
-}
+#else
+  /// Opens the sheet, as a second tap on the tab does.
+  struct OptionsButton: View {
+    let model: LibraryModel
+    let list: String
 
-#if os(iOS)
-  /// Both menus at once, for a second tap on the tab.
+    var body: some View {
+      let active = model.filtered(list)
+      Button(
+        active ? "List options, filtered" : "List options",
+        systemImage: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease"
+      ) {
+        model.choosing = true
+      }
+    }
+  }
+
   struct ListOptionsSheet: View {
     let model: LibraryModel
     @Environment(\.dismiss) private var dismiss

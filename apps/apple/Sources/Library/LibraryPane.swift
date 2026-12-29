@@ -78,19 +78,34 @@ private struct MangaListPage: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .modifier(LibrarySearch(model: model, shown: !panes.fits))
       .toolbar {
-        if selecting {
-          SelectToolbar(model: model, shown: manga ?? [])
-        } else if panes.x > 0 {
-          #if os(iOS)
-            ToolbarItem {
-              Button("Select", systemImage: "checkmark.circle") { model.selection = Selection.none.started(manga: nil) }
-            }
+        if selecting { SelectToolbar(model: model, shown: manga ?? []) }
+        #if os(iOS)
+          if panes.x > 0 {
             ToolbarItem { ListMenu(model: model) }
-          #endif
-          ToolbarItem { FilterMenu(model: model, list: list.key) }
-          ToolbarItem { SortMenu(model: model) }
-        }
+            ToolbarItem { OptionsButton(model: model, list: list.key) }
+            if !selecting {
+              ToolbarItem {
+                Button("Select", systemImage: "checkmark.circle") {
+                  model.selection = Selection.none.started(manga: nil)
+                }
+              }
+            }
+          }
+        #else
+          if panes.x > 0, !selecting {
+            ToolbarItem { FilterMenu(model: model, list: list.key) }
+            ToolbarItem { SortMenu(model: model) }
+          }
+        #endif
         if panes.fits, !selecting { ToolbarItem { LayoutMenu(panes: panes, model: model, onChange: onChange) } }
+        #if os(iOS)
+          if selecting {
+            if #available(iOS 26, *) { ToolbarSpacer(.fixed) }
+            ToolbarItem {
+              Button("Close", systemImage: "xmark") { model.selection = .none }.keyboardShortcut(.cancelAction)
+            }
+          }
+        #endif
       }
       #if os(iOS)
         .toolbarVisibility(selecting ? .hidden : .automatic, for: .tabBar)
