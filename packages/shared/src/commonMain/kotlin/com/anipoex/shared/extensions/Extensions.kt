@@ -25,9 +25,19 @@ data class Source(val id: String, val name: String, val lang: String, val homeUr
 @Serializable
 class SourceManga(val url: String, val title: String)
 
-/** [memo]: the source's own notes, handed back to it as they came. */
+/**
+ * As the source lists it: [number] is -1 when it gives none, and [dateUpload] 0.
+ * [memo]: its own notes, handed back to it as they came.
+ */
 @Serializable
-class Chapter(val url: String, val name: String, val memo: String? = null)
+data class Chapter(
+  val url: String,
+  val name: String,
+  val number: Double = -1.0,
+  val scanlator: String? = null,
+  val dateUpload: Long = 0,
+  val memo: String? = null,
+)
 
 @Serializable
 class Page(val index: Int, val url: String, val imageUrl: String)
