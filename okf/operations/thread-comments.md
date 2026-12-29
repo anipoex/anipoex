@@ -35,3 +35,10 @@ query ForumReplies($threadId: Int!, $page: Int!) {
   skips two minutes; replies still send.
 - Scores at most 250 of AniList's 500 (sent aliased twice and accepted, 2026-12-14,
   before `lastPage` was added); one request of the 30 a minute.
+
+## The native apps' query
+
+The same query, in [`Threads.graphql`](../../packages/shared/src/commonMain/graphql/Threads.graphql), with the same pages, limits and
+minute's poll. Nothing is stored: closing the sheet forgets the comments, and the draft
+with them, so closing with one asks first. New comments the poll brings show as
+"2 new comments" over the list.

@@ -38,3 +38,9 @@ query MangaReviews($mediaId: Int!, $page: Int!) {
   the list asked for says so to a screen reader while Reviews shows; a failed refresh
   keeps the pages held and stays quiet.
 - Scores at most 250 of AniList's 500 (sent aliased twice and accepted, 2026-12-07).
+
+## The native apps' query
+
+[`Reviews.graphql`](../../packages/shared/src/commonMain/graphql/Reviews.graphql) asks the same, after the same 3 from the detail.
+Pages stay in memory while the manga is open, and past 5 in a minute the next one waits
+for a Load more tap.

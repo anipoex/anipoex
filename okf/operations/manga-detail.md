@@ -49,7 +49,8 @@ query MangaDetail($id: Int!) {
 
 [`MangaDetail.graphql`](../../packages/shared/src/commonMain/graphql/MangaDetail.graphql)
 asks only for what the native page shows: the library's fields plus description, format,
-country of origin, start and end years and 6 staff by relevance. The list entry isn't in
+country of origin, start and end years, 6 staff by relevance, the
+[community stats](../concepts/community-stats.md) and the 3 most helpful reviews. The list entry isn't in
 it: the page reads it from the library, with its
 [pending change](../stores/pending-progress.md) over it.
 

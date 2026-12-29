@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+* **The native apps show the community**: the figures behind the cover, the reviews, and the discussions to read, answer and start. They keep threads and comments in memory only, and read a thread again as it opens. Updated [Community stats](concepts/community-stats.md), [MangaDetail](operations/manga-detail.md), [MangaReviews](operations/manga-reviews.md), [MangaThreads](operations/manga-threads.md), [ForumReplies](operations/thread-comments.md) and [Thread](operations/thread.md).
 * **The native apps make custom lists**: from the tracking sheet, and only online. Updated [UpdateMangaCustomLists](operations/update-manga-custom-lists.md).
 * **The native library**: the native apps read every list in one query, kept on the device and shown before AniList answers. Updated [MangaList](operations/manga-list.md).
 * **The native detail and tracking**: the native apps have a smaller detail query, save one field at a time and keep unsent changes per account. Updated [MangaDetail](operations/manga-detail.md), [SaveMangaTracking](operations/save-manga-tracking.md) and [Pending entries](stores/pending-progress.md).

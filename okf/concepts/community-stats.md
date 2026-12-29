@@ -63,3 +63,10 @@ their score out of 100 (when they gave one) and its helpful votes, and opens the
 review on AniList. The first 3 come with the detail; the rest load 10 at a time from
 [MangaReviews](../operations/manga-reviews.md) as the end of the list comes into view.
 "No reviews yet" without any.
+
+## In the native apps
+
+The detail's cover opens the same figures and shares, in a popover on Apple's systems and a
+sheet on the others, and no cover card shows them yet. Under the facts, or beside them in a
+wide window, the switch has Discussions and Reviews and opens on Reviews, until those apps
+list chapters. The tab isn't part of an address.

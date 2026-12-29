@@ -27,3 +27,9 @@ query MangaThreads($mediaId: Int!, $page: Int!, $sort: [ThreadSort]) {
 - Sent when the detail's Discussions tab first shows, then once per page as the list reaches its end (past 5 pages in a minute, only on a Load more tap), and once per sort (Latest, New, Popular; chosen per device). A sort already loaded is read from the cache.
 - Scores at most 250 of AniList's 500 (sent aliased twice and accepted, 2026-12-14);
   one request of the 30 a minute.
+
+## The native apps' query
+
+[`Threads.graphql`](../../packages/shared/src/commonMain/graphql/Threads.graphql) asks for the same rows in the same three orders.
+Lists stay in memory only, for the last manga shown: another manga, another account or 10
+minutes since they were read ask again. The order chosen is kept on the device.

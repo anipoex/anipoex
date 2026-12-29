@@ -14,13 +14,14 @@ flowchart LR
 
 ## What is inside
 
-Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt) when it opens, and reaches the first four through it.
+Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt) when it opens, and reaches the first five through it.
 
 | Folder | What it does |
 |---|---|
 | `session` | Signs in and out, and remembers who you are so the app opens offline. Signing out or changing account empties the local copy of AniList. |
 | `library` | Your lists: search, filters, order, how many columns fit, and the text of each card. Also sends your changes. |
 | `detail` | The page of one manga, and the dates your activity says you read it. |
+| `community` | What readers say of a manga: the figures, the reviews and the discussions, with what you write in them. Kept in memory only. |
 | `layout` | How the library and the open manga share the window, and what dragging the divider does. |
 | `tracking` | The rules of the tracking form, such as the last chapter marking it Completed. Also the changes still waiting to be sent. |
 | `anilist` | The only place that talks to AniList. Keeps its answers in a local database. |
