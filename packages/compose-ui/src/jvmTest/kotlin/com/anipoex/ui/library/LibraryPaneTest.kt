@@ -225,8 +225,7 @@ class LibraryPaneTest {
   fun aNewSortStartsAtTheTop() = app {
     scrollTo(900)
     options.set(options.state.value.sortedBy(SortBy.Title))
-    settle()
-    card(2_000).assertIsDisplayed()
+    waitUntil(timeoutMillis = 5_000) { firstTitle == "Manga 2000" }
   }
 
   @Test

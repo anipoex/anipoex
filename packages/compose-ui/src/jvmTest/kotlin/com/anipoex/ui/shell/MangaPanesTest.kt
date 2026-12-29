@@ -1,6 +1,7 @@
 package com.anipoex.ui.shell
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,17 +10,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.layout.Panes
 import kotlin.test.Test
@@ -92,5 +97,22 @@ class MangaPanesTest {
   @Test fun aScreenReaderMovesTheDivider() = shell {
     divider.performSemanticsAction(SemanticsActions.SetProgress) { it(0.1f) }
     assertEquals(593, panes.x)
+  }
+
+  @Test fun theLibraryIsACardOnAWideWindow() = runComposeUiTest {
+    var width by mutableStateOf(963)
+    setContent {
+      Box(Modifier.requiredSize(width.dp, 700.dp)) {
+        MangaPanes(panes.resized(width, width < 600), { panes = it }, { Box(Modifier.fillMaxSize().testTag("library")) }, { _, _ -> })
+      }
+    }
+    val library = onNodeWithTag("library").getBoundsInRoot()
+    assertEquals(8.dp, library.top)
+    assertEquals(684.dp, library.bottom)
+    assertEquals(621.dp, library.right)
+    panes = Panes(500)
+    width = 500
+    waitForIdle()
+    assertEquals(DpRect(0.dp, 0.dp, 500.dp, 700.dp), onNodeWithTag("library").getBoundsInRoot())
   }
 }

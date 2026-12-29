@@ -209,12 +209,16 @@ private class Leftover(private val bar: BottomAppBarState) : NestedScrollConnect
   }
 }
 
-/** On a wide window the page sits on the tinted background, as a lighter card. */
+/** On a wide window the page sits on the tinted background, as a lighter card; [last] at the window's edge. */
 @Composable
-internal fun Panel(raised: Boolean, content: @Composable () -> Unit) {
+internal fun Panel(raised: Boolean, last: Boolean = true, content: @Composable () -> Unit) {
+  val sides = if (last) WindowInsetsSides.Horizontal else WindowInsetsSides.Start
   // One place for the page, or a resize would remake it and lose what is being written.
   Surface(
-    if (raised) Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, end = 16.dp, bottom = 16.dp)
+    if (raised)
+      Modifier.fillMaxSize()
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(sides + WindowInsetsSides.Vertical))
+        .padding(top = 8.dp, end = if (last) 16.dp else 0.dp, bottom = 16.dp)
     else Modifier,
     if (raised) MaterialTheme.shapes.extraLarge else RectangleShape,
     content = content,

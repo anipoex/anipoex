@@ -70,7 +70,7 @@ internal fun MangaPanes(
 
   Box(Modifier.fillMaxSize()) {
     Pane(0.dp, start, if (panes.fits) LIBRARY_MIN.dp else width) {
-      kept.SaveableStateProvider("library") { library(settle) }
+      Panel(!panes.compact, last = !panes.fits) { kept.SaveableStateProvider("library") { library(settle) } }
     }
     Pane(start + divider, width - start - divider, if (panes.fits) DETAIL_MIN.dp else width) {
       Panel(!panes.compact) { detail(panes.manga ?: last.takeIf { panes.x == panes.width }, settle) }

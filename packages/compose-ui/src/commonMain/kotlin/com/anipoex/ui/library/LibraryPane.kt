@@ -174,8 +174,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
       canScroll = { compact && !model.selection.active },
       snapAnimationSpec = null,
     )
-  // A wide window's background is tinted already, scrolled or not.
-  val tinted by remember { derivedStateOf { !compact || bar.state.contentOffset < -1f } }
+  val tinted by remember { derivedStateOf { compact && bar.state.contentOffset < -1f } }
   val color by
     animateColorAsState(
       if (tinted) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface,

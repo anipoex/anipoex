@@ -143,6 +143,7 @@ internal fun MangaRows(
           },
           onLongClick = onMenu,
           onLongClickLabel = "Show actions",
+          colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         ) {
           Text(it.title, Modifier.semantics { contentDescription = it.spoken }, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
