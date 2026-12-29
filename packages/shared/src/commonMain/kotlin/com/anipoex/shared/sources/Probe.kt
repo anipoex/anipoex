@@ -151,7 +151,10 @@ data class SourceSwitch(
   val unread: Int,
   /** Chapters past both the chosen source and the progress. */
   val ahead: Int,
-)
+) {
+  val spoken: String
+    get() = listOfNotNull(chapter, "+$unread".takeIf { unread > 0 }).joinToString { it.inWords() }
+}
 
 /** The furthest first. */
 internal fun switches(sources: List<SourceItem>, chosen: String?, probes: Map<String, Probe>, read: Int): List<SourceSwitch> {

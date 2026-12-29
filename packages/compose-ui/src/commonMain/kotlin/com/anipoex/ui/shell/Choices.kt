@@ -1,6 +1,7 @@
 package com.anipoex.ui.shell
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ButtonGroupDefaults
@@ -12,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -32,6 +35,8 @@ internal fun <T> Choices(
         onCheckedChange = { _ -> onChange(it) },
         Modifier.weight(1f).semantics { role = Role.RadioButton },
         enabled = enabled(it),
+        // The width is shared out, so the usual sides only cut long names.
+        contentPadding = PaddingValues(horizontal = 4.dp),
         shapes =
           when (index) {
             0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
@@ -39,7 +44,7 @@ internal fun <T> Choices(
             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
           },
       ) {
-        if (icon == null) Text(label(it), maxLines = 1) else Icon(painterResource(icon(it)), label(it))
+        if (icon == null) Text(label(it), maxLines = 1, overflow = TextOverflow.Ellipsis) else Icon(painterResource(icon(it)), label(it))
       }
     }
   }

@@ -35,11 +35,15 @@ import kotlinx.serialization.json.JsonElement
 // The Expo app's name and shape, which it syncs.
 private const val MATCHES = "source-matches"
 
-/** What the button under a [Notice] does. */
-enum class Remedy { Choose, Retry, Install }
+/** What the button under a [Notice] does: open the sources, or `refresh`. */
+enum class Remedy(val label: String) {
+  Choose("Choose a source"),
+  Another("Choose another source"),
+  Retry("Try again"),
+}
 
 /** Said where the chapters would be. */
-data class Notice(val title: String, val description: String?, val remedy: Remedy)
+data class Notice(val title: String, val description: String, val remedy: Remedy?)
 
 data class SourceRow(
   val source: SourceItem,
@@ -49,7 +53,14 @@ data class SourceRow(
   val error: String?,
   /** It has a page to open. */
   val website: Boolean,
-)
+) {
+  val language
+    get() = source.lang.uppercase()
+
+  /** The whole row in words. */
+  val spoken
+    get() = "${source.baseName}, $language, ${status.spoken}"
+}
 
 data class SourcesState(
   /** The best to read from first. */
@@ -69,6 +80,17 @@ data class SourcesState(
   /** Chapters only another source has; 0 when none. */
   val ahead: Int
     get() = switches.maxOfOrNull { it.ahead } ?: 0
+
+  /** What the menu that changes the source is called. */
+  val switchLabel: String
+    get() = "Switch source" + if (ahead == 0) "" else ", another source has $ahead more chapter${if (ahead == 1) "" else "s"}"
+
+  /** Under the sources' title. */
+  val reading: String
+    get() = (chosen?.let { "Reading on ${it.baseName}" } ?: if (progress > 0) "Read" else "Not started") +
+      if (progress > 0) " · c.$progress" else ""
+
+  fun find(name: String): List<SourceRow> = sources.filter { it.source.name.contains(name.trim(), ignoreCase = true) }
 }
 
 /** The source and chapters of the manga whose page is open. Call it from the main thread. */
@@ -80,6 +102,12 @@ interface Sources {
 
   /** Kept at once, before the source is searched. */
   fun choose(source: String)
+
+  /** [choose] without its list on screen: says it in [switched]. */
+  fun switchTo(source: String)
+
+  /** The source changed to, to say with a way to [undo]. */
+  val switched: Flow<String>
 
   /** Back to what was chosen before the last [choose]. */
   fun undo()
@@ -186,9 +214,12 @@ internal class EngineSources(
     val base = SourcesState(rows, chosen, progress = read, switches = switches(everySource, chosen?.id, probes, read))
     if (chosen == null || match == null) return base.copy(notice = pick(rows.isEmpty()))
     if (manga in now.searching) return base.copy(loading = true)
-    if (match.pending) return base.copy(notice = Notice("Couldn't search ${chosen.name}", probes[chosen.id]?.error, Remedy.Retry))
+    if (match.pending) {
+      val problem = probes[chosen.id]?.error ?: "Check your connection and try again."
+      return base.copy(notice = Notice("Couldn't search ${chosen.name}", problem, Remedy.Retry))
+    }
     if (match.manga == null) {
-      return base.copy(notice = Notice("No match", "This title wasn't found in ${chosen.name}.", Remedy.Choose))
+      return base.copy(notice = Notice("No match", "This title wasn't found in ${chosen.name}.", Remedy.Another))
     }
     // Until its load starts, the list is still another page's.
     val list = now.listed.takeIf { it.page == page(now) } ?: Listed()
@@ -201,13 +232,13 @@ internal class EngineSources(
         when {
           list.loading || list.rows.isNotEmpty() -> null
           problem != null -> Notice("Couldn't load chapters", problem, Remedy.Retry)
-          else -> Notice("No chapters available", null, Remedy.Retry)
+          else -> Notice("No chapters available", "${chosen.name} has none for this manga yet.", Remedy.Retry)
         },
     )
   }
 
   private fun pick(noSources: Boolean) =
-    if (noSources) Notice("No sources installed", "Install an extension from the Extensions tab.", Remedy.Install)
+    if (noSources) Notice("No sources installed", "Install an extension from the Extensions tab.", null)
     else Notice("Pick a source", "Choose where to read this manga.", Remedy.Choose)
 
   override fun choose(source: String) {
@@ -219,6 +250,14 @@ internal class EngineSources(
     before = manga to known.value.matches["$manga"]
     keep(manga, SourceMatch(source).toJson())
     search(manga, item)
+  }
+
+  private val mutableSwitched = MutableSharedFlow<String>(extraBufferCapacity = 1)
+  override val switched: Flow<String> = mutableSwitched
+
+  override fun switchTo(source: String) {
+    choose(source)
+    source(source)?.let { mutableSwitched.tryEmit("Switched to ${it.name}") }
   }
 
   override fun undo() {

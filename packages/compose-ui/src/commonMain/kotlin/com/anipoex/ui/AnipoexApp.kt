@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -26,6 +28,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.community.OpenThread
 import com.anipoex.shared.library.Library
+import com.anipoex.shared.sources.Sources
 import com.anipoex.ui.detail.DetailModel
 import com.anipoex.ui.detail.DetailPane
 import com.anipoex.ui.extensions.ExtensionsModel
@@ -43,6 +46,7 @@ import com.anipoex.ui.settings.SettingsPage
 import com.anipoex.ui.shell.AdaptiveShell
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -68,11 +72,12 @@ fun AnipoexApp(
   val asked = remember(shortcuts) { merge(shortcuts, tabs) }
   val library = remember(anipoex) { LibraryModel(anipoex.library, anipoex.listOptions, asked, openSignIn) }
   val detail = remember(anipoex) {
-    anipoex.run { DetailModel(this.library, details, reviews, threads, openThread) }
+    anipoex.run { DetailModel(this.library, details, reviews, threads, openThread, sources) }
   }
   val extensions = remember(anipoex) { ExtensionsModel(anipoex.catalog, asked) }
   val updates by remember(anipoex) { anipoex.catalog.state.map { it.updates } }.collectAsState(0)
   LaunchedEffect(anipoex) { anipoex.catalog.check() }
+  val others = remember(anipoex) { merge(anipoex.catalog.problems, anipoex.sources.problems) }
   ForgetPages(library)
   LifecycleResumeEffect(anipoex) {
     anipoex.library.opened()
@@ -98,7 +103,7 @@ fun AnipoexApp(
         extensions = { ExtensionsPage(extensions) },
         settings = { SettingsPage(anipoex.session, anipoex.library, openSignIn) },
       )
-      Problems(anipoex.library, anipoex.openThread, anipoex.catalog.problems, library.selection.active)
+      Problems(anipoex.library, anipoex.openThread, others, library.selection.active, anipoex.sources)
     }
   }
 }
@@ -108,12 +113,19 @@ fun AnipoexApp(
 internal fun Problems(
   library: Library,
   openThread: OpenThread,
-  extensions: Flow<String> = emptyFlow(),
+  others: Flow<String> = emptyFlow(),
   selecting: Boolean = false,
+  sources: Sources? = null,
 ) {
   val snackbars = remember { SnackbarHostState() }
-  LaunchedEffect(library, openThread, extensions) {
-    launch { merge(library.problems, openThread.problems, extensions).collect { snackbars.showSnackbar(it) } }
+  LaunchedEffect(sources) {
+    // The next change takes the place of the last one, whose undo is gone.
+    sources?.switched?.collectLatest {
+      if (snackbars.showSnackbar(it, "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) sources.undo()
+    }
+  }
+  LaunchedEffect(library, openThread, others) {
+    launch { merge(library.problems, openThread.problems, others).collect { snackbars.showSnackbar(it) } }
     openThread.state.mapNotNull { it.gone }.collect {
       openThread.close()
       snackbars.showSnackbar(it)

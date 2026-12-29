@@ -327,7 +327,7 @@ class SourcesTest {
     installed.value = listOf(extension("b"))
     assertEquals("Pick a source", sources.wait { it.chosen == null }.notice?.title)
     installed.value = emptyList()
-    assertEquals(Remedy.Install, sources.wait { it.sources.isEmpty() }.notice?.remedy)
+    assertEquals("No sources installed", sources.wait { it.sources.isEmpty() }.notice?.title)
     installed.value = listOf(extension("a"))
     sources.shows(3, 2, 1)
   }

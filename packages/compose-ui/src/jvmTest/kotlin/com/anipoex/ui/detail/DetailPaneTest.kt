@@ -176,7 +176,7 @@ class DetailPaneTest {
       setContent {
         CompositionLocalProvider(LocalDensity provides Density(1f, font)) {
           Box(Modifier.requiredSize(width.dp, 700.dp)) {
-            DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread()), Panes(width, compact = true, manga = 1), 1) {}
+            DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread(), FakeSources()), Panes(width, compact = true, manga = 1), 1) {}
           }
         }
       }
@@ -278,7 +278,7 @@ class DetailPaneTest {
     var width by mutableStateOf(412)
     setContent {
       Box(Modifier.requiredSize(width.dp, 700.dp)) {
-        DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread()), Panes(width, compact = true, manga = 1), 1) {}
+        DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread(), FakeSources()), Panes(width, compact = true, manga = 1), 1) {}
       }
     }
     edit("Status")
@@ -293,7 +293,7 @@ class DetailPaneTest {
     var width by mutableStateOf(412)
     setContent {
       Box(Modifier.requiredSize(width.dp, 700.dp)) {
-        DetailPane(DetailModel(OneManga(reading), details, reviews, threads, FakeOpenThread()), Panes(width, compact = true, manga = 1), 1) {}
+        DetailPane(DetailModel(OneManga(reading), details, reviews, threads, FakeOpenThread(), FakeSources()), Panes(width, compact = true, manga = 1), 1) {}
       }
     }
     tap("12/40")
@@ -333,7 +333,7 @@ class DetailPaneTest {
       }
     val system = owner ?: LocalNavigationEventDispatcherOwner.current!!
     CompositionLocalProvider(LocalWindowInfo provides window, LocalNavigationEventDispatcherOwner provides system) {
-      DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread()), Panes(412, compact = true, manga = 1), 1) {}
+      DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread(), FakeSources()), Panes(412, compact = true, manga = 1), 1) {}
     }
   }
 
@@ -533,7 +533,7 @@ class DetailPaneTest {
   fun aMangaThatIsGoneStillLeadsBack() = runComposeUiTest {
     val library = OneManga(null).apply { state.value = LibraryState() }
     var panes by mutableStateOf(Panes(963, manga = 1, shown = Shown.Detail))
-    setContent { DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread()), panes, 1) { panes = it } }
+    setContent { DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread(), FakeSources()), panes, 1) { panes = it } }
     onNodeWithText("Choose a manga").assertIsDisplayed()
     onNodeWithContentDescription("Back").performClick()
     assertEquals(Shown.Both, panes.shown)

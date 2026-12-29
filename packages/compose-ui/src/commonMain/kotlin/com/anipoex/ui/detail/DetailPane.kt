@@ -71,6 +71,7 @@ import com.anipoex.shared.detail.TitleRow
 import com.anipoex.shared.layout.PanePreset
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.Library
+import com.anipoex.shared.sources.Sources
 import com.anipoex.ui.community.FiguresSheet
 import com.anipoex.ui.community.NewThreadSheet
 import com.anipoex.ui.community.ThreadSheet
@@ -94,6 +95,7 @@ import com.anipoex.ui.shell.Action
 import com.anipoex.ui.shell.Choices
 import com.anipoex.ui.shell.ListEnd
 import com.anipoex.ui.shell.Message
+import com.anipoex.ui.shell.RefreshBox
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -104,6 +106,7 @@ internal class DetailModel(
   val reviews: Reviews,
   val threads: Threads,
   val openThread: OpenThread,
+  val sources: Sources,
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -152,6 +155,7 @@ private fun Failed(details: Details, modifier: Modifier = Modifier.fillMaxSize()
 }
 
 private enum class Tab {
+  Chapters,
   Discussions,
   Reviews,
 }
@@ -160,15 +164,18 @@ private enum class Tab {
 @Composable
 private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, panes: Panes, onChange: (Panes) -> Unit) {
   val wide = panes.detailIsWide
-  var tab by rememberSaveable { mutableStateOf(Tab.Reviews) }
+  var tab by rememberSaveable { mutableStateOf(Tab.Chapters) }
   val reviews by model.reviews.state.collectAsState()
   val threads by model.threads.state.collectAsState()
+  val sources by model.sources.state.collectAsState()
   if (tab == Tab.Discussions) LaunchedEffect(manga.id) { model.threads.open(manga.id) }
 
   // Out of the layouts below: a rotation or a resize must not close them.
   var tracking by rememberSaveable { mutableStateOf(false) }
   var figures by rememberSaveable { mutableStateOf(false) }
   var starting by rememberSaveable { mutableStateOf(false) }
+  var choosing by rememberSaveable { mutableStateOf(false) }
+  if (choosing) SourcesSheet(model.sources) { choosing = false }
   if (starting)
     NewThreadSheet(model.threads, { starting = false }) {
       starting = false
@@ -192,6 +199,7 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   }
   val list: LazyListScope.() -> Unit = {
     when (tab) {
+      Tab.Chapters -> chapters(sources, manga.total, model.sources) { choosing = true }
       Tab.Discussions -> discussions(manga.id, threads, model.threads::sort, model.threads::more, { starting = true }, model.openThread::open)
       Tab.Reviews -> reviews(manga.id, reviews, model.reviews::more)
     }
@@ -200,8 +208,13 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   val whole = rememberLazyListState()
   val aside = Tab.entries.map { rememberLazyListState() }
   val left = rememberScrollState()
-  // The sort's own button is tall enough to keep its distance.
-  val under = if (tab == Tab.Discussions) 0.dp else GUTTER
+  // Their first row's own buttons are tall enough to keep the distance.
+  val under = if (tab == Tab.Reviews) GUTTER else 0.dp
+  // Only the chapters are asked again by hand.
+  val refreshable: @Composable (@Composable () -> Unit) -> Unit = { content ->
+    val onChapters = tab == Tab.Chapters && sources.chosen != null
+    RefreshBox(onChapters && sources.refreshing, { model.sources.refresh() }, Modifier.fillMaxSize(), onChapters) { content() }
+  }
   val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   Hero(manga) {
     val scrolled =
@@ -224,18 +237,22 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
         Box(Modifier.weight(1f).verticalScroll(left).padding(vertical = GUTTER)) { facts() }
         Column(Modifier.weight(1f)) {
           switch(Modifier.padding(top = GUTTER, bottom = under))
-          LazyColumn(Modifier.fillMaxSize(), aside[tab.ordinal], PaddingValues(bottom = GUTTER), verticalArrangement = gap) {
-            list()
-            item("end", "end") { ListEnd(0.dp) }
+          refreshable {
+            LazyColumn(Modifier.fillMaxSize(), aside[tab.ordinal], PaddingValues(bottom = GUTTER), verticalArrangement = gap) {
+              list()
+              item("end", "end") { ListEnd(0.dp) }
+            }
           }
         }
       }
     else
-      LazyColumn(Modifier.fillMaxSize(), whole, PaddingValues(GUTTER), verticalArrangement = gap) {
-        item("facts", "facts") { facts() }
-        item("switch", "switch") { switch(Modifier.padding(top = 24.dp, bottom = under)) }
-        list()
-        item("end", "end") { ListEnd(0.dp) }
+      refreshable {
+        LazyColumn(Modifier.fillMaxSize(), whole, PaddingValues(GUTTER), verticalArrangement = gap) {
+          item("facts", "facts") { facts() }
+          item("switch", "switch") { switch(Modifier.padding(top = 24.dp, bottom = under)) }
+          list()
+          item("end", "end") { ListEnd(0.dp) }
+        }
       }
   }
 }

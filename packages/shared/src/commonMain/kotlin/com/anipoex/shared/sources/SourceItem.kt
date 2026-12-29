@@ -4,6 +4,8 @@ import com.anipoex.shared.extensions.ALL_LANGUAGES
 import com.anipoex.shared.extensions.InstalledExtension
 import com.anipoex.shared.extensions.MULTI
 import com.anipoex.shared.extensions.baseLanguage
+import com.anipoex.shared.extensions.initials
+import com.anipoex.shared.extensions.tint
 
 /** A source to read from. */
 data class SourceItem(
@@ -17,7 +19,13 @@ data class SourceItem(
   val icon: String?,
   /** The site's address on the web, when it says one. */
   val home: String?,
-)
+) {
+  /** Its icon until it loads, or without one, on [tint]; an extension's too. */
+  val initials
+    get() = initials(baseName)
+
+  fun tint(dark: Boolean) = tint(baseName, dark)
+}
 
 private fun isAll(code: String) = code == ALL_LANGUAGES || code == MULTI
 

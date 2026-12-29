@@ -1,0 +1,71 @@
+package com.anipoex.ui.detail
+
+import com.anipoex.shared.sources.ChapterRow
+import com.anipoex.shared.sources.Notice
+import com.anipoex.shared.sources.Remedy
+import com.anipoex.shared.sources.SourceItem
+import com.anipoex.shared.sources.SourceRow
+import com.anipoex.shared.sources.SourceStatus
+import com.anipoex.shared.sources.SourceSwitch
+import com.anipoex.shared.sources.Sources
+import com.anipoex.shared.sources.SourcesState
+import com.anipoex.shared.sources.Tone
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+private fun item(id: String) = SourceItem(id, "Source $id", "Source $id", "en", null, null)
+
+private val pick = Notice("Pick a source", "Choose where to read this manga.", Remedy.Choose)
+
+/** Two sources: A reads to 3, and B failed. */
+internal class FakeSources : Sources {
+  val asked = mutableListOf<String>()
+  override val state = MutableStateFlow(shown(null))
+  override val problems = MutableSharedFlow<String>()
+  override val switched = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+  private fun shown(chosen: String?) =
+    SourcesState(
+      sources =
+        listOf(
+          SourceRow(item("A"), SourceStatus("+3", Tone.Good, "c.3", "2h"), chosen == "A", null, true),
+          SourceRow(item("B"), SourceStatus("error", Tone.Bad, age = "now"), chosen == "B", "HTTP 403", false),
+        ),
+      chosen = chosen?.let(::item),
+      chapters =
+        if (chosen == null) emptyList()
+        else listOf(3, 2, 1).map { ChapterRow("/$it", it.toDouble(), "Chapter $it", "Sep $it, 2025", null, null) },
+      progress = if (chosen == null) 0 else 1,
+      notice = pick.takeIf { chosen == null },
+      switches = if (chosen == "B") listOf(SourceSwitch(item("A"), "c.3", 2, 2)) else emptyList(),
+    )
+
+  override fun choose(source: String) {
+    asked += "choose $source"
+    state.value = shown(source)
+  }
+
+  override fun switchTo(source: String) {
+    choose(source)
+    switched.tryEmit("Switched to Source $source")
+  }
+
+  override fun undo() {
+    asked += "undo"
+  }
+
+  override fun deselect() {
+    asked += "deselect"
+    state.value = shown(null)
+  }
+
+  override fun refresh(): Job {
+    asked += "refresh"
+    return Job().apply { complete() }
+  }
+
+  override fun loadIcons() = Unit
+
+  override suspend fun website(source: String) = "https://example.org/$source"
+}

@@ -31,6 +31,7 @@ import com.anipoex.shared.community.ThreadSort
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.tracking.ListStatus
+import com.anipoex.ui.detail.FakeSources
 import com.anipoex.ui.detail.DetailModel
 import com.anipoex.ui.detail.DetailPane
 import com.anipoex.ui.detail.OneManga
@@ -54,7 +55,7 @@ class CommunityTest {
 
   private fun app(width: Int = 412, community: Community? = null, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
     val page = MangaDetail(1, "Name", null, null, null, null, null, null, null, null, emptyList(), emptyList(), null, 40, community)
-    val model = DetailModel(OneManga(null), OnePage(page), reviews, threads, FakeOpenThread())
+    val model = DetailModel(OneManga(null), OnePage(page), reviews, threads, FakeOpenThread(), FakeSources())
     val handler =
       object : UriHandler {
         override fun openUri(uri: String) {
@@ -106,6 +107,7 @@ class CommunityTest {
   fun theEndOfTheListLoadsMoreOnce() {
     reviews.state.value = Paged(List(30) { review(it) })
     app {
+      tap("Reviews")
       assertEquals(emptyList(), reviews.asked)
       onNode(hasScrollToIndexAction()).performScrollToIndex(32)
       waitForIdle()
@@ -117,6 +119,7 @@ class CommunityTest {
   fun aFailedPageOffersRetry() {
     reviews.state.value = Paged(listOf(review(1)), failed = true)
     app {
+      tap("Reviews")
       onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Couldn't load more reviews"))
       tap("Try again")
     }
@@ -126,6 +129,7 @@ class CommunityTest {
   @Test
   fun noReviewsLinksToAniList() {
     app {
+      tap("Reviews")
       onNode(hasScrollToIndexAction()).performScrollToNode(hasText("No reviews yet"))
       onNodeWithText("Open reviews on AniList").performScrollTo()
       tap("Open reviews on AniList")
@@ -137,6 +141,7 @@ class CommunityTest {
   fun aReviewOpensOnAniList() {
     reviews.state.value = Paged(listOf(review(1)), ended = true)
     app {
+      tap("Reviews")
       onNodeWithContentDescription("Summary 1. By user-1, scored 80 out of 100, 12 found it helpful, opens on AniList")
         .performClick()
     }
