@@ -23,7 +23,7 @@ internal data class ChapterNumbering(val volume: String?, val chapter: String?)
 /** [letter] is a sub-chapter's, like the a in 19a. */
 private class Recognized(val value: Double, val letter: Char? = null) {
   val text
-    get() = format(value) + (letter ?: "")
+    get() = numberText(value) + (letter ?: "")
 }
 
 // 12, 12.5, 12a, 12.extra
@@ -90,7 +90,7 @@ internal fun parseChapterNumbers(mangaTitle: String, chapters: List<Chapter>): L
   // From the name only: newer chapters may not have a volume yet.
   val volumes = names.map { name -> VOLUME.find(name)?.let { it.groupValues[1].toDouble() } }.toMutableList()
   fillChapterNumbers(names, numbers, volumes)
-  return chapters.indices.map { ChapterNumbering(volumes[it]?.let(::format), numbers[it]?.text) }
+  return chapters.indices.map { ChapterNumbering(volumes[it]?.let(::numberText), numbers[it]?.text) }
 }
 
 // -1 and below mean none, except -2, which some sources use on purpose.
@@ -99,7 +99,7 @@ private fun isKnown(number: Double) = number == -2.0 || number > -1
 private fun cleanName(mangaTitle: String, name: String) = name.lowercase().replace(mangaTitle.lowercase(), "")
 
 /** To three decimals, which also drops a source number's float noise. */
-private fun format(value: Double): String {
+internal fun numberText(value: Double): String {
   val rounded = round(value * 1000) / 1000
   return if (rounded == floor(rounded) && rounded < 1e15) rounded.toLong().toString() else rounded.toString()
 }

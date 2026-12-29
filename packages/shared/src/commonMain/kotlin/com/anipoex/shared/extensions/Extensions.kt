@@ -22,8 +22,14 @@ interface Engine {
 @Serializable
 data class Source(val id: String, val name: String, val lang: String, val homeUrl: String? = null)
 
+/** A manga's page in a source. [memo]: the source's own notes, handed back to it as they came. */
 @Serializable
-class SourceManga(val url: String, val title: String)
+data class SourceManga(
+  val url: String,
+  val title: String,
+  val thumbnailUrl: String? = null,
+  val memo: String? = null,
+)
 
 /**
  * As the source lists it: [number] is -1 when it gives none, and [dateUpload] 0.
@@ -71,9 +77,20 @@ class Extensions(private val engine: Engine) {
   suspend fun popular(source: Source): List<SourceManga> =
     call("popular", "sourceId" to source.id, "page" to 1).list("mangas")
 
+  /** The first page of what the source finds. */
+  internal suspend fun search(sourceId: String, query: String): List<SourceManga> =
+    call("search", "sourceId" to sourceId, "query" to query, "page" to 1).list("mangas")
+
+  /** The manga's page on the source's site; null when the source can't tell. */
+  internal suspend fun webUrl(sourceId: String, mangaUrl: String): String? =
+    call("mangaWebUrl", "sourceId" to sourceId, "mangaUrl" to mangaUrl).jsonPrimitive.contentOrNull
+
   @Throws(Exception::class)
-  suspend fun chapters(source: Source, manga: SourceManga): List<Chapter> =
-    call("chapters", "sourceId" to source.id, "mangaUrl" to manga.url, "title" to manga.title).list("chapters")
+  suspend fun chapters(source: Source, manga: SourceManga): List<Chapter> = chapters(source.id, manga)
+
+  internal suspend fun chapters(sourceId: String, manga: SourceManga): List<Chapter> =
+    call("chapters", "sourceId" to sourceId, "mangaUrl" to manga.url, "title" to manga.title, "memo" to manga.memo)
+      .list("chapters")
 
   @Throws(Exception::class)
   suspend fun open(source: Source, chapter: Chapter): OpenChapter {

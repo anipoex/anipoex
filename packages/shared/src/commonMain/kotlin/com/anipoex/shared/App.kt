@@ -22,7 +22,13 @@ import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.TokenStore
+import com.anipoex.shared.sources.EngineSources
+import com.anipoex.shared.sources.Files
+import com.anipoex.shared.sources.Sources
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import okio.Path.Companion.toPath
 
 const val APP_NAME = "Anipoex Next"
 
@@ -42,7 +48,20 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
   val threads: Threads = forum
   val openThread: OpenThread = AniListOpenThread(aniList, session, forum, scope)
 
-  val catalog: Catalog = EngineCatalog(Extensions(engine), RepoReader(secureHttp()), saved, scope)
+  private val extensions = Extensions(engine)
+  private val installed = EngineCatalog(extensions, RepoReader(secureHttp()), saved, scope)
+  val catalog: Catalog = installed
+  val sources: Sources =
+    EngineSources(
+      extensions,
+      installed.installed,
+      Files(folder.toPath() / "sources"),
+      saved,
+      opened = details.state.map { it.manga },
+      progress = combine(details.state, library.state) { page, _ -> page.manga?.let { lists.tracking(it.id) }?.progress ?: 0 },
+      scope,
+      installed::readIcons,
+    )
 
   val listOptions = SavedListOptions(saved)
   val panes = SavedPanes(saved)

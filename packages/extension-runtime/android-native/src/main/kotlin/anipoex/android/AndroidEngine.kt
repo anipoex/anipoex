@@ -44,6 +44,8 @@ class AndroidEngine(app: Application) : Engine {
       "installed" -> engine.installed()
       "uninstall" -> engine.uninstall(text("pkg"))
       "popular" -> engine.popular(text("sourceId"), number("page"))
+      "search" -> engine.search(text("sourceId"), text("query"), number("page"))
+      "mangaWebUrl" -> engine.mangaWebUrl(text("sourceId"), text("mangaUrl"))
       "chapters" ->
         engine.chapters(text("sourceId"), text("mangaUrl"), text("title"), optional("memo"))
       "pages" -> engine.pages(text("sourceId"), text("chapterUrl"), optional("memo"))

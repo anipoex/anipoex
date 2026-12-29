@@ -86,6 +86,9 @@ internal class EngineCatalog(
   override val state: StateFlow<CatalogState> =
     known.map(::shown).flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.Eagerly, shown(known.value))
 
+  val installed: StateFlow<List<InstalledExtension>> =
+    known.map { it.installed }.stateIn(scope, SharingStarted.Eagerly, known.value.installed)
+
   private val mutableProblems = MutableSharedFlow<String>(extraBufferCapacity = 4)
   override val problems: Flow<String> = mutableProblems
 
@@ -105,14 +108,20 @@ internal class EngineCatalog(
     load {
       known.update { it.copy(loading = true) }
       launch {
-        attempt { turn.withLock { keep(engine.installed()) } }
-          ?.let { mutableProblems.tryEmit("Couldn't read your extensions: $it") }
+        readInstalled()?.let { mutableProblems.tryEmit("Couldn't read your extensions: $it") }
       }
       val failed = readRepos()
       if (failed.isNotEmpty()) {
         mutableProblems.tryEmit("Couldn't load ${failed.singleOrNull()?.name ?: "${failed.size} repositories"}")
       }
     }
+
+  private suspend fun readInstalled() = attempt { turn.withLock { keep(engine.installed()) } }
+
+  /** They aren't kept, so each start of the app lacks them until the engine is asked. */
+  fun readIcons() {
+    if (known.value.installed.any { it.icon == null }) scope.launch { readInstalled() }
+  }
 
   override fun check(): Job = if (loading?.isActive == true) loading!! else load { readRepos() }
 
