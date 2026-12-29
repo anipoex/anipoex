@@ -13,10 +13,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -25,7 +22,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.anipoex.shared.detail.Details
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.Waiting
@@ -34,19 +30,17 @@ import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.ui.library.GUTTER
 import com.anipoex.ui.library.WavyProgress
 
-/** Sums the entry up, or invites one; the sheet edits it. */
+/** Sums the entry up, or invites one. */
 @Composable
-internal fun Tracking(library: Library, details: Details, manga: MangaDetail) {
+internal fun Tracking(library: Library, manga: MangaDetail, onEdit: () -> Unit) {
   val state by library.state.collectAsState()
   val form = remember(manga.id, state.revision) { library.tracking(manga.id) }
-  var editing by rememberSaveable { mutableStateOf(false) }
 
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    if (form == null) Button({ editing = true }, Modifier.fillMaxWidth()) { Text("Add to list") }
-    else Card(form, manga.total, state.scale) { editing = true }
+    if (form == null) Button(onEdit, Modifier.fillMaxWidth()) { Text("Add to list") }
+    else Card(form, manga.total, state.scale, onEdit)
     state.waiting.find { it.manga == manga.id }?.let { WaitingNote(it, library) }
   }
-  if (editing) TrackingSheet(library, details, manga, form, state) { editing = false }
 }
 
 @Composable

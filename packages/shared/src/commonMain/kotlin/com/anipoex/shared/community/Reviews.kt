@@ -44,6 +44,9 @@ internal fun MangaReview.review(): Review? =
     Review(id, user?.name ?: "Someone", user?.avatar?.medium, score, rating ?: 0, summary?.trim().orEmpty(), it)
   }
 
+/** All the reviews of a manga, on AniList. */
+fun reviewsUrl(manga: Int) = "https://anilist.co/manga/$manga/reviews"
+
 /** The reviews of the open manga, most helpful first. Call it from the main thread. */
 interface Reviews {
   val state: StateFlow<Paged<Review>>

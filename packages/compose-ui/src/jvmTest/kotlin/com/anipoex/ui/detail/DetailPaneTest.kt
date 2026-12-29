@@ -52,6 +52,9 @@ import com.anipoex.shared.tracking.ReadDates
 import com.anipoex.shared.tracking.ScoreScale
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.shared.tracking.today
+import com.anipoex.ui.community.FakeOpenThread
+import com.anipoex.ui.community.FakeReviews
+import com.anipoex.ui.community.FakeThreads
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -60,7 +63,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-private class OneManga(var form: TrackingForm?, scale: ScoreScale? = ScoreScale.Point10) : Library {
+internal class OneManga(var form: TrackingForm?, scale: ScoreScale? = ScoreScale.Point10) : Library {
   override val state =
     MutableStateFlow(LibraryState(listOf(MangaList("CURRENT", "Reading", 1)), scale = scale, names = listOf("Best")))
   var removed = false
@@ -119,8 +122,8 @@ private val page =
     total = 40,
   )
 
-private class OnePage : Details {
-  override val state = MutableStateFlow(DetailState(page))
+internal class OnePage(manga: MangaDetail = page) : Details {
+  override val state = MutableStateFlow(DetailState(manga))
   var retries = 0
 
   override fun open(manga: Int) = Unit
@@ -139,13 +142,15 @@ private class OnePage : Details {
 class DetailPaneTest {
   private val reading = TrackingForm(ListStatus.Reading, 12, startedAt = today())
   private val details = OnePage()
+  private val reviews = FakeReviews()
+  private val threads = FakeThreads()
 
   private fun app(library: OneManga, width: Int = 412, font: Float = 1f, check: ComposeUiTest.() -> Unit) =
     runComposeUiTest {
       setContent {
         CompositionLocalProvider(LocalDensity provides Density(1f, font)) {
           Box(Modifier.requiredSize(width.dp, 700.dp)) {
-            DetailPane(library, details, Panes(width, compact = true, manga = 1), 1) {}
+            DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread()), Panes(width, compact = true, manga = 1), 1) {}
           }
         }
       }
@@ -232,7 +237,7 @@ class DetailPaneTest {
     var width by mutableStateOf(412)
     setContent {
       Box(Modifier.requiredSize(width.dp, 700.dp)) {
-        DetailPane(library, details, Panes(width, compact = true, manga = 1), 1) {}
+        DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread()), Panes(width, compact = true, manga = 1), 1) {}
       }
     }
     edit("Status")
@@ -240,6 +245,20 @@ class DetailPaneTest {
     width = 900
     waitForIdle()
     onNodeWithText("OK").assertIsEnabled()
+  }
+
+  @Test
+  fun aResizedWindowKeepsTheSheetOpen() = runComposeUiTest {
+    var width by mutableStateOf(412)
+    setContent {
+      Box(Modifier.requiredSize(width.dp, 700.dp)) {
+        DetailPane(DetailModel(OneManga(reading), details, reviews, threads, FakeOpenThread()), Panes(width, compact = true, manga = 1), 1) {}
+      }
+    }
+    tap("12/40")
+    width = 900
+    waitForIdle()
+    onNodeWithText("Custom lists").assertIsDisplayed()
   }
 
   @Test
@@ -273,7 +292,7 @@ class DetailPaneTest {
       }
     val system = owner ?: LocalNavigationEventDispatcherOwner.current!!
     CompositionLocalProvider(LocalWindowInfo provides window, LocalNavigationEventDispatcherOwner provides system) {
-      DetailPane(library, details, Panes(412, compact = true, manga = 1), 1) {}
+      DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread()), Panes(412, compact = true, manga = 1), 1) {}
     }
   }
 
@@ -462,7 +481,7 @@ class DetailPaneTest {
   fun aMangaThatIsGoneStillLeadsBack() = runComposeUiTest {
     val library = OneManga(null).apply { state.value = LibraryState() }
     var panes by mutableStateOf(Panes(963, manga = 1, shown = Shown.Detail))
-    setContent { DetailPane(library, details, panes, 1) { panes = it } }
+    setContent { DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread()), panes, 1) { panes = it } }
     onNodeWithText("Choose a manga").assertIsDisplayed()
     onNodeWithContentDescription("Back").performClick()
     assertEquals(Shown.Both, panes.shown)

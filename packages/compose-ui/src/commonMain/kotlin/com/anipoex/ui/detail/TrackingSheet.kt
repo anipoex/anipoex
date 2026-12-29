@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,10 +67,10 @@ internal fun TrackingSheet(
   library: Library,
   details: Details,
   manga: MangaDetail,
-  tracked: TrackingForm?,
-  state: LibraryState,
   onDismiss: () -> Unit,
 ) {
+  val state by library.state.collectAsState()
+  val tracked = remember(manga.id, state.revision) { library.tracking(manga.id) }
   val form = tracked ?: TrackingForm()
   var editing by remember { mutableStateOf<TrackingField?>(null) }
   // The app's snackbar stays under the sheet.

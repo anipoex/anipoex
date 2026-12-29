@@ -27,6 +27,7 @@ import com.anipoex.shared.Anipoex
 import com.anipoex.shared.extensions.Engine
 import com.anipoex.shared.extensions.Extensions
 import com.anipoex.shared.library.Library
+import com.anipoex.ui.detail.DetailModel
 import com.anipoex.ui.detail.DetailPane
 import com.anipoex.ui.extensions.ExtensionsPage
 import com.anipoex.ui.library.ForgetPages
@@ -58,6 +59,9 @@ fun AnipoexApp(
 ) {
   val extensions = remember(engine) { engine?.let(::Extensions) }
   val library = remember(anipoex) { LibraryModel(anipoex.library, anipoex.listOptions, shortcuts, openSignIn) }
+  val detail = remember(anipoex) {
+    anipoex.run { DetailModel(this.library, details, reviews, threads, openThread) }
+  }
   ForgetPages(library)
   LifecycleResumeEffect(anipoex) {
     anipoex.library.opened()
@@ -75,7 +79,7 @@ fun AnipoexApp(
           LibraryPane(library, session, panes, onChange)
         },
         detail = { panes, manga, onChange ->
-          DetailPane(anipoex.library, anipoex.details, panes, manga, onChange)
+          DetailPane(detail, panes, manga, onChange)
         },
         extensions = { extensions?.let { ExtensionsPage(it) } },
         settings = { SettingsPage(anipoex.session, anipoex.library, openSignIn) },

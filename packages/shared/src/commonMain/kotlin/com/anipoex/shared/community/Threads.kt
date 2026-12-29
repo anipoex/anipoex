@@ -77,7 +77,15 @@ internal fun MangaThread.thread(): ForumThread {
   )
 }
 
-data class ThreadsState(val sort: ThreadSort, val list: Paged<ForumThread> = Paged())
+data class ThreadsState(
+  val sort: ThreadSort,
+  /** Whose they are: another one may have just opened. */
+  val manga: Int? = null,
+  val list: Paged<ForumThread> = Paged(),
+)
+
+/** All the threads of a manga, on AniList. */
+fun forumUrl(manga: Int) = "https://anilist.co/forum/recent?media=$manga"
 
 /** The discussions of a manga. Call it from the main thread. */
 interface Threads {
@@ -132,7 +140,7 @@ internal class AniListThreads(
     if (by == state.value.sort) return
     lists[state.value.sort]?.cancel()
     saved.write(SORT, by.name.lowercase())
-    mutableState.value = ThreadsState(by)
+    mutableState.value = state.value.copy(sort = by)
     show()
   }
 
@@ -146,7 +154,7 @@ internal class AniListThreads(
           aniList.threads(token, manga, sort, page)
         }
       }
-    put(list.list)
+    mutableState.value = ThreadsState(sort, manga, list.list)
     if (list.next == 1) list.more(tapped = true)
   }
 
