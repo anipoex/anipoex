@@ -232,7 +232,7 @@ class OpenThreadTest {
   fun aDeletedThreadLeavesTheList() = forumTest { forum ->
     forum.thread = { json(404, """{"errors":[{"message":"Not Found.","status":404}],"data":{"Thread":null}}""") }
     forum.openFirst()
-    forum.open.state.first { it.gone }
+    forum.open.state.first { it.gone == "This thread no longer exists" }
     assertEquals(listOf(2), forum.list.state.value.list.items.map { it.id })
   }
 

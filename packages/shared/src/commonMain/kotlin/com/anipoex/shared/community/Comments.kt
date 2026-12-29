@@ -1,6 +1,7 @@
 package com.anipoex.shared.community
 
 import com.anipoex.shared.anilist.graphql.ForumRepliesQuery
+import com.anipoex.shared.anilist.graphql.SaveThreadCommentMutation
 
 data class Person(val id: Int, val name: String, val avatar: String?)
 
@@ -15,6 +16,8 @@ data class Comment(
   val liked: Boolean,
   val locked: Boolean,
   val url: String?,
+  /** It stays while others answer it. */
+  val deleted: Boolean = false,
 ) {
   val blocks: List<Block> by lazy { parseMarkdown(text) }
   val hasSpoiler
@@ -40,6 +43,11 @@ internal fun ForumRepliesQuery.ThreadComment.node(): Node? {
     Comment(id, person, text, createdAt.toLong(), likeCount, isLiked == true, isLocked == true, siteUrl),
     nodes(childComments),
   )
+}
+
+internal fun SaveThreadCommentMutation.SaveThreadComment.comment(): Comment? {
+  val person = user?.let { Person(it.id, it.name, it.avatar?.medium) } ?: return null
+  return Comment(id, person, comment ?: return null, createdAt.toLong(), likeCount, isLiked == true, isLocked == true, siteUrl)
 }
 
 /** AniList doesn't type its replies: one that isn't whole goes, with its own. */
@@ -83,6 +91,9 @@ sealed interface ThreadRow {
     val parent: String?,
     /** Its spoilers are shown. */
     val revealed: Boolean,
+    val allowed: Allowed,
+    /** On its way out. */
+    val deleting: Boolean = false,
   ) : ThreadRow {
     override val key
       get() = "${comment.id}"
@@ -129,9 +140,26 @@ object ThreadLayout {
 /** Which lines pass by a row: [guides] has one a level left of it. */
 private class Spot(val indent: Int, val guides: List<Boolean>)
 
+/** What the rows show beside their comments, which are named by their ids. */
+internal class Shown(
+  val unfolded: Set<Int> = emptySet(),
+  val revealed: Set<Int> = emptySet(),
+  val deleting: Set<Int> = emptySet(),
+  /** The viewer. */
+  val me: Int? = null,
+  val locked: Boolean = false,
+) {
+  fun allowed(comment: Comment): Allowed {
+    val mine = comment.person.id == me
+    // The viewer's own thread can go even when it's locked.
+    if (comment.id < 0) return Allowed(reply = !locked, edit = false, remove = mine)
+    val open = !locked && !comment.locked && !comment.deleted
+    return Allowed(reply = open, edit = open && mine, remove = open && mine)
+  }
+}
+
 /** One row for each comment and reply, in reading order. */
-internal fun rows(roots: List<Node>, unfolded: Set<Int>, revealed: Set<Int>): List<ThreadRow> =
-  roots.flatMap { rows(it, it.comment.id in unfolded, revealed) }
+internal fun rows(roots: List<Node>, shown: Shown): List<ThreadRow> = roots.flatMap { rows(it, shown) }
 
 private class Flat(val comment: Comment, val depth: Int, val parent: String?) {
   val indent = minOf(depth, MAX_INDENT)
@@ -140,8 +168,9 @@ private class Flat(val comment: Comment, val depth: Int, val parent: String?) {
 private fun Node.flat(depth: Int = 0, parent: String? = null): List<Flat> =
   listOf(Flat(comment, depth, parent)) + replies.flatMap { it.flat(depth + 1, comment.person.name) }
 
-private fun rows(root: Node, unfolded: Boolean, revealed: Set<Int>): List<ThreadRow> {
+private fun rows(root: Node, state: Shown): List<ThreadRow> {
   val all = root.flat()
+  val unfolded = root.comment.id in state.unfolded
   val shown = 1 + SHOWN_REPLIES
   // "View 1 more reply" would take the room of the reply itself.
   val folds = all.size > shown + 1
@@ -158,7 +187,9 @@ private fun rows(root: Node, unfolded: Boolean, revealed: Set<Int>): List<Thread
         lines(spots[index], opens),
         replyTo = flat.parent.takeIf { flat.depth > MAX_INDENT },
         parent = flat.parent,
-        revealed = flat.comment.id in revealed,
+        revealed = flat.comment.id in state.revealed,
+        allowed = state.allowed(flat.comment),
+        deleting = flat.comment.id in state.deleting,
       )
     }
   if (!folds) return rows

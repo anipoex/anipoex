@@ -1,6 +1,8 @@
 package com.anipoex.shared.anilist
 
 import com.anipoex.shared.Env
+import com.anipoex.shared.anilist.graphql.DeleteThreadCommentMutation
+import com.anipoex.shared.anilist.graphql.DeleteThreadMutation
 import com.anipoex.shared.anilist.graphql.DeleteTrackingMutation
 import com.anipoex.shared.anilist.graphql.ForumRepliesQuery
 import com.anipoex.shared.anilist.graphql.KnownMangaQuery
@@ -10,16 +12,24 @@ import com.anipoex.shared.anilist.graphql.MangaReadDatesQuery
 import com.anipoex.shared.anilist.graphql.MangaReviewsQuery
 import com.anipoex.shared.anilist.graphql.MangaThreadsQuery
 import com.anipoex.shared.anilist.graphql.OneThreadQuery
+import com.anipoex.shared.anilist.graphql.SaveThreadCommentMutation
+import com.anipoex.shared.anilist.graphql.SaveThreadMutation
 import com.anipoex.shared.anilist.graphql.SaveTrackingMutation
 import com.anipoex.shared.anilist.graphql.SetCustomListsMutation
+import com.anipoex.shared.anilist.graphql.ToggleLikeMutation
+import com.anipoex.shared.anilist.graphql.ToggleThreadSubscriptionMutation
 import com.anipoex.shared.anilist.graphql.ViewerQuery
 import com.anipoex.shared.anilist.graphql.cache.Cache.cache
 import com.anipoex.shared.anilist.graphql.type.FuzzyDateInput
+import com.anipoex.shared.anilist.graphql.type.LikeableType
+import com.anipoex.shared.community.Comment
 import com.anipoex.shared.community.ForumThread
+import com.anipoex.shared.community.Like
 import com.anipoex.shared.community.Node
 import com.anipoex.shared.community.Page
 import com.anipoex.shared.community.Review
 import com.anipoex.shared.community.ThreadSort
+import com.anipoex.shared.community.comment
 import com.anipoex.shared.community.node
 import com.anipoex.shared.community.review
 import com.anipoex.shared.community.thread
@@ -53,6 +63,7 @@ import com.apollographql.cache.normalized.api.NormalizedCacheFactory
 import com.apollographql.cache.normalized.apolloStore
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
+import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -166,6 +177,59 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
     send(client.mutation(SetCustomListsMutation(Optional.present(names))), token).UpdateUser ?: throw ChangeRefused(null)
   }
 
+  /** Never sent twice by itself, like the rest of what is written: it could post it again. */
+  suspend fun comment(token: String, thread: Int, parent: Int?, text: String): Comment =
+    send(
+        client.mutation(
+          SaveThreadCommentMutation(
+            threadId = Optional.present(thread),
+            parentCommentId = Optional.presentIfNotNull(parent),
+            comment = Optional.present(text),
+          )
+        ),
+        token,
+      )
+      .SaveThreadComment
+      ?.comment() ?: throw ChangeRefused(null)
+
+  suspend fun editComment(token: String, comment: Int, text: String) {
+    val change = SaveThreadCommentMutation(id = Optional.present(comment), comment = Optional.present(text))
+    send(client.mutation(change), token).SaveThreadComment ?: throw ChangeRefused(null)
+  }
+
+  suspend fun deleteComment(token: String, comment: Int) {
+    val answer = send(client.mutation(DeleteThreadCommentMutation(comment)), token)
+    if (answer.DeleteThreadComment?.deleted != true) throw ChangeRefused(null)
+  }
+
+  suspend fun startThread(token: String, manga: Int, title: String, post: String): ForumThread {
+    val change =
+      SaveThreadMutation(
+        title = title,
+        body = post,
+        categories = Optional.present(listOf(MANGA_FORUM)),
+        mediaCategories = Optional.present(listOf(manga)),
+      )
+    return send(client.mutation(change), token).SaveThread?.mangaThread?.thread() ?: throw ChangeRefused(null)
+  }
+
+  suspend fun deleteThread(token: String, thread: Int) {
+    if (send(client.mutation(DeleteThreadMutation(thread)), token).DeleteThread?.deleted != true) throw ChangeRefused(null)
+  }
+
+  /** [comment] is negative for the opening post of a thread. */
+  suspend fun flipLike(token: String, comment: Int): Like {
+    val type = if (comment < 0) LikeableType.THREAD else LikeableType.THREAD_COMMENT
+    val answer = send(client.mutation(ToggleLikeMutation(abs(comment), type)), token).ToggleLikeV2
+    return answer?.onThreadComment?.let { Like(it.isLiked == true, it.likeCount) }
+      ?: answer?.onThread?.let { Like(it.isLiked == true, it.likeCount) }
+      ?: throw ChangeRefused(null)
+  }
+
+  suspend fun subscribe(token: String, thread: Int, yes: Boolean) {
+    send(client.mutation(ToggleThreadSubscriptionMutation(thread, yes)), token).ToggleThreadSubscription ?: throw ChangeRefused(null)
+  }
+
   suspend fun forget() {
     client.apolloStore.clearAll()
   }
@@ -200,6 +264,9 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
   private suspend fun <D : Query.Data> known(query: Query<D>): D? =
     client.query(query).fetchPolicy(FetchPolicy.CacheOnly).execute().data
 }
+
+/** Every thread about a manga is in it, beside its manga. */
+private const val MANGA_FORUM = 2
 
 private fun ViewerQuery.Data.viewer() = Viewer?.let { Viewer(it.id, it.name, it.avatar?.large) }
 

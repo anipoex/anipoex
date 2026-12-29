@@ -2,6 +2,7 @@ package com.anipoex.shared.session
 
 import com.anipoex.shared.Env
 import com.anipoex.shared.anilist.AniList
+import com.anipoex.shared.anilist.ChangeRefused
 import com.anipoex.shared.anilist.TokenRefused
 import com.apollographql.apollo.exception.ApolloException
 import kotlinx.coroutines.CoroutineScope
@@ -105,6 +106,16 @@ internal constructor(
       null
     }
   }
+
+  /** Null too when AniList didn't take it or didn't answer. */
+  internal suspend fun <T> tried(change: suspend (token: String) -> T): T? =
+    try {
+      ask(change)
+    } catch (_: ApolloException) {
+      null
+    } catch (_: ChangeRefused) {
+      null
+    }
 
   internal fun refused(asked: String) {
     if (token == asked) signOut("AniList ended this session. Sign in again.")

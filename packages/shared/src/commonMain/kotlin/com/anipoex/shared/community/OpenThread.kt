@@ -10,7 +10,9 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -26,8 +28,9 @@ data class OpenThreadState(
   val canJump: Boolean = false,
   /** It began at the last page, not at the first. */
   val jumped: Boolean = false,
-  /** Someone deleted it: there is nothing left to show. */
-  val gone: Boolean = false,
+  /** It was deleted, and this says so: there is nothing left to show. */
+  val gone: String? = null,
+  val writing: Writing = Writing(),
 )
 
 /** Untouched for this long, it asks for nothing. */
@@ -60,7 +63,33 @@ interface OpenThread {
   fun toggleFold(root: Int)
 
   fun toggleSpoilers(comment: Int)
+
+  /** What went wrong, for a passing message. */
+  val problems: SharedFlow<String>
+
+  fun reply(to: Comment)
+
+  /** Fills the field with it; the draft it had comes back after. */
+  fun edit(comment: Comment)
+
+  /** Back to a comment on the thread; the draft stays. */
+  fun cancel()
+
+  /** What the field holds, as it's typed. */
+  fun draft(text: String)
+
+  fun send()
+
+  fun like(comment: Comment)
+
+  /** The thread itself, when it's the opening post. The user already said yes. */
+  fun remove(comment: Comment)
+
+  fun subscribe(yes: Boolean)
 }
+
+private const val PER_PAGE = 25
+private const val DELETED = "Comment deleted"
 
 internal class AniListOpenThread(
   private val aniList: AniList,
@@ -87,6 +116,24 @@ internal class AniListOpenThread(
   private var heldUntil = Instant.DISTANT_PAST
   private var front = true
 
+  private val mutableProblems = MutableSharedFlow<String>(extraBufferCapacity = 1)
+  override val problems: SharedFlow<String> = mutableProblems
+
+  private val likes =
+    Likes(
+      scope,
+      send = { comment -> session.tried { aniList.flipLike(it, comment) } },
+      show = { comment, like -> change(comment) { it.copy(liked = like.liked, likes = like.count) } },
+      failed = { problem("Couldn't change the like") },
+    )
+  private var draft = ""
+  /** What the field had when an edit began. */
+  private var kept: String? = null
+  private var deleting = emptySet<Int>()
+
+  private val writing
+    get() = state.value.writing
+
   override fun open(thread: ForumThread) {
     close()
     mutableState.value = OpenThreadState(thread)
@@ -107,6 +154,9 @@ internal class AniListOpenThread(
     pages = null
     unfolded = emptySet()
     revealed = emptySet()
+    deleting = emptySet()
+    draft = ""
+    kept = null
     mutableState.value = OpenThreadState()
   }
 
@@ -172,21 +222,185 @@ internal class AniListOpenThread(
     try {
       session.ask { aniList.thread(it, id) }?.let(::put)
     } catch (_: Gone) {
-      gone(id)
+      gone(id, "This thread no longer exists")
     } catch (_: ApolloException) {
       // What the row said stays.
     }
   }
 
-  private fun gone(id: Int) {
+  private fun gone(id: Int, why: String) {
     threads.remove(id)
+    if (state.value.thread?.id != id) return
     pages?.cancel()
     work?.cancel()
-    mutableState.value = state.value.copy(gone = true)
+    mutableState.value = state.value.copy(gone = why)
+  }
+
+  override fun reply(to: Comment) {
+    aim(if (to.id < 0) Target.Thread else Target.Reply(to.id, to.person.name))
+  }
+
+  override fun edit(comment: Comment) {
+    aim(Target.Edit(comment.id))
+  }
+
+  override fun cancel() = aim(Target.Thread, focus = false)
+
+  private fun aim(target: Target, focus: Boolean = true) {
+    used()
+    val before = writing
+    val status = if (before.status == SendStatus.Sending) before.status else SendStatus.Idle
+    write(before.copy(target = target, status = status, focus = before.focus + if (focus) 1 else 0))
+    if (target == before.target) return
+    if (target is Target.Edit) {
+      if (kept == null) kept = draft
+      fill(pages?.list?.items?.find(target.comment)?.comment?.text.orEmpty())
+    } else {
+      kept?.let(::fill)
+      kept = null
+    }
+  }
+
+  private fun fill(text: String) {
+    draft = text
+    write(writing.copy(fill = Fill(text, writing.fill.turn + 1)))
+  }
+
+  override fun draft(text: String) {
+    used()
+    draft = text
+    write(writing)
+  }
+
+  private fun write(next: Writing) {
+    val drafted = draft.isNotBlank()
+    mutableState.value =
+      state.value.copy(
+        writing =
+          next.copy(
+            canSend = drafted && next.status != SendStatus.Sending,
+            leaving =
+              leavingComment(next.status, drafted, deletingThread = deleting.any { it < 0 }, deletingComment = deleting.any { it > 0 }),
+          )
+      )
+  }
+
+  override fun send() {
+    val thread = state.value.thread ?: return
+    val text = draft
+    val target = writing.target
+    if (!writing.canSend) return
+    write(writing.copy(status = SendStatus.Sending))
+    scope.launch {
+      val sent = session.tried { deliver(it, thread.id, target, text.trim()) } != null
+      // Closed meanwhile, or another one is open.
+      if (state.value.thread?.id != thread.id) return@launch
+      write(writing.copy(status = if (sent) SendStatus.Idle else SendStatus.Failed))
+      if (!sent) return@launch
+      // Text typed, or another comment chosen, while it flew stays.
+      if (draft == text) fill("")
+      if (writing.target == target) cancel()
+    }
+  }
+
+  private suspend fun deliver(token: String, thread: Int, target: Target, text: String) {
+    if (target is Target.Edit) {
+      aniList.editComment(token, target.comment, text)
+      change(target.comment) { it.copy(text = text) }
+      return
+    }
+    val parent = (target as? Target.Reply)?.comment
+    val saved = Node(aniList.comment(token, thread, parent, text))
+    count(thread, 1)
+    if (state.value.thread?.id == thread) add(saved, parent)
+  }
+
+  private fun add(saved: Node, parent: Int?) {
+    val pages = pages ?: return
+    val items = pages.list.items
+    if (parent != null) {
+      items.find { it.holds(parent) }?.let { unfolded += it.comment.id }
+      pages.edit { list -> list.copy(items = list.items.edited(parent) { it.copy(replies = it.replies + saved) }) }
+    } else if (pages.list.ended && !(items.isNotEmpty() && items.size % PER_PAGE == 0)) {
+      pages.edit { list -> list.copy(items = list.items.filter { it.comment.id != saved.comment.id } + saved) }
+    } else if (pages.list.ended) {
+      // The last page was full, so it began the next one.
+      pages.edit { it.copy(ended = false) }
+      pages.more(tapped = true)
+    }
+  }
+
+  override fun like(comment: Comment) {
+    used()
+    likes.tap(comment.id, Like(comment.liked, comment.likes))
+  }
+
+  override fun remove(comment: Comment) {
+    val thread = state.value.thread?.id ?: return
+    if (comment.id in deleting) return
+    deleting += comment.id
+    write(writing)
+    show()
+    scope.launch {
+      val deleted =
+        session.tried {
+          if (comment.id < 0) aniList.deleteThread(it, thread) else aniList.deleteComment(it, comment.id)
+        } != null
+      if (state.value.thread?.id == thread) {
+        deleting -= comment.id
+        write(writing)
+        show()
+      }
+      when {
+        !deleted -> problem(if (comment.id < 0) "Couldn't delete the thread" else "Couldn't delete the comment")
+        comment.id < 0 -> gone(thread, "Thread deleted")
+        else -> {
+          if (writing.target.comment == comment.id) cancel()
+          pages?.edit { list ->
+            list.copy(
+              items =
+                list.items.edited(comment.id) { node ->
+                  node.copy(comment = node.comment.copy(text = DELETED, deleted = true)).takeIf { node.replies.isNotEmpty() }
+                }
+            )
+          }
+          count(thread, -1)
+        }
+      }
+    }
+  }
+
+  override fun subscribe(yes: Boolean) {
+    val thread = state.value.thread ?: return
+    if (thread.subscribed == yes) return
+    put(thread.copy(subscribed = yes))
+    scope.launch {
+      if (session.tried { aniList.subscribe(it, thread.id, yes) } != null) return@launch
+      find(thread.id)?.let { put(it.copy(subscribed = !yes)) }
+      problem("Couldn't change the subscription")
+    }
+  }
+
+  /** The list may have been read again without it. */
+  private fun find(thread: Int) = state.value.thread?.takeIf { it.id == thread } ?: threads.find(thread)
+
+  private fun problem(what: String) {
+    mutableProblems.tryEmit(what)
+  }
+
+  /** A comment, a reply or, by its negative id, a thread's post, wherever it shows. */
+  private fun change(comment: Int, change: (Comment) -> Comment) {
+    if (comment < 0) find(-comment)?.let { put(it.copy(post = it.post?.let(change))) }
+    else pages?.edit { list -> list.copy(items = list.items.edited(comment) { it.copy(comment = change(it.comment)) }) }
+  }
+
+  private fun count(thread: Int, more: Int) {
+    find(thread)?.let { put(it.copy(comments = maxOf(0, it.comments + more))) }
   }
 
   private fun put(thread: ForumThread) {
     threads.replace(thread)
+    if (state.value.thread?.id != thread.id) return
     mutableState.value = state.value.copy(thread = thread)
     show()
   }
@@ -205,10 +419,10 @@ internal class AniListOpenThread(
         if (error.limited) heldUntil = now() + HOLD
         return
       }
-    // The user paged or jumped meanwhile.
-    if (this.pages !== pages || pages.next != asked + 1 || pages.list.loading) return
+    // The user paged, jumped or wrote meanwhile, and this may not have it.
+    if (this.pages !== pages || pages.list !== had) return
     last = lastPage
-    val known = pages.list.items.mapTo(mutableSetOf()) { it.comment.id }
+    val known = had.items.mapTo(mutableSetOf()) { it.comment.id }
     fresh += page.items.count { it.comment.id !in known }
     if (had.ended && page.next) freshPage = true
     pages.edit { it.copy(merged(it.items, page.items), ended = !page.next) }
@@ -218,10 +432,11 @@ internal class AniListOpenThread(
     val thread = state.value.thread ?: return
     val pages = pages ?: return
     val list = pages.list
-    val rows = rows(list.items, unfolded, revealed)
+    val shown = Shown(unfolded, revealed, deleting, session.viewer?.id, thread.locked)
+    val rows = rows(list.items, shown)
     mutableState.value =
       state.value.copy(
-        post = thread.post?.let { rows(listOf(Node(it)), emptySet(), revealed).single() as ThreadRow.Reply },
+        post = thread.post?.let { rows(listOf(Node(it)), shown).single() as ThreadRow.Reply },
         comments = Paged(rows, list.loading, list.failed, list.paused, list.ended),
         fresh = if (fresh > 0) "$fresh new ${if (fresh == 1) "comment" else "comments"}" else "New comments".takeIf { freshPage },
         canJump = start == 1 && last >= pages.next,

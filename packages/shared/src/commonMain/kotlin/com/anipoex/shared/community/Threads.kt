@@ -9,6 +9,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -89,6 +90,9 @@ interface Threads {
   fun more(tapped: Boolean = false)
 
   fun sort(by: ThreadSort)
+
+  /** Posts a new thread, even if who asked goes away; null when AniList didn't take it. */
+  suspend fun start(title: String, post: String): ForumThread?
 }
 
 private const val SORT = "device.threadSort"
@@ -158,6 +162,25 @@ internal class AniListThreads(
   fun replace(thread: ForumThread) = edit { items -> items.map { if (it.id == thread.id) thread else it } }
 
   fun remove(thread: Int) = edit { items -> items.filter { it.id != thread } }
+
+  override suspend fun start(title: String, post: String): ForumThread? {
+    val open = opened ?: return null
+    return scope
+      .async {
+        session.tried { aniList.startThread(it, open.first, title.trim(), post.trim()) }?.also { if (opened == open) add(it) }
+      }
+      .await()
+  }
+
+  /** First after the pinned ones. Popular counts comments, so it waits for its next read. */
+  private fun add(thread: ForumThread) {
+    for (sort in listOf(ThreadSort.Latest, ThreadSort.New)) {
+      lists[sort]?.edit { list ->
+        val (pinned, rest) = list.items.filter { it.id != thread.id }.partition(ForumThread::pinned)
+        list.copy(items = pinned + thread + rest)
+      }
+    }
+  }
 
   private fun edit(change: (List<ForumThread>) -> List<ForumThread>) {
     lists.values.forEach { list -> list.edit { it.copy(items = change(it.items)) } }

@@ -15,7 +15,7 @@ internal fun node(id: Int, vararg replies: Node, text: String = "c$id") =
 class CommentsTest {
   /** 1 › 2 › 3 › 4, then 2's sibling 5 › 6. */
   private val tree = node(1, node(2, node(3, node(4))), node(5, node(6)))
-  private val open = rows(listOf(tree), unfolded = setOf(1), revealed = emptySet())
+  private val open = rows(listOf(tree), Shown(unfolded = setOf(1)))
   private val replies = open.filterIsInstance<ThreadRow.Reply>()
 
   @Test
@@ -37,12 +37,12 @@ class CommentsTest {
 
   @Test
   fun longRepliesFoldToTwo() {
-    val folded = rows(listOf(tree), emptySet(), emptySet())
+    val folded = rows(listOf(tree), Shown())
     assertEquals(listOf("1", "2", "3", "fold-1"), folded.map { it.key })
     assertEquals("View 3 more replies", (folded.last() as ThreadRow.Fold).label)
     assertEquals(listOf("1", "2", "3", "fold-1", "4"), open.map { it.key }.take(5), "it stays in place")
     val short = node(1, node(2), node(3), node(4))
-    assertEquals(4, rows(listOf(short), emptySet(), emptySet()).size, "never for just one more")
+    assertEquals(4, rows(listOf(short), Shown()).size, "never for just one more")
   }
 
   @Test
@@ -61,7 +61,7 @@ class CommentsTest {
   fun anOpenFoldPassesTheLinesOn() {
     val fold = open.filterIsInstance<ThreadRow.Fold>().single()
     assertEquals(listOf<Int?>(null, null), fold.lines.filter { it.width == 2 }.map { it.height })
-    val chain = rows(listOf(node(1, node(2, node(3, node(4, node(5)))))), setOf(1), emptySet())
+    val chain = rows(listOf(node(1, node(2, node(3, node(4, node(5)))))), Shown(setOf(1)))
     assertEquals(listOf(47), chain[3].lines.filter { it.width == 2 }.map { it.x }, "nothing continues at the first level")
   }
 
@@ -69,7 +69,7 @@ class CommentsTest {
   fun aCommentIsReadAsOneSentence() {
     val at = Clock.System.now().epochSeconds - 3700
     val comment = node(2, text = "Same").comment.copy(createdAt = at, likes = 2)
-    val row = ThreadRow.Reply(comment, 1, emptyList(), null, "user-3", revealed = false)
+    val row = ThreadRow.Reply(comment, 1, emptyList(), null, "user-3", revealed = false, Shown().allowed(comment))
     assertEquals("user-2, reply to user-3, 1 hour ago: Same. 2 likes", row.spoken)
   }
 
@@ -84,6 +84,6 @@ class CommentsTest {
   fun aVeryLongThreadIsQuick() {
     val chain = (2..400).fold(node(1)) { inner, id -> node(id, inner) }
     val wide = Node(node(500).comment, (501..3000).map { node(it) })
-    assertTrue(rows(listOf(chain, wide), setOf(400, 500), emptySet()).size > 2900)
+    assertTrue(rows(listOf(chain, wide), Shown(setOf(400, 500))).size > 2900)
   }
 }
