@@ -101,6 +101,13 @@ put back: dropping a change is enough.
   is sent later asks for the library first, so an entry deleted elsewhere drops its edits.
 - **Refused** on its first try: said and dropped. One that had already waited stays:
   Settings lists it, and the manga's page has Retry and Discard.
+- **Batches**: select mode writes all its manga at once, with the
+  [tracking rules](../concepts/tracking-rules.md) already applied, and sends them one by
+  one. A refused one stays and waits in Settings, even on its first try.
+- **Custom lists**: a rename or delete on its way is kept apart, under
+  `relisting.<AniList user id>`, with the lists of each manga a delete moves. Once AniList's
+  names say it happened, the waiting changes speak of the lists as they are now, and those
+  manga get a change that sends their lists even if AniList seems to have them already.
 - **Signing out** keeps it for that account, which finds it on signing in again; no other
   account sees or sends it.
-- Not there yet: batches, the reader's progress, Undo and adding manga with no AniList id.
+- Not there yet: the reader's progress, Undo and adding manga with no AniList id.

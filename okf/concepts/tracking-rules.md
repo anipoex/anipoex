@@ -43,7 +43,9 @@ it from there:
 A status picked for several manga in the manga list's select mode applies the same table
 when it is sent, over each AniList entry as it is then: Completed fills the progress and,
 if empty, the dates. Those dates are today: the batch doesn't read the activity, which
-would cost one more request per manga.
+would cost one more request per manga. The native apps apply the table when the status is
+picked, over the entries as shown, so the result is on screen before it is sent; a manga
+that already has the status is left alone.
 
 Days are the device's local calendar days. OK waits for the activity when the change
 completes the entry, so it can't save today's date while it loads. The reader's own Completed (reaching the last chapter) still

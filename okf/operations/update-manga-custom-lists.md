@@ -22,9 +22,11 @@ whole array of names.
   in the deleted list or a later one again with
   [SaveMangaTracking](save-manga-tracking.md) (`customLists` only), one at a time; a
   failed one doesn't stop the rest.
-- The native apps only make lists so far, from the tracking sheet: the names are read
-  anew, a name the account has in any case isn't sent, and without an answer nothing
-  is kept for later.
+- The native apps make lists from the tracking sheet too, and none of it waits for a
+  connection. Before the names of a rename or a delete go out, the change is written down
+  ([Pending entries](../stores/pending-progress.md)): with no answer, the names AniList
+  gives next say whether it happened. The entries to save again after a delete are kept
+  there too, so closing the app halfway loses none.
 - Returns the user with the new names, which Apollo merges into the cached counts'
   user; deleting also drops the list's cached groups.
 - Error toasts: "Couldn't create the list", "Couldn't rename the list", "Couldn't

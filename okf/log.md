@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-29
+
+* **The native apps change many manga at once and manage the custom lists**: the tracking rules apply when a status is picked, and a rename or delete with no answer is settled by the names AniList gives next. Updated [Custom list](concepts/custom-list.md), [Tracking rules](concepts/tracking-rules.md), [SaveMangaTracking](operations/save-manga-tracking.md), [UpdateMangaCustomLists](operations/update-manga-custom-lists.md) and [Pending entries](stores/pending-progress.md).
+
 ## 2026-12-28
 
 * **The native apps show the community**: the figures behind the cover, the reviews, and the discussions to read, answer and start. They keep threads and comments in memory only, and read a thread again as it opens. Updated [Community stats](concepts/community-stats.md), [MangaDetail](operations/manga-detail.md), [MangaReviews](operations/manga-reviews.md), [MangaThreads](operations/manga-threads.md), [ForumReplies](operations/thread-comments.md) and [Thread](operations/thread.md).

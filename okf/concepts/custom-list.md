@@ -48,6 +48,8 @@ hides a manga from its status (AniList's `hiddenFromStatusLists`).
   would land on positions that may have moved. A rename keeps its manga, since it
   stays at its position. Deleting one keeps its manga under their status; while its
   entries are saved again its row shows a loader, and another delete or rename waits. After each change the counts are read again, quietly: a new list can
-  come back holding manga a list deleted elsewhere left at its position.
+  come back holding manga a list deleted elsewhere left at its position. In the native
+  apps the loader ends with the names, and the entries go out behind; the open list stays
+  open when renamed, and gives way to Reading when deleted.
 - AniList takes a name twice; the app shows it once but sends every name back as
   AniList has them, so the lists after a repeat don't move.

@@ -19,7 +19,7 @@ Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt
 | Folder | What it does |
 |---|---|
 | `session` | Signs in and out, and remembers who you are so the app opens offline. Signing out or changing account empties the local copy of AniList. |
-| `library` | Your lists: search, filters, order, how many columns fit, and the text of each card. Also sends your changes. |
+| `library` | Your lists: search, filters, order, how many columns fit, and the text of each card. Also what is selected, your changes to one manga or many, and the custom lists. |
 | `detail` | The page of one manga, and the dates your activity says you read it. |
 | `community` | What readers say of a manga: the figures, the reviews and the discussions, with what you write in them. Kept in memory only. |
 | `layout` | How the library and the open manga share the window, and what dragging the divider does. |

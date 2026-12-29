@@ -50,5 +50,7 @@ with these differences:
   ([tracking rules](../concepts/tracking-rules.md)) before they are saved.
 - An entry added with any field but the status is saved as Reading.
 - A refusal is said inside the sheet while it is open.
+- Select mode sends one save per manga, one after another. Refusals are said once at the
+  end, with how many, and wait in Settings.
 - An entry created or deleted makes the app ask for the
   [library](manga-list.md) again.
