@@ -42,9 +42,7 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
   val threads: Threads = forum
   val openThread: OpenThread = AniListOpenThread(aniList, session, forum, scope)
 
-  /** Asks the engine only when needed: Java takes a moment to start. */
-  val extensions = Extensions(engine)
-  val catalog: Catalog = EngineCatalog(extensions, RepoReader(DefaultHttpEngine()), saved, scope)
+  val catalog: Catalog = EngineCatalog(Extensions(engine), RepoReader(DefaultHttpEngine()), saved, scope)
 
   val listOptions = SavedListOptions(saved)
   val panes = SavedPanes(saved)

@@ -51,7 +51,7 @@ fun uninstalling(extension: Extension) =
   Confirm(
     "Uninstall ${extension.name}?",
     if (extension.repo == null) "No repository lists it right now, so you may not be able to install it again."
-    else "You can install it again from Available.",
+    else "You can install it again from its repository.",
     confirm = "Uninstall",
     cancel = "Cancel",
     destructive = true,

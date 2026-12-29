@@ -9,6 +9,7 @@ struct AdaptiveShell: View {
   var body: some View {
     @Bindable var library = app.library
     @Bindable var community = app.community
+    @Bindable var extensions = app.extensions
     GeometryReader { window in
       let compact = PanesKt.isCompact(
         windowWidth: Int32(window.size.width), windowHeight: Int32(window.size.height))
@@ -20,7 +21,7 @@ struct AdaptiveShell: View {
         } detail: {
           switch tab {
           case .home: Text("Home")
-          case .extensions: ExtensionsPage(extensions: app.extensions)
+          case .extensions: ExtensionsPage(model: app.extensions)
           case .settings: SettingsPage(model: app.session, library: app.library)
           case .list(let key): manga(key, landscape: landscape, compact: compact)
           }
@@ -32,8 +33,9 @@ struct AdaptiveShell: View {
             manga(app.library.list, landscape: landscape, compact: compact)
           }
           Tab("Extensions", systemImage: "puzzlepiece.extension", value: Place.extensions) {
-            ExtensionsPage(extensions: app.extensions)
+            ExtensionsPage(model: app.extensions)
           }
+          .badge(Int(app.extensions.state.updates))
           Tab("Settings", systemImage: "gearshape", value: Place.settings) {
             SettingsPage(model: app.session, library: app.library)
           }
@@ -47,6 +49,7 @@ struct AdaptiveShell: View {
       app.panes.write(panes: panes)
     }
     .onAppear { panes = panes ?? app.panes.read() }
+    .onChange(of: tab) { app.inExtensions = tab == .extensions }
     .onChange(of: app.library.state.lists.map(\.key), follow)
     .onChange(of: app.library.searches) { showLibrary() }
     .onChange(of: app.library.query) { if !app.library.query.isEmpty { showLibrary() } }
@@ -65,9 +68,11 @@ struct AdaptiveShell: View {
       }
     }
     .sheet(isPresented: $library.managing) { ManageListsSheet(model: app.library) }
+    .sheet(isPresented: $extensions.managing) { ReposSheet(model: app.extensions) }
     // Here, as a change can fail long after its sheet closed.
     .tell($library.problem, when: !app.library.editing && !app.library.managing)
     .tell($community.problem, when: !app.community.inSheet)
+    .tell($extensions.problem, when: !extensions.managing)
   }
 
   /// Out from under a manga that fills the pane.
@@ -110,7 +115,8 @@ struct AdaptiveShell: View {
           }
         }
         Section {
-          Label("Extensions", systemImage: "puzzlepiece.extension").tag(Place.extensions)
+          Label("Extensions", systemImage: "puzzlepiece.extension")
+            .badge(Int(app.extensions.state.updates)).tag(Place.extensions)
           Label("Settings", systemImage: "gearshape").tag(Place.settings)
         }
       }

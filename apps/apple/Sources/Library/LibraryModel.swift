@@ -3,7 +3,7 @@ import Shared
 
 /// The library and how the user looks at it, whichever view shows it.
 @MainActor @Observable
-final class LibraryModel {
+final class LibraryModel: Searchable {
   @ObservationIgnored let library: any Library
   @ObservationIgnored private let saved: SavedListOptions
   private(set) var state: LibraryState
@@ -12,7 +12,6 @@ final class LibraryModel {
   /// Where there is no sidebar to choose it from.
   var list = "CURRENT" { didSet { selection = .none } }
   var selection = Selection.none
-  /// What is typed; `query` is what the list answers, once the typing stops.
   var search = ""
   var query = ""
   var genres: [String: String] = [:]
@@ -22,7 +21,6 @@ final class LibraryModel {
   var editing = false
   /// Whether the custom lists' sheet is open.
   var managing = false
-  /// Counts the requests, so asking twice focuses the field twice.
   private(set) var searches = 0
 
   /// The first manga on screen of each list, for the view that shows it next.

@@ -1,101 +1,191 @@
 import Shared
 import SwiftUI
 
-/// Provisional: walks from a source to a page, to try the engine on each system.
 struct ExtensionsPage: View {
-  let extensions: Extensions
+  @Bindable var model: ExtensionsModel
+  #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var width
+  #endif
 
   var body: some View {
     NavigationStack {
-      Loading { try await extensions.sources() } content: { sources in
-        List(sources, id: \.id) { source in
-          NavigationLink("\(source.name) (\(source.lang))") { PopularPage(extensions: extensions, source: source) }
+      content
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle("Extensions")
+        .modifier(Search(model: model, prompt: "Search extensions"))
+        .toolbar {
+          ToolbarItem { ExtensionFilterMenu(model: model) }
+          ToolbarItem { Button("Repositories", systemImage: "shippingbox") { model.managing = true } }
         }
-      }
-      .navigationTitle("Extensions")
-    }
-  }
-}
-
-private struct PopularPage: View {
-  let extensions: Extensions
-  let source: Source
-
-  var body: some View {
-    Loading { try await extensions.popular(source: source) } content: { found in
-      List(found, id: \.url) { manga in
-        NavigationLink(manga.title) { ChaptersPage(extensions: extensions, source: source, manga: manga) }
-      }
-    }
-    .navigationTitle(source.name)
-  }
-}
-
-private struct ChaptersPage: View {
-  let extensions: Extensions
-  let source: Source
-  let manga: SourceManga
-
-  var body: some View {
-    Loading { try await extensions.chapters(source: source, manga: manga) } content: { chapters in
-      List(chapters, id: \.url) { chapter in
-        NavigationLink(chapter.name) {
-          Loading { try await extensions.open(source: source, chapter: chapter) } content: { PagesView(chapter: $0) }
-            .navigationTitle(chapter.name)
+        .ask(
+          Binding(
+            get: { model.leaving.map(ExtensionKt.uninstalling(extension:)) },
+            set: { if $0 == nil { model.leaving = nil } })
+        ) {
+          if let item = model.leaving { _ = model.catalog.uninstall(pkg: item.pkg) }
         }
+    }
+    .onAppear { model.opened() }
+  }
+
+  @ViewBuilder private var content: some View {
+    let state = model.state
+    let sections = state.sections(filter: model.filter, language: model.language, search: model.query)
+    Group {
+      if !sections.isEmpty {
+        list(sections)
+      } else if state.loading {
+        ProgressView().accessibilityLabel("Loading extensions")
+      } else {
+        #if os(iOS)
+          // Only what scrolls can be pulled to refresh.
+          ScrollView { nothing.containerRelativeFrame(.vertical) }
+        #else
+          nothing
+        #endif
       }
     }
-    .navigationTitle(manga.title)
+    #if os(iOS)
+      .refreshable { await model.refresh() }
+    #endif
   }
-}
 
-private struct PagesView: View {
-  let chapter: OpenChapter
-
-  var body: some View {
-    ScrollView {
-      LazyVStack(spacing: 0) {
-        ForEach(0..<Int(chapter.size), id: \.self) { index in
-          Loading { try await chapter.image(index: Int32(index)) } content: { file in
-            AsyncImage(url: URL(string: file)) { $0.resizable().scaledToFit() } placeholder: { ProgressView() }
-              .accessibilityLabel("Page \(index + 1)")
+  @ViewBuilder private func list(_ sections: [ExtensionSection]) -> some View {
+    #if os(iOS)
+      if width == .compact {
+        List {
+          ForEach(sections, id: \.title) { section in
+            Section {
+              ForEach(section.extensions, id: \.pkg) { item in
+                ExtensionRow(item: item, model: model)
+                  .swipeActions(allowsFullSwipe: false) {
+                    if item.installed, item.operation == nil {
+                      // Not `.destructive`, which takes the row away before asking.
+                      Button("Uninstall", systemImage: "trash") { model.leaving = item }.tint(.red)
+                    }
+                  }
+              }
+            } header: {
+              ExtensionsTitle(section: section, model: model)
+            }
           }
-          .frame(minHeight: 320)
+          if model.state.loading { loading }
         }
+        .id(question)
+      } else {
+        grid(sections)
+      }
+    #else
+      GeometryReader { page in
+        ExtensionGrid(sections: sections, model: model, question: question, bar: page.safeAreaInsets.top)
+          .ignoresSafeArea(edges: .top)
+      }
+      .safeAreaInset(edge: .bottom, spacing: 0) { if model.state.loading { loading } }
+    #endif
+  }
+
+  #if os(iOS)
+    private func grid(_ sections: [ExtensionSection]) -> some View {
+      ScrollView {
+        LazyVGrid(
+          columns: [GridItem(.adaptive(minimum: ExtensionCard.minWidth), spacing: ExtensionCard.gap)],
+          spacing: ExtensionCard.gap
+        ) {
+          ForEach(sections, id: \.title) { section in
+            Section {
+              ForEach(section.extensions, id: \.pkg) { ExtensionCard(item: $0, model: model) }
+            } header: {
+              ExtensionsTitle(section: section, model: model).frame(height: 44)
+            }
+          }
+        }
+        .padding([.horizontal, .bottom], 16)
+        if model.state.loading { loading }
+      }
+      // Another question starts at the top.
+      .id(question)
+    }
+  #endif
+
+  private var question: [String?] { [model.filter.name, model.language, model.query] }
+
+  private var loading: some View {
+    ProgressView().frame(maxWidth: .infinity).padding().accessibilityLabel("Loading extensions")
+  }
+
+  @ViewBuilder private var nothing: some View {
+    if model.state.repos.isEmpty, model.state.extensions.isEmpty {
+      EmptyPage(title: "No repositories", message: "Add an extension repository to browse extensions.") {
+        Button("Add a repository") { model.managing = true }
+      }
+    } else {
+      let current = model.filter == .updates && model.language == nil && model.query.isEmpty
+      EmptyPage(
+        title: "Nothing here", message: current ? "Every extension is up to date." : "No extensions match this filter."
+      ) {
+        Button("Clear filters") { model.clear() }
       }
     }
-    .onDisappear { chapter.close() }
   }
 }
 
-private struct Loading<Value, Content: View>: View {
-  let load: () async throws -> Value
-  @ViewBuilder let content: (Value) -> Content
-
-  @State private var result: Result<Value, Error>?
-  @State private var attempt = 0
+struct ExtensionsTitle: View {
+  let section: ExtensionSection
+  let model: ExtensionsModel
 
   var body: some View {
-    ZStack {
-      switch result {
-      case .success(let value): content(value)
-      case .failure(let error):
-        VStack {
-          Text(error.localizedDescription).foregroundStyle(.red)
-          Button("Try again") {
-            result = nil
-            attempt += 1
-          }
-        }
-        .padding()
-      case nil: ProgressView()
+    HStack {
+      Text("\(section.title) · \(section.extensions.count)").font(.maple(.headline, .bold))
+        .accessibilityAddTraits(.isHeader)
+      Spacer()
+      if section.extensions.contains(where: { $0.hasUpdate && $0.operation == nil }) {
+        Button("Update all") { _ = model.catalog.updateAll() }.buttonStyle(.borderless)
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .task(id: attempt) {
-      // Back from a pushed page, it runs again.
-      guard result == nil else { return }
-      do { result = .success(try await load()) } catch { result = .failure(error) }
+    .textCase(nil)
+  }
+}
+
+private struct ExtensionFilterMenu: View {
+  @Bindable var model: ExtensionsModel
+
+  var body: some View {
+    Menu {
+      Group {
+        Picker("Show", selection: $model.filter) {
+          ForEach(ExtensionFilter.entries, id: \.name) { Label($0.name, systemImage: $0.symbol).tag($0) }
+        }
+        .pickerStyle(.inline)
+        Picker("Language", systemImage: "globe", selection: $model.language) {
+          Text("Your languages").tag(String?.none)
+          Text("All languages").tag(String?.some(LanguageKt.ALL_LANGUAGES))
+          Divider()
+          ForEach(model.state.choices, id: \.code) { Text($0.name).tag(String?.some($0.code)) }
+        }
+        .pickerStyle(.menu)
+        if !model.unfiltered {
+          Divider()
+          Button("Clear filters", systemImage: "xmark") { model.clear() }
+        }
+      }
+      .labelStyle(.titleAndIcon)
+    } label: {
+      Label(
+        model.unfiltered ? "Filter" : "Filter, on",
+        systemImage: model.unfiltered ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+    }
+    .menuIndicator(.hidden)
+    .help("Filter")
+  }
+}
+
+extension ExtensionFilter {
+  fileprivate var symbol: String {
+    switch self {
+    case .installed: "checkmark.circle"
+    case .available: "arrow.down.circle"
+    case .updates: "arrow.clockwise.circle"
+    default: "puzzlepiece.extension"
     }
   }
 }

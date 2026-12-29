@@ -19,10 +19,10 @@ struct AnipoexApp: App {
       .defaultSize(width: 1180, height: 760)
       .commands {
         CommandGroup(after: .textEditing) {
-          Button("Find Manga") { app.library.find() }.keyboardShortcut("f")
+          Button("Find") { app.find() }.keyboardShortcut("f")
         }
         CommandGroup(before: .toolbar) {
-          Button("Refresh Library") { Task { await app.library.refresh() } }.keyboardShortcut("r")
+          Button("Refresh") { Task { await app.refresh() } }.keyboardShortcut("r")
         }
       }
     #else

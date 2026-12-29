@@ -24,6 +24,8 @@ struct Cover: View {
   /// Shows all of it, at its start, instead of filling the space, and says
   /// when it can't.
   var whole = false
+  /// Shown until there is a picture.
+  var letters: String?
 
   @Environment(\.displayScale) private var scale
   @State private var loaded: (key: String, image: CGImage)?
@@ -42,6 +44,8 @@ struct Cover: View {
           Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: whole ? .fit : .fill)
         } else if whole, failed == key {
           Text("This image didn't load. Open it on the web.").font(.caption).foregroundStyle(.secondary)
+        } else if let letters {
+          Text(letters).font(.maple(.callout, .bold)).foregroundStyle(.secondary)
         }
       }
       .clipped()
