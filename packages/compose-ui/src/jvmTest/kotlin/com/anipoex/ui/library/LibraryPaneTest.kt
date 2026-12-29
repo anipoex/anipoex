@@ -373,6 +373,13 @@ class LibraryPaneTest {
   }
 
   @Test
+  fun itsTabPressedAgainOpensTheOptions() = app {
+    shortcuts.tryEmit(Shortcut.Tab)
+    waitForIdle()
+    onNodeWithText("Started").assertIsDisplayed()
+  }
+
+  @Test
   fun signingOutForgetsThePages() = runComposeUiTest {
     val library = FakeLibrary(3)
     val model = LibraryModel(library, options, shortcuts) {}

@@ -25,18 +25,20 @@ import androidx.compose.ui.unit.dp
 import com.anipoex.shared.extensions.CatalogState
 import com.anipoex.shared.extensions.Language
 import com.anipoex.shared.extensions.Operation
+import com.anipoex.ui.Shortcut
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.update
 
 @OptIn(ExperimentalTestApi::class)
 class ExtensionsPageTest {
   private var width by mutableStateOf(412)
+  private val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
 
   private fun page(catalog: FakeCatalog, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
-    val model = ExtensionsModel(catalog, emptyFlow())
+    val model = ExtensionsModel(catalog, shortcuts)
     setContent { Box(Modifier.requiredSize(width.dp, 700.dp)) { ExtensionsPage(model) } }
     waitForIdle()
     check()
@@ -114,6 +116,13 @@ class ExtensionsPageTest {
       tap("Uninstall")
       assertEquals("uninstall p1", catalog.asked.last())
     }
+  }
+
+  @Test
+  fun itsTabPressedAgainOpensTheRepositories() = page(FakeCatalog(extension(1))) {
+    shortcuts.tryEmit(Shortcut.Tab)
+    waitForIdle()
+    onNodeWithText("Repository URL").assertIsDisplayed()
   }
 
   @Test

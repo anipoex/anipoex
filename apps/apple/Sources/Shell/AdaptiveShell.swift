@@ -27,7 +27,7 @@ struct AdaptiveShell: View {
           }
         }
       #else
-        TabView(selection: $tab) {
+        TabView(selection: Binding(get: { tab }, set: choose)) {
           Tab("Home", systemImage: "house", value: Place.home) { Text("Home") }
           Tab("Manga", systemImage: "book", value: Place.list("CURRENT")) {
             manga(app.library.list, landscape: landscape, compact: compact)
@@ -67,6 +67,9 @@ struct AdaptiveShell: View {
         ThreadSheet(community: app.community)
       }
     }
+    #if os(iOS)
+      .sheet(isPresented: $library.choosing) { ListOptionsSheet(model: app.library) }
+    #endif
     .sheet(isPresented: $library.managing) { ManageListsSheet(model: app.library) }
     .sheet(isPresented: $extensions.managing) { ReposSheet(model: app.extensions) }
     // Here, as a change can fail long after its sheet closed.
@@ -75,9 +78,11 @@ struct AdaptiveShell: View {
     .tell($extensions.problem, when: !extensions.managing)
   }
 
-  /// Out from under a manga that fills the pane.
+  /// A manga fills the pane; the saved panes have no width until one opens.
+  private var covered: Bool { panes.map { $0.x == 0 && $0.width > 0 } ?? false }
+
   private func showLibrary() {
-    if let current = panes, current.x == 0 { panes = current.back() }
+    if covered { panes = panes?.back() }
   }
 
   /// Stays on the open list when it is renamed; a deleted one leaves Reading.
@@ -126,6 +131,17 @@ struct AdaptiveShell: View {
       if next != tab { app.library.selection = .none }
       tab = next
       if case .list = next { showLibrary() }
+    }
+  #else
+    /// The open tab, tapped again, brings its page's sheet.
+    private func choose(_ next: Place) {
+      guard next == tab else { return tab = next }
+      switch next {
+      // Over a manga, an iPhone goes back to the list by itself.
+      case .list: app.library.choosing = !covered && !app.library.state.lists.isEmpty
+      case .extensions: app.extensions.managing = true
+      default: break
+      }
     }
   #endif
 

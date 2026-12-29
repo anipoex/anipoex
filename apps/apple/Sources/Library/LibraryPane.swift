@@ -88,13 +88,14 @@ private struct MangaListPage: View {
             ToolbarItem { ListMenu(model: model) }
           #endif
           ToolbarItem { FilterMenu(model: model, list: list.key) }
-          ToolbarItem { SortMenu(model: model, width: width) }
+          ToolbarItem { SortMenu(model: model) }
         }
         if panes.fits, !selecting { ToolbarItem { LayoutMenu(panes: panes, model: model, onChange: onChange) } }
       }
       #if os(iOS)
         .toolbarVisibility(selecting ? .hidden : .automatic, for: .tabBar)
       #endif
+      .onChange(of: width, initial: true) { model.width = width }
       .onChange(of: question, initial: true) {
         // Coming back from the detail runs this again, with nothing new to ask.
         guard asked != question else { return }

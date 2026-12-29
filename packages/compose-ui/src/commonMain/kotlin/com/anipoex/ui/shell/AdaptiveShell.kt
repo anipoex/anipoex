@@ -77,12 +77,15 @@ private val PanesSaver =
 internal fun AdaptiveShell(
   savedPanes: SavedPanes,
   updates: Int,
+  /** The open tab was pressed once more. */
+  onAgain: () -> Unit,
   library: @Composable (Panes, onChange: (Panes) -> Unit) -> Unit,
   detail: @Composable (Panes, manga: Int?, onChange: (Panes) -> Unit) -> Unit,
   extensions: @Composable () -> Unit,
   settings: @Composable () -> Unit,
 ) {
   var destination by rememberSaveable { mutableStateOf(Destination.Manga) }
+  val select = { next: Destination -> if (next == destination) onAgain() else destination = next }
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     val rail = maxWidth >= 600.dp
@@ -104,7 +107,7 @@ internal fun AdaptiveShell(
 
     // The page keeps its place in the tree, and its state, when the bar becomes a rail.
     Row(if (compact) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
-      if (rail) Rail(destination, updates) { destination = it }
+      if (rail) Rail(destination, updates, select)
       Column(Modifier.weight(1f)) {
         val used = if (rail) WindowInsetsSides.Start else WindowInsetsSides.Bottom
         BoxWithConstraints(
@@ -124,7 +127,7 @@ internal fun AdaptiveShell(
             }
           }
         }
-        if (!rail) Bar(destination, updates) { destination = it }
+        if (!rail) Bar(destination, updates, select)
       }
     }
   }

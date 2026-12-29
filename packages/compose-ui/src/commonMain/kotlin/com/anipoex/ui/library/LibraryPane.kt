@@ -230,6 +230,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
           searchFocus.requestFocus()
         }
         Shortcut.Refresh -> refresh()
+        Shortcut.Tab -> if (!model.selection.active) optionsOpen = true
       }
     }
   }

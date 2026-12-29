@@ -21,6 +21,10 @@ final class LibraryModel: Searchable {
   var editing = false
   /// Whether the custom lists' sheet is open.
   var managing = false
+  /// Whether the options' sheet is open.
+  var choosing = false
+  /// The list's, which the column counts depend on.
+  var width: CGFloat = 0
   var searching = false
 
   /// The first manga on screen of each list, for the view that shows it next.

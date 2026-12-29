@@ -42,6 +42,7 @@ import com.anipoex.ui.resources.maple_mono_semibold
 import com.anipoex.ui.settings.SettingsPage
 import com.anipoex.ui.shell.AdaptiveShell
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -49,10 +50,12 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.Font
 
-/** What a desktop's keyboard asks for, wherever the focus is. */
+/** What the open page is asked for from outside it: the desktop's keys, or its own tab. */
 enum class Shortcut {
   Find,
   Refresh,
+  /** Its tab, pressed while it is open. */
+  Tab,
 }
 
 @Composable
@@ -61,11 +64,13 @@ fun AnipoexApp(
   openSignIn: () -> Unit,
   shortcuts: Flow<Shortcut> = emptyFlow(),
 ) {
-  val library = remember(anipoex) { LibraryModel(anipoex.library, anipoex.listOptions, shortcuts, openSignIn) }
+  val tabs = remember { MutableSharedFlow<Shortcut>(extraBufferCapacity = 1) }
+  val asked = remember(shortcuts) { merge(shortcuts, tabs) }
+  val library = remember(anipoex) { LibraryModel(anipoex.library, anipoex.listOptions, asked, openSignIn) }
   val detail = remember(anipoex) {
     anipoex.run { DetailModel(this.library, details, reviews, threads, openThread) }
   }
-  val extensions = remember(anipoex) { ExtensionsModel(anipoex.catalog, shortcuts) }
+  val extensions = remember(anipoex) { ExtensionsModel(anipoex.catalog, asked) }
   val updates by remember(anipoex) { anipoex.catalog.state.map { it.updates } }.collectAsState(0)
   LaunchedEffect(anipoex) { anipoex.catalog.check() }
   ForgetPages(library)
@@ -81,6 +86,7 @@ fun AnipoexApp(
       AdaptiveShell(
         anipoex.panes,
         updates,
+        onAgain = { tabs.tryEmit(Shortcut.Tab) },
         library = { panes, onChange ->
           val session by anipoex.session.state.collectAsState()
           LibraryPane(library, session, panes, onChange)

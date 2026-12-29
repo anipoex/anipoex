@@ -127,7 +127,13 @@ internal fun ExtensionsPage(model: ExtensionsModel) {
   }
   val focus = remember { FocusRequester() }
   LaunchedEffect(model) {
-    model.shortcuts.collect { if (it == Shortcut.Find) focus.requestFocus() else refresh() }
+    model.shortcuts.collect {
+      when (it) {
+        Shortcut.Find -> focus.requestFocus()
+        Shortcut.Refresh -> refresh()
+        Shortcut.Tab -> managing = true
+      }
+    }
   }
 
   val scrolled by remember { derivedStateOf { grid.canScrollBackward } }
