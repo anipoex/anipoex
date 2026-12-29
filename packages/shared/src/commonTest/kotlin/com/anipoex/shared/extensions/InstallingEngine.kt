@@ -12,6 +12,8 @@ internal fun installed(pkg: String, version: String = "1.6.1", key: String = "ke
 internal class InstallingEngine(vararg installed: Pair<String, String>) : Engine {
   val installed = mutableMapOf(*installed)
   val asked = mutableListOf<String>()
+  /** The package its files hold, when it isn't the one asked for. */
+  var holds: String? = null
   var before: (method: String, pkg: String, answer: () -> Unit) -> String? = { _, _, answer ->
     answer()
     null
@@ -30,7 +32,8 @@ internal class InstallingEngine(vararg installed: Pair<String, String>) : Engine
             "uninstall" -> "null".also { installed -= pkg }
             else -> {
               val version = address!!.substringAfter('@')
-              installed(pkg, version, sent.getValue("signingKey").jsonPrimitive.content).also { installed[pkg] = it }
+              val real = holds ?: pkg
+              installed(real, version, sent.getValue("signingKey").jsonPrimitive.content).also { installed[real] = it }
             }
           }
         reply("""{"result":$result}""")

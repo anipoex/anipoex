@@ -165,4 +165,12 @@ class ExtensionsPageTest {
       onNodeWithText("Nothing here").assertDoesNotExist()
     }
   }
+
+  @Test
+  fun aPackageCanHaveAnyName() {
+    val names = listOf("Available", "end", "title")
+    page(FakeCatalog(*names.mapIndexed { id, it -> extension(id).copy(pkg = it) }.toTypedArray())) {
+      names.indices.forEach { row(it).assertIsDisplayed() }
+    }
+  }
 }

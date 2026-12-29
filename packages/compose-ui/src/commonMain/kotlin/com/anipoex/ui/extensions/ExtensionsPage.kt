@@ -223,7 +223,7 @@ private fun Sections(
             style = MaterialTheme.typography.titleSmall,
           )
         }
-        itemsIndexed(all, { _, it -> it.pkg }, contentType = { _, _ -> "extension" }) { index, it ->
+        itemsIndexed(all, { _, it -> "pkg:${it.pkg}" }, contentType = { _, _ -> "extension" }) { index, it ->
           val (at, of) = if (single) index to all.size else 0 to 1
           ExtensionRow(it, catalog, at, of, Modifier.animateItem()) { onUninstall(it) }
         }

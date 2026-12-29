@@ -102,4 +102,14 @@ class ReposSheetTest {
       onNodeWithText("No repositories").assertIsDisplayed()
     }
   }
+
+  @Test
+  fun aRepoThatDoesNotLoadIsSaidHere() {
+    val catalog = FakeCatalog()
+    sheet(catalog) {
+      catalog.problems.tryEmit("Couldn't load Example")
+      waitForIdle()
+      onNodeWithText("Couldn't load Example").assertIsDisplayed()
+    }
+  }
 }

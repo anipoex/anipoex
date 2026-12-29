@@ -233,4 +233,53 @@ class RepoReaderTest {
     assertNull(repo.website)
     assertNull(RepoReader(web).entries(repo).single().sources.single().homeUrl)
   }
+
+  @Test
+  fun anAddressTheSystemRefusesIsSaid() = runTest {
+    val picky =
+      object : HttpEngine {
+        override suspend fun execute(request: HttpRequest): HttpResponse =
+          throw IllegalArgumentException("Invalid URL host")
+      }
+    assertEquals("Couldn't reach foo bar", problem("https://foo bar", picky))
+  }
+
+  @Test
+  fun aHugeIndexIsRefusedZippedOrNot() = runTest {
+    val huge = Buffer().apply { repeat(9) { write(ByteArray(1 shl 20)) } }.readByteString()
+    val web = FakeWeb("$STORE/a.pb" to huge, "$STORE/b.pb" to huge.gzipped())
+    for (file in web.files.keys) assertEquals("This repository index is too big", problem(file, web), file)
+  }
+
+  @Test
+  fun anAnswerWithoutAListIsNotAnEmptyRepo() = runTest {
+    val error = """{"error":"busy"}""".encodeUtf8()
+    val web =
+      FakeWeb("$STORE/a.json" to error, "$STORE/b.json" to ByteString.EMPTY, "$STORE/c.pb" to proto())
+    for (file in web.files.keys) {
+      val inside = Repo(STORE, "Example", KEY, file, legacy = false)
+      assertFailsWith<RepoProblem>(file) { RepoReader(web).entries(inside) }
+      if (file.endsWith("c.pb")) continue
+      assertFailsWith<RepoProblem>(file) { RepoReader(web).entries(inside.copy(extensionListUrl = file)) }
+    }
+  }
+
+  @Test
+  fun anEmptyAddressIsNone() = runTest {
+    val web =
+      FakeWeb(
+        "$STORE/index.json" to store(v2("p.b"), more = ""","extensionListUrl":"""""),
+        "$HOME/repo.json" to meta(""","index_v2":"""""),
+      )
+    assertNull(RepoReader(web).repo("$STORE/index.json").extensionListUrl)
+    assertEquals(LEGACY, RepoReader(web).repo(HOME))
+  }
+
+  @Test
+  fun anIconThatIsNotFromTheWebIsDropped() = runTest {
+    val local = store(v2("p.b")).utf8().replace(Regex(""""iconUrl":"[^"]*"""), """"iconUrl":"file:////server/x.png""")
+    val web = FakeWeb("$STORE/index.json" to local.encodeUtf8())
+    val repo = RepoReader(web).repo("$STORE/index.json")
+    assertNull(RepoReader(web).entries(repo).single().iconUrl)
+  }
 }

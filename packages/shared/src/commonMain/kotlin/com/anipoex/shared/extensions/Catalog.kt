@@ -20,6 +20,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 
 // The Expo app's name and shape for the first, which it syncs.
 private const val REPOS = "extensions"
@@ -58,7 +61,7 @@ interface Catalog {
   fun removeRepo(repo: Repo)
 }
 
-@Serializable private class SavedRepos(val repos: List<Repo> = emptyList())
+@Serializable private class SavedRepos(val repos: List<JsonElement> = emptyList())
 
 private data class Known(
   val repos: List<Repo>,
@@ -78,7 +81,7 @@ internal class EngineCatalog(
 ) : Catalog {
   private val known =
     MutableStateFlow(
-      Known(read<SavedRepos>(REPOS)?.repos.orEmpty(), read<List<InstalledExtension>>(INSTALLED).orEmpty())
+      Known(readRepoList(), read<List<InstalledExtension>>(INSTALLED).orEmpty())
     )
   override val state: StateFlow<CatalogState> =
     known.map(::shown).flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.Eagerly, shown(known.value))
@@ -156,14 +159,15 @@ internal class EngineCatalog(
         val name = state.value.extensions.find { it.pkg == pkg }?.name ?: pkg
         turn.withLock {
           val problem = attempt {
-            val others = { known.value.installed.filter { it.pkg != pkg } }
+            val others = { gone: String -> known.value.installed.filter { it.pkg != pkg && it.pkg != gone } }
             if (operation == Operation.Uninstalling) {
               engine.uninstall(pkg)
-              keep(others(), done = pkg)
+              keep(others(pkg), done = pkg)
             } else {
               val (repo, entry) = offer(pkg) ?: error("no repository lists it")
               val build = engine.install(entry.apkUrl, repo.signingKey)
-              keep(others() + build, done = pkg)
+              // The file can hold another package than the one listed.
+              keep(others(build.pkg) + build, done = pkg)
             }
           }
           if (problem != null) {
@@ -213,8 +217,18 @@ internal class EngineCatalog(
 
   private fun keepRepos(repos: List<Repo>) {
     known.update { it.copy(repos = repos) }
-    saved.write(REPOS, json.encodeToString(SavedRepos(repos)))
+    saved.write(REPOS, json.encodeToString(SavedRepos(repos.map { json.encodeToJsonElement(it) })))
   }
+
+  /** One that doesn't read leaves the rest. */
+  private fun readRepoList(): List<Repo> =
+    read<SavedRepos>(REPOS)?.repos.orEmpty().mapNotNull {
+      try {
+        json.decodeFromJsonElement<Repo>(it)
+      } catch (_: IllegalArgumentException) {
+        null
+      }
+    }
 
   private inline fun <reified T> read(key: String): T? =
     try {

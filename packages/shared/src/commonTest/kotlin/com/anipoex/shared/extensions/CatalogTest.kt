@@ -240,4 +240,32 @@ class CatalogTest {
     assertEquals(listOf("Couldn't update 2 extensions"), problem.await())
     catalog.shows("one 1.6.1 → 1.6.2 ✓", "two 1.6.1 → 1.6.2 ✓", "three 1.6.2 ✓")
   }
+
+  @Test
+  fun aBuildOfAnotherPackageIsNotListedTwice() = runTest {
+    repo(A, "key", "one@1.6.1")
+    engine.installed["two"] = installed("two", "1.6.0")
+    engine.holds = "two"
+    val catalog = open()
+    catalog.add(A)
+    catalog.install("one").join()
+    catalog.shows("one 1.6.1", "two 1.6.1 ✓")
+  }
+
+  @Test
+  fun aSavedRepoThatDoesNotReadLeavesTheRest() = runTest {
+    notes.write(
+      "extensions",
+      """{"repos":[{"name":"Broken"},{"baseUrl":"$A","name":"A","signingKey":"key"}]}""",
+    )
+    assertEquals(listOf(Repo(A, "A", "key", "$A/repo.json", legacy = true)), open().state.value.repos)
+  }
+
+  @Test
+  fun aSavedRepoKeepsEveryField() = runTest {
+    val catalog = open()
+    catalog.trust(Repo(A, "A", "key", "$A/repo.json", legacy = true)).join()
+    val saved = notes.written.getValue("extensions")
+    for (field in listOf("\"legacy\":true", "\"indexUrl\":\"$A/repo.json\"")) assertTrue(field in saved, saved)
+  }
 }

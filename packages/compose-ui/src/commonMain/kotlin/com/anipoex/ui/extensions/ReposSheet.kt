@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,6 +99,8 @@ private fun AddressField(catalog: Catalog, modifier: Modifier) {
   var busy by remember { mutableStateOf(false) }
   var found by remember { mutableStateOf<Repo?>(null) }
   val scope = rememberCoroutineScope()
+  // The snackbar is behind the sheet.
+  LaunchedEffect(catalog) { catalog.problems.collect { problem = it } }
   fun add() {
     if (busy || address.isBlank()) return
     busy = true

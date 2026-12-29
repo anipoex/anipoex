@@ -15,13 +15,13 @@ import com.anipoex.shared.extensions.Engine
 import com.anipoex.shared.extensions.EngineCatalog
 import com.anipoex.shared.extensions.Extensions
 import com.anipoex.shared.extensions.RepoReader
+import com.anipoex.shared.extensions.secureHttp
 import com.anipoex.shared.layout.SavedPanes
 import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.TokenStore
-import com.apollographql.apollo.network.http.DefaultHttpEngine
 import kotlinx.coroutines.MainScope
 
 const val APP_NAME = "Anipoex Next"
@@ -42,7 +42,7 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
   val threads: Threads = forum
   val openThread: OpenThread = AniListOpenThread(aniList, session, forum, scope)
 
-  val catalog: Catalog = EngineCatalog(Extensions(engine), RepoReader(DefaultHttpEngine()), saved, scope)
+  val catalog: Catalog = EngineCatalog(Extensions(engine), RepoReader(secureHttp()), saved, scope)
 
   val listOptions = SavedListOptions(saved)
   val panes = SavedPanes(saved)

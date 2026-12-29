@@ -1,6 +1,7 @@
 package com.anipoex.shared.extensions
 
 import com.anipoex.shared.community.Confirm
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -14,15 +15,17 @@ import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.protobuf.ProtoNumber
 
 /** Where extensions come from. [indexUrl] tells one from another; the Expo app stores the same fields. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Repo(
   val baseUrl: String,
   val name: String,
   /** Its APKs must carry it. */
   val signingKey: String,
-  val indexUrl: String,
+  // The defaults read a repository the Expo app saved before it had them.
+  @EncodeDefault val indexUrl: String = "$baseUrl/repo.json",
   /** A `repo.json` with its `index.min.json`, before stores had one file. */
-  val legacy: Boolean,
+  @EncodeDefault val legacy: Boolean = true,
   val extensionListUrl: String? = null,
   val website: String? = null,
 )
@@ -130,7 +133,7 @@ internal class StoreExtension(
       versionName ?: return null,
       extensionLib ?: return null,
       resources?.apkUrl ?: return null,
-      resources.iconUrl,
+      resources.iconUrl.web(),
       contentWarning >= WARNINGS.indexOf("MIXED"),
       sources.mapNotNull { it.source() },
     )

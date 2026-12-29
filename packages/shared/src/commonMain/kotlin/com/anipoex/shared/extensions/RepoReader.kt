@@ -2,8 +2,8 @@ package com.anipoex.shared.extensions
 
 import com.apollographql.apollo.api.http.HttpMethod
 import com.apollographql.apollo.api.http.HttpRequest
-import com.apollographql.apollo.exception.ApolloException
 import com.apollographql.apollo.network.http.HttpEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.protobuf.ProtoBuf
 import okio.Buffer
+import okio.BufferedSource
 import okio.ByteString
 import okio.ByteString.Companion.decodeHex
 import okio.GzipSource
@@ -25,6 +26,9 @@ import okio.use
 private const val NOT_A_REPO = "This isn't an extension repository"
 private const val CORRUPT = "This repository index is corrupt"
 private const val LIST = "/index.min.json"
+
+/** Thousands of extensions fit in one or two; unzipped, a few bytes can be gigabytes. */
+private const val MAX_BYTES = 8L shl 20
 
 /** A `repo.json` can point at another index; a longer chain is a loop. */
 private const val MAX_HOPS = 3
@@ -57,10 +61,11 @@ internal class RepoReader(private val http: HttpEngine) {
         if (body.isJson) {
           val root = json(body) as? JsonObject
           val list = if (repo.extensionListUrl == null) root?.get("extensionList") as? JsonObject else root
-          (list?.get("extensions") as? JsonArray).orEmpty().read<StoreExtension>()
-        } else if (repo.extensionListUrl == null) proto<Store>(body).extensionList?.extensions.orEmpty()
+          (list?.get("extensions") as? JsonArray)?.read<StoreExtension>()
+        } else if (body.size == 0) null
+        else if (repo.extensionListUrl == null) proto<Store>(body).extensionList?.extensions
         else proto<StoreList>(body).extensions
-      extensions.mapNotNull { it.entry() }
+      extensions?.mapNotNull { it.entry() } ?: throw RepoProblem(CORRUPT)
     }
 
   private suspend fun follow(url: String, hops: Int): Repo {
@@ -77,14 +82,15 @@ internal class RepoReader(private val http: HttpEngine) {
     val legacy = root?.let { read<LegacyRepo>(it) }
     if (legacy?.meta != null) {
       val (name, key) = named(legacy.meta.name, legacy.meta.signingKeyFingerprint)
-      if (legacy.indexV2 != null) return follow(file(legacy.indexV2), hops + 1)
+      if (!legacy.indexV2.isNullOrEmpty()) return follow(file(legacy.indexV2), hops + 1)
       return Repo(folder, name, key, index, legacy = true, website = legacy.meta.website.web())
     }
     if (index != url) throw RepoProblem(NOT_A_REPO)
     // Without its list, where one broken entry would lose the store.
     val store = if (root == null) proto<Store>(body) else read<Store>(JsonObject(root - "extensionList"))
     val (name, key) = named(store?.name, store?.signingKey)
-    return Repo(folder, name, key, index, legacy = false, store?.extensionListUrl, store?.contact?.website.web())
+    val list = store?.extensionListUrl?.ifEmpty { null }
+    return Repo(folder, name, key, index, legacy = false, list, store?.contact?.website.web())
   }
 
   private fun named(name: String?, key: String?): Pair<String, String> {
@@ -99,20 +105,28 @@ internal class RepoReader(private val http: HttpEngine) {
     val body =
       try {
         val answer = http.execute(HttpRequest.Builder(HttpMethod.Get, url).build())
-        val bytes = answer.body?.use { it.readByteString() } ?: ByteString.EMPTY
+        val bytes = answer.body?.use { it.readAll() } ?: ByteString.EMPTY
         if (answer.statusCode !in 200..299) throw RepoProblem("Couldn't read $url (${answer.statusCode})")
         bytes
-      } catch (_: ApolloException) {
-        throw unreachable(url)
-      } catch (_: IOException) {
+      } catch (known: RepoProblem) {
+        throw known
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (_: Exception) {
+        // Each system refuses an address it can't read with its own exception.
         throw unreachable(url)
       }
     if (!body.startsWith(GZIP)) return body
     return try {
-      GzipSource(Buffer().write(body)).buffer().use { it.readByteString() }
+      GzipSource(Buffer().write(body)).buffer().use { it.readAll() }
     } catch (_: IOException) {
       throw RepoProblem(CORRUPT)
     }
+  }
+
+  private fun BufferedSource.readAll(): ByteString {
+    if (request(MAX_BYTES + 1)) throw RepoProblem("This repository index is too big")
+    return readByteString()
   }
 
   private fun unreachable(url: String) = RepoProblem("Couldn't reach ${url.substringAfter("://").substringBefore('/')}")
