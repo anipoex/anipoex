@@ -33,10 +33,10 @@ internal class MemoryStore(var token: String?) : TokenStore {
   }
 }
 
-internal fun work(id: Int, title: String = "Manga $id") =
+internal fun work(id: Int, title: String = "Manga $id", chapters: Int? = null) =
   """{"__typename":"Media","id":$id,"title":{"__typename":"MediaTitle","userPreferred":"$title","english":null,
   "romaji":null,"native":null},"synonyms":[],"coverImage":{"__typename":"MediaCoverImage","large":"c.jpg","color":null},
-  "genres":["Action"],"status":"RELEASING","chapters":null}"""
+  "genres":["Action"],"status":"RELEASING","chapters":$chapters}"""
 
 internal fun entry(
   id: Int,
@@ -45,11 +45,12 @@ internal fun entry(
   progress: Int = 5,
   score: Double = 0.0,
   custom: List<String> = emptyList(),
+  chapters: Int? = null,
 ) =
   """{"__typename":"MediaList","id":${id + 1000},"status":"$status","progress":$progress,"updatedAt":1,"createdAt":1,
   "repeat":0,"score":$score,"startedAt":{"__typename":"FuzzyDate","year":2019,"month":null,"day":null},
   "completedAt":{"__typename":"FuzzyDate","year":null,"month":null,"day":null},
-  "customLists":{${custom.joinToString { "\"$it\":true" }}},"media":${work(id, title)}}"""
+  "customLists":{${custom.joinToString { "\"$it\":true" }}},"media":${work(id, title, chapters)}}"""
 
 internal fun group(name: String, custom: Boolean, vararg entries: String) =
   """{"__typename":"MediaListGroup","name":"$name","isCustomList":$custom,"entries":[${entries.joinToString()}]}"""

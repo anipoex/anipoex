@@ -45,6 +45,7 @@ import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.ListOptions
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.MangaList
+import com.anipoex.shared.library.Picked
 import com.anipoex.shared.library.Waiting
 import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.ListStatus
@@ -88,6 +89,16 @@ internal class OneManga(var form: TrackingForm?, scale: ScoreScale? = ScoreScale
   }
 
   override fun discard(manga: Int) = Unit
+
+  override fun ids(list: String) = emptySet<Int>()
+
+  override fun picked(manga: Set<Int>) = Picked(manga.size, null, emptyList())
+
+  override fun setStatus(manga: Set<Int>, status: ListStatus, today: Day) = null
+
+  override fun setList(manga: Set<Int>, list: String, holds: Boolean) = null
+
+  override fun remove(manga: Set<Int>) = null
 
   var listProblem: String? = null
 

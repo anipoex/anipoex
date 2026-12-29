@@ -12,6 +12,9 @@ import kotlinx.serialization.json.Json
 internal fun FuzzyDay.whole(): Day? =
   if (year != null && month in 1..12 && day != null) Day(year, month!!, day) else null
 
+/** Some day within it, for one that only says its year or its month. */
+internal fun FuzzyDay.roughly(): Day? = year?.let { copy(month = month ?: 1, day = day ?: 1).whole() }
+
 /** The fields the user changed; null is one left alone. */
 @Serializable
 internal data class Edits(
@@ -86,26 +89,39 @@ internal class PendingChanges(private val saved: Saved) {
     all = viewer?.let { saved.read(key(it)) }?.let(::parsed).orEmpty()
   }
 
-  fun edit(manga: Int, edits: Edits, add: Boolean) {
+  fun edit(manga: Int, edits: Edits, add: Boolean) = set(mapOf(manga to edited(manga, edits, add)))
+
+  /** Many at once, written down once. */
+  fun edit(edits: Map<Int, Edits>) = set(edits.mapValues { (manga, edits) -> edited(manga, edits, add = false) })
+
+  private fun edited(manga: Int, edits: Edits, add: Boolean): Pending {
     val before = all[manga]
     val from = if (before?.remove == true) FRESH else before?.edits ?: Edits()
     val next = from + edits
     // The status AniList would give it, so it shows before the answer.
     val status = next.status ?: ListStatus.Reading.takeIf { add }
-    set(manga, Pending(next.copy(status = status), add = add || before?.add == true))
+    return Pending(next.copy(status = status), add = add || before?.add == true)
   }
 
-  fun remove(manga: Int) = set(manga, Pending(remove = true))
+  fun remove(manga: Int) = remove(listOf(manga))
 
-  fun refuse(manga: Int) = set(manga, all[manga]?.copy(refused = true))
+  fun remove(manga: List<Int>) = set(manga.associateWith { Pending(remove = true) })
 
-  fun retry(manga: Int) = set(manga, all[manga]?.copy(refused = false))
+  fun refuse(manga: Int) = again(manga, refused = true)
 
-  fun drop(manga: Int) = set(manga, null)
+  fun retry(manga: Int) = again(manga, refused = false)
 
-  private fun set(manga: Int, pending: Pending?) {
+  private fun again(manga: Int, refused: Boolean) {
+    all[manga]?.let { set(mapOf(manga to it.copy(refused = refused))) }
+  }
+
+  fun drop(manga: Int) = keep(all - manga)
+
+  private fun set(changes: Map<Int, Pending>) = keep(all + changes)
+
+  private fun keep(next: Map<Int, Pending>) {
     val viewer = viewer ?: return
-    all = if (pending == null) all - manga else all + (manga to pending)
+    all = next
     saved.write(key(viewer), Json.encodeToString(all))
   }
 

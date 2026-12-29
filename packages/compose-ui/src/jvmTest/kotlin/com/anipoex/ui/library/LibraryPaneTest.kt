@@ -48,12 +48,15 @@ import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.ListOptions
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.MangaList
+import com.anipoex.shared.library.Picked
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.library.SortBy
 import com.anipoex.shared.library.TitlePosition
 import com.anipoex.shared.library.Tri
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.session.Viewer
+import com.anipoex.shared.tracking.Day
+import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.ui.Shortcut
 import kotlin.test.Test
@@ -103,6 +106,16 @@ private class FakeLibrary(count: Int) : Library {
   override fun save(manga: Int, before: TrackingForm, after: TrackingForm) = null
 
   override fun remove(manga: Int) = null
+
+  override fun ids(list: String) = emptySet<Int>()
+
+  override fun picked(manga: Set<Int>) = Picked(manga.size, null, emptyList())
+
+  override fun setStatus(manga: Set<Int>, status: ListStatus, today: Day) = null
+
+  override fun setList(manga: Set<Int>, list: String, holds: Boolean) = null
+
+  override fun remove(manga: Set<Int>) = null
 
   override fun retry(manga: Int) = null
 

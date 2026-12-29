@@ -13,6 +13,9 @@ internal class Collection(
   val scale: ScoreScale?,
 ) {
   val names = account.distinct()
+  private val byManga by lazy { entries.associateBy { it.id } }
+
+  fun find(manga: Int): Entry? = byManga[manga]
 
   /** Null takes the manga out. */
   fun with(manga: Int, entry: Entry?) =

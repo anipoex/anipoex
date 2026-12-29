@@ -7,6 +7,7 @@ import com.anipoex.shared.tracking.Edits
 import com.anipoex.shared.tracking.FuzzyDay
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.TrackingForm
+import com.anipoex.shared.tracking.roughly
 import com.anipoex.shared.tracking.whole
 
 /** A manga, whoever reads it. */
@@ -37,6 +38,8 @@ internal class Entry(
   val key: Int?,
   val updatedAt: Int?,
   val createdAt: Int?,
+  /** [form] with a day for the dates that miss a part, which it reads as none. */
+  val dated: TrackingForm = form,
 ) {
   val item =
     mangaItem(work.id, work.title, work.cover, work.color, work.publication, form.progress, work.chapters)
@@ -67,21 +70,25 @@ internal fun MangaWork.work() =
 internal fun MangaTracking.entry(work: Work, names: List<String>): Entry {
   // Every custom list by name, true for those holding the entry.
   val held = (customLists as? Map<*, *>)?.filterValues { it == true }?.keys.orEmpty()
+  val started = startedAt?.run { FuzzyDay(year, month, day) }
+  val completed = completedAt?.run { FuzzyDay(year, month, day) }
+  val form =
+    TrackingForm(
+      status = ListStatus.of(status),
+      progress = progress ?: 0,
+      score = score ?: 0.0,
+      startedAt = started?.whole(),
+      completedAt = completed?.whole(),
+      repeat = repeat ?: 0,
+      lists = names.filter { it in held },
+    )
   return Entry(
     work = work,
-    form =
-      TrackingForm(
-        status = ListStatus.of(status),
-        progress = progress ?: 0,
-        score = score ?: 0.0,
-        startedAt = startedAt?.run { FuzzyDay(year, month, day).whole() },
-        completedAt = completedAt?.run { FuzzyDay(year, month, day).whole() },
-        repeat = repeat ?: 0,
-        lists = names.filter { it in held },
-      ),
+    form = form,
     key = id,
     updatedAt = updatedAt,
     createdAt = createdAt,
+    dated = form.copy(startedAt = started?.roughly(), completedAt = completed?.roughly()),
   )
 }
 
