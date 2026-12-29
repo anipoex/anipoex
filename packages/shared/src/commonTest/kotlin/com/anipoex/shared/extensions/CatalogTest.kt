@@ -190,6 +190,7 @@ class CatalogTest {
     repo(A, "key", "one@1.6.1", "two@1.6.1")
     val catalog = open()
     catalog.add(A)
+    catalog.shows("one 1.6.1", "two 1.6.1")
     engine.asked.clear()
     val held = mutableListOf<() -> Unit>()
     engine.before = { _, _, answer -> null.also { held += answer } }
@@ -214,6 +215,7 @@ class CatalogTest {
     repo(A, "key", "one@1.6.1")
     val catalog = open()
     catalog.add(A)
+    catalog.shows("one 1.6.1")
     engine.before = { method, _, answer ->
       if (method == "install") "It isn't signed by the repo key" else null.also { answer() }
     }
