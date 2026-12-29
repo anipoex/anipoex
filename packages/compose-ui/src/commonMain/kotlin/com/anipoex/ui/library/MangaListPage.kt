@@ -4,16 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -28,12 +23,10 @@ import androidx.compose.ui.unit.dp
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.ListOptions
 import com.anipoex.shared.library.MangaItem
-import com.anipoex.ui.resources.Res
-import com.anipoex.ui.resources.check
 import com.anipoex.ui.shell.Message
+import com.anipoex.ui.shell.PickChip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.painterResource
 
 /** One list as [asked]. */
 internal class MangaPage(val asked: List<Any?>, val genres: List<String>, val manga: List<MangaItem>)
@@ -139,18 +132,7 @@ internal fun GenreChips(genres: List<String>, chosen: String?, state: LazyListSt
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     items(listOf(null) + genres) { genre ->
-      FilterChip(
-        selected = genre == chosen,
-        onClick = { onChoose(genre) },
-        label = { Text(genre ?: "All genres") },
-        // With no fill, the shadow of the hover shows inside the chip.
-        elevation = FilterChipDefaults.filterChipElevation(hoveredElevation = 0.dp),
-        leadingIcon =
-          if (genre != chosen) null
-          else {
-            { Icon(painterResource(Res.drawable.check), null, Modifier.size(FilterChipDefaults.IconSize)) }
-          },
-      )
+      PickChip(genre ?: "All genres", genre == chosen) { onChoose(genre) }
     }
   }
 }

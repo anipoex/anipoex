@@ -70,7 +70,7 @@ class SelectTest {
       Box(Modifier.requiredSize(panes.width.dp, 800.dp)) {
         CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
           LibraryPane(model, SessionState.SignedIn(Viewer(7, "Reader", null)), panes) { panes = it }
-          Problems(library, FakeOpenThread(), model.selection.active)
+          Problems(library, FakeOpenThread(), selecting = model.selection.active)
         }
       }
     }

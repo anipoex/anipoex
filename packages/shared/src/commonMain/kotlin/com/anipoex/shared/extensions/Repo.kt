@@ -1,5 +1,6 @@
 package com.anipoex.shared.extensions
 
+import com.anipoex.shared.community.Confirm
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -25,6 +26,23 @@ data class Repo(
   val extensionListUrl: String? = null,
   val website: String? = null,
 )
+
+fun trusting(repo: Repo) =
+  Confirm(
+    "Trust ${repo.name}?",
+    "Its extensions will run inside the app. Signing key ${repo.signingKey.take(8)}…",
+    confirm = "Trust",
+    cancel = "Cancel",
+  )
+
+fun removing(repo: Repo) =
+  Confirm(
+    "Remove ${repo.name}?",
+    "Its extensions leave the list. Installed ones stay installed.",
+    confirm = "Remove",
+    cancel = "Cancel",
+    destructive = true,
+  )
 
 internal data class RepoEntry(
   val pkg: String,

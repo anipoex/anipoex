@@ -1,5 +1,6 @@
 package com.anipoex.shared.extensions
 
+import com.anipoex.shared.community.Confirm
 import com.anipoex.shared.library.sortTitle
 
 /** The versions of Mihon's library the engine runs. */
@@ -8,7 +9,10 @@ private val SUPPORTED_LIBS = setOf("1.4", "1.6")
 enum class Operation(internal val verb: String) {
   Installing("install"),
   Updating("update"),
-  Uninstalling("uninstall"),
+  Uninstalling("uninstall");
+
+  val label
+    get() = "$name…"
 }
 
 /** One package: what is installed, or what a repository offers. */
@@ -35,9 +39,23 @@ data class Extension(
   val versions
     get() = if (latest == null) version else "$version → $latest"
 
+  /** What its row says under the name. */
+  val details
+    get() = operation?.label ?: listOfNotNull(versions, language.name, "18+".takeIf { nsfw }).joinToString(" · ")
+
   val initials
     get() = initials(name)
 }
+
+fun uninstalling(extension: Extension) =
+  Confirm(
+    "Uninstall ${extension.name}?",
+    if (extension.repo == null) "No repository lists it right now, so you may not be able to install it again."
+    else "You can install it again from Available.",
+    confirm = "Uninstall",
+    cancel = "Cancel",
+    destructive = true,
+  )
 
 enum class ExtensionFilter {
   All,

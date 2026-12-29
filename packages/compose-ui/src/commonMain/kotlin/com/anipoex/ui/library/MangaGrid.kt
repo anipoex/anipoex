@@ -5,15 +5,10 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -56,6 +51,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.TitlePosition
+import com.anipoex.ui.shell.ListEnd
 import kotlinx.coroutines.delay
 
 internal val GUTTER = 16.dp
@@ -102,7 +98,9 @@ internal fun MangaGrid(
         }
       }
     }
-    item("end", { GridItemSpan(maxLineSpan) }, "end") { End(actions.selection.active) }
+    item("end", { GridItemSpan(maxLineSpan) }, "end") {
+      ListEnd(if (actions.selection.active) SELECT_TOOLBAR else 0.dp)
+    }
   }
 }
 
@@ -150,7 +148,9 @@ internal fun MangaRows(
         }
       }
     }
-    item("end", "end") { End(actions.selection.active) }
+    item("end", "end") {
+      ListEnd(if (actions.selection.active) SELECT_TOOLBAR else 0.dp)
+    }
   }
 }
 
@@ -195,13 +195,4 @@ private fun Modifier.arrowsMoveFocus(onAll: () -> Unit, reveal: (FocusDirection)
       }
     }
     .focusGroup()
-}
-
-/** Clears the system's bar and the keyboard where the navigation doesn't, and the toolbar. */
-@Composable
-private fun End(selecting: Boolean) {
-  Spacer(
-    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-      .height(if (selecting) SELECT_TOOLBAR else 0.dp)
-  )
 }

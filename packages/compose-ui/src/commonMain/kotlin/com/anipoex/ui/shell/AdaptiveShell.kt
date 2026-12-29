@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
@@ -34,6 +36,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.layout.SavedPanes
@@ -72,6 +76,7 @@ private val PanesSaver =
 @Composable
 internal fun AdaptiveShell(
   savedPanes: SavedPanes,
+  updates: Int,
   library: @Composable (Panes, onChange: (Panes) -> Unit) -> Unit,
   detail: @Composable (Panes, manga: Int?, onChange: (Panes) -> Unit) -> Unit,
   extensions: @Composable () -> Unit,
@@ -99,7 +104,7 @@ internal fun AdaptiveShell(
 
     // The page keeps its place in the tree, and its state, when the bar becomes a rail.
     Row(if (compact) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
-      if (rail) Rail(destination) { destination = it }
+      if (rail) Rail(destination, updates) { destination = it }
       Column(Modifier.weight(1f)) {
         val used = if (rail) WindowInsetsSides.Start else WindowInsetsSides.Bottom
         BoxWithConstraints(
@@ -119,7 +124,7 @@ internal fun AdaptiveShell(
             }
           }
         }
-        if (!rail) Bar(destination) { destination = it }
+        if (!rail) Bar(destination, updates) { destination = it }
       }
     }
   }
@@ -138,13 +143,13 @@ internal fun Panel(raised: Boolean, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Rail(current: Destination, onSelect: (Destination) -> Unit) {
+private fun Rail(current: Destination, updates: Int, onSelect: (Destination) -> Unit) {
   WideNavigationRail(colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
     Destination.entries.forEach {
       WideNavigationRailItem(
         selected = it == current,
         onClick = { onSelect(it) },
-        icon = { DestinationIcon(it, it == current) },
+        icon = { DestinationIcon(it, it == current, if (it == Destination.Extensions) updates else 0) },
         label = { Text(it.name) },
         railExpanded = false,
       )
@@ -153,13 +158,13 @@ private fun Rail(current: Destination, onSelect: (Destination) -> Unit) {
 }
 
 @Composable
-private fun Bar(current: Destination, onSelect: (Destination) -> Unit) {
+private fun Bar(current: Destination, updates: Int, onSelect: (Destination) -> Unit) {
   ShortNavigationBar {
     Destination.entries.forEach {
       ShortNavigationBarItem(
         selected = it == current,
         onClick = { onSelect(it) },
-        icon = { DestinationIcon(it, it == current) },
+        icon = { DestinationIcon(it, it == current, if (it == Destination.Extensions) updates else 0) },
         label = { Text(it.name) },
       )
     }
@@ -167,7 +172,12 @@ private fun Bar(current: Destination, onSelect: (Destination) -> Unit) {
 }
 
 @Composable
-private fun DestinationIcon(destination: Destination, selected: Boolean) {
+private fun DestinationIcon(destination: Destination, selected: Boolean, updates: Int) {
   val icon = if (selected) destination.selectedIcon else destination.icon
-  Icon(painterResource(icon), contentDescription = null)
+  BadgedBox({
+    val spoken = if (updates == 1) "1 update" else "$updates updates"
+    if (updates > 0) Badge(Modifier.semantics { contentDescription = spoken }) { Text("$updates") }
+  }) {
+    Icon(painterResource(icon), contentDescription = null)
+  }
 }

@@ -2,8 +2,6 @@ package com.anipoex.ui.library
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,8 +20,6 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -39,18 +35,12 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -71,16 +61,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -99,9 +83,7 @@ import com.anipoex.shared.library.Selection
 import com.anipoex.shared.session.SessionState
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.resources.Res
-import com.anipoex.ui.resources.arrow_back
 import com.anipoex.ui.resources.arrow_drop_down
-import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.edit_note
 import com.anipoex.ui.resources.filter_list
 import com.anipoex.ui.resources.search
@@ -109,6 +91,8 @@ import com.anipoex.ui.shell.Action
 import com.anipoex.ui.shell.ActionGroup
 import com.anipoex.ui.shell.LayoutMenu
 import com.anipoex.ui.shell.Message
+import com.anipoex.ui.shell.RefreshBox
+import com.anipoex.ui.shell.SearchField
 import kotlin.math.roundToInt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -275,7 +259,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
               SelectBar(model.selection, model.pages[list]?.manga.orEmpty().map { it.id }) { model.selection = it }
             }
           else Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SearchField(field, tinted, searchFocus, Modifier.weight(1f))
+            SearchField(field, "Search manga", tinted, searchFocus, Modifier.weight(1f))
             IconButton({ optionsOpen = true }) {
               Icon(
                 painterResource(Res.drawable.filter_list),
@@ -301,21 +285,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
               get() = touch.touchSlop * PAGER_SLOP
           }
         }
-      val pull = rememberPullToRefreshState()
-      // A wheel never lets go, which left the indicator hanging.
-      var pressed by remember { mutableStateOf(false) }
-      PullToRefreshBox(
-        pulled,
-        refresh,
-        Modifier.weight(1f).pointerInput(Unit) {
-          awaitPointerEventScope {
-            while (true) pressed = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
-          }
-        },
-        pull,
-        enabled = pressed,
-        indicator = { PullToRefreshDefaults.LoadingIndicator(pull, pulled, Modifier.align(Alignment.TopCenter)) },
-      ) {
+      RefreshBox(pulled, refresh, Modifier.weight(1f)) {
         CompositionLocalProvider(LocalViewConfiguration provides pagerTouch) {
           HorizontalPager(
             pager,
@@ -433,56 +403,6 @@ private fun ListMenu(lists: List<MangaList>, pager: PagerState, enabled: Boolean
       }
       ActionGroup(listOf(manageLists(onManage)), { open = false }, 1, 2)
     }
-  }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SearchField(field: TextFieldState, tinted: Boolean, request: FocusRequester, modifier: Modifier) {
-  val focus = LocalFocusManager.current
-  val interaction = remember { MutableInteractionSource() }
-  val focused by interaction.collectIsFocusedAsState()
-  fun close() {
-    field.clearText()
-    focus.clearFocus()
-  }
-  NavigationBackHandler(
-    rememberNavigationEventState(NavigationEventInfo.None),
-    isBackEnabled = focused,
-    onBackCompleted = ::close,
-  )
-  Surface(
-    modifier.padding(4.dp),
-    shape = SearchBarDefaults.inputFieldShape,
-    // Lighter than a tinted bar, or the field blends in.
-    color =
-      if (tinted) MaterialTheme.colorScheme.surfaceBright
-      else MaterialTheme.colorScheme.surfaceContainerHigh,
-  ) {
-    SearchBarDefaults.InputField(
-      field,
-      rememberSearchBarState(),
-      onSearch = { focus.clearFocus() },
-      Modifier.focusRequester(request).onPreviewKeyEvent {
-        val escape = it.key == Key.Escape
-        if (escape) close()
-        escape
-      },
-      placeholder = { Text("Search manga", maxLines = 1) },
-      leadingIcon = {
-        if (focused) {
-          IconButton(::close) { Icon(painterResource(Res.drawable.arrow_back), "Close search") }
-        } else {
-          Icon(painterResource(Res.drawable.search), null)
-        }
-      },
-      trailingIcon = {
-        if (field.text.isNotEmpty()) {
-          IconButton({ field.clearText() }) { Icon(painterResource(Res.drawable.close), "Clear search") }
-        }
-      },
-      interactionSource = interaction,
-    )
   }
 }
 

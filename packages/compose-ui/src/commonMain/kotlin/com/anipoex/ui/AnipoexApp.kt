@@ -28,6 +28,7 @@ import com.anipoex.shared.community.OpenThread
 import com.anipoex.shared.library.Library
 import com.anipoex.ui.detail.DetailModel
 import com.anipoex.ui.detail.DetailPane
+import com.anipoex.ui.extensions.ExtensionsModel
 import com.anipoex.ui.extensions.ExtensionsPage
 import com.anipoex.ui.library.ForgetPages
 import com.anipoex.ui.library.LibraryModel
@@ -42,6 +43,7 @@ import com.anipoex.ui.settings.SettingsPage
 import com.anipoex.ui.shell.AdaptiveShell
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -63,6 +65,9 @@ fun AnipoexApp(
   val detail = remember(anipoex) {
     anipoex.run { DetailModel(this.library, details, reviews, threads, openThread) }
   }
+  val extensions = remember(anipoex) { ExtensionsModel(anipoex.catalog, shortcuts) }
+  val updates by remember(anipoex) { anipoex.catalog.state.map { it.updates } }.collectAsState(0)
+  LaunchedEffect(anipoex) { anipoex.catalog.check() }
   ForgetPages(library)
   LifecycleResumeEffect(anipoex) {
     anipoex.library.opened()
@@ -75,6 +80,7 @@ fun AnipoexApp(
     Surface(Modifier.fillMaxSize()) {
       AdaptiveShell(
         anipoex.panes,
+        updates,
         library = { panes, onChange ->
           val session by anipoex.session.state.collectAsState()
           LibraryPane(library, session, panes, onChange)
@@ -82,20 +88,25 @@ fun AnipoexApp(
         detail = { panes, manga, onChange ->
           DetailPane(detail, panes, manga, onChange)
         },
-        extensions = { ExtensionsPage(anipoex.extensions) },
+        extensions = { ExtensionsPage(extensions) },
         settings = { SettingsPage(anipoex.session, anipoex.library, openSignIn) },
       )
-      Problems(anipoex.library, anipoex.openThread, library.selection.active)
+      Problems(anipoex.library, anipoex.openThread, anipoex.catalog.problems, library.selection.active)
     }
   }
 }
 
 /** A change can fail long after its sheet closed, on any page; a deleted thread closes its own. */
 @Composable
-internal fun Problems(library: Library, openThread: OpenThread, selecting: Boolean = false) {
+internal fun Problems(
+  library: Library,
+  openThread: OpenThread,
+  extensions: Flow<String> = emptyFlow(),
+  selecting: Boolean = false,
+) {
   val snackbars = remember { SnackbarHostState() }
-  LaunchedEffect(library, openThread) {
-    launch { merge(library.problems, openThread.problems).collect { snackbars.showSnackbar(it) } }
+  LaunchedEffect(library, openThread, extensions) {
+    launch { merge(library.problems, openThread.problems, extensions).collect { snackbars.showSnackbar(it) } }
     openThread.state.mapNotNull { it.gone }.collect {
       openThread.close()
       snackbars.showSnackbar(it)
