@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
@@ -17,11 +19,13 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -62,6 +66,7 @@ import com.anipoex.ui.community.FakeThreads
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -204,6 +209,21 @@ class DetailPaneTest {
       onNodeWithText("40/40").assertExists()
     }
     assertEquals(ListStatus.Completed to today(), library.form?.run { status to completedAt })
+  }
+
+  @Test
+  fun theBarNeverDarkensAsItFolds() = app(OneManga(reading)) {
+    fun light() = onRoot().captureToImage().toPixelMap()[200, 4].luminance()
+    val open = light()
+    onRoot().performTouchInput {
+      down(Offset(centerX, 600f))
+      moveBy(Offset(0f, -20f))
+    }
+    repeat(6) {
+      onRoot().performTouchInput { moveBy(Offset(0f, -12f)) }
+      waitForIdle()
+      assertTrue(light() >= open, "step $it")
+    }
   }
 
   @Test

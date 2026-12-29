@@ -39,6 +39,9 @@ struct MangaPanes: View {
   private var sideBySide: some View {
     ZStack(alignment: .leading) {
       pane(width: x, min: PanesKt.LIBRARY_MIN) { library(settle) }
+        #if os(macOS)
+          .overlay(alignment: .top) { BarBack() }
+        #endif
       pane(width: width - x, min: PanesKt.DETAIL_MIN) { detail(settle) }
         .offset(x: x)
       PaneDivider(panes: panes, onChange: onChange, onSettle: settle).offset(x: x - PaneDivider.reach / 2)

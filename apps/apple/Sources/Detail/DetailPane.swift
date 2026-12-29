@@ -70,6 +70,10 @@ private struct DetailPage: View {
 
   var body: some View {
     page.background { Hero(manga: manga, scroll: scroll) }
+      #if os(macOS)
+        .overlay(alignment: .top) { BarBack(scroll: scroll) }
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+      #endif
   }
 
   @ViewBuilder private var page: some View {
@@ -174,6 +178,20 @@ private struct Scrolls: ViewModifier {
     }
   }
 }
+
+#if os(macOS)
+  /// The Mac's toolbar is opaque and would hide the art, so each pane draws its own.
+  struct BarBack: View {
+    fileprivate var scroll: Scroll?
+
+    var body: some View {
+      Color.clear.frame(height: 0)
+        .background(.bar, ignoresSafeAreaEdges: .top)
+        .opacity(scroll.map { min(max($0.y / 24, 0), 1) } ?? 1)
+        .allowsHitTesting(false)
+    }
+  }
+#endif
 
 /// The manga's art behind the bar and the cover, fading into the page.
 private struct Hero: View {

@@ -211,10 +211,11 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   }
   Column(Modifier.nestedScroll(bar.nestedScrollConnection)) {
     MediumFlexibleTopAppBar(
-      { BarTitle(manga.title) },
+      { BarTitle(manga.title) { bar.state.collapsedFraction } },
       navigationIcon = { Back(panes, onChange) },
       actions = { Sizes(panes, onChange) },
-      colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+      // `Color.Transparent` is a clear black, and would turn grey on its way.
+      colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0f)),
       scrollBehavior = bar,
     )
     if (wide)
@@ -238,9 +239,11 @@ private val HERO = 360.dp
 
 /** The bar draws its title twice; only the large one has room for two lines. */
 @Composable
-private fun BarTitle(title: String) {
+private fun BarTitle(title: String, collapsed: () -> Float) {
   val small = LocalTextStyle.current.fontSize <= MaterialTheme.typography.titleLarge.fontSize
-  Text(title, maxLines = if (small) 1 else 2, overflow = TextOverflow.Ellipsis)
+  // Gone before the buttons' row cuts it.
+  val fade = if (small) Modifier else Modifier.graphicsLayer { alpha = (1 - 3 * collapsed()).coerceIn(0f, 1f) }
+  Text(title, fade, maxLines = if (small) 1 else 2, overflow = TextOverflow.Ellipsis)
 }
 
 /** The manga's art behind the bar and the cover, fading into the page. */
