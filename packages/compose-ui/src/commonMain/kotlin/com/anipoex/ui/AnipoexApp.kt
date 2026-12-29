@@ -80,7 +80,7 @@ fun AnipoexApp(
   }
   MaterialExpressiveTheme(
     if (isSystemInDarkTheme()) darkColorScheme() else expressiveLightColorScheme(),
-    typography = Typography(mapleMono()),
+    typography = Typography(appFont()),
   ) {
     Surface(Modifier.fillMaxSize()) {
       AdaptiveShell(
@@ -125,8 +125,9 @@ internal fun Problems(
   }
 }
 
+/** Which font the whole app has, chosen only here. */
 @Composable
-private fun mapleMono() =
+private fun appFont() =
   FontFamily(
     Font(Res.font.maple_mono_regular, FontWeight.Normal),
     Font(Res.font.maple_mono_medium, FontWeight.Medium),

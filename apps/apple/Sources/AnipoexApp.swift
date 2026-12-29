@@ -5,6 +5,8 @@ struct AnipoexApp: App {
   @State private var app = AppModel()
   #if os(iOS)
     @Environment(\.scenePhase) private var phase
+
+    init() { dressSystemBars() }
   #endif
 
   var body: some Scene {

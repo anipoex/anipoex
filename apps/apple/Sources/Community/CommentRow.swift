@@ -19,9 +19,9 @@ struct CommentRow: View {
       VStack(alignment: .leading, spacing: 4) {
         VStack(alignment: .leading, spacing: 4) {
           HStack(spacing: 0) {
-            Text(comment.person.name).font(.maple(.callout, .semibold))
+            Text(comment.person.name).font(.app(.callout, .semibold))
             Text("\(row.replyTo.map { " · @\($0)" } ?? "") · \(comment.ago.short_)")
-              .font(.callout).foregroundStyle(.secondary).layoutPriority(1)
+              .font(.app(.callout)).foregroundStyle(.secondary).layoutPriority(1)
           }
           .lineLimit(1)
           CommentText(blocks: comment.blocks, revealed: row.revealed)
@@ -30,7 +30,7 @@ struct CommentRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.spoken)
         if row.deleting {
-          Text("Deleting…").font(.caption).foregroundStyle(.secondary).padding(.vertical, 8)
+          Text("Deleting…").font(.app(.caption)).foregroundStyle(.secondary).padding(.vertical, 8)
         } else if !still {
           quick
         }
@@ -72,7 +72,7 @@ struct CommentRow: View {
         .foregroundStyle(.secondary)
         .accessibilityLabel("More actions")
     }
-    .font(.caption)
+    .font(.app(.caption))
     // Only these take their own clicks in a list.
     .buttonStyle(.borderless)
     .menuStyle(.button)
@@ -135,7 +135,7 @@ struct FoldRow: View {
 
   var body: some View {
     Button { thread.toggleFold(root: row.root) } label: { Text(row.label).quick() }
-      .font(.caption)
+      .font(.app(.caption))
       .buttonStyle(.borderless)
       .accessibilityValue(row.open ? "Expanded" : "Collapsed")
       .threadRow(row)

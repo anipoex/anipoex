@@ -14,11 +14,11 @@ struct ExtensionRow: View {
         name: item.name, url: item.icon, letters: item.initials, color: item.tint(dark: scheme == .dark),
         shape: AnyShape(.rect(cornerRadius: 9)))
       VStack(alignment: .leading, spacing: 2) {
-        Text(item.name).font(.maple(.body)).lineLimit(1)
+        Text(item.name).font(.app(.body)).lineLimit(1)
         if item.operation == nil {
           badges
         } else {
-          Text(item.details).font(.maple(.caption)).foregroundStyle(.secondary)
+          Text(item.details).font(.app(.caption)).foregroundStyle(.secondary)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -44,10 +44,10 @@ struct ExtensionRow: View {
       // The text under the name says which.
       ProgressView().controlSize(.small).accessibilityHidden(true)
     } else if !item.installed {
-      Button("Install") { _ = model.catalog.install(pkg: item.pkg) }
+      Button(app: "Install", font: .app(.callout, .bold)) { _ = model.catalog.install(pkg: item.pkg) }
         .buttonStyle(.bordered).modifier(Pill()).accessibilityLabel("Install \(item.name)")
     } else if item.hasUpdate {
-      Button("Update") { _ = model.catalog.update(pkg: item.pkg) }
+      Button(app: "Update", font: .app(.callout, .bold)) { _ = model.catalog.update(pkg: item.pkg) }
         .buttonStyle(.borderedProminent).modifier(Pill()).accessibilityLabel("Update \(item.name)")
     } else {
       RowMenu(title: "Actions for \(item.name)") { actions }
@@ -79,7 +79,7 @@ private struct Badge: View {
   var warns = false
 
   var body: some View {
-    Text(text).font(.maple(.caption)).foregroundStyle(warns ? .white : .primary).lineLimit(1).minimumScaleFactor(0.7)
+    Text(text).font(.app(.caption)).foregroundStyle(warns ? .white : .primary).lineLimit(1).minimumScaleFactor(0.7)
       .padding(.horizontal, 6)
       .padding(.vertical, 2)
       .background(warns ? AnyShapeStyle(.red) : AnyShapeStyle(.fill.tertiary), in: .capsule)
@@ -103,7 +103,7 @@ struct ExtensionCard: View {
 
 private struct Pill: ViewModifier {
   func body(content: Content) -> some View {
-    content.buttonBorderShape(.capsule).controlSize(.small).font(.maple(.callout, .bold)).fixedSize()
+    content.buttonBorderShape(.capsule).controlSize(.small).fixedSize()
   }
 }
 

@@ -11,12 +11,12 @@ struct ExtensionsPage: View {
     NavigationStack {
       content
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle("Extensions")
         .modifier(Search(model: model, prompt: "Search extensions"))
         .toolbar {
           ToolbarItem { ExtensionFilterMenu(model: model) }
           ToolbarItem { Button("Repositories", systemImage: "shippingbox") { model.managing = true } }
         }
+        .pageTitle("Extensions")
         .ask(
           Binding(
             get: { model.leaving.map(ExtensionKt.uninstalling(extension:)) },
@@ -116,14 +116,14 @@ struct ExtensionsPage: View {
   @ViewBuilder private var nothing: some View {
     if model.state.repos.isEmpty, model.state.extensions.isEmpty {
       EmptyPage(title: "No repositories", message: "Add an extension repository to browse extensions.") {
-        Button("Add a repository") { model.managing = true }
+        Button(app: "Add a repository", font: .app(.subheadline)) { model.managing = true }
       }
     } else {
       let current = model.filter == .updates && model.language == nil && model.query.isEmpty
       EmptyPage(
         title: "Nothing here", message: current ? "Every extension is up to date." : "No extensions match this filter."
       ) {
-        Button("Clear filters") { model.clear() }
+        Button(app: "Clear filters", font: .app(.subheadline)) { model.clear() }
       }
     }
   }
@@ -135,7 +135,7 @@ struct ExtensionsTitle: View {
 
   var body: some View {
     HStack {
-      Text("\(section.title) · \(section.extensions.count)").font(.maple(.headline, .bold))
+      Text("\(section.title) · \(section.extensions.count)").font(.app(.headline, .bold))
         .accessibilityAddTraits(.isHeader)
       Spacer()
       if section.extensions.contains(where: { $0.hasUpdate && $0.operation == nil }) {

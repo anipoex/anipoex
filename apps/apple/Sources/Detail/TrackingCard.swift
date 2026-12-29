@@ -11,7 +11,7 @@ struct TrackingCard: View {
       if let form = library.tracking(manga.id) {
         Button { library.editing = true } label: { summary(form) }.buttonStyle(.plain)
       } else {
-        Button { library.editing = true } label: { Text("Add to list").frame(maxWidth: .infinity) }
+        Button { library.editing = true } label: { Text("Add to list").font(.app(.body)).frame(maxWidth: .infinity) }
           .buttonStyle(.borderedProminent)
           .controlSize(.large)
       }
@@ -25,7 +25,7 @@ struct TrackingCard: View {
     let total = manga.total?.intValue
     return VStack(alignment: .leading, spacing: 10) {
       HStack {
-        Text(form.status?.label ?? "").font(.maple(.headline, .bold))
+        Text(form.status?.label ?? "").font(.app(.headline, .bold))
         Spacer()
         Text(total.map { "\(form.progress)/\($0)" } ?? "\(form.progress)").monospacedDigit()
       }
@@ -34,7 +34,7 @@ struct TrackingCard: View {
         ProgressView(value: min(Double(form.progress), Double(total)), total: Double(total)).accessibilityHidden(true)
       }
       if let scale = library.state.scale, form.score > 0 {
-        Text("Score \(scale.label(score: form.score))").font(.subheadline).foregroundStyle(.secondary)
+        Text("Score \(scale.label(score: form.score))").font(.app(.subheadline)).foregroundStyle(.secondary)
       }
     }
     .padding(16)
@@ -52,7 +52,7 @@ struct WaitingNote: View {
   var body: some View {
     HStack {
       Text(waiting.refused ? "AniList didn't accept this change" : "Waiting to reach AniList")
-        .font(.subheadline)
+        .font(.app(.subheadline)).fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(waiting.refused ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
       Spacer()
       if waiting.refused {

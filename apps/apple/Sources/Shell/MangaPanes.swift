@@ -30,7 +30,7 @@ struct MangaPanes: View {
       Group {
         if panes.fits { sideBySide } else { library(onChange) }
       }
-      .navigationTitle(title)
+      .pageTitle(title)
       #if os(iOS)
         .toolbarTitleDisplayMode(panes.fits ? .inlineLarge : height == .regular ? .large : .inline)
       #endif

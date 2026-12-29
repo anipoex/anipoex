@@ -50,9 +50,9 @@ private struct Confirming: ViewModifier {
       .sheetTitle(title)
       .navigationBarBackButtonHidden()
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) { Button(app: "Cancel") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
-          Button("OK") {
+          Button(app: "OK") {
             onConfirm()
             dismiss()
           }
@@ -67,7 +67,7 @@ extension View {
   @ViewBuilder func sheetTitle(_ title: String, lines: Int = 1) -> some View {
     #if os(macOS)
       VStack(spacing: 0) {
-        Text(title).font(.headline).lineLimit(lines).accessibilityAddTraits(.isHeader)
+        Text(title).font(.app(.headline, .semibold)).lineLimit(lines).accessibilityAddTraits(.isHeader)
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding([.horizontal, .top], 16)
         frame(maxHeight: .infinity)
@@ -77,9 +77,8 @@ extension View {
         // The bar's own title has a single line.
         if lines > 1 {
           ToolbarItem(placement: .principal) {
-            Text(title).font(.subheadline.bold()).lineLimit(lines).multilineTextAlignment(.center)
+            Text(title).font(.app(.subheadline, .bold)).lineLimit(lines).multilineTextAlignment(.center)
               .fixedSize(horizontal: false, vertical: true)
-              .accessibilityAddTraits(.isHeader)
           }
         }
       }
@@ -133,12 +132,15 @@ private struct StatusPage: View {
     Group {
       #if os(macOS)
         // Rows that take the click anywhere: a form's radio buttons don't.
-        List(ListStatus.entries, id: \.self, selection: chosen) {
-          Label($0.label, systemImage: $0.symbol).padding(.vertical, 5)
+        List(selection: chosen) {
+          AppRows {
+            ForEach(ListStatus.entries, id: \.self) { Label($0.label, systemImage: $0.symbol).padding(.vertical, 5) }
+          }
         }
+        .font(nil)
         .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom) {
-          Text(change.effects.joined(separator: "\n")).font(.footnote).foregroundStyle(.secondary)
+          Text(change.effects.joined(separator: "\n")).font(.app(.footnote)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading).padding(16)
         }
       #else
@@ -152,7 +154,7 @@ private struct StatusPage: View {
             .pickerStyle(.inline)
             .labelsHidden()
           } footer: {
-            Text(change.effects.joined(separator: "\n"))
+            Text(change.effects.joined(separator: "\n")).font(.app(.footnote))
           }
         }
         .formStyle(.grouped)
@@ -193,12 +195,12 @@ private struct ProgressPage: View {
         VStack(spacing: 2) {
           TextField("Chapters read", text: typed)
             .textFieldStyle(.plain)
-            .font(.maple(.largeTitle, .bold))
+            .font(.app(.largeTitle, .bold))
             .multilineTextAlignment(.center)
             #if os(iOS)
               .keyboardType(.numberPad)
             #endif
-          Text(last.map { "of \($0) chapters" } ?? "chapters read").font(.subheadline).foregroundStyle(.secondary)
+          Text(last.map { "of \($0) chapters" } ?? "chapters read").font(.app(.subheadline)).foregroundStyle(.secondary)
         }
         HStack(spacing: 12) {
           step("One chapter less", "minus", to: progress - 1).buttonStyle(.bordered).disabled(progress <= 0)
@@ -207,7 +209,7 @@ private struct ProgressPage: View {
         }
         if let last { ProgressView(value: min(Double(progress), Double(last)), total: Double(last)).accessibilityHidden(true) }
         if !blank && !change.effects.isEmpty {
-          Text(change.effects.joined(separator: "\n")).font(.footnote).foregroundStyle(.secondary)
+          Text(change.effects.joined(separator: "\n")).font(.app(.footnote)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
       }
@@ -261,7 +263,7 @@ private struct ScorePage: View {
       set: { score = min(max(($0 / scale.step).rounded(), 0), top / scale.step) / (1 / scale.step).rounded() })
     ScrollView {
       VStack(spacing: 16) {
-        Text("\(scale.label(score: score))/\(scale.max)").font(.maple(.largeTitle, .bold)).accessibilityHidden(true)
+        Text("\(scale.label(score: score))/\(scale.max)").font(.app(.largeTitle, .bold)).accessibilityHidden(true)
         Group {
           if scale.max > 10 {
             Slider(value: value, in: 0...top) { Text("Score") }.labelsHidden()
@@ -352,8 +354,7 @@ private struct DatePage: View {
         #if os(macOS)
           MonthCalendar(date: $date, calendar: Self.calendar)
           HStack {
-            DatePicker(title, selection: $date, displayedComponents: .date).datePickerStyle(.stepperField).labelsHidden()
-              .environment(\.calendar, Self.calendar)
+            DateField(name: title, date: $date, calendar: Self.calendar).fixedSize()
             Spacer()
             RemoveButton { save(nil) }.disabled(before == nil)
           }

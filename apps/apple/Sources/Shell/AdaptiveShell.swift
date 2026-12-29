@@ -20,9 +20,9 @@ struct AdaptiveShell: View {
           sidebar.navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
         } detail: {
           switch tab {
-          case .home: Text("Home")
+          case .home: Text("Home").pageTitle("Home")
           case .extensions: ExtensionsPage(model: app.extensions)
-          case .settings: SettingsPage(model: app.session, library: app.library)
+          case .settings: SettingsPage(model: app.session, library: app.library).pageTitle("Settings")
           case .list(let key): manga(key, landscape: landscape, compact: compact)
           }
         }
@@ -76,6 +76,8 @@ struct AdaptiveShell: View {
     .tell($library.problem, when: !app.library.editing && !app.library.managing)
     .tell($community.problem, when: !app.community.inSheet)
     .tell($extensions.problem, when: !extensions.managing)
+    // Last, so that the sheets get it too.
+    .font(.app(.body))
   }
 
   /// A manga fills the pane; the saved panes have no width until one opens.
@@ -108,23 +110,32 @@ struct AdaptiveShell: View {
     private var sidebar: some View {
       // A click on empty space would leave nothing selected.
       List(selection: Binding(get: { tab }, set: { if let next = $0 { choose(next) } })) {
-        Label("Home", systemImage: "house").tag(Place.home)
-        Section("My List") {
-          ForEach(app.library.state.lists, id: \.key) { list in
-            Label(list.title, systemImage: list.symbol).badge(Int(list.count)).tag(Place.list(list.key))
+        AppRows {
+          Label("Home", systemImage: "house").tag(Place.home)
+          Section {
+            ForEach(app.library.state.lists, id: \.key) { list in
+              Label(list.title, systemImage: list.symbol).badge(count(list.count)).tag(Place.list(list.key))
+            }
+            if app.library.state.lists.isEmpty {
+              Label("Reading", systemImage: "book").tag(Place.list("CURRENT"))
+            } else {
+              Button("Manage lists…", systemImage: "pencil") { app.library.managing = true }.buttonStyle(.plain)
+            }
+          } header: {
+            Text("My List").font(.app(.subheadline, .semibold))
           }
-          if app.library.state.lists.isEmpty {
-            Label("Reading", systemImage: "book").tag(Place.list("CURRENT"))
-          } else {
-            Button("Manage lists…", systemImage: "pencil") { app.library.managing = true }.buttonStyle(.plain)
+          Section {
+            Label("Extensions", systemImage: "puzzlepiece.extension")
+              .badge(count(app.extensions.state.updates)).tag(Place.extensions)
+            Label("Settings", systemImage: "gearshape").tag(Place.settings)
           }
-        }
-        Section {
-          Label("Extensions", systemImage: "puzzlepiece.extension")
-            .badge(Int(app.extensions.state.updates)).tag(Place.extensions)
-          Label("Settings", systemImage: "gearshape").tag(Place.settings)
         }
       }
+      .font(nil)
+    }
+
+    private func count(_ number: Int32) -> Text? {
+      number > 0 ? Text("\(number)").font(.app(.subheadline, .medium)) : nil
     }
 
     private func choose(_ next: Place) {

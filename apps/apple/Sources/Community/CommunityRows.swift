@@ -23,7 +23,9 @@ struct CommunityRows: View {
     Section {
       ListEnd(list: list, what: "reviews", more: community.moreReviews) {
         EmptyPage(title: "No reviews yet", message: "Reviews written on AniList show here. Write the first one there.") {
-          Button("Open reviews on AniList") { openURL(ReviewsKt.reviewsUrl(manga: manga)) }
+          Button(app: "Open reviews on AniList", font: .app(.subheadline)) {
+            openURL(ReviewsKt.reviewsUrl(manga: manga))
+          }
         }
       }
     }
@@ -102,8 +104,8 @@ private struct ReviewLabel: View {
     HStack(alignment: .top, spacing: 12) {
       Avatar(name: review.author, url: review.avatar)
       VStack(alignment: .leading, spacing: 4) {
-        Text(review.author).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-        Text(review.summary).font(.maple(.callout)).lineLimit(4)
+        Text(review.author).font(.app(.caption)).foregroundStyle(.secondary).lineLimit(1)
+        Text(review.summary).font(.app(.callout)).lineLimit(4)
         HStack(spacing: 12) {
           if let score = review.score, let band = review.band {
             HStack(spacing: 4) {
@@ -117,7 +119,7 @@ private struct ReviewLabel: View {
           }
           .foregroundStyle(.secondary)
         }
-        .font(.caption)
+        .font(.app(.caption))
       }
       Spacer(minLength: 0)
       Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.secondary)
@@ -133,12 +135,12 @@ private struct DiscussionLabel: View {
     HStack(spacing: 12) {
       Avatar(name: thread.author.name, url: thread.author.avatar)
       VStack(alignment: .leading, spacing: 4) {
-        Text(thread.title).font(.maple(.callout, .semibold)).lineLimit(2)
-        Text(thread.latest).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        Text(thread.title).font(.app(.callout, .semibold)).lineLimit(2)
+        Text(thread.latest).font(.app(.caption)).foregroundStyle(.secondary).lineLimit(1)
       }
       Spacer(minLength: 0)
       if thread.pinned { Image(systemName: "pin.fill").font(.caption).foregroundStyle(.tint) }
-      Text("\(thread.comments)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+      Text("\(thread.comments)").font(.app(.caption)).monospacedDigit().foregroundStyle(.secondary)
     }
     .padding(.vertical, 6)
   }
@@ -162,7 +164,7 @@ private struct DiscussionsMenu: View {
       // A label in a list leaves its icon a column of its own.
       HStack(spacing: 6) {
         Image(systemName: "arrow.up.arrow.down")
-        Text(sort.label)
+        Text(sort.label).font(.app(.body))
       }
     }
     .labelStyle(.titleAndIcon)

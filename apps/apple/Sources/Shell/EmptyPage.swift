@@ -14,8 +14,8 @@ struct EmptyPage<Actions: View>: View {
     VStack(spacing: 12) {
       Group {
         Text(face).font(.system(size: size)).lineLimit(1).fixedSize().accessibilityHidden(true)
-        Text(title).font(.maple(.headline, .bold))
-        Text(message).font(.maple(.caption))
+        Text(title).font(.app(.headline, .bold))
+        Text(message).font(.app(.caption))
       }
       .foregroundStyle(.secondary)
       Group { actions }.modifier(MainAction()).controlSize(.small)

@@ -17,11 +17,11 @@ struct LibraryPane: View {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     } else if state.failed {
       EmptyPage(title: "Couldn't load your library", message: "Check your connection and try again.") {
-        Button("Retry") { Task { await model.refresh() } }
+        Button(app: "Retry", font: .app(.subheadline)) { Task { await model.refresh() } }
       }
     } else {
       EmptyPage(title: "Your library lives in AniList", message: session.problem ?? "Sign in to see your lists.") {
-        SignInButton(model: session)
+        SignInButton(model: session, font: .app(.subheadline))
       }
     }
   }
@@ -173,7 +173,7 @@ private struct MangaListPage: View {
       .safeAreaInset(edge: .bottom, spacing: 0) {
         if model.state.failed {
           Label("Couldn't refresh your library", systemImage: "wifi.slash")
-            .font(.maple(.callout)).foregroundStyle(.secondary)
+            .font(.app(.callout)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity).padding(.vertical, 8).background(.bar)
         }
       }
@@ -205,8 +205,8 @@ private struct MangaListPage: View {
         "This list is empty."
       }
     return EmptyPage(title: "Nothing here", message: message) {
-      if filtered { Button("Clear filters") { model.set(model.options.unfiltered()) } }
-      if genre != nil { Button("Show all") { model.genres[list.key] = nil } }
+      if filtered { Button(app: "Clear filters", font: .app(.subheadline)) { model.set(model.options.unfiltered()) } }
+      if genre != nil { Button(app: "Show all", font: .app(.subheadline)) { model.genres[list.key] = nil } }
     }
   }
 }

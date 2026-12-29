@@ -65,7 +65,7 @@ struct ManageListsButton: View {
       Menu {
         Group {
           SortChoices(model: model)
-          Section("Display") { DisplayChoices(model: model).pickerStyle(.menu) }
+          Section("Display") { DisplayChoices(model: model) }
         }
         .labelStyle(.titleAndIcon)
       } label: {
@@ -103,11 +103,11 @@ struct ManageListsButton: View {
             FilterChoices(model: model, list: model.list)
             if model.filtered(model.list) { ClearFilters(model: model, list: model.list) }
           }
-          Section("Display") { DisplayChoices(model: model).pickerStyle(.menu) }
+          Section("Display") { DisplayChoices(model: model) }
           SortChoices(model: model)
         }
         .sheetTitle("Options")
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button(app: "Close") { dismiss() } } }
       }
       .presentationDetents([.medium, .large])
     }
@@ -123,22 +123,59 @@ private struct FilterChoices: View {
   var body: some View {
     // Every answer can bring new genres.
     let _ = model.state.revision
-    Picker("Genre", systemImage: "tag", selection: Bindable(model).genres[list]) {
+    MenuPicker(
+      title: "Genre", symbol: "tag", value: model.genres[list] ?? "All genres", selection: Bindable(model).genres[list]
+    ) {
       Text("All genres").tag(String?.none)
       ForEach(model.library.genres(list: list), id: \.self) { Text($0).tag(String?.some($0)) }
     }
-    .pickerStyle(.menu)
     tri("Started", "book", options.started) { options.with(started: $0) }
     tri("Completed", "flag.checkered", options.completed) { options.with(completed: $0) }
   }
 
   private func tri(_ title: String, _ symbol: String, _ value: Tri, _ next: @escaping (Tri) -> ListOptions) -> some View {
-    Picker(title, systemImage: symbol, selection: Binding(get: { value }, set: { model.set(next($0)) })) {
+    MenuPicker(
+      title: title, symbol: symbol, value: value.label,
+      selection: Binding(get: { value }, set: { model.set(next($0)) })
+    ) {
       ForEach([(Tri.any, "circle"), (.include, "checkmark.circle"), (.exclude, "minus.circle")], id: \.1) {
         Label($0.label, systemImage: $1).tag($0)
       }
     }
-    .pickerStyle(.menu)
+  }
+}
+
+/// On iOS the system's own draws its value in the system's font.
+private struct MenuPicker<Value: Hashable, Choices: View>: View {
+  let title: String
+  let symbol: String
+  let value: String
+  let selection: Binding<Value>
+  @ViewBuilder let choices: Choices
+
+  var body: some View {
+    #if os(macOS)
+      Picker(title, systemImage: symbol, selection: selection) { choices }.pickerStyle(.menu)
+    #else
+      Menu {
+        Picker(title, selection: selection) { choices }.pickerStyle(.inline).labelsHidden()
+      } label: {
+        LabeledContent {
+          HStack(spacing: 6) {
+            Text(value)
+            Image(systemName: "chevron.up.chevron.down").imageScale(.small).accessibilityHidden(true)
+          }
+          .foregroundStyle(.tint)
+        } label: {
+          Label {
+            Text(title).foregroundStyle(Color.primary)
+          } icon: {
+            Image(systemName: symbol)
+          }
+        }
+        .contentShape(.rect)
+      }
+    #endif
   }
 }
 
@@ -191,16 +228,26 @@ private struct DisplayChoices: View {
   private var options: ListOptions { model.options }
 
   var body: some View {
-    Picker("Columns", systemImage: "square.grid.3x3", selection: change(\.density) { options.with(density: $0) }) {
-      ForEach([Int32(-1), 0, 1], id: \.self) {
-        Text("\(options.columns(width: Int32(model.width), density: $0))").tag($0)
-      }
+    MenuPicker(
+      title: "Columns", symbol: "square.grid.3x3", value: columns(options.density),
+      selection: change(\.density) { options.with(density: $0) }
+    ) {
+      ForEach([Int32(-1), 0, 1], id: \.self) { Text(columns($0)).tag($0) }
     }
-    Picker("Title", systemImage: "textformat", selection: change(\.title) { options.with(title: $0) }) {
-      Label("Below", systemImage: "text.below.photo").tag(TitlePosition.below)
-      Label("Split", systemImage: "square.split.1x2").tag(TitlePosition.split)
-      Label("Over", systemImage: "photo").tag(TitlePosition.over)
+    MenuPicker(
+      title: "Title", symbol: "textformat", value: titles.first { $0.0 == options.title }?.1 ?? "",
+      selection: change(\.title) { options.with(title: $0) }
+    ) {
+      ForEach(titles, id: \.0) { Label($1, systemImage: $2).tag($0) }
     }
+  }
+
+  private let titles: [(TitlePosition, String, String)] = [
+    (.below, "Below", "text.below.photo"), (.split, "Split", "square.split.1x2"), (.over, "Over", "photo"),
+  ]
+
+  private func columns(_ density: Int32) -> String {
+    "\(options.columns(width: Int32(model.width), density: density))"
   }
 
   private func change<Value>(

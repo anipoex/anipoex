@@ -11,7 +11,7 @@ struct SettingsPage: View {
       Section("AniList") {
         if let signedIn = model.state as? SessionStateSignedIn {
           LabeledContent(signedIn.viewer?.name ?? "Signed in") {
-            Button("Sign out") { model.session.signOut() }
+            Button(app: "Sign out") { model.session.signOut() }
           }
         } else {
           LabeledContent("Sign in to see your library") {
@@ -39,10 +39,11 @@ struct SettingsPage: View {
 
 struct SignInButton: View {
   let model: SessionModel
+  var font = Font.app(.body)
   @Environment(\.webAuthenticationSession) private var webAuthentication
 
   var body: some View {
-    Button("Sign in") { Task { await signIn() } }
+    Button(app: "Sign in", font: font) { Task { await signIn() } }
   }
 
   private func signIn() async {

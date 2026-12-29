@@ -20,7 +20,7 @@ struct ThreadSheet: View {
         comments(state)
           .overlay(alignment: .bottom) {
             if let fresh = state.fresh {
-              Button(fresh) {
+              Button(app: fresh) {
                 model.seeFresh()
                 withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(ThreadEnd.id, anchor: .bottom) }
               }
@@ -35,11 +35,15 @@ struct ThreadSheet: View {
       }
       .sheetTitle(state.thread?.title ?? "", lines: 2)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Close", action: close) }
+        ToolbarItem(placement: .cancellationAction) { Button(app: "Close", action: close) }
         ToolbarItem(placement: Self.aside) {
           let subscribed = state.thread?.subscribed == true
           Toggle(isOn: Binding(get: { subscribed }, set: { model.subscribe(yes: $0) })) {
-            Label("Subscribe", systemImage: subscribed ? "bell.fill" : "bell")
+            Label {
+              Text("Subscribe").font(.app(.body))
+            } icon: {
+              Image(systemName: subscribed ? "bell.fill" : "bell")
+            }
           }
           // The Mac would draw a checkbox, as if something had to be saved.
           .toggleStyle(.button)
@@ -83,8 +87,8 @@ struct ThreadSheet: View {
   private func comments(_ state: OpenThreadState) -> some View {
     let rows = state.comments.items as! [any ThreadRow]
     return List {
-      Group {
-        Text(state.thread?.commentsLabel ?? "").font(.caption).foregroundStyle(.secondary)
+      AppRows {
+        Text(state.thread?.commentsLabel ?? "").font(.app(.caption)).foregroundStyle(.secondary)
           .padding(.horizontal, 16)
           .padding(.vertical, 8)
         if let post = state.post { CommentRow(row: post, thread: model) }
@@ -112,6 +116,7 @@ struct ThreadSheet: View {
       .listRowBackground(Color.clear)
       .listRowSeparator(.hidden)
     }
+    .font(nil)
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
     .environment(\.defaultMinListRowHeight, 1)

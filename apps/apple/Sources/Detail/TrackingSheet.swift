@@ -23,12 +23,12 @@ struct TrackingSheet: View {
         }
         .padding(16)
       }
-      .sheetTitle(manga.title)
+      .sheetTitle(manga.title, lines: 2)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) { Button(app: "Close") { dismiss() } }
         #if os(macOS)
           ToolbarItem(placement: .destructiveAction) {
-            Button("Remove from List", role: .destructive) { removing = true }.disabled(tracked == nil)
+            Button(app: "Remove from List", role: .destructive) { removing = true }.disabled(tracked == nil)
           }
         #else
           ToolbarItem(placement: .primaryAction) {
@@ -99,9 +99,9 @@ struct TrackingSheet: View {
           Image(systemName: symbol).foregroundStyle(color)
           Text(name).foregroundStyle(.secondary)
         }
-        .font(.caption)
+        .font(.app(.caption))
         Text(value ?? "–")
-          .font(.maple(.headline, .bold))
+          .font(.app(.headline, .bold))
           .foregroundStyle(value == nil ? .secondary : .primary)
       }
       .lineLimit(1)

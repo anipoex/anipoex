@@ -21,12 +21,13 @@ struct ManageListsSheet: View {
           ForEach(lists, id: \.key) { row($0).disabled(renaming != nil || deleting != nil) }
         } footer: {
           Text("Custom lists group manga already on your list. Deleting one keeps its manga under their status.")
+            .font(.app(.footnote))
             .foregroundStyle(Color.secondary)
         }
       }
       .formStyle(.grouped)
       .sheetTitle("Custom lists")
-      .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+      .toolbar { ToolbarItem(placement: .cancellationAction) { Button(app: "Close") { dismiss() } } }
       .ask(
         Binding(get: { asking.map(ShelvesKt.leavingList(list:)) }, set: { if $0 == nil { asking = nil } }),
         onConfirm: delete)
@@ -49,7 +50,7 @@ struct ManageListsSheet: View {
       }
     } label: {
       Text(list.title)
-      Text("\(list.count) manga")
+      Text("\(list.count) manga").font(.app(.subheadline))
     }
     #if os(iOS)
       .accessibilityElement(children: .combine)

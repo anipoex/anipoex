@@ -27,7 +27,7 @@ struct MangaCard: View {
         .modifier(GlassCover(color: manga.color.flatMap(Color.init(hex:))))
       if title != .over {
         Text(manga.title)
-          .font(.maple(.callout, .semibold))
+          .font(.app(.callout, .semibold))
           .lineLimit(2, reservesSpace: true)
           .frame(maxWidth: .infinity, alignment: .leading)
         if title == .below { progress }
@@ -46,7 +46,7 @@ struct MangaCard: View {
 
   private var progress: some View {
     Text(manga.progress)
-      .font(.maple(.caption, .medium))
+      .font(.app(.caption, .medium))
       .lineLimit(1)
       .padding(.horizontal, 7)
       .padding(.vertical, 2)
@@ -57,7 +57,7 @@ struct MangaCard: View {
     VStack(spacing: 4) {
       progress
       Text(manga.title)
-        .font(.maple(.callout, .semibold))
+        .font(.app(.callout, .semibold))
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.7), radius: 1.5, y: 1)
         .lineLimit(2)
@@ -159,47 +159,12 @@ struct MangaRow: View {
         .frame(width: 44, height: 66)
         .clipShape(.rect(cornerRadius: 6))
       VStack(alignment: .leading, spacing: 4) {
-        Text(manga.title).font(.maple(.body, .semibold)).lineLimit(2)
-        Text(about).font(.maple(.callout)).foregroundStyle(.secondary).lineLimit(1)
+        Text(manga.title).font(.app(.body, .semibold)).lineLimit(2)
+        Text(about).font(.app(.callout)).foregroundStyle(.secondary).lineLimit(1)
       }
     }
     .accessibilityElement()
     .accessibilityLabel(manga.spoken)
-  }
-}
-
-extension Font {
-  /// The app's own font, growing with the system's text size.
-  static func maple(_ style: TextStyle, _ weight: Weight = .regular) -> Font {
-    #if os(macOS)
-      let size = NSFont.preferredFont(forTextStyle: style.native).pointSize
-    #else
-      // The size at the default setting, which `relativeTo` then scales.
-      let size = UIFont.preferredFont(
-        forTextStyle: style.native, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
-      ).pointSize
-    #endif
-    return .custom("Maple Mono", size: size, relativeTo: style).weight(weight)
-  }
-}
-
-#if os(macOS)
-  private typealias NativeStyle = NSFont.TextStyle
-#else
-  private typealias NativeStyle = UIFont.TextStyle
-#endif
-
-extension Font.TextStyle {
-  fileprivate var native: NativeStyle {
-    switch self {
-    case .largeTitle: .largeTitle
-    case .title2: .title2
-    case .title3: .title3
-    case .headline: .headline
-    case .callout: .callout
-    case .caption: .caption1
-    default: .body
-    }
   }
 }
 
@@ -209,10 +174,7 @@ extension Font.TextStyle {
     @MainActor static func height(width: CGFloat, title: TitlePosition) -> CGFloat {
       let cover = width * 1.5
       if title == .over { return cover }
-      func line(_ style: NSFont.TextStyle) -> CGFloat {
-        let font = NSFont(name: "Maple Mono", size: NSFont.preferredFont(forTextStyle: style).pointSize)
-        return NSLayoutManager().defaultLineHeight(for: font ?? .preferredFont(forTextStyle: style))
-      }
+      func line(_ style: NSFont.TextStyle) -> CGFloat { NSLayoutManager().defaultLineHeight(for: .app(style)) }
       let pill = title == .below ? 6 + line(.caption1) + 4 : 0
       return (cover + 6 + 2 * line(.callout) + pill + 6 + 4).rounded(.up)
     }

@@ -53,7 +53,7 @@ private struct FailedDetail: View {
 
   var body: some View {
     EmptyPage(title: "Couldn't load this manga", message: "Check your connection and try again.") {
-      Button("Retry", action: detail.retry)
+      Button(app: "Retry", font: .app(.subheadline), action: detail.retry)
     }
   }
 }
@@ -104,7 +104,8 @@ private struct DetailPage: View {
   }
 
   private func list(@ViewBuilder content: () -> some View) -> some View {
-    List(content: content)
+    List { AppRows(content: content) }
+      .font(nil)
       #if os(macOS)
         .listStyle(.inset)
       #else
@@ -140,7 +141,7 @@ private struct DetailPage: View {
       DetailCover(manga: manga)
       VStack(alignment: .leading, spacing: 8) {
         if showsName {
-          Text(manga.title).font(.maple(.title3, .bold)).accessibilityAddTraits(.isHeader)
+          Text(manga.title).font(.app(.title3, .bold)).accessibilityAddTraits(.isHeader)
             // A list's row would cut it to one line.
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: Bool.self, of: { $0.frame(in: .scrollView).maxY < 0 }) { nameOut = $0 }
@@ -231,7 +232,7 @@ private struct Fact: View {
     HStack(spacing: 8) {
       Image(systemName: symbol).font(.caption).foregroundStyle(tint ?? .secondary).frame(width: 16)
         .accessibilityHidden(true)
-      Text(text).font(.subheadline).foregroundStyle(.secondary).lineLimit(lines)
+      Text(text).font(.app(.subheadline)).foregroundStyle(.secondary).lineLimit(lines)
     }
   }
 }
@@ -266,8 +267,8 @@ private struct Titles: View {
     } label: {
       HStack(spacing: 12) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(row.label).font(.caption).foregroundStyle(.secondary)
-          Text(row.title).font(.callout).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+          Text(row.label).font(.app(.caption)).foregroundStyle(.secondary)
+          Text(row.title).font(.app(.callout)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
         }
         Spacer(minLength: 0)
         Image(systemName: "doc.on.doc").foregroundStyle(.secondary).accessibilityHidden(true)
@@ -306,30 +307,57 @@ private struct CommunitySwitch: View {
   let community: CommunityModel
   let manga: Int32
 
+  private var discussing: Binding<Bool> {
+    Binding(get: { community.discussing == manga }, set: { community.discussing = $0 ? manga : nil })
+  }
+
   var body: some View {
-    Picker(
-      "Community",
-      selection: Binding(get: { community.discussing == manga }, set: { community.discussing = $0 ? manga : nil })
-    ) {
-      Text("Discussions").tag(true)
-      Text("Reviews").tag(false)
-    }
-    .pickerStyle(.segmented)
-    .labelsHidden()
-    .modifier(WholeWidth())
+    #if os(macOS)
+      Segments(name: "Community", first: "Discussions", second: "Reviews", isFirst: discussing)
+    #else
+      Picker("Community", selection: discussing) {
+        Text("Discussions").tag(true)
+        Text("Reviews").tag(false)
+      }
+      .pickerStyle(.segmented)
+      .labelsHidden()
+    #endif
   }
 }
 
-/// The Mac sizes a segmented control to its words, and centers it.
-private struct WholeWidth: ViewModifier {
-  func body(content: Content) -> some View {
-    if #available(iOS 26, macOS 26, *) {
-      content.buttonSizing(.flexible)
-    } else {
-      content.frame(maxWidth: .infinity, alignment: .leading)
+#if os(macOS)
+  /// AppKit's, as the Mac's segmented `Picker` takes no font.
+  private struct Segments: NSViewRepresentable {
+    let name: String
+    let first: String
+    let second: String
+    @Binding var isFirst: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSSegmentedControl {
+      let control = NSSegmentedControl(
+        labels: [first, second], trackingMode: .selectOne, target: context.coordinator,
+        action: #selector(Coordinator.pick))
+      control.segmentDistribution = .fillEqually
+      control.setContentHuggingPriority(.defaultLow, for: .horizontal)
+      control.setAccessibilityLabel(name)
+      return control
+    }
+
+    func updateNSView(_ control: NSSegmentedControl, context: Context) {
+      context.coordinator.onPick = { isFirst = $0 }
+      control.font = .app(.body)
+      control.selectedSegment = isFirst ? 0 : 1
+    }
+
+    @MainActor final class Coordinator: NSObject {
+      var onPick: (Bool) -> Void = { _ in }
+
+      @objc func pick(_ control: NSSegmentedControl) { onPick(control.selectedSegment == 0) }
     }
   }
-}
+#endif
 
 private struct DetailSection<Content: View>: View {
   let title: String
@@ -342,7 +370,7 @@ private struct DetailSection<Content: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text(title).font(.maple(.headline, .bold)).accessibilityAddTraits(.isHeader)
+      Text(title).font(.app(.headline, .bold)).accessibilityAddTraits(.isHeader)
       content
     }
   }

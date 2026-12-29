@@ -20,18 +20,20 @@ struct ReposSheet: View {
         Section {
           field
         } footer: {
-          if let problem { Text(problem).foregroundStyle(.red) }
+          if let problem { Text(problem).font(.app(.footnote)).foregroundStyle(.red) }
         }
         Section {
           if repos.isEmpty { Text("No repositories").foregroundStyle(.secondary) }
           ForEach(repos, id: \.indexUrl, content: row)
         } footer: {
-          if repos.isEmpty { Text("Add one by its URL to browse its extensions.").foregroundStyle(Color.secondary) }
+          if repos.isEmpty {
+            Text("Add one by its URL to browse its extensions.").font(.app(.footnote)).foregroundStyle(Color.secondary)
+          }
         }
       }
       .formStyle(.grouped)
       .sheetTitle("Repositories")
-      .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+      .toolbar { ToolbarItem(placement: .cancellationAction) { Button(app: "Close") { dismiss() } } }
       .ask(
         Binding(
           get: { found.map(RepoKt.trusting(repo:)) ?? leaving.map(RepoKt.removing(repo:)) },
@@ -80,7 +82,7 @@ struct ReposSheet: View {
       RowMenu(title: "Actions for \(repo.name)") { actions(repo) }
     } label: {
       Text(repo.name)
-      if let offered = model.state.offered(repo: repo) { Text(offered) }
+      if let offered = model.state.offered(repo: repo) { Text(offered).font(.app(.subheadline)) }
     }
     .contentShape(.rect)
     .contextMenu { actions(repo) }

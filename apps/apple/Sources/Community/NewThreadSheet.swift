@@ -23,9 +23,9 @@ struct NewThreadSheet: View {
             .onChange(of: post) { post = post.cut(WritingKt.LONGEST_POST) }
         } footer: {
           if failed {
-            Text("Couldn't post the thread. Try again.").foregroundStyle(.red)
+            Text("Couldn't post the thread. Try again.").font(.app(.footnote)).foregroundStyle(.red)
           } else if let problem, !(title.isEmpty && post.isEmpty) {
-            Text(problem).foregroundStyle(.secondary)
+            Text(problem).font(.app(.footnote)).foregroundStyle(.secondary)
           }
         }
         .disabled(sending)
@@ -37,10 +37,10 @@ struct NewThreadSheet: View {
       .sheetTitle("New thread")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Close", action: close)
+          Button(app: "Close", action: close)
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(sending ? "Posting…" : "Post", action: send)
+          Button(app: sending ? "Posting…" : "Post", action: send)
             .disabled(problem != nil || sending)
             // Alone, Return would post from the title.
             .keyboardShortcut(.return, modifiers: .command)

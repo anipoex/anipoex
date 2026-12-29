@@ -45,9 +45,9 @@ struct Cover: View {
         if let image {
           Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: whole ? .fit : .fill)
         } else if whole, failed == key {
-          Text("This image didn't load. Open it on the web.").font(.caption).foregroundStyle(.secondary)
+          Text("This image didn't load. Open it on the web.").font(.app(.caption)).foregroundStyle(.secondary)
         } else if let letters {
-          Text(letters).font(.maple(.callout, .bold)).foregroundStyle(color == nil ? .secondary : .primary)
+          Text(letters).font(.app(.callout, .bold)).foregroundStyle(color == nil ? .secondary : .primary)
         }
       }
       .clipped()

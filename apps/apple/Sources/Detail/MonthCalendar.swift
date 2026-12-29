@@ -24,11 +24,11 @@
       let columns = Array(repeating: GridItem(.fixed(Self.cell), spacing: Self.gap), count: 7)
       VStack(spacing: 8) {
         HStack(spacing: 4) {
-          Text(first, format: .dateTime.month(.wide).year()).font(.title3.weight(.semibold))
+          Text(first, format: .dateTime.month(.wide).year()).font(.app(.title3, .semibold))
             .accessibilityAddTraits(.isHeader)
           Spacer()
           Button("Previous month", systemImage: "chevron.left") { move(-1) }
-          Button("Today") { month = .now }.labelStyle(.titleOnly)
+          Button(app: "Today") { month = .now }
           Button("Next month", systemImage: "chevron.right") { move(1) }
         }
         .labelStyle(.iconOnly)
@@ -36,7 +36,7 @@
         LazyVGrid(columns: columns, spacing: 2) {
           ForEach(0..<7, id: \.self) { index in
             Text(calendar.shortStandaloneWeekdaySymbols[(index + calendar.firstWeekday - 1) % 7])
-              .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+              .font(.app(.caption, .medium)).foregroundStyle(.secondary)
               .frame(height: 24)
               .accessibilityHidden(true)
           }
@@ -68,7 +68,7 @@
         date = day
       } label: {
         Text(day, format: .dateTime.day())
-          .font(.title3.weight(chosen || today ? .semibold : .regular)).monospacedDigit()
+          .font(.app(.title3, chosen || today ? .semibold : .regular)).monospacedDigit()
           .foregroundStyle(chosen ? AnyShapeStyle(.white) : today ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
           .frame(width: Self.cell, height: Self.cell)
           .background { if chosen { Circle().fill(.tint) } }
@@ -77,6 +77,38 @@
       .buttonStyle(.plain)
       .accessibilityLabel(Text(day, format: .dateTime.weekday(.wide).day().month(.wide).year()))
       .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+  }
+
+  /// AppKit's own, since a `DatePicker` takes no font on the Mac.
+  struct DateField: NSViewRepresentable {
+    let name: String
+    @Binding var date: Date
+    let calendar: Calendar
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSDatePicker {
+      let field = NSDatePicker()
+      field.datePickerStyle = .textFieldAndStepper
+      field.datePickerElements = .yearMonthDay
+      field.calendar = calendar
+      field.target = context.coordinator
+      field.action = #selector(Coordinator.pick)
+      field.setAccessibilityLabel(name)
+      return field
+    }
+
+    func updateNSView(_ field: NSDatePicker, context: Context) {
+      context.coordinator.onPick = { date = $0 }
+      field.font = .app(.body)
+      if field.dateValue != date { field.dateValue = date }
+    }
+
+    @MainActor final class Coordinator: NSObject {
+      var onPick: (Date) -> Void = { _ in }
+
+      @objc func pick(_ field: NSDatePicker) { onPick(field.dateValue) }
     }
   }
 #endif

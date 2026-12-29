@@ -36,7 +36,7 @@ struct ListNameSection: View {
     } header: {
       if let renaming { Text("Rename “\(renaming)”") }
     } footer: {
-      if let problem { Text(problem).foregroundStyle(.red) }
+      if let problem { Text(problem).font(.app(.footnote)).foregroundStyle(.red) }
     }
     // Not `onAppear`, too early for the Mac to focus the field.
     .task {

@@ -22,12 +22,12 @@ struct Figures: View {
     HStack(spacing: 12) {
       Image(systemName: figure.kind.symbol).foregroundStyle(figure.band?.color ?? .secondary).frame(width: 24)
       VStack(alignment: .leading, spacing: 2) {
-        Text(figure.label).font(.maple(.callout, .semibold))
-        Text(figure.note).font(.caption).foregroundStyle(.secondary)
+        Text(figure.label).font(.app(.callout, .semibold))
+        Text(figure.note).font(.app(.caption)).foregroundStyle(.secondary)
       }
       .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
-      Text(figure.value).font(.maple(.title3, .bold)).fixedSize()
+      Text(figure.value).font(.app(.title3, .bold)).fixedSize()
     }
     .accessibilityElement()
     .accessibilityLabel(figure.spoken)
@@ -49,7 +49,7 @@ struct Figures: View {
         ForEach(community.shares, id: \.status) { share in
           HStack(spacing: 6) {
             Circle().fill(share.status.color).frame(width: 8, height: 8)
-            Text("\(share.status.label) \(share.percent)").font(.caption).foregroundStyle(.secondary)
+            Text("\(share.status.label) \(share.percent)").font(.app(.caption)).foregroundStyle(.secondary)
           }
         }
       }

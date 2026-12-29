@@ -88,7 +88,7 @@ struct CardMenu: View {
 
     private var count: some ToolbarContent {
       ToolbarItem(placement: .bottomBar) {
-        Text("\(model.selection.picked.count) Selected").font(.maple(.body, .semibold)).fixedSize()
+        Text("\(model.selection.picked.count) Selected").font(.app(.body, .semibold)).fixedSize()
       }
     }
   }
@@ -134,7 +134,7 @@ struct CardMenu: View {
         RemoveButton(model: model, count: picked.count)
       }
       ToolbarItem { SelectMenu(title: "Select more", model: model, shown: shown) }
-      ToolbarItem { Button("Done") { model.selection = .none } }
+      ToolbarItem { Button(app: "Done") { model.selection = .none } }
     }
   }
 #endif

@@ -28,7 +28,7 @@ struct CommentText: View {
         }
       }
     }
-    .font(.callout)
+    .font(.app(.callout))
     // A list's row would cut it to one line.
     .fixedSize(horizontal: false, vertical: true)
   }
@@ -39,7 +39,7 @@ struct CommentText: View {
       var piece = AttributedString(span.text)
       var intent: InlinePresentationIntent = []
       if span.bold || hidden { intent.insert(.stronglyEmphasized) }
-      if span.italic { intent.insert(.emphasized) }
+      if span.italic { piece.font = .appItalic(.callout, bold: span.bold || hidden) }
       if span.strike { intent.insert(.strikethrough) }
       piece.inlinePresentationIntent = intent
       if hidden { piece.foregroundColor = .secondary }

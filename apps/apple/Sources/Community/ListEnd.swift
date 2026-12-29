@@ -15,7 +15,7 @@ struct ListEnd<Item: AnyObject, Empty: View>: View {
         if list.items.isEmpty { empty } else { Color.clear.frame(height: 1).accessibilityHidden(true) }
       } else if list.failed && list.items.isEmpty {
         EmptyPage(title: "Couldn't load \(what)", message: "AniList didn't answer. Check your connection and try again.") {
-          Button("Try again") { more(true) }
+          Button(app: "Try again", font: .app(.subheadline)) { more(true) }
         }
       } else if list.failed || list.paused {
         HStack {

@@ -14,7 +14,7 @@ struct ReplyField: View {
     VStack(alignment: .leading, spacing: 8) {
       if locked {
         Label("This thread is locked. You can read it but not reply.", systemImage: "lock.fill")
-          .font(.footnote).foregroundStyle(.secondary)
+          .font(.app(.footnote)).foregroundStyle(.secondary)
       } else {
         if !(writing.target is TargetThread) { aim }
         field
@@ -23,7 +23,7 @@ struct ReplyField: View {
             Text("Not sent.").foregroundStyle(.red)
             Button("Retry", action: thread.send).buttonStyle(.borderless).disabled(!writing.canSend)
           }
-          .font(.footnote)
+          .font(.app(.footnote))
         }
       }
     }
@@ -55,7 +55,7 @@ struct ReplyField: View {
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
     }
-    .font(.footnote)
+    .font(.app(.footnote))
     .foregroundStyle(.secondary)
   }
 
