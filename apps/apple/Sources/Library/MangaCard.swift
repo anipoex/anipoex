@@ -103,21 +103,35 @@ private struct StatusMark: View {
   let publication: Publication?
 
   var body: some View {
-    switch publication {
-    case .finished: mark("flag.checkered", .purple)
-    case .hiatus: mark("pause.fill", .orange)
-    case .cancelled: mark("xmark", .red)
-    case .notyetreleased: mark("hourglass", .blue)
-    default: EmptyView()
+    if let publication, publication != .releasing {
+      Image(systemName: publication.symbol)
+        .font(.caption2.bold())
+        .foregroundStyle(.white)
+        .frame(width: 20, height: 20)
+        .background(publication.color, in: .circle)
+    }
+  }
+}
+
+extension Publication {
+  var symbol: String {
+    switch self {
+    case .finished: "flag.checkered"
+    case .hiatus: "pause.fill"
+    case .cancelled: "xmark"
+    case .notyetreleased: "hourglass"
+    default: "play.fill"
     }
   }
 
-  private func mark(_ symbol: String, _ style: some ShapeStyle) -> some View {
-    Image(systemName: symbol)
-      .font(.caption2.bold())
-      .foregroundStyle(.white)
-      .frame(width: 20, height: 20)
-      .background(style, in: .circle)
+  var color: Color {
+    switch self {
+    case .finished: .purple
+    case .hiatus: .orange
+    case .cancelled: .red
+    case .notyetreleased: .blue
+    default: .green
+    }
   }
 }
 

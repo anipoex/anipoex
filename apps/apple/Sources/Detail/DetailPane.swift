@@ -8,6 +8,9 @@ struct DetailPane: View {
   let panes: Panes
   let onChange: (Panes) -> Void
 
+  /// The name went up under the bar, which shows it from there on.
+  @State private var nameOut = false
+
   var body: some View {
     // Read here: a pushed page isn't made again when its parent changes.
     let lists = library.state
@@ -17,7 +20,7 @@ struct DetailPane: View {
     let nothing = open == nil && !(panes.manga != nil && lists.loading)
     Group {
       if let page {
-        DetailPage(library: library, detail: detail, community: community, manga: page, wide: panes.detailIsWide)
+        DetailPage(library: library, detail: detail, community: community, manga: page, panes: panes, nameOut: $nameOut)
           .id(page.id)
       } else if nothing {
         EmptyPage(title: "Choose a manga", message: "Its details open here.") {}
@@ -27,7 +30,7 @@ struct DetailPane: View {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
-    .modifier(PushedTitle(title: panes.fits ? nil : page?.title ?? ""))
+    .modifier(PushedTitle(title: panes.fits ? nil : nameOut ? page?.title ?? "" : ""))
     .onChange(of: open, initial: true) { if let open { detail.open(open) } }
   }
 }
@@ -60,12 +63,19 @@ private struct DetailPage: View {
   let detail: DetailModel
   let community: CommunityModel
   let manga: MangaDetail
-  let wide: Bool
+  let panes: Panes
+  @Binding var nameOut: Bool
+
+  @State private var scroll = Scroll()
 
   var body: some View {
-    if wide {
+    page.background { Hero(manga: manga, scroll: scroll) }
+  }
+
+  @ViewBuilder private var page: some View {
+    if panes.detailIsWide {
       HStack(spacing: 0) {
-        ScrollView { facts.padding(16) }
+        ScrollView { facts.padding(16) }.modifier(Scrolls(scroll: scroll))
         VStack(spacing: 0) {
           CommunitySwitch(community: community, manga: manga.id).padding(16)
           list { CommunityRows(community: community, manga: manga.id) }
@@ -85,6 +95,7 @@ private struct DetailPage: View {
         }
         CommunityRows(community: community, manga: manga.id)
       }
+      .modifier(Scrolls(scroll: scroll))
     }
   }
 
@@ -111,16 +122,32 @@ private struct DetailPage: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
+  /// Filling a Mac's window, the bar has the name; an iPad's has the tabs there.
+  private var showsName: Bool {
+    #if os(macOS)
+      !panes.fits || panes.x > 0
+    #else
+      true
+    #endif
+  }
+
   private var header: some View {
-    HStack(alignment: .top, spacing: 16) {
+    HStack(alignment: .bottom, spacing: 16) {
       DetailCover(manga: manga)
-      VStack(alignment: .leading, spacing: 4) {
-        Text(manga.title).font(.maple(.title3, .bold)).accessibilityAddTraits(.isHeader)
-          // A list's row would cut it to one line.
-          .fixedSize(horizontal: false, vertical: true)
-        ForEach([manga.author, manga.publication, manga.origin].compactMap(\.self), id: \.self) {
-          Text($0).font(.subheadline).foregroundStyle(.secondary)
+      VStack(alignment: .leading, spacing: 8) {
+        if showsName {
+          Text(manga.title).font(.maple(.title3, .bold)).accessibilityAddTraits(.isHeader)
+            // A list's row would cut it to one line.
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: Bool.self, of: { $0.frame(in: .scrollView).maxY < 0 }) { nameOut = $0 }
         }
+        if let author = manga.author { Fact(symbol: "person", text: author) }
+        if let publication = manga.publication {
+          Fact(symbol: manga.status?.symbol ?? "calendar", text: publication, tint: manga.status?.color)
+        }
+        if let kind = manga.kind { Fact(symbol: "tag", text: kind) }
+        if let country = manga.country { Fact(symbol: "globe", text: country) }
+        if manga.titles.count > 1 { Titles(titles: manga.titles) }
       }
     }
   }
@@ -131,16 +158,108 @@ private struct DetailPage: View {
     if !manga.genres.isEmpty {
       DetailSection("Genres") { Text(manga.genres.joined(separator: " · ")) }
     }
-    if manga.titles.count > 1 {
-      DetailSection("Titles") {
-        ForEach(manga.titles, id: \.self) { row in
-          VStack(alignment: .leading, spacing: 2) {
-            Text(row.label).font(.caption).foregroundStyle(.secondary)
-            Text(row.title).textSelection(.enabled)
-          }
-        }
-      }
+  }
+}
+
+/// How far the page went, apart: only the art follows each frame.
+@MainActor @Observable
+private final class Scroll { var y: CGFloat = 0 }
+
+private struct Scrolls: ViewModifier {
+  let scroll: Scroll
+
+  func body(content: Content) -> some View {
+    content.onScrollGeometryChange(for: CGFloat.self, of: { min($0.contentOffset.y + $0.contentInsets.top, Hero.height) }) {
+      scroll.y = $1
     }
+  }
+}
+
+/// The manga's art behind the bar and the cover, fading into the page.
+private struct Hero: View {
+  static let height: CGFloat = 360
+
+  let manga: MangaDetail
+  let scroll: Scroll
+
+  var body: some View {
+    Color.clear.overlay(alignment: .top) {
+      Cover(url: manga.banner ?? manga.cover, color: manga.color, height: 600)
+        .blur(radius: 6, opaque: true)
+        .mask {
+          LinearGradient(
+            stops: [
+              .init(color: .black.opacity(0.35), location: 0), .init(color: .black.opacity(0.3), location: 0.5),
+              .init(color: .clear, location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+        }
+        // Pulled down, it stretches to stay under the bar.
+        .frame(height: Self.height + max(-scroll.y, 0))
+        .offset(y: -max(scroll.y, 0))
+    }
+    .ignoresSafeArea(edges: .top)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+}
+
+private struct Fact: View {
+  let symbol: String
+  let text: String
+  var tint: Color?
+  var lines: Int?
+
+  var body: some View {
+    HStack(spacing: 8) {
+      Image(systemName: symbol).font(.caption).foregroundStyle(tint ?? .secondary).frame(width: 16)
+        .accessibilityHidden(true)
+      Text(text).font(.subheadline).foregroundStyle(.secondary).lineLimit(lines)
+    }
+  }
+}
+
+/// The other names in a line; all of them in its bubble, each to copy.
+private struct Titles: View {
+  let titles: [TitleRow]
+  @State private var open = false
+
+  var body: some View {
+    Button { open = true } label: {
+      Fact(symbol: "character.bubble", text: titles.dropFirst().map(\.title).joined(separator: " · "), lines: 1)
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint("Shows every title")
+    .popover(isPresented: $open) {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) { ForEach(titles, id: \.self, content: row) }.padding(.vertical, 8)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .frame(width: 300)
+      .frame(maxHeight: 420)
+      .presentationCompactAdaptation(.popover)
+    }
+  }
+
+  private func row(_ row: TitleRow) -> some View {
+    Button {
+      copy(row.title)
+      open = false
+    } label: {
+      HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(row.label).font(.caption).foregroundStyle(.secondary)
+          Text(row.title).font(.callout).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+        }
+        Spacer(minLength: 0)
+        Image(systemName: "doc.on.doc").foregroundStyle(.secondary).accessibilityHidden(true)
+      }
+      .padding(.horizontal, 16)
+      .padding(.vertical, 8)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint("Copies the title")
   }
 }
 
@@ -179,6 +298,18 @@ private struct CommunitySwitch: View {
     }
     .pickerStyle(.segmented)
     .labelsHidden()
+    .modifier(WholeWidth())
+  }
+}
+
+/// The Mac sizes a segmented control to its words, and centers it.
+private struct WholeWidth: ViewModifier {
+  func body(content: Content) -> some View {
+    if #available(iOS 26, macOS 26, *) {
+      content.buttonSizing(.flexible)
+    } else {
+      content.frame(maxWidth: .infinity, alignment: .leading)
+    }
   }
 }
 

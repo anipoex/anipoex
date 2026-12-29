@@ -21,6 +21,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.WavyProgressIndicatorDefaults
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -48,6 +49,7 @@ import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.hourglass
 import com.anipoex.ui.resources.pause
+import com.anipoex.ui.resources.play_arrow
 import com.anipoex.ui.resources.sports_score
 import org.jetbrains.compose.resources.painterResource
 
@@ -173,15 +175,28 @@ private fun TitleOver(manga: MangaItem, modifier: Modifier) {
 /** Most of a list is still releasing: only the exceptions get a badge. */
 @Composable
 private fun StatusBadge(status: Publication?, modifier: Modifier) {
-  val colors = MaterialTheme.colorScheme
-  val (icon, fill, ink) =
-    when (status) {
-      Publication.Finished -> Triple(Res.drawable.sports_score, colors.primary, colors.onPrimary)
-      Publication.Hiatus -> Triple(Res.drawable.pause, colors.tertiary, colors.onTertiary)
-      Publication.NotYetReleased -> Triple(Res.drawable.hourglass, colors.secondary, colors.onSecondary)
-      Publication.Cancelled -> Triple(Res.drawable.close, colors.error, colors.onError)
-      Publication.Releasing,
-      null -> return
-    }
-  Badge(modifier, fill, ink) { Icon(painterResource(icon), null, Modifier.size(12.dp)) }
+  if (status == null || status == Publication.Releasing) return
+  val fill = status.color
+  Badge(modifier, fill, contentColorFor(fill)) { Icon(painterResource(status.icon), null, Modifier.size(12.dp)) }
 }
+
+internal val Publication.icon
+  get() =
+    when (this) {
+      Publication.Releasing -> Res.drawable.play_arrow
+      Publication.Finished -> Res.drawable.sports_score
+      Publication.Hiatus -> Res.drawable.pause
+      Publication.NotYetReleased -> Res.drawable.hourglass
+      Publication.Cancelled -> Res.drawable.close
+    }
+
+internal val Publication.color
+  @Composable
+  get() =
+    when (this) {
+      Publication.Releasing,
+      Publication.Finished -> MaterialTheme.colorScheme.primary
+      Publication.Hiatus -> MaterialTheme.colorScheme.tertiary
+      Publication.NotYetReleased -> MaterialTheme.colorScheme.secondary
+      Publication.Cancelled -> MaterialTheme.colorScheme.error
+    }

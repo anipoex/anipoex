@@ -1,6 +1,7 @@
 query MangaDetail($id: Int!) {
   Media(id: $id, type: MANGA) {
     ...MangaWork
+    bannerImage
     description
     format
     countryOfOrigin

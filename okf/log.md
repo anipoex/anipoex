@@ -2,6 +2,7 @@
 
 ## 2026-12-29
 
+* **The native detail has its banner**: the page asks for it to draw behind the cover. Updated [MangaDetail](operations/manga-detail.md).
 * **The native apps manage extensions**: they read the same repositories, ask to trust each one, and install, update and uninstall what they list. What is installed is remembered, so the update count at launch doesn't start the engine. Updated [Extension](concepts/extension.md), [Extension repos](stores/extension-repos.md) and [Extensions](stores/extensions.md).
 * **The native apps change many manga at once and manage the custom lists**: the tracking rules apply when a status is picked, and a rename or delete with no answer is settled by the names AniList gives next. Updated [Custom list](concepts/custom-list.md), [Tracking rules](concepts/tracking-rules.md), [SaveMangaTracking](operations/save-manga-tracking.md), [UpdateMangaCustomLists](operations/update-manga-custom-lists.md) and [Pending entries](stores/pending-progress.md).
 

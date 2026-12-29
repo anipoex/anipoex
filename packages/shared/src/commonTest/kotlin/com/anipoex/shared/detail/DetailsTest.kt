@@ -8,6 +8,7 @@ import com.anipoex.shared.anilist.offline
 import com.anipoex.shared.anilist.viewer
 import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.MemoryStore
+import com.anipoex.shared.library.Publication
 import com.anipoex.shared.library.entry
 import com.anipoex.shared.library.group
 import com.anipoex.shared.library.library
@@ -39,7 +40,7 @@ internal fun page(id: Int = 1, synopsis: String = "Plot", more: String = "") =
     """{"data":{"Media":{"__typename":"Media","id":$id,"title":{"__typename":"MediaTitle","userPreferred":"Name",
     "english":"Name","romaji":"Namae","native":"名前"},"synonyms":["name","Other"],
     "coverImage":{"__typename":"MediaCoverImage","large":"c.jpg","color":null},"genres":["Action"],"status":"FINISHED",
-    "chapters":40,"description":"$synopsis","format":"MANGA","countryOfOrigin":"KR",
+    "chapters":40,"bannerImage":"b.jpg","description":"$synopsis","format":"MANGA","countryOfOrigin":"KR",
     "startDate":{"__typename":"FuzzyDate","year":2018},"endDate":{"__typename":"FuzzyDate","year":2020},
     "staff":{"__typename":"StaffConnection","edges":[${staff("Art" to "Artist", "Story" to "Writer")}]}$more}}}""",
   )
@@ -100,7 +101,9 @@ class DetailsTest {
     app.details.open(1)
     val manga = app.settled().manga!!
     assertEquals("Finished · 2020", manga.publication)
-    assertEquals("Manhwa · South Korea", manga.origin)
+    assertEquals(Publication.Finished, manga.status)
+    assertEquals("Manhwa" to "South Korea", manga.kind to manga.country)
+    assertEquals("b.jpg", manga.banner)
     assertEquals("Writer", manga.author)
     assertEquals(40, manga.total)
     assertEquals(

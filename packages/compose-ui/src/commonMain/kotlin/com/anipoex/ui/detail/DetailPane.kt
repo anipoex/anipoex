@@ -1,5 +1,6 @@
 package com.anipoex.ui.detail
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,14 +19,23 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,11 +47,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.community.OpenThread
@@ -60,13 +78,23 @@ import com.anipoex.ui.community.discussions
 import com.anipoex.ui.community.reviews
 import com.anipoex.ui.library.Cover
 import com.anipoex.ui.library.GUTTER
+import com.anipoex.ui.library.color
+import com.anipoex.ui.library.icon
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_back
+import com.anipoex.ui.resources.calendar_today
 import com.anipoex.ui.resources.close
+import com.anipoex.ui.resources.content_copy
+import com.anipoex.ui.resources.language
 import com.anipoex.ui.resources.open_in_full
+import com.anipoex.ui.resources.person
+import com.anipoex.ui.resources.sell
+import com.anipoex.ui.resources.translate
 import com.anipoex.ui.shell.Action
 import com.anipoex.ui.shell.Choices
 import com.anipoex.ui.shell.Message
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 /** All that the page of a manga reads and changes. */
 internal class DetailModel(
@@ -87,10 +115,10 @@ internal fun DetailPane(model: DetailModel, panes: Panes, manga: Int?, onChange:
   LaunchedEffect(open) { open?.let(model.details::open) }
   val page = detail.manga?.takeIf { it.id == open }
 
+  if (page != null) return key(page.id) { Page(model, detail, page, panes, onChange) }
   Column {
-    Bar(page?.title.orEmpty(), panes, manga != null, onChange)
+    TopAppBar({}, navigationIcon = { Back(panes, onChange) }, actions = { if (manga != null) Sizes(panes, onChange) })
     when {
-      page != null -> key(page.id) { Page(model, detail, page, panes.detailIsWide) }
       open == null && !(manga != null && lists.loading) ->
         Message("Choose a manga", "Its details open here.")
       detail.failed -> Failed(model.details)
@@ -100,18 +128,16 @@ internal fun DetailPane(model: DetailModel, panes: Panes, manga: Int?, onChange:
 }
 
 @Composable
-private fun Bar(title: String, panes: Panes, open: Boolean, onChange: (Panes) -> Unit) {
-  val alone = panes.x == 0
-  TopAppBar(
-    title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-    navigationIcon = { if (alone) Action(Res.drawable.arrow_back, "Back") { onChange(panes.back()) } },
-    actions = {
-      if (open && panes.fits && !alone) {
-        Action(Res.drawable.open_in_full, "Full detail") { onChange(panes.preset(PanePreset.Detail)) }
-        Action(Res.drawable.close, "Close detail") { onChange(panes.preset(PanePreset.Grid)) }
-      }
-    },
-  )
+private fun Back(panes: Panes, onChange: (Panes) -> Unit) {
+  if (panes.x == 0) Action(Res.drawable.arrow_back, "Back") { onChange(panes.back()) }
+}
+
+@Composable
+private fun Sizes(panes: Panes, onChange: (Panes) -> Unit) {
+  if (panes.fits && panes.x > 0) {
+    Action(Res.drawable.open_in_full, "Full detail") { onChange(panes.preset(PanePreset.Detail)) }
+    Action(Res.drawable.close, "Close detail") { onChange(panes.preset(PanePreset.Grid)) }
+  }
 }
 
 @Composable
@@ -129,8 +155,10 @@ private enum class Tab {
   Reviews,
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, wide: Boolean) {
+private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, panes: Panes, onChange: (Panes) -> Unit) {
+  val wide = panes.detailIsWide
   var tab by rememberSaveable { mutableStateOf(Tab.Reviews) }
   val reviews by model.reviews.state.collectAsState()
   val threads by model.threads.state.collectAsState()
@@ -156,7 +184,6 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, wid
       if (state.failed) Failed(model.details, Modifier.fillMaxWidth())
       manga.synopsis?.let { Synopsis(it) }
       if (manga.genres.isNotEmpty()) Genres(manga.genres)
-      if (manga.titles.size > 1) Titles(manga.titles)
     }
   }
   val switch: @Composable (Modifier) -> Unit = { modifier ->
@@ -171,26 +198,66 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, wid
   val gap = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
   val whole = rememberLazyListState()
   val aside = Tab.entries.map { rememberLazyListState() }
-  if (wide)
-    Row(Modifier.fillMaxSize().padding(horizontal = GUTTER), Arrangement.spacedBy(24.dp)) {
-      Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = GUTTER)) { facts() }
-      Column(Modifier.weight(1f)) {
-        switch(Modifier.padding(vertical = GUTTER))
-        LazyColumn(Modifier.fillMaxSize(), aside[tab.ordinal], PaddingValues(bottom = GUTTER), verticalArrangement = gap, content = list)
+  val left = rememberScrollState()
+  // The sort's own button is tall enough to keep its distance.
+  val under = if (tab == Tab.Discussions) 0.dp else GUTTER
+  val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+  Hero(manga) {
+    val scrolled =
+      if (wide) left.value
+      else if (whole.firstVisibleItemIndex == 0) whole.firstVisibleItemScrollOffset
+      else Int.MAX_VALUE
+    scrolled - bar.state.heightOffset
+  }
+  Column(Modifier.nestedScroll(bar.nestedScrollConnection)) {
+    MediumFlexibleTopAppBar(
+      { BarTitle(manga.title) },
+      navigationIcon = { Back(panes, onChange) },
+      actions = { Sizes(panes, onChange) },
+      colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+      scrollBehavior = bar,
+    )
+    if (wide)
+      Row(Modifier.fillMaxSize().padding(horizontal = GUTTER), Arrangement.spacedBy(24.dp)) {
+        Box(Modifier.weight(1f).verticalScroll(left).padding(vertical = GUTTER)) { facts() }
+        Column(Modifier.weight(1f)) {
+          switch(Modifier.padding(top = GUTTER, bottom = under))
+          LazyColumn(Modifier.fillMaxSize(), aside[tab.ordinal], PaddingValues(bottom = GUTTER), verticalArrangement = gap, content = list)
+        }
       }
-    }
-  else
-    LazyColumn(Modifier.fillMaxSize(), whole, PaddingValues(GUTTER), verticalArrangement = gap) {
-      item("facts", "facts") { facts() }
-      item("switch", "switch") { switch(Modifier.padding(top = 24.dp, bottom = GUTTER)) }
-      list()
-    }
+    else
+      LazyColumn(Modifier.fillMaxSize(), whole, PaddingValues(GUTTER), verticalArrangement = gap) {
+        item("facts", "facts") { facts() }
+        item("switch", "switch") { switch(Modifier.padding(top = 24.dp, bottom = under)) }
+        list()
+      }
+  }
+}
+
+private val HERO = 360.dp
+
+/** The bar draws its title twice; only the large one has room for two lines. */
+@Composable
+private fun BarTitle(title: String) {
+  val small = LocalTextStyle.current.fontSize <= MaterialTheme.typography.titleLarge.fontSize
+  Text(title, maxLines = if (small) 1 else 2, overflow = TextOverflow.Ellipsis)
+}
+
+/** The manga's art behind the bar and the cover, fading into the page. */
+@Composable
+private fun Hero(manga: MangaDetail, scrolled: () -> Float) {
+  val page = MaterialTheme.colorScheme.surface
+  Box(Modifier.fillMaxWidth().height(HERO).graphicsLayer { translationY = -scrolled().coerceIn(0f, size.height) }) {
+    Cover(manga.banner ?: manga.cover, manga.color, Modifier.fillMaxSize().blur(4.dp))
+    val fade = Brush.verticalGradient(0f to page.copy(alpha = 0.65f), 0.5f to page.copy(alpha = 0.7f), 1f to page)
+    Box(Modifier.fillMaxSize().background(fade))
+  }
 }
 
 /** Its cover shows the community figures, when AniList has any. */
 @Composable
 private fun Header(manga: MangaDetail, onFigures: (() -> Unit)?) {
-  Row(horizontalArrangement = Arrangement.spacedBy(GUTTER)) {
+  Row(horizontalArrangement = Arrangement.spacedBy(GUTTER), verticalAlignment = Alignment.Bottom) {
     val cover = Modifier.size(120.dp, 180.dp).clip(MaterialTheme.shapes.large)
     Cover(
       manga.cover,
@@ -201,10 +268,60 @@ private fun Header(manga: MangaDetail, onFigures: (() -> Unit)?) {
           .clickable(onClickLabel = "Show community figures", role = Role.Button, onClick = onFigures)
           .semantics { contentDescription = "Cover" },
     )
-    Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-      Text(manga.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-      listOfNotNull(manga.author, manga.publication, manga.origin).forEach {
-        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
+      manga.author?.let { Fact(Res.drawable.person, it) }
+      manga.publication?.let { Fact(manga.status?.icon ?: Res.drawable.calendar_today, it, manga.status?.color) }
+      manga.kind?.let { Fact(Res.drawable.sell, it) }
+      manga.country?.let { Fact(Res.drawable.language, it) }
+      if (manga.titles.size > 1) Titles(manga.titles)
+    }
+  }
+}
+
+@Composable
+private fun Fact(icon: DrawableResource, text: String, tint: Color? = null, modifier: Modifier = Modifier, lines: Int = 2) {
+  val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+  Row(modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Icon(painterResource(icon), null, Modifier.size(16.dp), tint ?: quiet)
+    Text(
+      text,
+      color = quiet,
+      maxLines = lines,
+      overflow = TextOverflow.Ellipsis,
+      style = MaterialTheme.typography.bodyMedium,
+    )
+  }
+}
+
+/** The other names in a line; all of them in its menu, each to copy. */
+@Composable
+private fun Titles(titles: List<TitleRow>) {
+  // Its replacement has no way to hold a text on every system.
+  @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
+  var open by remember { mutableStateOf(false) }
+  Box {
+    Fact(
+      Res.drawable.translate,
+      titles.drop(1).joinToString(" · ") { it.title },
+      modifier =
+        Modifier.clip(MaterialTheme.shapes.extraSmall)
+          .clickable(onClickLabel = "Show every title", role = Role.Button) { open = true },
+      lines = 1,
+    )
+    DropdownMenuPopup(open, { open = false }) {
+      DropdownMenuGroup(MenuDefaults.groupShapes()) {
+        titles.forEachIndexed { at, (label, title) ->
+          DropdownMenuItem(
+            onClick = {
+              open = false
+              clipboard.setText(AnnotatedString(title))
+            },
+            text = { Text(title) },
+            shape = MenuDefaults.itemShape(at, titles.size).shape,
+            trailingContent = { Icon(painterResource(Res.drawable.content_copy), "Copy") },
+            supportingText = { Text(label) },
+          )
+        }
       }
     }
   }
@@ -236,22 +353,6 @@ private fun Genres(genres: List<String>) {
       genres.forEach {
         Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
           Text(it, Modifier.padding(12.dp, 6.dp), style = MaterialTheme.typography.labelLarge)
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun Titles(titles: List<TitleRow>) {
-  Section("Titles") {
-    SelectionContainer {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        titles.forEach { (label, title) ->
-          Column {
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-            Text(title)
-          }
         }
       }
     }

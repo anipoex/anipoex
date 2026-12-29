@@ -22,10 +22,14 @@ data class MangaDetail(
   val cover: String?,
   /** The cover's own color, as `#rrggbb`. */
   val color: String?,
+  /** Wide art, which many lack. */
+  val banner: String?,
+  val status: Publication?,
   /** "Finished · 2020", or "Releasing · 2019" for the year it began. */
   val publication: String?,
-  /** "Manhwa · South Korea". */
-  val origin: String?,
+  /** "Manhwa", "Light novel". */
+  val kind: String?,
+  val country: String?,
   val author: String?,
   /** Every name once, the shown one first. */
   val titles: List<TitleRow>,
@@ -46,8 +50,11 @@ internal fun Work.detail() =
     title = title.orEmpty(),
     cover = cover,
     color = color,
+    banner = null,
+    status = publication,
     publication = publication?.label,
-    origin = null,
+    kind = null,
+    country = null,
     author = null,
     titles = titleRows(),
     genres = genres,
@@ -63,11 +70,14 @@ internal fun MangaDetailQuery.Media.detail(): MangaDetail {
       Publication.Releasing -> startDate?.year
       else -> null
     }
+  val country = COUNTRIES[countryOfOrigin?.toString()]
   return work
     .detail()
     .copy(
+      banner = bannerImage,
       publication = joined(work.publication?.label, year?.toString()),
-      origin = origin(format, countryOfOrigin?.toString()),
+      kind = kind(format, country?.second),
+      country = country?.first,
       author = staff?.author(),
       synopsis = description?.let(::plainText)?.takeIf { it.isNotEmpty() },
       community = community(),
@@ -80,16 +90,12 @@ private fun joined(vararg parts: String?) = parts.filterNotNull().joinToString("
 private val COUNTRIES =
   mapOf("JP" to ("Japan" to "Manga"), "KR" to ("South Korea" to "Manhwa"), "CN" to ("China" to "Manhua"), "TW" to ("Taiwan" to "Manhua"))
 
-private fun origin(format: MediaFormat?, code: String?): String? {
-  val country = COUNTRIES[code]
-  val kind =
-    when (format) {
-      MediaFormat.NOVEL -> "Light novel"
-      MediaFormat.ONE_SHOT -> "One shot"
-      else -> country?.second ?: "Manga".takeIf { format == MediaFormat.MANGA }
-    }
-  return joined(kind, country?.first)
-}
+private fun kind(format: MediaFormat?, ofCountry: String?): String? =
+  when (format) {
+    MediaFormat.NOVEL -> "Light novel"
+    MediaFormat.ONE_SHOT -> "One shot"
+    else -> ofCountry ?: "Manga".takeIf { format == MediaFormat.MANGA }
+  }
 
 /** By role, not first in the list: some titles bill the artist first. */
 private fun MangaDetailQuery.Staff.author(): String? {

@@ -18,6 +18,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -46,6 +48,7 @@ import com.anipoex.shared.library.ListOptions
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.MangaList
 import com.anipoex.shared.library.Picked
+import com.anipoex.shared.library.Publication
 import com.anipoex.shared.library.Waiting
 import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.ListStatus
@@ -128,8 +131,11 @@ private val page =
     title = "Name",
     cover = null,
     color = "#336699",
+    banner = null,
+    status = Publication.Finished,
     publication = "Finished · 2020",
-    origin = "Manhwa · South Korea",
+    kind = "Manhwa",
+    country = "South Korea",
     author = "Writer",
     titles = listOf(TitleRow("English", "Name"), TitleRow("Native", "名前")),
     genres = listOf("Action"),
@@ -480,6 +486,17 @@ class DetailPaneTest {
     tap("Status")
     onNodeWithText("Dropped").performScrollTo().performClick()
     onNodeWithText("OK").assertIsDisplayed().assertIsEnabled()
+  }
+
+  @Test
+  fun theNameShowsOnceAndTheOthersInAMenu() = app(OneManga(reading)) {
+    // A bar that collapses draws its title twice, one of them unseen.
+    assertEquals(1, onAllNodesWithText("Name").fetchSemanticsNodes().size)
+    tap("名前")
+    onNodeWithText("Native").assertIsDisplayed()
+    onAllNodesWithText("名前").onLast().performClick()
+    waitForIdle()
+    onNodeWithText("Native").assertDoesNotExist()
   }
 
   @Test
