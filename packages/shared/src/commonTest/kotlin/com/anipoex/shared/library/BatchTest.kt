@@ -1,13 +1,9 @@
 package com.anipoex.shared.library
 
-import com.anipoex.shared.anilist.AniList
-import com.anipoex.shared.anilist.Device
 import com.anipoex.shared.anilist.json
 import com.anipoex.shared.anilist.offline
-import com.anipoex.shared.session.Session
 import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.ListStatus
-import com.anipoex.shared.tracking.Notes
 import com.apollographql.apollo.api.http.HttpHeader
 import com.apollographql.apollo.api.http.HttpResponse
 import kotlin.test.Test
@@ -32,23 +28,10 @@ private val TODAY = Day(2026, 12, 28)
 private fun invalid() = json(400, """{"data":null,"errors":[{"message":"validation","status":400}]}""")
 
 class BatchTest {
-  private val device = Device()
-  private val notes = Notes()
   private val account = FakeAccount(listOf("Best", "Later"), 1..5)
+  private val device = Reopening(account)
 
-  private inner class App(val session: Session, val library: Library) {
-    fun form(manga: Int) = library.tracking(manga)!!
-
-    fun waiting() = library.state.value.waiting.map { it.manga }
-  }
-
-  private suspend fun TestScope.open(): App {
-    val client = AniList(device, account.aniList)
-    val session = Session(MemoryStore("abc"), "5", client, backgroundScope)
-    val app = App(session, AniListLibrary(client, session, notes, backgroundScope))
-    app.library.state.first { !it.loading && !it.refreshing && it.lists.isNotEmpty() }
-    return app
-  }
+  private suspend fun TestScope.open() = device.open(this)
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 10.seconds, testBody = body)
 
@@ -146,8 +129,7 @@ class BatchTest {
     }
     app.library.setStatus((1..5).toSet(), ListStatus.Paused, TODAY)
     third.await()
-    app.session.signOut()
-    app.library.state.first { it.lists.isEmpty() }
+    app.close()
 
     account.instead = { _, _ -> null }
     open().library.state.first { it.lists.isNotEmpty() && it.waiting.isEmpty() }

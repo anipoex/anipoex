@@ -6,6 +6,7 @@ import com.anipoex.shared.anilist.graphql.type.MediaStatus
 import com.anipoex.shared.tracking.Edits
 import com.anipoex.shared.tracking.FuzzyDay
 import com.anipoex.shared.tracking.ListStatus
+import com.anipoex.shared.tracking.Relisting
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.shared.tracking.roughly
 import com.anipoex.shared.tracking.whole
@@ -46,6 +47,11 @@ internal class Entry(
 
   val id
     get() = work.id
+
+  fun relisted(change: Relisting) =
+    Entry(work, form.relisted(change), key, updatedAt, createdAt, dated.relisted(change))
+
+  private fun TrackingForm.relisted(change: Relisting) = copy(lists = change.over(lists))
 }
 
 /** The lists deleted since the edit are left out: [names] are the account's now. */

@@ -70,7 +70,20 @@ internal data class Pending(
   val add: Boolean = false,
   /** AniList turned it down: it waits for the user. */
   val refused: Boolean = false,
+  /** A list was deleted, so the lists go out even if AniList seems to have them. */
+  val resave: Boolean = false,
 )
+
+/** The custom list [from] about to be called [to], or deleted when that is null. */
+@Serializable
+internal data class Relisting(
+  val from: String,
+  val to: String?,
+  /** The lists of each manga that a deletion moves on AniList. */
+  val lists: Map<Int, List<String>>,
+) {
+  fun over(names: List<String>) = names.mapNotNull { if (it == from) to else it }
+}
 
 /** What a new entry starts from, whatever a removed one held. */
 private val FRESH = Edits(progress = 0, score = 0.0, startedAt = FuzzyDay(), completedAt = FuzzyDay(), lists = emptyList())
@@ -81,12 +94,24 @@ internal class PendingChanges(private val saved: Saved) {
   var all: Map<Int, Pending> = emptyMap()
     private set
 
+  /** Kept until AniList's names say whether it happened. */
+  var relisting: Relisting? = null
+    set(value) {
+      field = value
+      viewer?.let { saved.write(relistingKey(it), Json.encodeToString(value)) }
+    }
+
+  /** Whether there is something to send or to find out. */
+  val waits
+    get() = relisting != null || all.values.any { !it.refused }
+
   operator fun get(manga: Int) = all[manga]
 
   /** Null while nobody is signed in: what an account left waiting stays its own. */
   fun open(viewer: Int?) {
     this.viewer = viewer
-    all = viewer?.let { saved.read(key(it)) }?.let(::parsed).orEmpty()
+    all = viewer?.let { read<Map<Int, Pending>>(key(it)) }.orEmpty()
+    relisting = viewer?.let { read<Relisting?>(relistingKey(it)) }
   }
 
   fun edit(manga: Int, edits: Edits, add: Boolean) = set(mapOf(manga to edited(manga, edits, add)))
@@ -100,7 +125,7 @@ internal class PendingChanges(private val saved: Saved) {
     val next = from + edits
     // The status AniList would give it, so it shows before the answer.
     val status = next.status ?: ListStatus.Reading.takeIf { add }
-    return Pending(next.copy(status = status), add = add || before?.add == true)
+    return Pending(next.copy(status = status), add = add || before?.add == true, resave = before?.resave == true)
   }
 
   fun remove(manga: Int) = remove(listOf(manga))
@@ -115,6 +140,22 @@ internal class PendingChanges(private val saved: Saved) {
     all[manga]?.let { set(mapOf(manga to it.copy(refused = refused))) }
   }
 
+  /** The [relisting] happened: every change speaks of the lists as they are now. */
+  fun relisted() {
+    val change = relisting ?: return
+    val moved = all.mapValues { (_, it) -> it.copy(edits = it.edits.copy(lists = it.edits.lists?.let(change::over))) }
+    val resaved =
+      change.lists
+        .filterKeys { moved[it]?.remove != true }
+        .mapValues { (manga, lists) ->
+          val kept = moved[manga] ?: Pending()
+          // Lists picked meanwhile win.
+          kept.copy(edits = kept.edits.copy(lists = kept.edits.lists ?: lists), refused = false, resave = true)
+        }
+    keep(moved + resaved)
+    relisting = null
+  }
+
   fun drop(manga: Int) = keep(all - manga)
 
   private fun set(changes: Map<Int, Pending>) = keep(all + changes)
@@ -127,9 +168,11 @@ internal class PendingChanges(private val saved: Saved) {
 
   private fun key(viewer: Int) = "pending.$viewer"
 
-  private fun parsed(text: String): Map<Int, Pending>? =
+  private fun relistingKey(viewer: Int) = "relisting.$viewer"
+
+  private inline fun <reified T> read(key: String): T? =
     try {
-      Json.decodeFromString(text)
+      saved.read(key)?.let { Json.decodeFromString<T>(it) }
     } catch (_: SerializationException) {
       null
     }

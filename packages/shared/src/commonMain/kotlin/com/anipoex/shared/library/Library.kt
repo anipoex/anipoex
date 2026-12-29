@@ -13,6 +13,7 @@ import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.Pending
 import com.anipoex.shared.tracking.PendingChanges
 import com.anipoex.shared.tracking.ReadDates
+import com.anipoex.shared.tracking.Relisting
 import com.anipoex.shared.tracking.ScoreScale
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.shared.tracking.edits
@@ -66,6 +67,10 @@ data class Waiting(val manga: Int, val title: String, val refused: Boolean)
 private val FRESH = 15.minutes
 
 private const val NOT_CREATED = "Couldn't create the list"
+private const val NOT_RENAMED = "Couldn't rename the list"
+private const val NOT_DELETED = "Couldn't delete the list"
+
+private enum class Answer { Done, Refused, None }
 
 /** The signed-in user's manga. Only [genres] and [browse] may leave the main thread. */
 interface Library {
@@ -112,6 +117,12 @@ interface Library {
    * it never waits for a connection, as by then the lists may have moved.
    */
   suspend fun createList(name: String): String?
+
+  /** As [createList]: null once done, or why it isn't. Its manga stay in it. */
+  suspend fun renameList(from: String, to: String): String?
+
+  /** As [createList]. Its manga stay under their status. */
+  suspend fun deleteList(name: String): String?
 
   /** What to tell the user about a change AniList just turned down. */
   val problems: SharedFlow<String>
@@ -182,7 +193,7 @@ internal class AniListLibrary(
   override fun opened(): Job? {
     val age = loaded?.let { now() - it }
     val old = age == null || age.absoluteValue > FRESH
-    return if (old || pending.all.values.any { !it.refused }) refresh() else null
+    return if (old || pending.waits) refresh() else null
   }
 
   override fun genres(list: String): List<String> = shelves[list].flatMap { it.work.genres }.distinct().sorted()
@@ -247,12 +258,18 @@ internal class AniListLibrary(
     show()
   }
 
-  // On the account's scope, so leaving the page doesn't stop it halfway.
-  override suspend fun createList(name: String): String? {
-    val creation = account.async { turn.withLock { create(name.trim()) } }
-    creation.join()
+  override suspend fun createList(name: String) = onLists(NOT_CREATED) { create(name.trim()) }
+
+  override suspend fun renameList(from: String, to: String) = onLists(NOT_RENAMED) { relist(from, to.trim(), NOT_RENAMED) }
+
+  override suspend fun deleteList(name: String) = onLists(NOT_DELETED) { relist(name, null, NOT_DELETED) }
+
+  /** On the account's scope, so leaving the page doesn't stop it halfway. */
+  private suspend fun onLists(failed: String, change: suspend () -> String?): String? {
+    val job = account.async { turn.withLock { change() } }
+    job.join()
     // Cancelled when the session ends meanwhile.
-    return if (creation.isCancelled) NOT_CREATED else creation.await()
+    return if (job.isCancelled) failed else job.await()
   }
 
   private suspend fun create(name: String): String? {
@@ -262,22 +279,68 @@ internal class AniListLibrary(
     val lists = collection ?: return NOT_CREATED
     listNameError(name, lists.names)?.let { return it }
     val names = lists.account + name
-    try {
-      aniList.setLists(token, names)
-    } catch (_: TokenRefused) {
-      session.refused(token)
-      return NOT_CREATED
-    } catch (_: ChangeRefused) {
-      return NOT_CREATED
-    } catch (_: ApolloException) {
-      return NOT_CREATED
-    }
+    if (setLists(token, names) != Answer.Done) return NOT_CREATED
     collection = Collection(lists.entries, names, lists.scale)
     show()
     // It can already hold manga: the ones a deleted list left at its position.
     refresh()
     return null
   }
+
+  /** Renames a list, or deletes it when [to] is null. */
+  private suspend fun relist(from: String, to: String?, failed: String): String? {
+    val token = session.token ?: return failed
+    if (!pull(token)) return failed
+    val lists = collection ?: return failed
+    if (from !in lists.names) return if (to == null) null else failed
+    if (to != null) listNameError(to, lists.names - from)?.let { return it }
+    if (from == to) return null
+    val change = Relisting(from, to, if (to == null) movedWithout(from, lists) else emptyMap())
+    val names = change.over(lists.account)
+    pending.relisting = change
+    when (setLists(token, names)) {
+      Answer.Refused -> {
+        pending.relisting = null
+        return failed
+      }
+      // It may have happened all the same: the names tell, now or later.
+      Answer.None -> if (!pull(token) || from in collection?.names.orEmpty()) return failed
+      Answer.Done -> {
+        collection = Collection(lists.entries.map { it.relisted(change) }, names, lists.scale)
+        pending.relisted()
+        show()
+      }
+    }
+    account.launch { sendAll(token, change.lists.keys) }
+    return null
+  }
+
+  /**
+   * AniList keeps an entry's lists by position: without [list], the manga of
+   * the later ones move, and its own would come back in the next list made.
+   */
+  private fun movedWithout(list: String, lists: Collection): Map<Int, List<String>> {
+    val moved = lists.account.drop(lists.account.indexOf(list)).toSet()
+    return lists.entries
+      .mapNotNull { entry ->
+        val shown = tracking(entry.id)?.lists ?: return@mapNotNull null
+        if ((entry.form.lists + shown).none { it in moved }) null else entry.id to shown - list
+      }
+      .toMap()
+  }
+
+  private suspend fun setLists(token: String, names: List<String>): Answer =
+    try {
+      aniList.setLists(token, names)
+      Answer.Done
+    } catch (_: TokenRefused) {
+      session.refused(token)
+      Answer.Refused
+    } catch (_: ChangeRefused) {
+      Answer.Refused
+    } catch (_: ApolloException) {
+      Answer.None
+    }
 
   private fun change(manga: Int, edit: () -> Unit): Job? {
     val token = session.token ?: return null
@@ -337,15 +400,18 @@ internal class AniListLibrary(
   private suspend fun pull(token: String): Boolean {
     val viewer = session.viewer ?: return false
     try {
-      collection = aniList.library(token, viewer.id)
+      val lists = aniList.library(token, viewer.id)
+      collection = lists
       loaded = now()
+      // One that never got an answer: the names tell.
+      pending.relisting?.let { if (it.from in lists.names) pending.relisting = null else pending.relisted() }
       show { it.copy(loading = false, refreshing = false, failed = false) }
       return true
     } catch (_: TokenRefused) {
       session.refused(token)
     } catch (error: ApolloException) {
       fail()
-      if (pending.all.values.any { !it.refused }) later(error.wait())
+      if (pending.waits) later(error.wait())
     }
     return false
   }
@@ -403,7 +469,8 @@ internal class AniListLibrary(
     }
     if (entry == null && !change.add) return false
     val form = entry?.form ?: TrackingForm()
-    val edits = edits(form, change.edits.over(form, lists.names))
+    val next = change.edits.over(form, lists.names)
+    val edits = edits(form, next).let { if (change.resave) it.copy(lists = next.lists) else it }
     if (edits == Edits()) return false
     collection = lists.with(manga, aniList.save(token, manga, entry?.key, edits, lists.names))
     return entry == null

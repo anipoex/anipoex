@@ -1,9 +1,15 @@
 package com.anipoex.shared.library
 
+import com.anipoex.shared.anilist.AniList
+import com.anipoex.shared.anilist.Device
 import com.anipoex.shared.anilist.FakeAniList
 import com.anipoex.shared.anilist.json
 import com.anipoex.shared.anilist.viewer
+import com.anipoex.shared.session.Session
+import com.anipoex.shared.tracking.Notes
 import com.apollographql.apollo.api.http.HttpResponse
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -62,4 +68,29 @@ internal class FakeAccount(var names: List<String>, manga: Iterable<Int>) {
   private fun JsonElement.int() = jsonPrimitive.content.toInt()
 
   private fun JsonElement.strings() = jsonArray.map { (it as JsonPrimitive).content }
+}
+
+/** The app on one device; opening it again finds what the last run left. */
+internal class Reopening(private val account: FakeAccount) {
+  private val device = Device()
+  private val notes = Notes()
+
+  class App(val session: Session, val library: Library) {
+    fun form(manga: Int) = library.tracking(manga)!!
+
+    fun waiting() = library.state.value.waiting.map { it.manga }
+
+    suspend fun close() {
+      session.signOut()
+      library.state.first { it.lists.isEmpty() }
+    }
+  }
+
+  suspend fun open(scope: TestScope): App {
+    val client = AniList(device, account.aniList)
+    val session = Session(MemoryStore("abc"), "5", client, scope.backgroundScope)
+    val app = App(session, AniListLibrary(client, session, notes, scope.backgroundScope))
+    app.library.state.first { !it.loading && !it.refreshing && it.lists.isNotEmpty() }
+    return app
+  }
 }

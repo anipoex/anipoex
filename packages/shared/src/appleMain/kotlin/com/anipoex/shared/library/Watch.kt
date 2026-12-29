@@ -20,6 +20,14 @@ fun Library.createList(name: String, onDone: (problem: String?) -> Unit) {
   MainScope().launch { onDone(createList(name)) }
 }
 
+fun Library.renameList(from: String, to: String, onDone: (problem: String?) -> Unit) {
+  MainScope().launch { onDone(renameList(from, to)) }
+}
+
+fun Library.deleteList(name: String, onDone: (problem: String?) -> Unit) {
+  MainScope().launch { onDone(deleteList(name)) }
+}
+
 /** Swift 6 can't wait for a `Job` from the main actor. */
 fun Library.refresh(onDone: () -> Unit) {
   MainScope().launch {

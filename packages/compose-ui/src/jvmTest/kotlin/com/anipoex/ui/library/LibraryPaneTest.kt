@@ -107,6 +107,10 @@ private class FakeLibrary(count: Int) : Library {
 
   override fun remove(manga: Int) = null
 
+  override suspend fun renameList(from: String, to: String) = null
+
+  override suspend fun deleteList(name: String) = null
+
   override fun ids(list: String) = emptySet<Int>()
 
   override fun picked(manga: Set<Int>) = Picked(manga.size, null, emptyList())

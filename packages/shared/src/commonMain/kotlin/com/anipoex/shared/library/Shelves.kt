@@ -2,6 +2,7 @@ package com.anipoex.shared.library
 
 import com.anipoex.shared.anilist.graphql.LibraryQuery
 import com.anipoex.shared.anilist.graphql.type.ScoreFormat
+import com.anipoex.shared.community.Confirm
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.ScoreScale
 
@@ -52,6 +53,17 @@ fun listNameError(name: String, names: List<String>): String? =
     names.any { it.equals(name.trim(), ignoreCase = true) } -> "You already have this list"
     else -> null
   }
+
+/** Asked before deleting a custom list. */
+fun leavingList(list: MangaList) =
+  Confirm(
+    "Delete “${list.title}”?",
+    (if (list.count == 0) "" else "Its ${list.count} manga ${if (list.count == 1) "stays" else "stay"} on your list under their status. ") +
+      "This also deletes it on AniList.",
+    confirm = "Delete",
+    cancel = "Cancel",
+    destructive = true,
+  )
 
 /** AniList repeats an entry in each group that holds it. */
 internal fun LibraryQuery.MediaListCollection.collection(): Collection {
