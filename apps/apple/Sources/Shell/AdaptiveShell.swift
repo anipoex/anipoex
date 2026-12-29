@@ -34,7 +34,9 @@ struct AdaptiveShell: View {
           Tab("Extensions", systemImage: "puzzlepiece.extension", value: Place.extensions) {
             ExtensionsPage(extensions: app.extensions)
           }
-          Tab("Settings", systemImage: "gearshape", value: Place.settings) { SettingsPage(model: app.session, library: app.library) }
+          Tab("Settings", systemImage: "gearshape", value: Place.settings) {
+            SettingsPage(model: app.session, library: app.library)
+          }
         }
         .tabViewStyle(.sidebarAdaptable)
       #endif
@@ -92,6 +94,7 @@ struct AdaptiveShell: View {
     }
 
     private func choose(_ next: Place) {
+      if next != tab { app.library.selection = .none }
       tab = next
       if case .list = next { showLibrary() }
     }
@@ -104,7 +107,8 @@ struct AdaptiveShell: View {
         ?? Panes(width: 0, compact: false, manga: nil, shown: landscape ? .both : .library, library: nil)
       MangaPanes(
         app: app, list: list, panes: chosen.resized(width: Int32(page.size.width), compact: compact),
-        onChange: { panes = $0 })
+        onChange: { panes = $0 }
+      )
       .onChange(of: page.size.width) { panes = panes?.resized(width: Int32(page.size.width), compact: compact) }
     }
   }

@@ -8,18 +8,21 @@ struct MangaCard: View {
   let title: TitlePosition
   let width: CGFloat
   let marked: Bool
+  /// Nil while nothing is being selected.
+  let picked: Bool?
 
   var body: some View {
     VStack(spacing: 6) {
       Cover(url: manga.cover, color: manga.color, height: width * 1.5)
         .frame(width: width, height: width * 1.5)
         .overlay(alignment: .topLeading) { StatusMark(publication: manga.publication).padding(8) }
+        .overlay(alignment: .topTrailing) { if let picked { PickMark(picked: picked).padding(8) } }
         .overlay(alignment: .bottom) {
           if title == .split { progress.padding(8) } else if title == .over { over }
         }
         .clipShape(.rect(cornerRadius: Self.radius))
         .overlay {
-          if marked { RoundedRectangle(cornerRadius: Self.radius).strokeBorder(.tint, lineWidth: 3) }
+          if marked || picked == true { RoundedRectangle(cornerRadius: Self.radius).strokeBorder(.tint, lineWidth: 3) }
         }
         .modifier(GlassCover(color: manga.color.flatMap(Color.init(hex:))))
       if title != .over {
@@ -78,7 +81,8 @@ private struct GlassCover: ViewModifier {
         content.overlay { shape.strokeBorder(Self.rim, lineWidth: 1.5) }
       #else
         if #available(iOS 26, *) {
-          content.glassEffect(.regular.tint(color).interactive(), in: shape)
+          // Interactive, it swallows the first tap of the card's menu.
+          content.glassEffect(.regular.tint(color), in: shape)
         } else {
           content
         }
@@ -114,6 +118,17 @@ private struct StatusMark: View {
       .foregroundStyle(.white)
       .frame(width: 20, height: 20)
       .background(style, in: .circle)
+  }
+}
+
+struct PickMark: View {
+  let picked: Bool
+
+  var body: some View {
+    Image(systemName: picked ? "checkmark.circle.fill" : "circle")
+      .font(.title2)
+      .foregroundStyle(.white, picked ? AnyShapeStyle(.tint) : AnyShapeStyle(.white))
+      .background(.black.opacity(0.35), in: .circle)
   }
 }
 

@@ -56,7 +56,8 @@ private struct MangaListPage: View {
     Question(search: model.query, genre: model.genres[list.key], options: model.options)
   }
   private var beside: Bool { panes.fits && panes.x < panes.width }
-  private var open: Int? { beside ? panes.manga?.intValue : nil }
+  private var selecting: Bool { model.selection.active }
+  private var open: Int? { beside && !selecting ? panes.manga?.intValue : nil }
   private var asRows: Bool { panes.fits && panes.libraryIsNarrow && model.options.narrowAsRows }
   private var width: CGFloat {
     panes.fits ? max(CGFloat(panes.x), CGFloat(PanesKt.LIBRARY_MIN)) : CGFloat(panes.width)
@@ -67,15 +68,23 @@ private struct MangaListPage: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .modifier(Search(model: model))
       .toolbar {
-        if panes.x > 0 {
+        if selecting {
+          SelectToolbar(model: model, shown: manga ?? [])
+        } else if panes.x > 0 {
           #if os(iOS)
+            ToolbarItem {
+              Button("Select", systemImage: "checkmark.circle") { model.selection = Selection.none.started(manga: nil) }
+            }
             ToolbarItem { ListMenu(model: model) }
           #endif
           ToolbarItem { FilterMenu(model: model, list: list.key) }
           ToolbarItem { SortMenu(model: model, width: width) }
         }
-        if panes.fits { ToolbarItem { LayoutMenu(panes: panes, model: model, onChange: onChange) } }
+        if panes.fits, !selecting { ToolbarItem { LayoutMenu(panes: panes, model: model, onChange: onChange) } }
       }
+      #if os(iOS)
+        .toolbarVisibility(selecting ? .hidden : .automatic, for: .tabBar)
+      #endif
       .onChange(of: question, initial: true) {
         // Coming back from the detail runs this again, with nothing new to ask.
         guard asked != question else { return }
@@ -86,7 +95,10 @@ private struct MangaListPage: View {
         asked = question
         ask()
       }
-      .onChange(of: model.state.revision) { ask() }
+      .onChange(of: model.state.revision) {
+        ask()
+        model.selection = model.selection.kept(listed: model.library.ids(list: list.key))
+      }
   }
 
   private func ask() {
@@ -102,6 +114,7 @@ private struct MangaListPage: View {
     if let manga {
       let top = { model.tops[list.key] ?? 0 }
       let onTop: (Int) -> Void = { model.tops[list.key] = $0 }
+      let actions = CardActions(model: model, shown: manga, onOpen: open)
       Group {
         if manga.isEmpty {
           #if os(iOS)
@@ -110,21 +123,24 @@ private struct MangaListPage: View {
           #else
             nothing
           #endif
-        } else if asRows {
-          MangaRows(manga: manga, answer: answer, open: open, top: top, onTop: onTop) { open($0, full: false) }
         } else {
           #if os(macOS)
             GeometryReader { page in
               MangaGrid(
-                manga: manga, answer: answer, options: model.options, width: width, bar: page.safeAreaInsets.top,
-                open: open, top: top, onTop: onTop, onOpen: open
+                manga: manga, answer: answer, options: model.options, asRows: asRows, width: width,
+                bar: page.safeAreaInsets.top,
+                open: open, top: top, onTop: onTop, actions: actions
               )
               .ignoresSafeArea(edges: .top)
             }
           #else
-            MangaGrid(
-              manga: manga, answer: answer, options: model.options, width: width, open: open,
-              top: top, onTop: onTop, onOpen: open)
+            if asRows {
+              MangaRows(manga: manga, answer: answer, open: open, top: top, onTop: onTop, actions: actions)
+            } else {
+              MangaGrid(
+                manga: manga, answer: answer, options: model.options, width: width, open: open,
+                top: top, onTop: onTop, actions: actions)
+            }
           #endif
         }
       }
@@ -137,6 +153,8 @@ private struct MangaListPage: View {
       }
       #if os(iOS)
         .refreshable { await model.refresh() }
+      #else
+        .onExitCommand { model.selection = .none }
       #endif
     }
   }

@@ -13,7 +13,7 @@
     let open: Int?
     let top: () -> Int
     let onTop: (Int) -> Void
-    let onOpen: (Int32, _ full: Bool) -> Void
+    let actions: CardActions
 
     @State private var position = ScrollPosition(idType: Int32.self)
     @State private var placed = false
@@ -23,6 +23,7 @@
     @FocusState private var focused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var selecting: Bool { actions.selection.active }
     private var columns: Int { Int(options.columns(width: Int32(width), density: options.density)) }
     private var cell: CGFloat {
       max(0, (width - 2 * gutter - gap * CGFloat(columns - 1)) / CGFloat(columns))
@@ -37,18 +38,24 @@
             Button {
               cursor = Int(item.id)
               keyed = false
-              focused = true
-              onOpen(item.id, false)
+              // While selecting it would bring up the keyboard with each menu.
+              focused = !selecting
+              actions.tap(item.id)
             } label: {
-              MangaCard(manga: item, title: options.title, width: cell, marked: open == Int(item.id))
+              MangaCard(
+                manga: item, title: options.title, width: cell, marked: open == Int(item.id),
+                picked: actions.picked?.contains(item.id))
             }
             .buttonStyle(.plain)
+            .contentShape(.contextMenuPreview, .rect(cornerRadius: MangaCard.radius))
+            .contextMenu { CardMenu(manga: item, actions: actions) }
             .overlay {
               if focused, cursor == Int(item.id), keyed || cursor != open {
                 RoundedRectangle(cornerRadius: MangaCard.radius + 4).strokeBorder(.tint, lineWidth: 2).padding(-4)
               }
             }
-            .accessibilityAddTraits(open == Int(item.id) ? .isSelected : [])
+            .accessibilityAddTraits(
+              open == Int(item.id) || actions.picked?.contains(item.id) == true ? .isSelected : [])
           }
         }
         .animation(reduceMotion || manga.count > slideLimit ? nil : .smooth, value: manga.map(\.id))
@@ -68,13 +75,19 @@
       .focused($focused)
       .focusEffectDisabled()
       .onChange(of: focused) { if focused, index == nil { cursor = open ?? first.map { Int($0.id) } } }
+      .onChange(of: selecting) { focused = false }
       .onKeyPress(.leftArrow) { move(-1) }
       .onKeyPress(.rightArrow) { move(1) }
       .onKeyPress(.upArrow) { move(-columns) }
       .onKeyPress(.downArrow) { move(columns) }
       .onKeyPress(.return) {
         guard let cursor else { return .ignored }
-        onOpen(Int32(cursor), false)
+        actions.tap(Int32(cursor))
+        return .handled
+      }
+      .onKeyPress(.space) {
+        guard let cursor else { return .ignored }
+        actions.toggle(Int32(cursor))
         return .handled
       }
     }

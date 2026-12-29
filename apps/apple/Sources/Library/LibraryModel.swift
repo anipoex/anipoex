@@ -10,7 +10,8 @@ final class LibraryModel {
   private(set) var options: ListOptions
 
   /// Where there is no sidebar to choose it from.
-  var list = "CURRENT"
+  var list = "CURRENT" { didSet { selection = .none } }
+  var selection = Selection.none
   /// What is typed; `query` is what the list answers, once the typing stops.
   var search = ""
   var query = ""

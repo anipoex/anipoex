@@ -3,23 +3,22 @@
   import Shared
   import SwiftUI
 
-  private let gutter: CGFloat = 16
   private let gap: CGFloat = 8
 
   /// AppKit's grid: it recycles its cards, where `LazyVGrid` builds each one
-  /// again and dropped most frames of a fast scroll.
+  /// again. Its rows too: picking 2000 in a `List` froze it for six seconds.
   struct MangaGrid: NSViewRepresentable {
     let manga: [MangaItem]
     let answer: Int
     let options: ListOptions
+    let asRows: Bool
     let width: CGFloat
     /// The window's toolbar, which the cards scroll under: AppKit doesn't see it here.
     let bar: CGFloat
     let open: Int?
     let top: () -> Int
     let onTop: (Int) -> Void
-    /// A double click opens it in full.
-    let onOpen: (Int32, _ full: Bool) -> Void
+    let actions: CardActions
 
     func makeCoordinator() -> GridSource { GridSource(self) }
 
@@ -77,11 +76,12 @@
       grid = next
       guard let view, let layout else { return }
       view.enclosingScrollView?.contentInsets.top = next.bar
-      let columns = Int(next.options.columns(width: Int32(next.width), density: next.options.density))
-      if layout.columns != columns || layout.title != next.options.title {
+      let columns = next.asRows ? 1 : Int(next.options.columns(width: Int32(next.width), density: next.options.density))
+      if layout.columns != columns || layout.title != next.options.title || layout.asRows != next.asRows {
         let top = layout.firstVisible
         layout.columns = columns
         layout.title = next.options.title
+        layout.asRows = next.asRows
         layout.invalidateLayout()
         if layout.ready { scroll(to: top) }
       }
@@ -186,7 +186,7 @@
     }
   }
 
-  final class GridView: NSCollectionView {
+  final class GridView: NSCollectionView, NSMenuItemValidation {
     weak var source: GridSource?
 
     override func layout() {
@@ -202,19 +202,41 @@
       keyed = false
       super.mouseDown(with: event)
       let path = indexPathForItem(at: convert(event.locationInWindow, from: nil))
-      guard let source, let manga = source.manga(at: path) else { return }
-      source.grid.onOpen(manga.id, event.clickCount == 2)
+      guard let source, let path, let manga = source.manga(at: path) else { return }
+      let actions = source.grid.actions
+      if event.modifierFlags.contains(.shift) {
+        actions.range(to: manga.id)
+      } else if event.modifierFlags.contains(.command) {
+        // AppKit takes a second one out of its own selection, where the keys start.
+        selectionIndexPaths = [path]
+        actions.toggle(manga.id)
+      } else {
+        actions.tap(manga.id, full: event.clickCount == 2)
+      }
     }
 
     override func keyDown(with event: NSEvent) {
       keyed = true
-      let isReturn = event.keyCode == 36 || event.keyCode == 76
-      if isReturn, let source, let manga = source.manga(at: selectionIndexPaths.first) {
-        source.grid.onOpen(manga.id, false)
-      } else {
+      guard let source, let manga = source.manga(at: selectionIndexPaths.first) else {
+        return super.keyDown(with: event)
+      }
+      switch event.keyCode {
+      case 36, 76: source.grid.actions.tap(manga.id)
+      case 49: source.grid.actions.toggle(manga.id)
+      default:
         super.keyDown(with: event)
+        // Like Mail: moving along the rows opens them.
+        let next = source.manga(at: selectionIndexPaths.first)
+        if source.grid.asRows, !source.grid.actions.selection.active, let next, next.id != manga.id {
+          source.grid.actions.tap(next.id)
+        }
       }
     }
+
+    override func selectAll(_ sender: Any?) { source?.grid.actions.all() }
+
+    /// AppKit turns Select All off in a grid whose own selection is of one.
+    func validateMenuItem(_ item: NSMenuItem) -> Bool { true }
 
     override func becomeFirstResponder() -> Bool {
       keyed = NSApp.currentEvent?.type == .keyDown
@@ -235,7 +257,8 @@
   final class GridLayout: NSCollectionViewFlowLayout {
     var columns = 1
     var title = TitlePosition.split
-    private var measured: (width: CGFloat, title: TitlePosition)?
+    var asRows = false
+    private var measured: (width: CGFloat, title: TitlePosition, asRows: Bool)?
 
     var ready: Bool { measured != nil }
 
@@ -247,6 +270,8 @@
     func offset(of index: Int) -> CGFloat {
       CGFloat(index / columns) * (itemSize.height + minimumLineSpacing) - bar
     }
+
+    private var gutter: CGFloat { asRows ? 8 : 16 }
 
     private var bar: CGFloat { collectionView?.enclosingScrollView?.contentInsets.top ?? 0 }
 
@@ -261,12 +286,12 @@
     var stale: Bool { cell != nil && cell != measured?.width }
 
     override func prepare() {
-      if let cell, stale || measured?.title != title {
-        sectionInset = NSEdgeInsets(top: 12, left: gutter, bottom: 12, right: gutter)
+      if let cell, stale || measured?.title != title || measured?.asRows != asRows {
+        sectionInset = NSEdgeInsets(top: asRows ? 4 : 12, left: gutter, bottom: asRows ? 4 : 12, right: gutter)
         minimumInteritemSpacing = gap
-        minimumLineSpacing = 20
-        itemSize = NSSize(width: cell, height: MangaCard.height(width: cell, title: title))
-        measured = (cell, title)
+        minimumLineSpacing = asRows ? 0 : 20
+        itemSize = NSSize(width: cell, height: asRows ? 78 : MangaCard.height(width: cell, title: title))
+        measured = (cell, title, asRows)
       }
       super.prepare()
     }
@@ -303,29 +328,58 @@
       let grid = source.grid
       let focused = isSelected && view.window?.firstResponder === collectionView && source.showsFocus
       host?.rootView = Card(
-        manga: manga, title: grid.options.title, marked: grid.open == Int(manga.id), focused: focused,
-        onOpen: { grid.onOpen(manga.id, false) })
+        manga: manga, title: grid.asRows ? nil : grid.options.title, marked: grid.open == Int(manga.id),
+        focused: focused,
+        actions: grid.actions)
     }
 
     struct Card: View {
       var manga: MangaItem?
-      var title = TitlePosition.split
+      /// Nil for a row.
+      var title: TitlePosition? = .split
       var marked = false
       var focused = false
-      var onOpen: () -> Void = {}
+      var actions: CardActions?
 
       var body: some View {
-        if let manga {
-          GeometryReader { cell in
-            MangaCard(manga: manga, title: title, width: cell.size.width, marked: marked)
+        if let manga, let actions {
+          let picked = actions.picked?.contains(manga.id)
+          Group {
+            if let title {
+              GeometryReader { cell in
+                MangaCard(manga: manga, title: title, width: cell.size.width, marked: marked, picked: picked)
+              }
+            } else {
+              row(manga, picked)
+            }
           }
           .overlay {
-            if focused { RoundedRectangle(cornerRadius: MangaCard.radius + 4).strokeBorder(.tint, lineWidth: 2).padding(-4) }
+            if focused {
+              RoundedRectangle(cornerRadius: title == nil ? 10 : MangaCard.radius + 4)
+                .strokeBorder(.tint, lineWidth: 2)
+                .padding(title == nil ? 0 : -4)
+            }
           }
           .accessibilityElement(children: .combine)
-          .accessibilityAddTraits(marked ? [.isButton, .isSelected] : .isButton)
-          .accessibilityAction { onOpen() }
+          .accessibilityAddTraits(marked || picked == true ? [.isButton, .isSelected] : .isButton)
+          .accessibilityAction { actions.tap(manga.id) }
+          .contextMenu { CardMenu(manga: manga, actions: actions) }
         }
+      }
+
+      private func row(_ manga: MangaItem, _ picked: Bool?) -> some View {
+        HStack {
+          MangaRow(manga: manga)
+          Spacer(minLength: 0)
+          if let picked { PickMark(picked: picked) }
+        }
+        .padding(.horizontal, 8)
+        .frame(maxHeight: .infinity)
+        .background(
+          marked || picked == true ? AnyShapeStyle(.tint.opacity(0.25)) : AnyShapeStyle(.clear),
+          in: .rect(cornerRadius: 10)
+        )
+        .contentShape(.rect)
       }
     }
   }

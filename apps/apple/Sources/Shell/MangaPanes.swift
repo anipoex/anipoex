@@ -15,6 +15,7 @@ struct MangaPanes: View {
 
   private var title: String {
     if panes.fits, panes.x == 0 { return app.detail.state.manga?.title ?? "" }
+    if app.library.selection.active { return app.library.selection.title }
     let lists = app.library.state.lists
     return (lists.first { $0.key == list } ?? lists.first)?.title ?? "Manga"
   }
