@@ -44,12 +44,16 @@ internal class Pager<T>(
   private val scope: CoroutineScope,
   private val pace: Pace,
   first: Paged<T> = Paged(),
-  private var next: Int = 1,
+  next: Int = 1,
   private val id: (T) -> Int,
   private val show: (Paged<T>) -> Unit,
   private val ask: suspend (token: String, page: Int) -> Page<T>,
 ) {
   private var load: Job? = null
+
+  /** The page to ask for next. */
+  var next = next
+    private set
 
   var list = first
     private set(value) {
@@ -80,6 +84,11 @@ internal class Pager<T>(
 
   private fun stop(failed: Boolean = false, paused: Boolean = false) {
     list = list.copy(loading = false, failed = failed, paused = paused)
+  }
+
+  /** What the user did, or what changed on AniList, outside of a new page. */
+  fun edit(change: (Paged<T>) -> Paged<T>) {
+    list = change(list)
   }
 
   /** A page on its way never arrives. */

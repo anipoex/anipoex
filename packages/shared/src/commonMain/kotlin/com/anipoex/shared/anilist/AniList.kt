@@ -2,19 +2,27 @@ package com.anipoex.shared.anilist
 
 import com.anipoex.shared.Env
 import com.anipoex.shared.anilist.graphql.DeleteTrackingMutation
+import com.anipoex.shared.anilist.graphql.ForumRepliesQuery
 import com.anipoex.shared.anilist.graphql.KnownMangaQuery
 import com.anipoex.shared.anilist.graphql.LibraryQuery
 import com.anipoex.shared.anilist.graphql.MangaDetailQuery
 import com.anipoex.shared.anilist.graphql.MangaReadDatesQuery
 import com.anipoex.shared.anilist.graphql.MangaReviewsQuery
+import com.anipoex.shared.anilist.graphql.MangaThreadsQuery
+import com.anipoex.shared.anilist.graphql.OneThreadQuery
 import com.anipoex.shared.anilist.graphql.SaveTrackingMutation
 import com.anipoex.shared.anilist.graphql.SetCustomListsMutation
 import com.anipoex.shared.anilist.graphql.ViewerQuery
 import com.anipoex.shared.anilist.graphql.cache.Cache.cache
 import com.anipoex.shared.anilist.graphql.type.FuzzyDateInput
+import com.anipoex.shared.community.ForumThread
+import com.anipoex.shared.community.Node
 import com.anipoex.shared.community.Page
 import com.anipoex.shared.community.Review
+import com.anipoex.shared.community.ThreadSort
+import com.anipoex.shared.community.node
 import com.anipoex.shared.community.review
+import com.anipoex.shared.community.thread
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.detail.detail
 import com.anipoex.shared.detail.readDates
@@ -54,6 +62,9 @@ import okio.use
 
 internal class TokenRefused : Exception()
 
+/** It isn't on AniList any more. */
+internal class Gone : Exception()
+
 /** AniList won't take the change, now or later. */
 internal class ChangeRefused(val status: Int?) : Exception()
 
@@ -91,6 +102,26 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
   suspend fun reviews(token: String, manga: Int, page: Int): Page<Review> {
     val reviews = pass(MangaReviewsQuery(manga, page), token).Media?.reviews
     return Page(reviews?.nodes.orEmpty().mapNotNull { it?.mangaReview?.review() }, reviews?.pageInfo?.hasNextPage == true)
+  }
+
+  suspend fun threads(token: String, manga: Int, sort: ThreadSort, page: Int): Page<ForumThread> {
+    val threads = pass(MangaThreadsQuery(manga, page, Optional.present(sort.raw)), token).Page
+    return Page(threads?.threads.orEmpty().mapNotNull { it?.mangaThread?.thread() }, threads?.pageInfo?.hasNextPage == true)
+  }
+
+  /** Throws [Gone] once it was deleted. */
+  suspend fun thread(token: String, id: Int): ForumThread =
+    try {
+      pass(OneThreadQuery(id), token).Thread?.mangaThread?.thread() ?: throw Gone()
+    } catch (error: ApolloHttpException) {
+      throw if (error.statusCode == 404) Gone() else error
+    }
+
+  /** A page of comments, each with all its replies, and which page is the last. */
+  suspend fun comments(token: String, thread: Int, page: Int): Pair<Page<Node>, Int> {
+    val comments = pass(ForumRepliesQuery(thread, page), token).Page
+    val info = comments?.pageInfo
+    return Page(comments?.threadComments.orEmpty().mapNotNull { it?.node() }, info?.hasNextPage == true) to (info?.lastPage ?: page)
   }
 
   /** Read anew each time. */

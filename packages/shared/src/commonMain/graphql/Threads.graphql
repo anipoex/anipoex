@@ -1,0 +1,71 @@
+# `body` is the opening post, so a thread opens with it already here.
+query MangaThreads($mediaId: Int!, $page: Int!, $sort: [ThreadSort]) {
+  Page(page: $page, perPage: 20) {
+    pageInfo {
+      hasNextPage
+    }
+    threads(mediaCategoryId: $mediaId, sort: $sort) {
+      ...MangaThread
+    }
+  }
+}
+
+query OneThread($id: Int!) {
+  Thread(id: $id) {
+    ...MangaThread
+  }
+}
+
+# Oldest first: AniList ignores ID_DESC here. It sends `childComments: null` when
+# the name starts with ThreadComment or the fields come through a fragment.
+query ForumReplies($threadId: Int!, $page: Int!) {
+  Page(page: $page, perPage: 25) {
+    pageInfo {
+      hasNextPage
+      lastPage
+    }
+    threadComments(threadId: $threadId, sort: [ID]) {
+      id
+      comment
+      createdAt
+      likeCount
+      isLiked
+      isLocked
+      siteUrl
+      user {
+        id
+        name
+        avatar {
+          medium
+        }
+      }
+      childComments
+    }
+  }
+}
+
+fragment MangaThread on Thread {
+  id
+  title
+  body
+  isSticky
+  isLocked
+  isSubscribed
+  isLiked
+  replyCount
+  likeCount
+  repliedAt
+  createdAt
+  siteUrl
+  user {
+    id
+    name
+    avatar {
+      medium
+    }
+  }
+  replyUser {
+    id
+    name
+  }
+}
