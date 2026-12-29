@@ -32,7 +32,8 @@
     var body: some View {
       ScrollView {
         LazyVGrid(
-          columns: Array(repeating: GridItem(.fixed(cell), spacing: gap, alignment: .top), count: columns), spacing: 20
+          columns: Array(repeating: GridItem(.fixed(cell), spacing: gap, alignment: .top), count: columns),
+          spacing: options.title == .over ? gap : 20
         ) {
           ForEach(manga, id: \.id) { item in
             Button {

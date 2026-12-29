@@ -88,7 +88,7 @@ internal fun MangaGrid(
     state,
     PaddingValues(GUTTER, 8.dp),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
-    verticalArrangement = Arrangement.spacedBy(20.dp),
+    verticalArrangement = Arrangement.spacedBy(if (title == TitlePosition.Over) 8.dp else 20.dp),
   ) {
     item("header", { GridItemSpan(maxLineSpan) }, "header") { header() }
     itemsIndexed(manga, { _, it -> it.id }, contentType = { _, _ -> "manga" }) { index, it ->

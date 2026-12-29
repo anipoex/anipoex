@@ -289,7 +289,7 @@
       if let cell, stale || measured?.title != title || measured?.asRows != asRows {
         sectionInset = NSEdgeInsets(top: asRows ? 4 : 12, left: gutter, bottom: asRows ? 4 : 12, right: gutter)
         minimumInteritemSpacing = gap
-        minimumLineSpacing = asRows ? 0 : 20
+        minimumLineSpacing = asRows ? 0 : title == .over ? gap : 20
         itemSize = NSSize(width: cell, height: asRows ? 78 : MangaCard.height(width: cell, title: title))
         measured = (cell, title, asRows)
       }

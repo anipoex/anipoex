@@ -39,6 +39,22 @@ class MangaGridTest {
     assertEquals(place(), first)
   }
 
+  @Test fun aTitleOverTheCoverLeavesEvenGaps() = assertEquals(8f to 8f, gaps(TitlePosition.Over))
+
+  @Test fun aTitleBelowNeedsMoreRoom() = assertEquals(8f to 20f, gaps(TitlePosition.Below))
+
+  /** Between columns and between rows. */
+  private fun gaps(title: TitlePosition): Pair<Float, Float> {
+    var found = 0f to 0f
+    list(rows = false, title) {
+      val (first, beside, under) = (1..3).map {
+        onNodeWithContentDescription("Spoken $it").fetchSemanticsNode().boundsInRoot
+      }
+      found = beside.left - first.right to under.top - first.bottom
+    }
+    return found
+  }
+
   private fun slides(rows: Boolean) = list(rows) {
     val from = place()
     manga = manga.reversed()
@@ -59,11 +75,15 @@ class MangaGridTest {
 
   private val still = CardActions(Selection(), emptyList(), {}, {})
 
-  private fun list(rows: Boolean, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
+  private fun list(
+    rows: Boolean,
+    title: TitlePosition = TitlePosition.Below,
+    check: ComposeUiTest.() -> Unit,
+  ) = runComposeUiTest {
     setContent {
       Box(Modifier.requiredSize(width.dp, 700.dp)) {
         if (rows) MangaRows(manga, width, { null }, still, rememberLazyListState()) {}
-        else MangaGrid(manga, width, 2, TitlePosition.Below, { null }, still, rememberLazyGridState()) {}
+        else MangaGrid(manga, width, 2, title, { null }, still, rememberLazyGridState()) {}
       }
     }
     mainClock.advanceTimeBy(1_000)
