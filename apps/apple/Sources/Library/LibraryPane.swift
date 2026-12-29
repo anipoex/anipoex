@@ -27,6 +27,16 @@ struct LibraryPane: View {
   }
 }
 
+/// Beside the detail it is the window's, which hides it with the library.
+struct LibrarySearch: ViewModifier {
+  let model: LibraryModel
+  let shown: Bool
+
+  func body(content: Content) -> some View {
+    if shown { content.modifier(Search(model: model, prompt: "Search manga")) } else { content }
+  }
+}
+
 private struct MangaListPage: View {
   /// What decides the result: when it changes, the list starts at the top.
   private struct Question: Equatable {
@@ -66,7 +76,7 @@ private struct MangaListPage: View {
   var body: some View {
     content
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .modifier(Search(model: model, prompt: "Search manga"))
+      .modifier(LibrarySearch(model: model, shown: !panes.fits))
       .toolbar {
         if selecting {
           SelectToolbar(model: model, shown: manga ?? [])

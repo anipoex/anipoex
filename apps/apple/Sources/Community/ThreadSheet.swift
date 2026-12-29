@@ -33,7 +33,7 @@ struct ThreadSheet: View {
       .safeAreaInset(edge: .bottom, spacing: 0) {
         ReplyField(writing: state.writing, locked: state.thread?.locked == true, thread: model)
       }
-      .sheetTitle("Discussion")
+      .sheetTitle(state.thread?.title ?? "", lines: 2)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Close", action: close) }
         ToolbarItem(placement: Self.aside) {
@@ -41,11 +41,13 @@ struct ThreadSheet: View {
           Toggle(isOn: Binding(get: { subscribed }, set: { model.subscribe(yes: $0) })) {
             Label("Subscribe", systemImage: subscribed ? "bell.fill" : "bell")
           }
+          // The Mac would draw a checkbox, as if something had to be saved.
+          .toggleStyle(.button)
           .help("Subscribe")
         }
       }
     }
-    .interactiveDismissDisabled(state.writing.leaving != nil)
+    .keepsOpen(state.writing.leaving != nil, onClose: close)
     .ask($leaving) { community.closeSheet() }
     .tell($community.problem)
     .onChange(of: state.fresh) { _, fresh in
@@ -82,13 +84,9 @@ struct ThreadSheet: View {
     let rows = state.comments.items as! [any ThreadRow]
     return List {
       Group {
-        VStack(alignment: .leading, spacing: 4) {
-          Text(state.thread?.title ?? "").font(.maple(.title3, .bold)).accessibilityAddTraits(.isHeader)
-          Text(state.thread?.commentsLabel ?? "").font(.caption).foregroundStyle(.secondary)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        Text(state.thread?.commentsLabel ?? "").font(.caption).foregroundStyle(.secondary)
+          .padding(.horizontal, 16)
+          .padding(.vertical, 8)
         if let post = state.post { CommentRow(row: post, thread: model) }
         if state.canJump || state.jumped {
           Button(state.canJump ? "Jump to latest" : "Back to the start") {

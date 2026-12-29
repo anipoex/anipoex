@@ -9,7 +9,7 @@ final class ExtensionsModel: Searchable {
 
   var search = ""
   var query = ""
-  private(set) var searches = 0
+  var searching = false
   var filter = ExtensionFilter.all
   /// Nil for the user's own.
   var language: String?
@@ -43,7 +43,7 @@ final class ExtensionsModel: Searchable {
     asked = true
   }
 
-  func find() { searches += 1 }
+  func find() { searching = true }
 
   func refresh() async {
     await withCheckedContinuation { done in WatchKt.refresh(catalog) { done.resume() } }

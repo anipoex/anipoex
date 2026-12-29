@@ -5,8 +5,8 @@ protocol Searchable: AnyObject, Observable {
   /// What is typed; `query` is what the list answers, once the typing stops.
   var search: String { get set }
   var query: String { get set }
-  /// Counts the requests, so asking twice focuses the field twice.
-  var searches: Int { get }
+  /// Asked to focus the field, which may not be there yet.
+  var searching: Bool { get set }
 }
 
 /// Reads the text apart: beside the grid, each key rebuilt it.
@@ -32,7 +32,12 @@ struct Search<Model: Searchable>: ViewModifier {
     content
       .searchable(text: $model.search, placement: placement, prompt: prompt)
       .searchFocused($focused)
-      .onChange(of: model.searches) { focused = true }
+      // Not in `onAppear`, where the Mac ignores it.
+      .task(id: model.searching) {
+        guard model.searching else { return }
+        focused = true
+        model.searching = false
+      }
       .task(id: model.search) {
         // The same wait as the other apps, so a fast typist sorts once.
         guard model.query != model.search, (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }

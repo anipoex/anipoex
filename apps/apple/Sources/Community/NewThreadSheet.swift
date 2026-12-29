@@ -12,7 +12,6 @@ struct NewThreadSheet: View {
 
   var body: some View {
     let problem = WritingKt.threadProblem(title: title, post: post)
-    let ask = WritingKt.leavingNewThread(title: title, post: post, sending: sending)
     NavigationStack {
       Form {
         Section {
@@ -38,7 +37,7 @@ struct NewThreadSheet: View {
       .sheetTitle("New thread")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Close") { if let ask { leaving = ask } else { community.closeSheet() } }
+          Button("Close", action: close)
         }
         ToolbarItem(placement: .confirmationAction) {
           Button(sending ? "Posting…" : "Post", action: send)
@@ -48,12 +47,16 @@ struct NewThreadSheet: View {
         }
       }
     }
-    .interactiveDismissDisabled(ask != nil)
+    .keepsOpen(ask != nil, onClose: close)
     .ask($leaving) { community.closeSheet() }
     #if os(macOS)
       .frame(width: 560, height: 640)
     #endif
   }
+
+  private var ask: Confirm? { WritingKt.leavingNewThread(title: title, post: post, sending: sending) }
+
+  private func close() { if let ask { leaving = ask } else { community.closeSheet() } }
 
   private func send() {
     sending = true

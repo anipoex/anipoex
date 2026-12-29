@@ -51,7 +51,7 @@ struct AdaptiveShell: View {
     .onAppear { panes = panes ?? app.panes.read() }
     .onChange(of: tab) { app.inExtensions = tab == .extensions }
     .onChange(of: app.library.state.lists.map(\.key), follow)
-    .onChange(of: app.library.searches) { showLibrary() }
+    .onChange(of: app.library.searching) { if app.library.searching { showLibrary() } }
     .onChange(of: app.library.query) { if !app.library.query.isEmpty { showLibrary() } }
     // Here, as a rotation makes the detail's views again and would close it.
     .sheet(isPresented: Binding(get: { app.library.editing }, set: { app.library.editing = $0 })) {

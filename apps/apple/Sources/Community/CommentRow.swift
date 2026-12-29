@@ -90,30 +90,33 @@ private struct CommentMenu: View {
   var body: some View {
     let comment = row.comment
     let delete = comment.id < 0 ? "Delete thread" : "Delete"
-    Section {
-      if row.allowed.reply {
-        Button("Reply", systemImage: "arrowshape.turn.up.left") { thread.reply(to: comment) }
+    Group {
+      Section {
+        if row.allowed.reply {
+          Button("Reply", systemImage: "arrowshape.turn.up.left") { thread.reply(to: comment) }
+        }
+        Button(comment.liked ? "Unlike" : "Like", systemImage: "hand.thumbsup") { thread.like(comment: comment) }
+        Button("Copy text", systemImage: "doc.on.doc") { copy(comment.plain(revealed: row.revealed)) }
+        ForEach(comment.links(revealed: row.revealed), id: \.url) { link in
+          Button(link.label, systemImage: "arrow.up.right") { openURL(link.url) }
+        }
+        if let url = comment.url {
+          Button("Open on AniList", systemImage: "arrow.up.right") { openURL(url) }
+        }
       }
-      Button(comment.liked ? "Unlike" : "Like", systemImage: "hand.thumbsup") { thread.like(comment: comment) }
-      Button("Copy text", systemImage: "doc.on.doc") { copy(comment.plain(revealed: row.revealed)) }
-      ForEach(comment.links(revealed: row.revealed), id: \.url) { link in
-        Button(link.label, systemImage: "arrow.up.right") { openURL(link.url) }
-      }
-      if let url = comment.url {
-        Button("Open on AniList", systemImage: "arrow.up.right") { openURL(url) }
-      }
-    }
-    Section {
-      if row.allowed.edit { Button("Edit", systemImage: "pencil") { thread.edit(comment: comment) } }
-      if row.allowed.remove {
-        Button(delete, systemImage: "trash", role: .destructive) {
-          onRemove(
-            Confirm(
-              title: "Delete this \(comment.id < 0 ? "thread" : "comment")?", description: nil, confirm: "Delete",
-              cancel: "Cancel", destructive: true))
+      Section {
+        if row.allowed.edit { Button("Edit", systemImage: "pencil") { thread.edit(comment: comment) } }
+        if row.allowed.remove {
+          Button(delete, systemImage: "trash", role: .destructive) {
+            onRemove(
+              Confirm(
+                title: "Delete this \(comment.id < 0 ? "thread" : "comment")?", description: nil, confirm: "Delete",
+                cancel: "Cancel", destructive: true))
+          }
         }
       }
     }
+    .labelStyle(.titleAndIcon)
   }
 }
 

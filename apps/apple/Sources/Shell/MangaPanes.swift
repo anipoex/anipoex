@@ -44,6 +44,8 @@ struct MangaPanes: View {
       PaneDivider(panes: panes, onChange: onChange, onSettle: settle).offset(x: x - PaneDivider.reach / 2)
     }
     .frame(width: width, alignment: .leading)
+    // On its own: around the panes, it would make them again as it goes.
+    .background { Color.clear.modifier(LibrarySearch(model: app.library, shown: panes.x > 0)) }
     .toolbar {
       if panes.x == 0 {
         ToolbarItem(placement: .navigation) {

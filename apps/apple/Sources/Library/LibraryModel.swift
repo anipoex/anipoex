@@ -21,7 +21,7 @@ final class LibraryModel: Searchable {
   var editing = false
   /// Whether the custom lists' sheet is open.
   var managing = false
-  private(set) var searches = 0
+  var searching = false
 
   /// The first manga on screen of each list, for the view that shows it next.
   @ObservationIgnored var tops: [String: Int] = [:]
@@ -38,7 +38,7 @@ final class LibraryModel: Searchable {
 
   func set(_ options: ListOptions) { saved.set(options: options) }
 
-  func find() { searches += 1 }
+  func find() { searching = true }
 
   func refresh() async {
     await withCheckedContinuation { done in WatchKt.refresh(library) { done.resume() } }

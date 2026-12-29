@@ -64,16 +64,25 @@ private struct Confirming: ViewModifier {
 
 extension View {
   /// On the Mac a sheet's `navigationTitle` renames the window, and stays after it closes.
-  @ViewBuilder func sheetTitle(_ title: String) -> some View {
+  @ViewBuilder func sheetTitle(_ title: String, lines: Int = 1) -> some View {
     #if os(macOS)
       VStack(spacing: 0) {
-        Text(title).font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
+        Text(title).font(.headline).lineLimit(lines).accessibilityAddTraits(.isHeader)
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding([.horizontal, .top], 16)
         frame(maxHeight: .infinity)
       }
     #else
-      navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+      navigationTitle(title).navigationBarTitleDisplayMode(.inline).toolbar {
+        // The bar's own title has a single line.
+        if lines > 1 {
+          ToolbarItem(placement: .principal) {
+            Text(title).font(.subheadline.bold()).lineLimit(lines).multilineTextAlignment(.center)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityAddTraits(.isHeader)
+          }
+        }
+      }
     #endif
   }
 
