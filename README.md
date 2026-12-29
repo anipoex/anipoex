@@ -96,6 +96,7 @@ There are no releases yet. Until then, build it from source: see [CONTRIBUTING.m
 - [Mihon extensions](docs/extensions.md): how extensions run on Android, iOS and the desktop app.
 - [Sync and source picking](docs/sync-and-sources.md): what syncs between your devices, and how a scan picks a source.
 - [Desktop app](apps/electron/README.md): run and package the desktop app.
+- [Shared logic of the native apps](packages/shared/README.md): what the Kotlin package does and where new code goes.
 - [Contributing](CONTRIBUTING.md): build and run, tech stack, project structure.
 
 ---

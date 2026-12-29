@@ -1,0 +1,84 @@
+# Shared logic
+
+Everything the native apps know and decide, written once in Kotlin. The screens are not here: Android and Windows draw theirs with Compose ([compose-ui](../compose-ui)), Mac, iPad and iPhone with SwiftUI ([apps/apple](../../apps/apple)). They show the state this package gives them and tell it what the user did.
+
+```mermaid
+flowchart LR
+  A[Android] --> C[compose-ui]
+  W[Windows] --> C
+  C --> S[shared]
+  M[Mac, iPad, iPhone] --> S
+  S --> L[(AniList)]
+  S --> E[Extension engine]
+```
+
+## What is inside
+
+Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt) when it opens, and reaches the first four through it.
+
+| Folder | What it does |
+|---|---|
+| `session` | Signs in and out, and remembers who you are so the app opens offline. Signing out or changing account empties the local copy of AniList. |
+| `library` | Your lists: search, filters, order, how many columns fit, and the text of each card. Also sends your changes. |
+| `detail` | The page of one manga, and the dates your activity says you read it. |
+| `layout` | How the library and the open manga share the window, and what dragging the divider does. |
+| `tracking` | The rules of the tracking form, such as the last chapter marking it Completed. Also the changes still waiting to be sent. |
+| `anilist` | The only place that talks to AniList. Keeps its answers in a local database. |
+| `extensions` | Asks the extension engine for sources, manga, chapters and pages. The app creates its `Extensions` apart, as each system runs the engine its own way. |
+
+What a list entry, a status or a tracking rule *means* is in [okf/](../../okf/index.md).
+
+## Why the folders repeat
+
+The same names appear once per system, but the code doesn't. Each app gets `commonMain` and the one folder of its system:
+
+| Folder | Holds |
+|---|---|
+| `commonMain` | The logic, for every system. Almost everything is here. |
+| `androidMain` | The few lines only Android does differently |
+| `appleMain` | The same for Mac, iPad and iPhone, and what lets Swift follow a state |
+| `jvmMain` | The same for Windows, and the process that runs extensions there |
+| `commonTest`, `jvmTest` | The tests |
+
+For example, `commonMain` says "I need the cache file in this folder" (`expect fun cacheFile`), and each system answers how it opens one (`actual fun cacheFile`).
+
+## What happens when you save a change
+
+```mermaid
+sequenceDiagram
+  participant Screen
+  participant Library
+  participant Device
+  participant AniList
+  Screen->>Library: save(manga, before, after)
+  Library->>Device: keep the change
+  Library-->>Screen: new state, shown at once
+  Library->>AniList: only the fields that changed
+  AniList-->>Library: the saved entry
+  Library->>Device: forget the change
+```
+
+- **No connection:** the change stays on the device and is tried again in a minute, or when AniList says. Coming back to the app tries it too.
+- **AniList turns it down:** if you just made it, it is undone and the screen says so. If it had been waiting, it stays until you retry or discard it.
+- **The entry was deleted elsewhere:** AniList's lists are read before sending what was waiting, so an old change doesn't bring it back.
+
+## Where new code goes
+
+| You are adding | Put it in |
+|---|---|
+| A rule, an order or a text both interfaces need | `commonMain`, in its folder, with a test in `commonTest` |
+| A question to AniList | A `.graphql` in `commonMain/graphql` and a function in `AniList.kt` that returns one of our types: the generated ones stay inside the package |
+| Files of the app, hashes or gzip | `commonMain`, with [Okio](https://square.github.io/okio/), which Apollo already brings |
+| The same small thing, with another API on each system | `expect` in `commonMain` and an `actual` per system |
+| Something the app has to hand over: secure storage, a folder the user picked, the engine | An interface in `commonMain`, like `TokenStore`, `Saved` or `Engine` |
+| A state Swift has to follow | A `watch` in `appleMain`, since Swift can't collect a flow |
+| Anything drawn | Not here |
+
+Android and Windows repeat two tiny files, `Day` and `Decomposed`, because both run on Java. A folder for the two isn't worth its setup while that is all they share: files work in `commonMain`, and the Java that runs extensions is already shared in [extension-runtime](../extension-runtime).
+
+## Good to know
+
+- Call it from the main thread. Only `Library.genres` and `Library.browse` may leave it.
+- The schema is the Expo app's, [`schema.graphql`](../../apps/expo/schema.graphql).
+- The build reads the AniList addresses and client ids from `.env.local` at the repo root: see [CONTRIBUTING.md](../../CONTRIBUTING.md#-build-and-run).
+- Run the tests with `moon run shared:test`.

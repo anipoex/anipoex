@@ -18,7 +18,7 @@ Native apps are replacing the Expo and Electron ones: Kotlin Multiplatform for t
 - Compose: `Surface(onClick)` and `SegmentedListItem` have no role, so add it with `semantics`; and what must survive a change between one and two columns (an open sheet, an unsaved choice) goes in `movableContentOf` (`DetailPane.kt`).
 - Apollo: `dataOrThrow()` hides why a request failed, so throw `response.exception` first (`AniList.kt`); and generated inputs order their parameters alphabetically, so name every argument.
 - Keep JSON types (`JsonElement` and maps of them) `internal` in `shared`: they compile in Swift, then crash the app when read.
-- Keep platform APIs out of `commonMain`: review each change for one that leaked in.
+- Keep platform APIs out of `commonMain`: review each change for one that leaked in. [packages/shared/README.md](packages/shared/README.md) says where each kind of code goes; update it when that changes.
 - Look for a multiplatform library with the `klibs` MCP server, and for moon and proto docs with `titon`, before answering from memory: moon is on a 3.0 alpha.
 
 # No source names
