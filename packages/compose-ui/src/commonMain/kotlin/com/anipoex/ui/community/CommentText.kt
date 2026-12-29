@@ -2,7 +2,9 @@ package com.anipoex.ui.community
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -10,6 +12,10 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -52,14 +58,32 @@ internal fun CommentText(blocks: List<Block>, revealed: Boolean) {
         block is Block.Image && block.spoiler && !revealed ->
           Text("Spoiler", color = colors.onSurfaceVariant, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
         block is Block.Image ->
-          AsyncImage(
-            block.url,
-            contentDescription = null,
-            Modifier.fillMaxWidth().height(THUMBNAIL).clickable { links.open(block.url) },
-            alignment = Alignment.CenterStart,
-            contentScale = ContentScale.Fit,
-          )
+          Picture(block.url) { links.open(block.url) }
       }
+    }
+  }
+}
+
+@Composable
+private fun Picture(url: String, onOpen: () -> Unit) {
+  var failed by remember(url) { mutableStateOf(false) }
+  Box(Modifier.fillMaxWidth().then(if (failed) Modifier else Modifier.height(THUMBNAIL)).clickable(onClick = onOpen)) {
+    if (failed) {
+      Text(
+        "This image didn't load. Tap to open it.",
+        Modifier.padding(vertical = 12.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall,
+      )
+    } else {
+      AsyncImage(
+        url,
+        contentDescription = null,
+        Modifier.fillMaxSize(),
+        onError = { failed = true },
+        alignment = Alignment.CenterStart,
+        contentScale = ContentScale.Fit,
+      )
     }
   }
 }

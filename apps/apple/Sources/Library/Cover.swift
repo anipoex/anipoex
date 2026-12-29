@@ -21,11 +21,13 @@ struct Cover: View {
   let color: String?
   /// In points, the longest side: decoding any larger wastes memory.
   let height: CGFloat
-  /// Shows all of it, at its start, instead of filling the space.
+  /// Shows all of it, at its start, instead of filling the space, and says
+  /// when it can't.
   var whole = false
 
   @Environment(\.displayScale) private var scale
   @State private var loaded: (key: String, image: CGImage)?
+  @State private var failed: String?
 
   /// In steps, or dragging the divider would decode every cover again and again.
   private var pixels: Int { Int((height * scale / 160).rounded(.up)) * 160 }
@@ -38,13 +40,17 @@ struct Cover: View {
         // A recycled card still holds the cover of the manga before.
         if let image = decoded.object(forKey: key as NSString) ?? (loaded?.key == key ? loaded?.image : nil) {
           Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: whole ? .fit : .fill)
+        } else if whole, failed == key {
+          Text("This image didn't load. Open it on the web.").font(.caption).foregroundStyle(.secondary)
         }
       }
       .clipped()
       .task(id: key) {
-        guard let url, decoded.object(forKey: key as NSString) == nil,
-          let image = await load(url, pixels: pixels)
-        else { return }
+        guard let url, decoded.object(forKey: key as NSString) == nil else { return }
+        guard let image = await load(url, pixels: pixels) else {
+          if !Task.isCancelled { failed = key }
+          return
+        }
         decoded.setObject(image, forKey: key as NSString, cost: image.bytesPerRow * image.height)
         // Off screen by now: only the cache may hold it.
         if !Task.isCancelled { loaded = (key, image) }

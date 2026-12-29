@@ -130,12 +130,20 @@ internal class AniListOpenThread(
   /** What the field had when an edit began. */
   private var kept: String? = null
   private var deleting = emptySet<Int>()
+  /** The threads whose bell AniList hasn't answered for. */
+  private val ringing = mutableSetOf<Int>()
+  private var account: String? = null
+
+  init {
+    scope.launch { session.state.collect { if (state.value.thread != null && session.token != account) close() } }
+  }
 
   private val writing
     get() = state.value.writing
 
   override fun open(thread: ForumThread) {
     close()
+    account = session.token
     mutableState.value = OpenThreadState(thread)
     pace = Pace(now)
     from(1)
@@ -291,14 +299,18 @@ internal class AniListOpenThread(
     val target = writing.target
     if (!writing.canSend) return
     write(writing.copy(status = SendStatus.Sending))
+    val visit = work
     scope.launch {
       val sent = session.tried { deliver(it, thread.id, target, text.trim()) } != null
-      // Closed meanwhile, or another one is open.
-      if (state.value.thread?.id != thread.id) return@launch
+      // Closed meanwhile, and maybe opened again.
+      if (state.value.thread == null || work !== visit) return@launch
       write(writing.copy(status = if (sent) SendStatus.Idle else SendStatus.Failed))
       if (!sent) return@launch
-      // Text typed, or another comment chosen, while it flew stays.
-      if (draft == text) fill("")
+      // What was kept for after an edit is posted already.
+      if (target !is Target.Edit && kept == text) kept = ""
+      // Text typed while it flew stays, and so does what it's for.
+      if (draft != text) return@launch
+      fill("")
       if (writing.target == target) cancel()
     }
   }
@@ -320,9 +332,9 @@ internal class AniListOpenThread(
     val items = pages.list.items
     if (parent != null) {
       items.find { it.holds(parent) }?.let { unfolded += it.comment.id }
-      pages.edit { list -> list.copy(items = list.items.edited(parent) { it.copy(replies = it.replies + saved) }) }
+      pages.edit { list -> list.copy(items = list.items.edited(parent) { it.copy(replies = it.replies.with(saved)) }) }
     } else if (pages.list.ended && !(items.isNotEmpty() && items.size % PER_PAGE == 0)) {
-      pages.edit { list -> list.copy(items = list.items.filter { it.comment.id != saved.comment.id } + saved) }
+      pages.edit { list -> list.copy(items = list.items.with(saved)) }
     } else if (pages.list.ended) {
       // The last page was full, so it began the next one.
       pages.edit { it.copy(ended = false) }
@@ -372,12 +384,14 @@ internal class AniListOpenThread(
 
   override fun subscribe(yes: Boolean) {
     val thread = state.value.thread ?: return
-    if (thread.subscribed == yes) return
+    if (thread.subscribed == yes || !ringing.add(thread.id)) return
     put(thread.copy(subscribed = yes))
     scope.launch {
-      if (session.tried { aniList.subscribe(it, thread.id, yes) } != null) return@launch
-      find(thread.id)?.let { put(it.copy(subscribed = !yes)) }
-      problem("Couldn't change the subscription")
+      val done = session.tried { aniList.subscribe(it, thread.id, yes) } != null
+      ringing -= thread.id
+      // Also when done: the thread may have been read from before.
+      find(thread.id)?.let { put(it.copy(subscribed = yes == done)) }
+      if (!done) problem("Couldn't change the subscription")
     }
   }
 
@@ -444,6 +458,9 @@ internal class AniListOpenThread(
       )
   }
 }
+
+/** A read may have brought it already. */
+private fun List<Node>.with(saved: Node) = filter { it.comment.id != saved.comment.id } + saved
 
 /** Oldest first, so a page read again takes the place of all it covers. */
 internal fun merged(held: List<Node>, page: List<Node>): List<Node> {

@@ -10,7 +10,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.int
 
@@ -115,6 +118,75 @@ class WritingTest {
   }
 
   @Test
+  fun aReadThatAlreadyBringsMyReplyShowsItOnce() = forumTest { forum ->
+    forum.openFirst()
+    val answer = CompletableDeferred<HttpResponse>()
+    forum.write = { answer.await() }
+    forum.open.reply(forum.comment(11).comment)
+    forum.open.draft("Hi")
+    forum.open.send()
+    forum.comments = { commentsJson(commentJson(11, "[${commentJson(30, user = 7)}]"), commentJson(12)) }
+    forum.pass(1)
+    answer.complete(saved(30))
+    forum.sent()
+    assertEquals(listOf("11", "30", "12"), forum.ids)
+  }
+
+  @Test
+  fun aSendFromAnEarlierVisitLeavesThisOneAlone() = forumTest { forum ->
+    forum.thread = { offline() }
+    val thread = forum.openFirst().thread!!
+    val answers = listOf(CompletableDeferred<HttpResponse>(), CompletableDeferred())
+    val sends = MutableStateFlow(0)
+    forum.write = { answers[sends.getAndUpdate { it + 1 }].await() }
+    forum.open.draft("First")
+    forum.open.send()
+    sends.first { it == 1 }
+    forum.open.close()
+    forum.open.open(thread)
+    forum.read()
+    forum.open.draft("Second")
+    forum.open.send()
+    sends.first { it == 2 }
+    // The first one ends, and the second still flies.
+    answers[0].complete(saved(12))
+    forum.open.state.first { it.thread?.comments == 2 }
+    repeat(20) { yield() }
+    assertEquals(SendStatus.Sending to false, forum.writing.run { status to canSend })
+    answers[1].complete(saved(13))
+    assertEquals(SendStatus.Idle, forum.sent())
+  }
+
+  @Test
+  fun whatWasSentDoesNotComeBackAfterAnEdit() = forumTest { forum ->
+    forum.openFirst()
+    val answer = CompletableDeferred<HttpResponse>()
+    forum.write = { answer.await() }
+    forum.open.draft("Hi")
+    forum.open.send()
+    forum.open.edit(forum.comment(12).comment)
+    answer.complete(saved(13))
+    forum.sent()
+    assertEquals(Target.Edit(12) to "c12", forum.writing.run { target to fill.text })
+    forum.open.cancel()
+    assertEquals("" to false, forum.writing.run { fill.text to canSend })
+  }
+
+  @Test
+  fun whatIsTypedWhileAnEditFliesStays() = forumTest { forum ->
+    forum.openFirst()
+    val answer = CompletableDeferred<HttpResponse>()
+    forum.write = { answer.await() }
+    forum.open.edit(forum.comment(12).comment)
+    forum.open.draft("Better")
+    forum.open.send()
+    forum.open.draft("Better still")
+    answer.complete(saved(12))
+    forum.sent()
+    assertEquals(Triple(Target.Edit(12), "c12", true), forum.writing.run { Triple(target, fill.text, canSend) })
+  }
+
+  @Test
   fun editingGivesTheOldDraftBack() = forumTest { forum ->
     forum.openFirst()
     forum.open.draft("Half a thought")
@@ -201,6 +273,48 @@ class WritingTest {
     forum.open.subscribe(true)
     assertEquals(true, forum.open.state.value.thread?.subscribed)
     forum.open.state.first { it.thread?.subscribed == false }
+  }
+
+  @Test
+  fun aSecondTapOnTheBellWaits() = forumTest { forum ->
+    forum.openFirst()
+    val problem = async { forum.open.problems.first() }
+    testScheduler.runCurrent()
+    forum.open.subscribe(true)
+    forum.open.subscribe(false)
+    problem.await()
+    assertEquals(false, forum.open.state.value.thread?.subscribed)
+    assertEquals(1, forum.asked("ToggleThreadSubscription"))
+  }
+
+  @Test
+  fun aLateReadDoesNotUndoTheBell() = forumTest { forum ->
+    val row = CompletableDeferred<HttpResponse>()
+    val answer = CompletableDeferred<HttpResponse>()
+    forum.thread = { row.await() }
+    forum.openFirst()
+    forum.write = { answer.await() }
+    forum.open.subscribe(true)
+    row.complete(json(200, """{"data":{"Thread":${threadJson(1)}}}"""))
+    forum.open.state.first { it.thread?.subscribed == false }
+    answer.complete(json(200, """{"data":{"ToggleThreadSubscription":{"__typename":"Thread","id":1,"isSubscribed":true}}}"""))
+    forum.open.state.first { it.thread?.subscribed == true }
+  }
+
+  @Test
+  fun signingOutClosesTheThread() = forumTest { forum ->
+    forum.openFirst()
+    forum.session.signOut()
+    forum.open.state.first { it.thread == null }
+  }
+
+  @Test
+  fun aCommentDeletedElsewhereGoesToo() = forumTest { forum ->
+    forum.openFirst()
+    forum.write = { json(404, """{"errors":[{"message":"Not Found.","status":404}],"data":{"DeleteThreadComment":null}}""") }
+    forum.open.remove(forum.comment(12).comment)
+    forum.open.state.first { it.comments.items.size == 1 }
+    assertEquals(listOf("11"), forum.ids)
   }
 
   @Test

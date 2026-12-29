@@ -2,6 +2,9 @@ package com.anipoex.shared.community
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 private fun text(vararg spans: Span) = Block.Text(spans.toList())
 
@@ -58,6 +61,15 @@ class MarkdownTest {
 
   @Test
   fun whatItDoesNotKnowStaysText() = assertParsed("~~~center~~~ youtube(id)", text(Span("center youtube(id)")))
+
+  /** Anyone can post these, and they are read on the main thread. */
+  @Test
+  fun aHostileCommentIsReadAtOnce() {
+    val hostile =
+      listOf("*a* ".repeat(3_000), "*a* ".repeat(500) + "[".repeat(10_000), " _a".repeat(4_000), "[a](https://b".repeat(900), "img(https://b".repeat(900), "~!".repeat(6_000), "~!a".repeat(4_000), "*_".repeat(6_000))
+    val slowest = hostile.maxOf { measureTime { parseMarkdown(it) } }
+    assertTrue(slowest < 3.seconds, "it took $slowest")
+  }
 
   @Test
   fun aScreenReaderKeepsSpoilersHidden() {

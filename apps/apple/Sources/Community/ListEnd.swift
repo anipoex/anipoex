@@ -24,7 +24,9 @@ struct ListEnd<Item: AnyObject, Empty: View>: View {
         }
         .frame(maxWidth: .infinity)
       } else {
-        ProgressView().frame(maxWidth: .infinity).padding(16)
+        // Tall at first: a shorter page would scroll back when its tab changes.
+        ProgressView().padding(16)
+          .frame(maxWidth: .infinity, minHeight: list.items.isEmpty ? 600 : nil, alignment: .top)
           .task(id: Asked(count: list.items.count, loading: list.loading)) {
             if list.loading { return }
             // Until the rows just added slide this one away, it would ask for
@@ -33,6 +35,9 @@ struct ListEnd<Item: AnyObject, Empty: View>: View {
             if !Task.isCancelled { more(false) }
           }
       }
+    }
+    .onChange(of: list.failed) { _, failed in
+      if failed { AccessibilityNotification.Announcement("Couldn't load \(what)").post() }
     }
     .listRowBackground(Color.clear)
     .listRowSeparator(.hidden)

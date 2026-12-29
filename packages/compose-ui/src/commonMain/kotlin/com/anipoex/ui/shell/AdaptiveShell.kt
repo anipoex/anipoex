@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.layout.SavedPanes
@@ -127,10 +128,11 @@ internal fun AdaptiveShell(
 /** On a wide window the page sits on the tinted background, as a lighter card. */
 @Composable
 internal fun Panel(raised: Boolean, content: @Composable () -> Unit) {
-  if (!raised) return content()
+  // One place for the page, or a resize would remake it and lose what is being written.
   Surface(
-    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, end = 16.dp, bottom = 16.dp),
-    MaterialTheme.shapes.extraLarge,
+    if (raised) Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, end = 16.dp, bottom = 16.dp)
+    else Modifier,
+    if (raised) MaterialTheme.shapes.extraLarge else RectangleShape,
     content = content,
   )
 }

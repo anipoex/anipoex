@@ -163,9 +163,11 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
     return saved.mangaTracking.entry(work, names)
   }
 
-  suspend fun delete(token: String, key: Int) {
+  suspend fun delete(token: String, key: Int) = deleting { send(client.mutation(DeleteTrackingMutation(key)), token) }
+
+  private suspend fun deleting(delete: suspend () -> Unit) {
     try {
-      send(client.mutation(DeleteTrackingMutation(key)), token)
+      delete()
     } catch (refused: ChangeRefused) {
       // Already gone, which is what was asked.
       if (refused.status != 404) throw refused
@@ -197,7 +199,7 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
     send(client.mutation(change), token).SaveThreadComment ?: throw ChangeRefused(null)
   }
 
-  suspend fun deleteComment(token: String, comment: Int) {
+  suspend fun deleteComment(token: String, comment: Int) = deleting {
     val answer = send(client.mutation(DeleteThreadCommentMutation(comment)), token)
     if (answer.DeleteThreadComment?.deleted != true) throw ChangeRefused(null)
   }
@@ -213,7 +215,7 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
     return send(client.mutation(change), token).SaveThread?.mangaThread?.thread() ?: throw ChangeRefused(null)
   }
 
-  suspend fun deleteThread(token: String, thread: Int) {
+  suspend fun deleteThread(token: String, thread: Int) = deleting {
     if (send(client.mutation(DeleteThreadMutation(thread)), token).DeleteThread?.deleted != true) throw ChangeRefused(null)
   }
 

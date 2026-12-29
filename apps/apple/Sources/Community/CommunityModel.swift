@@ -18,6 +18,7 @@ final class CommunityModel {
   /// What the forum couldn't do, until it was told.
   var problem: String?
   @ObservationIgnored private var gone: String?
+  @ObservationIgnored private var forms = 0
 
   /// The manga whose discussions show instead of its reviews: here, as a rotation makes its page again.
   var discussing: Int32?
@@ -43,10 +44,11 @@ final class CommunityModel {
 
   func sort(_ by: ThreadSort) { forum.sort(by: by) }
 
-  /// Opens it once posted, and says whether it was.
+  /// Opens it once posted, unless its form was left, and says whether it was.
   func start(title: String, post: String, onDone: @escaping (Bool) -> Void) {
+    let form = forms
     WatchKt.start(forum, title: title, post: post) { [weak self] thread in
-      if let thread { self?.openThread.open(thread: thread) }
+      if let self, let thread, starting, forms == form { openThread.open(thread: thread) }
       onDone(thread != nil)
     }
   }
@@ -55,6 +57,7 @@ final class CommunityModel {
   var inSheet: Bool { reading || starting }
 
   func startThread() {
+    forms += 1
     starting = true
     showsForm = true
   }

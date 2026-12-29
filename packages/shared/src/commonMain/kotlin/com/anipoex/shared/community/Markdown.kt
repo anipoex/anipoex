@@ -16,17 +16,42 @@ sealed interface Block {
   data class Image(val url: String, val spoiler: Boolean = false) : Block
 }
 
-private class Rule(pattern: String, val style: (Span, MatchResult) -> Span) {
-  val pattern = Regex(pattern)
+private class Match(val range: IntRange, val inner: String, val style: (Span) -> Span)
+
+private fun interface Rule {
+  fun find(text: String, from: Int): Match?
+}
+
+/** The limit keeps a line full of unclosed links from freezing the app. */
+private const val URL = """https?://[^)\s]{1,2000}+"""
+private val LINK = Regex("""\[([^\[\]]+)\]\(($URL)\)""")
+
+/**
+ * Not one pattern for both ends: with no [close] left, it would look for one
+ * again from each opening, and a long line would freeze the app.
+ */
+private fun run(open: String, close: String = open, style: (Span) -> Span): Rule {
+  val opening = Regex(open)
+  val closing = Regex(close)
+  return Rule { text, from ->
+    val start = opening.find(text, from)?.range ?: return@Rule null
+    // At least one character between them.
+    val end = closing.find(text, minOf(start.last + 2, text.length))?.range ?: return@Rule null
+    Match(start.first..end.last, text.substring(start.last + 1, end.first), style)
+  }
 }
 
 /** The earliest match wins; on a tie, the first rule. */
 private val INLINE =
   listOf(
-    Rule("""\[([^\]]+)\]\((https?://[^)\s]+)\)""") { style, match -> style.copy(link = match.groupValues[2]) },
-    Rule("""\*\*(.+?)\*\*|__(.+?)__""") { style, _ -> style.copy(bold = true) },
-    Rule("""~~(.+?)~~""") { style, _ -> style.copy(strike = true) },
-    Rule("""\*(?!\s)(.+?)\*|(?<!\w)_(?!\s)(.+?)_(?!\w)""") { style, _ -> style.copy(italic = true) },
+    Rule { text, from ->
+      LINK.find(text, from)?.let { Match(it.range, it.groupValues[1]) { style -> style.copy(link = it.groupValues[2]) } }
+    },
+    run("""\*\*""") { it.copy(bold = true) },
+    run("__") { it.copy(bold = true) },
+    run("~~") { it.copy(strike = true) },
+    run("""\*(?!\s)""", """\*""") { it.copy(italic = true) },
+    run("""(?<!\w)_(?!\s)""", """_(?!\w)""") { it.copy(italic = true) },
   )
 
 // Closed spoilers become these marks first: a lone `~!` ("kawaii~!") stays
@@ -34,20 +59,31 @@ private val INLINE =
 private const val OPEN = '\uE000'
 private const val CLOSE = '\uE001'
 
-private val SPOILER = Regex("""~!([\s\S]*?)!~""")
 private val LINE_BREAK = Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE)
 private val QUOTE = Regex("""^\s*>\s?(.*)$""")
 
 // `img(url)`, `img220(url)` and `img50%(url)`.
-private val IMAGE = Regex("""img\d*%?\((https?://[^)\s]+)\)""", RegexOption.IGNORE_CASE)
+private val IMAGE = Regex("""img\d*%?\(($URL)\)""", RegexOption.IGNORE_CASE)
 
 /**
  * AniList's forum markdown, one block a line; a spoiler may span several. The
  * `~~~` that centers is dropped, and any markup it doesn't know stays as text.
  */
 internal fun parseMarkdown(markdown: String): List<Block> {
-  val marked = markdown.replace(LINE_BREAK, "\n").replace("~~~", "").replace(SPOILER) { "$OPEN${it.groupValues[1]}$CLOSE" }
+  val marked = markSpoilers(markdown.replace(LINE_BREAK, "\n").replace("~~~", ""))
   return Parser().apply { marked.lines().forEach(::line) }.blocks
+}
+
+private fun markSpoilers(text: String): String = buildString {
+  var from = 0
+  while (true) {
+    val open = text.indexOf("~!", from)
+    val close = if (open < 0) -1 else text.indexOf("!~", open + 2)
+    if (close < 0) break
+    append(text, from, open).append(OPEN).append(text, open + 2, close).append(CLOSE)
+    from = close + 2
+  }
+  append(text, from, text.length)
 }
 
 private class Parser {
@@ -71,15 +107,21 @@ private class Parser {
     if (spans.any { it.text.isNotBlank() }) blocks += Block.Text(spans, quote)
   }
 
-  /** Left to right, so a spoiler mark inside a bold run is met in order. */
-  private fun spans(text: String, style: Span): List<Span> {
-    val (rule, match) =
-      INLINE.mapNotNull { rule -> rule.pattern.find(text)?.let { rule to it } }.minByOrNull { it.second.range.first }
-        ?: return plain(text, style)
-    val inner = match.groupValues.drop(1).first { it.isNotEmpty() }
-    return plain(text.substring(0, match.range.first), style) +
-      spans(inner, rule.style(style, match)) +
-      spans(text.substring(match.range.last + 1), style)
+  /**
+   * Left to right, so a spoiler mark inside a bold run is met in order. Each
+   * rule keeps its next match: searched anew each time, a long line hangs.
+   */
+  private fun spans(text: String, style: Span): List<Span> = buildList {
+    val next = INLINE.map { it.find(text, 0) }.toMutableList()
+    var from = 0
+    while (true) {
+      val match = next.filterNotNull().minByOrNull { it.range.first } ?: break
+      addAll(plain(text.substring(from, match.range.first), style))
+      addAll(spans(match.inner, match.style(style)))
+      from = match.range.last + 1
+      for (i in INLINE.indices) next[i]?.let { if (it.range.first < from) next[i] = INLINE[i].find(text, from) }
+    }
+    addAll(plain(text.substring(from), style))
   }
 
   private fun plain(text: String, style: Span): List<Span> = buildList {

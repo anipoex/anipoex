@@ -44,12 +44,14 @@ internal fun MangaPanes(
     settling = true
     onChange(next)
   }
-  val x by
+  val moving by
     animateDpAsState(
       panes.x.dp,
       if (settling) MaterialTheme.motionScheme.defaultSpatialSpec() else snap(),
       finishedListener = { settling = false },
     )
+  // `snap` comes a frame late, enough for a narrowed window to drop its page.
+  val x = if (settling) moving else panes.x.dp
 
   NavigationBackHandler(
     rememberNavigationEventState(NavigationEventInfo.None),

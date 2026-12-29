@@ -6,24 +6,40 @@ import com.apollographql.apollo.exception.ApolloNetworkException
 import com.apollographql.apollo.network.http.HttpEngine
 import com.apollographql.cache.normalized.api.NormalizedCacheFactory
 import com.apollographql.cache.normalized.memory.MemoryCacheFactory
+import kotlin.concurrent.Volatile
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
 import okio.Buffer
 
 internal class FakeAniList(var answer: suspend (operation: String) -> HttpResponse) : HttpEngine {
-  val tokens = mutableListOf<String?>()
-  val asked = mutableListOf<String>()
+  /** Requests come from several threads at once. */
+  private val writing = Mutex()
+
+  @Volatile
+  var tokens = emptyList<String?>()
+    private set
+
+  @Volatile
+  var asked = emptyList<String>()
+    private set
 
   /** What the last request of each operation carried. */
-  val variables = mutableMapOf<String, Map<String, JsonElement>>()
+  @Volatile
+  var variables = emptyMap<String, Map<String, JsonElement>>()
+    private set
 
   override suspend fun execute(request: HttpRequest): HttpResponse {
-    tokens += request.headers.find { it.name == "Authorization" }?.value
     val body = Buffer().also { request.body!!.writeTo(it) }.readUtf8()
     val operation = body.substringAfter("\"operationName\":\"").substringBefore('"')
-    asked += operation
-    variables[operation] = Json.parseToJsonElement(body).jsonObject["variables"]?.jsonObject.orEmpty()
+    val carried = Json.parseToJsonElement(body).jsonObject["variables"]?.jsonObject.orEmpty()
+    writing.withLock {
+      tokens = tokens + request.headers.find { it.name == "Authorization" }?.value
+      asked = asked + operation
+      variables = variables + (operation to carried)
+    }
     return answer(operation)
   }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -52,6 +53,23 @@ class MangaPanesTest {
     }
     waitForIdle()
     assertEquals(0, panes.x)
+  }
+
+  @Test fun thePageKeepsWhatWasWrittenWhenTheWindowNarrows() = runComposeUiTest {
+    var width by mutableStateOf(963)
+    var made = 0
+    setContent {
+      val compact = width < 600
+      Box(Modifier.requiredSize(width.dp, 700.dp)) {
+        MangaPanes(panes.resized(width, compact), { panes = it }, {}, { _, _ -> remember { made++ } })
+      }
+    }
+    waitForIdle()
+    width = 500
+    waitForIdle()
+    width = 963
+    waitForIdle()
+    assertEquals(1, made)
   }
 
   @Test fun aDoubleClickGoesToTheNearestDivision() {
