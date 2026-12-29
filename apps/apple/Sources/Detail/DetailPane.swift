@@ -4,6 +4,7 @@ import SwiftUI
 struct DetailPane: View {
   let library: LibraryModel
   let detail: DetailModel
+  let community: CommunityModel
   let panes: Panes
   let onChange: (Panes) -> Void
 
@@ -16,7 +17,8 @@ struct DetailPane: View {
     let nothing = open == nil && !(panes.manga != nil && lists.loading)
     Group {
       if let page {
-        DetailPage(library: library, detail: detail, manga: page, wide: panes.detailIsWide).id(page.id)
+        DetailPage(library: library, detail: detail, community: community, manga: page, wide: panes.detailIsWide)
+          .id(page.id)
       } else if nothing {
         EmptyPage(title: "Choose a manga", message: "Its details open here.") {}
       } else if detail.state.failed {
@@ -56,42 +58,71 @@ private struct FailedDetail: View {
 private struct DetailPage: View {
   let library: LibraryModel
   let detail: DetailModel
+  let community: CommunityModel
   let manga: MangaDetail
   let wide: Bool
 
   var body: some View {
-    ScrollView {
-      Group {
-        if wide {
-          HStack(alignment: .top, spacing: 24) {
-            VStack(alignment: .leading, spacing: 16) { summary }.frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 24) { about }.frame(maxWidth: .infinity, alignment: .leading)
-          }
-        } else {
-          VStack(alignment: .leading, spacing: 24) {
-            summary
-            about
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
+    if wide {
+      HStack(spacing: 0) {
+        ScrollView { facts.padding(16) }
+        VStack(spacing: 0) {
+          CommunitySwitch(community: community, manga: manga.id).padding(16)
+          list { CommunityRows(community: community, manga: manga.id) }
         }
+        .frame(maxWidth: .infinity)
       }
-      .padding(16)
+    } else {
+      list {
+        Section {
+          Group {
+            facts
+            CommunitySwitch(community: community, manga: manga.id)
+          }
+          .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
+          .listRowBackground(Color.clear)
+          .listRowSeparator(.hidden)
+        }
+        CommunityRows(community: community, manga: manga.id)
+      }
     }
   }
 
-  @ViewBuilder private var summary: some View {
+  private func list(@ViewBuilder content: () -> some View) -> some View {
+    List(content: content)
+      #if os(macOS)
+        .listStyle(.inset)
+      #else
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(0)
+        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .contentMargins(.top, 4, for: .scrollContent)
+      #endif
+      // The page's own, as beside it.
+      .scrollContentBackground(.hidden)
+  }
+
+  private var facts: some View {
+    VStack(alignment: .leading, spacing: 24) {
+      header
+      TrackingCard(library: library, manga: manga)
+      about
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var header: some View {
     HStack(alignment: .top, spacing: 16) {
-      Cover(url: manga.cover, color: manga.color, height: 180)
-        .frame(width: 120, height: 180)
-        .clipShape(.rect(cornerRadius: 12))
+      DetailCover(manga: manga)
       VStack(alignment: .leading, spacing: 4) {
         Text(manga.title).font(.maple(.title3, .bold)).accessibilityAddTraits(.isHeader)
+          // A list's row would cut it to one line.
+          .fixedSize(horizontal: false, vertical: true)
         ForEach([manga.author, manga.publication, manga.origin].compactMap(\.self), id: \.self) {
           Text($0).font(.subheadline).foregroundStyle(.secondary)
         }
       }
     }
-    TrackingCard(library: library, manga: manga)
   }
 
   @ViewBuilder private var about: some View {
@@ -110,6 +141,44 @@ private struct DetailPage: View {
         }
       }
     }
+  }
+}
+
+/// Opens the community figures, when AniList has any.
+private struct DetailCover: View {
+  let manga: MangaDetail
+  @State private var open = false
+
+  var body: some View {
+    let cover = Cover(url: manga.cover, color: manga.color, height: 180)
+      .frame(width: 120, height: 180)
+      .clipShape(.rect(cornerRadius: 12))
+    if let community = manga.community {
+      Button { open = true } label: { cover }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Cover")
+        .accessibilityHint("Shows community figures")
+        .popover(isPresented: $open) { Figures(community: community).presentationCompactAdaptation(.popover) }
+    } else {
+      cover
+    }
+  }
+}
+
+private struct CommunitySwitch: View {
+  let community: CommunityModel
+  let manga: Int32
+
+  var body: some View {
+    Picker(
+      "Community",
+      selection: Binding(get: { community.discussing == manga }, set: { community.discussing = $0 ? manga : nil })
+    ) {
+      Text("Discussions").tag(true)
+      Text("Reviews").tag(false)
+    }
+    .pickerStyle(.segmented)
+    .labelsHidden()
   }
 }
 

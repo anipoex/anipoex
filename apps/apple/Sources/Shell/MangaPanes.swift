@@ -57,7 +57,7 @@ struct MangaPanes: View {
   }
 
   private func detail(_ onChange: @escaping (Panes) -> Void) -> some View {
-    DetailPane(library: app.library, detail: app.detail, panes: panes, onChange: onChange)
+    DetailPane(library: app.library, detail: app.detail, community: app.community, panes: panes, onChange: onChange)
   }
 
   private var pushed: Binding<Int?> {

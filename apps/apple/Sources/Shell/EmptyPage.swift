@@ -12,12 +12,14 @@ struct EmptyPage<Actions: View>: View {
 
   var body: some View {
     VStack(spacing: 12) {
-      Text(face).font(.system(size: size)).lineLimit(1).fixedSize().accessibilityHidden(true)
-      Text(title).font(.maple(.headline, .bold))
-      Text(message).font(.maple(.caption))
+      Group {
+        Text(face).font(.system(size: size)).lineLimit(1).fixedSize().accessibilityHidden(true)
+        Text(title).font(.maple(.headline, .bold))
+        Text(message).font(.maple(.caption))
+      }
+      .foregroundStyle(.secondary)
       Group { actions }.modifier(MainAction()).controlSize(.small)
     }
-    .foregroundStyle(.secondary)
     .multilineTextAlignment(.center)
     .padding(16)
     .frame(maxWidth: .infinity, maxHeight: .infinity)

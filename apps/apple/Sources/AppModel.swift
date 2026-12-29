@@ -7,6 +7,7 @@ final class AppModel {
   let session: SessionModel
   let library: LibraryModel
   let detail: DetailModel
+  let community: CommunityModel
   let panes: SavedPanes
   let extensions = Extensions(engine: AppEngine())
 
@@ -19,6 +20,7 @@ final class AppModel {
     session = SessionModel(session: anipoex.session)
     library = LibraryModel(library: anipoex.library, options: anipoex.listOptions)
     detail = DetailModel(details: anipoex.details)
+    community = CommunityModel(reviews: anipoex.reviews, threads: anipoex.threads)
     panes = anipoex.panes
   }
 }
