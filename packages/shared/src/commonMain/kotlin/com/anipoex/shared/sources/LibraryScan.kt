@@ -45,6 +45,7 @@ interface LibraryScan {
 internal class EngineLibraryScan(
   private val sources: EngineSources,
   private val reading: () -> List<Int>,
+  /** Empty for a manga no longer in the library, as after signing out. */
   private val titles: (manga: Int) -> List<TitleRow>,
   /** Null never leaves a source out. */
   private val slowAfter: () -> Duration?,
@@ -94,7 +95,8 @@ internal class EngineLibraryScan(
         val tail = Job()
         launch {
           try {
-            tally.add(id, sources.scan(id, searchTitles(titles(id)), run = run) { if (it <= TAIL) tail.complete() })
+            val called = titles(id).ifEmpty { return@launch }
+            tally.add(id, sources.scan(id, searchTitles(called), run = run) { if (it <= TAIL) tail.complete() })
           } finally {
             tail.complete()
             now -= id
@@ -139,8 +141,9 @@ internal class EngineLibraryScan(
 
   override fun scan(manga: Int, everything: Boolean) {
     if (sources.noSources) return tell("No sources installed")
+    val called = titles(manga).ifEmpty { return }
     scope.launch {
-      val scan = sources.scan(manga, searchTitles(titles(manga)), run = Run(everything, slowAfter = null))
+      val scan = sources.scan(manga, searchTitles(called), run = Run(everything, slowAfter = null))
       when (scan.end) {
         ScanEnd.Recent -> tell("Checked recently")
         ScanEnd.Offline -> tell(OFFLINE)

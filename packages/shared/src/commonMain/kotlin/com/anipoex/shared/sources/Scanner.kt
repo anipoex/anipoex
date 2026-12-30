@@ -63,7 +63,7 @@ internal class Scanner(
   private val running = mutableMapOf<Pair<Int, String>, Job>()
   private val turns = mutableMapOf<String, Mutex>()
 
-  /** The reads of a [Run] behind another manga's: a skip frees them. */
+  /** The reads with a limit that are behind another manga's: a skip frees them. */
   private val waiting = mutableSetOf<Pair<Int, String>>()
 
   /** [onLeft] hears how many sources are still to answer. */
@@ -165,7 +165,7 @@ internal class Scanner(
     if (run != null && source.id in run.slow) return null
     val turn = turns.getOrPut(source.id, ::Mutex)
     val place = manga to source.id
-    if (run != null) waiting += place
+    if (run?.slowAfter != null) waiting += place
     try {
       turn.lock()
     } finally {

@@ -89,4 +89,12 @@ class PanesTest {
     assertTrue(open.moved(403).detailIsWide)
     assertFalse(open.moved(404).detailIsWide)
   }
+
+  @Test
+  fun onlyAnOpenMangaCoversTheLibrary() {
+    val wide = Panes(1200).opened(1)
+    assertEquals(listOf(false, true), listOf(wide, wide.preset(PanePreset.Detail)).map { it.covered })
+    assertEquals(listOf(false, true), listOf(Panes(400), Panes(400).opened(1)).map { it.covered })
+    assertEquals(false, Panes(0).covered, "not measured yet")
+  }
 }

@@ -23,6 +23,7 @@ private const val DAY = 24 * 60 * MINUTE
 class LibraryScanTest : SourcesSetup() {
   private var reading = listOf(1, 2, 3)
   private var slowAfter: Duration? = null
+  private var signedIn = true
   private val ended = mutableListOf<Said>()
   private lateinit var sources: EngineSources
 
@@ -32,8 +33,8 @@ class LibraryScanTest : SourcesSetup() {
     for (id in ids) answers["search $id"] = { found(*Array(9) { "M${it + 1}" }) }
     now = 30 * DAY
     sources = open()
-    val scan =
-      EngineLibraryScan(sources, { reading }, { listOf(TitleRow("Romaji", "M$it")) }, { slowAfter }, backgroundScope)
+    fun titles(manga: Int) = if (signedIn) listOf(TitleRow("Romaji", "M$manga")) else emptyList()
+    val scan = EngineLibraryScan(sources, { reading }, ::titles, { slowAfter }, backgroundScope)
     backgroundScope.async { scan.said.collect(ended::add) }
     backgroundScope.async { scan.problems.collect(said::add) }
     // What is said before anybody listens is lost.
@@ -146,6 +147,43 @@ class LibraryScanTest : SourcesSetup() {
     assertEquals(1, asked.count { it == "chapters b" })
     assertEquals(last, probe(1, "b"))
     assertEquals(now, probe(3, "a")?.updatedAt)
+  }
+
+  /** The user asked for that one alone, whatever the source takes. */
+  @Test
+  fun aSourceTooSlowForTheRunIsStillReadForACard() = runTest {
+    reading = listOf(1)
+    slowAfter = 150.milliseconds
+    val scan = scanOf("a")
+    val gate = CompletableDeferred<Unit>()
+    answers["chapters a"] = { gate.await(); chapters(1) }
+    scan.start()
+    until { pages.size == 1 }
+    scan.scan(2)
+    until { ended.size == 1 }
+    assertEquals("No new chapters · Skipped slow: Source a", ended.single().text)
+    gate.complete(Unit)
+    until { ended.size == 2 }
+    assertEquals("Now reading from Source a · +1", ended.last().text)
+  }
+
+  /** Without titles nothing is asked, which isn't the same as finding nothing. */
+  @Test
+  fun signingOutMidwayJudgesNoSource() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    val scan = scanOf("abc")
+    for (id in "abc") answers["search $id"] = { gate.await(); found("M1", "M2", "M3") }
+    scan.start()
+    until { queries.size == 3 }
+    signedIn = false
+    gate.complete(Unit)
+    until { ended.size == 1 }
+    assertEquals("1 with new chapters · 1 source picked", ended.single().text)
+    scan.scan(2)
+    settle()
+    assertNull(probe(2, "a"))
+    assertNull(probe(3, "a"))
+    assertTrue(kept.state.value.excluded.isEmpty())
   }
 
   @Test

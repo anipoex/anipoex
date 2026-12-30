@@ -76,6 +76,7 @@ struct AdaptiveShell: View {
     .sheet(isPresented: $extensions.managing) { ReposSheet(model: app.extensions) }
     // Here, as a change can fail long after its sheet closed.
     .tell($library.problem, when: !app.library.editing && !app.library.managing)
+    .tell($library.scanProblem, when: !app.library.editing && !app.library.managing)
     .tell($community.problem, when: !app.community.inSheet)
     .tell($sources.problem, when: !sources.choosing)
     .tell($extensions.problem, when: !extensions.managing)
@@ -83,8 +84,7 @@ struct AdaptiveShell: View {
     .font(.app(.body))
   }
 
-  /// A manga fills the pane; the saved panes have no width until one opens.
-  private var covered: Bool { panes.map { $0.x == 0 && $0.width > 0 } ?? false }
+  private var covered: Bool { panes?.covered ?? false }
 
   private func showLibrary() {
     if covered { panes = panes?.back() }

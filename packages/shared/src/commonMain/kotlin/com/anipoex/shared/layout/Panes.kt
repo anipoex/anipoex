@@ -47,6 +47,9 @@ data class Panes(
       else -> null
     }
 
+  /** The open manga hides the library; false until there is a width. */
+  val covered: Boolean = x == 0 && width > 0
+
   val libraryIsNarrow: Boolean = x < 400
   val detailIsWide: Boolean = width - x >= 560
 

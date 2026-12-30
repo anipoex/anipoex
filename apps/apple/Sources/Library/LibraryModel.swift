@@ -20,8 +20,10 @@ final class LibraryModel: Searchable {
   var search = ""
   var query = ""
   var genres: [String: String] = [:]
-  /// A change AniList turned down or a scan that couldn't start, to tell the user.
+  /// A change AniList turned down, to tell the user.
   var problem: String?
+  /// Why a scan didn't start or was cut short; apart, or an edit would seem to have failed.
+  var scanProblem: String?
   /// Whether the tracking sheet is open, which says `problem` itself: no alert opens over it.
   var editing = false
   /// Whether the custom lists' sheet is open.
@@ -45,7 +47,7 @@ final class LibraryModel: Searchable {
     WatchKt.watchProblems(library) { [weak self] in self?.problem = $0 }
     WatchKt.watch(scan) { [weak self] in self?.scanning = $0 }
     WatchKt.watchSaid(scan) { [weak self] in self?.scanned = $0 }
-    WatchKt.watchProblems(scan) { [weak self] in self?.problem = $0 }
+    WatchKt.watchProblems(scan) { [weak self] in self?.scanProblem = $0 }
     options.watch { [weak self] in self?.options = $0 }
   }
 

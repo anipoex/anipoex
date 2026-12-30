@@ -8,9 +8,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -515,6 +517,38 @@ class ScanTest : SourcesSetup() {
     written(3)
     val after = testScheduler.currentTime.milliseconds - during
     assertTrue(after <= 4.seconds, "$after")
+  }
+
+  /** Most sources lack most manga, so a first scan leaves one out every moment. */
+  @Test
+  fun aLongScanWritesWhatItLeavesOutSeldom() = runTest {
+    val store = SourceStore(notes, Files(folder), backgroundScope)
+    val none = Probe("a", "a", 0.0, 0, matched = false, errored = false, updatedAt = 1)
+    suspend fun leftOut(manga: Int) = store.judge(manga) { it.judge("a", none, null, 0, null, 1) }
+    store.scans.value = mapOf(1 to Scan())
+    leftOut(1)
+    until { "\"1\"" in file("source-exclusions") }
+    leftOut(2)
+    until { "\"2\"" in file("source-exclusions") }
+    val during = testScheduler.currentTime.milliseconds
+    assertTrue(during >= 15.seconds, "$during")
+    assertFalse(FileSystem.SYSTEM.exists(folder / "source-pins.json"), "no pin changed")
+  }
+
+  /** On the real clock: the test's one skips ahead while a file is written. */
+  @Test
+  fun whatIsDecidedByHandDoesNotWaitForAScan() = runTest {
+    val scope = CoroutineScope(Dispatchers.Default)
+    val store = SourceStore(notes, Files(folder), scope)
+    store.scans.value = mapOf(1 to Scan())
+    val took = measureTime {
+      for (id in listOf("a", "b", "c")) {
+        store.judge(1) { it.decide(id, Reason.Other, 1) }
+        until { "\"$id\"" in file("source-exclusions") && "\"$id\"" in file("source-pins") }
+      }
+    }
+    scope.cancel()
+    assertTrue(took < 5.seconds, "$took")
   }
 
   @Test

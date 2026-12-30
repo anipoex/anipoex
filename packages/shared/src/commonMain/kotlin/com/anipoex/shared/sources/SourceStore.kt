@@ -7,11 +7,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -67,8 +67,8 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     }
 
   init {
-    write(PROBES, ::rest) { it.probes }
-    write(EXCLUSIONS) { it.excluded }
+    write(PROBES, { rest() }) { it.probes }
+    write(EXCLUSIONS, ::restUnlessByHand) { it.excluded }
     write(PINS) { it.pins }
     write(CHALLENGED) { it.challenged }
   }
@@ -97,7 +97,8 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     val after = change(before)
     if (after != before)
       mutableState.update {
-        it.copy(excluded = it.excluded + ("$manga" to after.excluded), pins = it.pins + ("$manga" to after.pins))
+        val pins = if (after.pins == before.pins) it.pins else it.pins + ("$manga" to after.pins)
+        it.copy(excluded = it.excluded + ("$manga" to after.excluded), pins = pins)
       }
     // Their page may be the wrong one: back in, they are searched again.
     // All of them, as a read can end after its source was left out.
@@ -116,12 +117,19 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     withTimeoutOrNull(WHILE_SCANNING) { scans.first { it.isEmpty() } }
   }
 
+  /** What the user decides has a pin, which is written at once: apart, it would say the opposite. */
+  private suspend fun restUnlessByHand(written: Kept) {
+    withTimeoutOrNull(WHILE_SCANNING) {
+      combine(scans, state) { now, kept -> now.isEmpty() || kept.pins !== written.pins }.first { it }
+    }
+  }
+
   private suspend inline fun <reified T> read(name: String): Map<String, T> =
     files.table<T>(name) ?: emptyMap<String, T>().also { unreadable += name }
 
   private inline fun <reified T> write(
     name: String,
-    noinline rest: suspend () -> Unit = {},
+    noinline rest: suspend (Kept) -> Unit = {},
     crossinline table: (Kept) -> Map<String, T>,
   ) {
     scope.launch {
@@ -129,13 +137,12 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
       // Writing would lose all it has.
       if (name in unreadable) return@launch
       state
-        .map { table(it) }
-        .distinctUntilChanged { old, new -> old === new }
-        .dropWhile { it === read }
+        .distinctUntilChanged { old, new -> table(old) === table(new) }
+        .dropWhile { table(it) === read }
         .conflate()
         .collect {
-          files.keepTable(name, it)
-          rest()
+          files.keepTable(name, table(it))
+          rest(it)
         }
     }
   }
