@@ -47,7 +47,7 @@ internal fun ActionGroup(
   ) {
     if (choices is Titled)
       MenuDefaults.DropdownMenuGroupLabel(Modifier.semantics { heading() }) {
-        Text(choices.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(choices.title, maxLines = 3, overflow = TextOverflow.Ellipsis)
       }
     choices.forEachIndexed { index, it ->
       DropdownMenuItem(

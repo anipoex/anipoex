@@ -15,18 +15,27 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,11 +65,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.sources.ExcludedRow
+import com.anipoex.shared.sources.Rail
 import com.anipoex.shared.sources.Reason
 import com.anipoex.shared.sources.SourceItem
 import com.anipoex.shared.sources.SourceRow
 import com.anipoex.shared.sources.Sources
 import com.anipoex.shared.sources.SourcesState
+import com.anipoex.shared.sources.TitleQuery
 import com.anipoex.shared.sources.Tone
 import com.anipoex.shared.sources.resettingExclusions
 import com.anipoex.ui.community.Avatar
@@ -68,15 +79,18 @@ import com.anipoex.ui.library.GUTTER
 import com.anipoex.ui.library.WavyProgress
 import com.anipoex.ui.library.shade
 import com.anipoex.ui.resources.Res
+import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.cloudflare
 import com.anipoex.ui.resources.deselect
 import com.anipoex.ui.resources.error
+import com.anipoex.ui.resources.find_in_page
 import com.anipoex.ui.resources.hourglass
 import com.anipoex.ui.resources.language
 import com.anipoex.ui.resources.more_vert
 import com.anipoex.ui.resources.refresh
 import com.anipoex.ui.resources.search_off
+import com.anipoex.ui.resources.swap_horiz
 import com.anipoex.ui.resources.undo
 import com.anipoex.ui.resources.visibility_off
 import com.anipoex.ui.resources.warning
@@ -107,6 +121,7 @@ internal fun SourcesSheet(sources: Sources, messages: Messages, onDismiss: () ->
       Column {
         val count = state.sources.size + state.excluded.size
         SheetTitle("Sources ($count)", state.reading) {
+          if (count > 0) TitlesMenu(state, sources)
           if (state.scan != null) Box(Modifier.size(48.dp), Alignment.Center) { LoadingIndicator(Modifier.size(32.dp)) }
           else if (count > 0) Action(Res.drawable.refresh, "Scan all sources") { sources.scan() }
           Action(Res.drawable.close, "Close", close)
@@ -115,8 +130,11 @@ internal fun SourcesSheet(sources: Sources, messages: Messages, onDismiss: () ->
           WavyProgress(it.done.toFloat() / it.total, Modifier.padding(start = GUTTER, end = GUTTER, bottom = 12.dp))
         }
         val shown = state.find(search.text.toString())
+        val title = state.title
         if (count > 0)
-          Box(Modifier.padding(horizontal = GUTTER - 8.dp)) { SearchField(search, "Search sources", true, focus) {} }
+          Box(Modifier.padding(horizontal = GUTTER - 8.dp)) {
+            if (title == null) SearchField(search, "Search sources", true, focus) {} else TitleField(title, sources)
+          }
         if (shown.sources.isEmpty() && shown.excluded.isEmpty()) {
           Message(
             if (count == 0) "No sources installed" else "No sources found",
@@ -139,8 +157,16 @@ internal fun SourcesSheet(sources: Sources, messages: Messages, onDismiss: () ->
                   style = MaterialTheme.typography.bodyMedium,
                 )
               }
-            itemsIndexed(shown.sources, { _, it -> it.source.id }, { _, _ -> "source" }) { index, it ->
-              SourceLine(it, sources, index, shown.sources.size, Modifier.animateItem(), { failed = it }) {
+            pieces(
+              shown.sources,
+              sources,
+              "",
+              { it.source },
+              { it.rail },
+              { it.scanning },
+              { it.chosen },
+            ) { it, index, of ->
+              SourceLine(it, sources, index, of, Modifier.animateItem(), { failed = it }) {
                 sources.choose(it.source.id)
                 close()
               }
@@ -150,8 +176,8 @@ internal fun SourcesSheet(sources: Sources, messages: Messages, onDismiss: () ->
                 SectionTitle("Excluded", shown.excluded.size) { ExcludedMenu(state, sources) }
               }
             // Its own key: one that changes section is another row.
-            itemsIndexed(shown.excluded, { _, it -> "excluded-${it.source.id}" }, { _, _ -> "excluded" }) { index, it ->
-              ExcludedLine(it, sources, index, shown.excluded.size, Modifier.animateItem()) { failed = it }
+            pieces(shown.excluded, sources, "excluded-", { it.source }, { it.rail }, { it.scanning }) { it, index, of ->
+              ExcludedLine(it, sources, index, of, Modifier.animateItem()) { failed = it }
             }
           }
       }
@@ -176,6 +202,91 @@ internal fun SourcesSheet(sources: Sources, messages: Messages, onDismiss: () ->
   }
 }
 
+/** The rows of a section, each followed by what it found: together they are one group. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun <T> LazyListScope.pieces(
+  rows: List<T>,
+  sources: Sources,
+  key: String,
+  source: (T) -> SourceItem,
+  rail: (T) -> Rail?,
+  scanning: (T) -> Boolean,
+  chosen: (T) -> Boolean = { false },
+  line: @Composable LazyItemScope.(T, index: Int, of: Int) -> Unit,
+) {
+  val of = rows.size + rows.count { rail(it) != null }
+  var next = 0
+  for (row in rows) {
+    val index = next++
+    val item = source(row)
+    item(key + item.id, "source") { line(row, index, of) }
+    val found = rail(row) ?: continue
+    val below = next++
+    item("${key}rail-${item.id}", "rail") {
+      val colors = MaterialTheme.colorScheme
+      val shape = ListItemDefaults.segmentedShapes(below, of).shape
+      val color = if (chosen(row)) colors.secondaryContainer else colors.surfaceContainer
+      TitleRail(item, found, scanning(row), sources, shape, color, Modifier.animateItem())
+    }
+  }
+}
+
+/** Searches a title in many sources, for the user to choose the manga's page. */
+@Composable
+private fun TitlesMenu(state: SourcesState, sources: Sources) {
+  var open by remember { mutableStateOf(false) }
+  val colors = IconButtonDefaults.iconToggleButtonColors(checkedContentColor = MaterialTheme.colorScheme.primary)
+  Box {
+    IconToggleButton(state.title != null, { open = true }, colors = colors) {
+      Icon(painterResource(Res.drawable.find_in_page), "Search titles")
+    }
+    ActionMenu(
+      open,
+      { open = false },
+      state.presets.map { Choice(it.label, Res.drawable.find_in_page) { sources.searchTitles(it.sources) } },
+      listOfNotNull(state.stopSearching?.let { Choice(it, Res.drawable.search_off) { sources.stopTitles() } }),
+    )
+  }
+}
+
+/** The title being searched: another one is typed, or chosen from those of the manga. */
+@Composable
+private fun TitleField(title: TitleQuery, sources: Sources) {
+  val field = rememberTextFieldState(title.text)
+  LaunchedEffect(title.text) { field.setTextAndPlaceCursorAtEnd(title.text) }
+  var open by remember { mutableStateOf(false) }
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.weight(1f)) {
+      SearchField(field, "Title to search", true, remember { FocusRequester() }, sources::searchTitle) {}
+    }
+    Box {
+      Action(Res.drawable.swap_horiz, "AniList titles") { open = true }
+      DropdownMenuPopup(open, { open = false }) {
+        DropdownMenuGroup(MenuDefaults.groupShapes()) {
+          title.choices.forEachIndexed { index, it ->
+            SelectableDropdownMenuItem(
+              selected = field.text.toString() == it,
+              onClick = {
+                open = false
+                field.setTextAndPlaceCursorAtEnd(it)
+                sources.searchTitle(it)
+              },
+              text = { Text(it) },
+              shapes = MenuDefaults.itemShape(index, title.choices.size),
+              selectedLeadingIcon = { Icon(painterResource(Res.drawable.check), null) },
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+private fun searching(source: SourceItem, rail: Rail?, sources: Sources) =
+  if (rail == null)
+    Choice("Search on ${source.baseName}", Res.drawable.find_in_page) { sources.searchTitles(listOf(source.id)) }
+  else Choice("Stop searching ${source.baseName}", Res.drawable.search_off) { sources.stopTitles(source.id) }
+
 /** What a source said, and the way to ask it again. */
 private class Failure(val source: SourceItem, val error: String, val action: String, val again: () -> Unit)
 
@@ -196,11 +307,19 @@ private fun SectionTitle(title: String, count: Int, actions: @Composable () -> U
 private fun ExcludedMenu(state: SourcesState, sources: Sources) {
   var open by remember { mutableStateOf(false) }
   var resetting by remember { mutableStateOf(false) }
+  val idle = state.excluded.filter { it.rail == null }.map { it.source.id }
   Box {
     Action(Res.drawable.more_vert, "Excluded sources actions") { open = true }
     ActionMenu(
       open,
       { open = false },
+      listOf(
+        if (idle.isEmpty())
+          Choice("Stop searching", Res.drawable.search_off) {
+            state.excluded.forEach { sources.stopTitles(it.source.id) }
+          }
+        else Choice("Search titles", Res.drawable.find_in_page) { sources.searchTitles(idle) }
+      ),
       listOfNotNull(
         Choice("Retry auto-excluded", Res.drawable.refresh, !state.busy) { sources.retryExcluded() }
           .takeIf { state.excluded.any { !it.byHand } }
@@ -227,6 +346,7 @@ private fun SourceLine(
   onError: (Failure) -> Unit,
   onChoose: () -> Unit,
 ) {
+  val shapes = ListItemDefaults.segmentedShapes(index, count)
   var menu by remember { mutableStateOf(false) }
   var excluding by remember { mutableStateOf(false) }
   val id = row.source.id
@@ -234,7 +354,8 @@ private fun SourceLine(
     SegmentedListItem(
       row.chosen,
       onClick = onChoose,
-      shapes = ListItemDefaults.segmentedShapes(index, count),
+      // Joined to what it found below, even while chosen.
+      shapes = if (row.rail == null) shapes else shapes.copy(selectedShape = shapes.shape),
       modifier = Modifier.semantics { role = Role.RadioButton },
       leadingContent = { SourceTile(row.source, scanning = row.scanning) },
       supportingContent = {
@@ -264,6 +385,7 @@ private fun SourceLine(
       listOfNotNull(
         if (row.scanning) Choice("Stop scanning", Res.drawable.close) { sources.stop(id) }
         else Choice("Rescan", Res.drawable.refresh) { sources.rescan(id) },
+        searching(row.source, row.rail, sources),
         website(row.source, row.website, sources),
         row.error?.let {
           Choice("See error", Res.drawable.error) {
@@ -324,6 +446,7 @@ private fun ExcludedLine(
       listOfNotNull(
         if (row.scanning) Choice("Stop scanning", Res.drawable.close) { sources.stop(row.source.id) }
         else Choice("Include", Res.drawable.undo, pick = include),
+        searching(row.source, row.rail, sources),
         website(row.source, row.website, sources),
         row.error?.let {
           Choice("See error", Res.drawable.error) { onError(Failure(row.source, it, "Include", include)) }

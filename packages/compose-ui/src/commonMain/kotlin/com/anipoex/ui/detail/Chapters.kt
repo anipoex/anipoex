@@ -79,17 +79,25 @@ internal fun LazyListScope.chapters(state: SourcesState, total: Int?, sources: S
   itemsIndexed(state.chapters, { _, it -> "chapter-${it.id}" }, { _, _ -> "chapter" }) { index, it ->
     Chapter(it, isRead(state.progress, it.number), index, state.chapters.size)
   }
-  state.notice?.let { item("chapters-notice", "notice") { Said(it, sources, onChoose) } }
+  state.notice?.let { item("chapters-notice", "notice") { Said(it, state, sources, onChoose) } }
   if (state.loading) item("chapters-loading", "loading") { Loading() }
 }
 
 @Composable
-private fun Said(notice: Notice, sources: Sources, onChoose: () -> Unit) {
+private fun Said(notice: Notice, state: SourcesState, sources: Sources, onChoose: () -> Unit) {
   val remedy = notice.remedy
   val whole = Modifier.fillMaxWidth().padding(vertical = 24.dp)
   if (remedy == null) return Message(notice.title, notice.description, modifier = whole)
   val act: () -> Unit = { if (remedy == Remedy.Retry) sources.refresh() else onChoose() }
-  Message(notice.title, notice.description, remedy.label to act, modifier = whole)
+  val search =
+    notice.search?.let { label ->
+      label to {
+        sources.searchTitles(listOfNotNull(state.chosen?.id))
+        onChoose()
+      }
+    }
+  val actions = listOfNotNull(search, remedy.label to act).toTypedArray()
+  Message(notice.title, notice.description, *actions, modifier = whole)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

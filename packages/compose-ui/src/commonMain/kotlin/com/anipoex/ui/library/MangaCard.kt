@@ -26,6 +26,7 @@ import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +44,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.network.NetworkHeaders
+import coil3.network.httpHeaders
+import coil3.request.ImageRequest
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Publication
 import com.anipoex.shared.library.TitlePosition
@@ -127,9 +132,16 @@ internal fun WavyProgress(progress: Float, modifier: Modifier = Modifier) {
 internal fun shade(hex: String) = hex.removePrefix("#").toLongOrNull(16)?.let { Color(it or 0xFF000000) }
 
 @Composable
-internal fun Cover(url: String?, color: String?, modifier: Modifier) {
+internal fun Cover(url: String?, color: String?, modifier: Modifier, headers: Map<String, String> = emptyMap()) {
+  val context = LocalPlatformContext.current
+  val image =
+    remember(url, headers) {
+      if (headers.isEmpty()) return@remember url
+      val sent = NetworkHeaders.Builder().apply { headers.forEach { (name, value) -> set(name, value) } }.build()
+      ImageRequest.Builder(context).data(url).httpHeaders(sent).build()
+    }
   AsyncImage(
-    url,
+    image,
     contentDescription = null,
     modifier.background(color?.let(::shade) ?: MaterialTheme.colorScheme.surfaceContainerHighest),
     contentScale = ContentScale.Crop,

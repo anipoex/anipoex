@@ -25,6 +25,10 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
@@ -35,6 +39,9 @@ import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.sources.Notice
 import com.anipoex.shared.sources.Remedy
 import com.anipoex.shared.sources.ScanProgress
+import com.anipoex.shared.sources.Rail
+import com.anipoex.shared.sources.RailCard
+import com.anipoex.shared.sources.TitleQuery
 import com.anipoex.shared.sources.Said
 import com.anipoex.ui.Problems
 import com.anipoex.ui.community.FakeOpenThread
@@ -87,7 +94,7 @@ class ChaptersTest {
     tap("Choose a source")
     onNodeWithContentDescription("Source A, EN, 3 new, chapter 3, 2 hours ago").performClick()
     waitForIdle()
-    assertEquals(listOf("choose A"), sources.asked)
+    assertEquals(listOf("choose A", "stop titles all"), sources.asked)
     onNodeWithText("Sources (2)").assertDoesNotExist()
     onNodeWithText("Chapter 3").assertIsDisplayed()
     onNodeWithText("Sep 3, 2025", useUnmergedTree = true).assertIsDisplayed()
@@ -288,5 +295,152 @@ class ChaptersTest {
       tap("Try again")
       assertEquals(listOf("refresh"), sources.asked)
     }
+  }
+
+  private fun ComposeUiTest.press(label: String) {
+    onNodeWithContentDescription(label).performClick()
+    waitForIdle()
+  }
+
+  @Test
+  fun theHeaderSearchesAPresetAndStops() = app {
+    tap("Source")
+    press("Search titles")
+    tap("Search all (2)")
+    sources.search()
+    waitForIdle()
+    press("Search titles")
+    onNodeWithText("Add all (+1)").assertIsDisplayed()
+    tap("Stop searching (1)")
+    assertEquals(listOf("search A, B", "stop titles all"), sources.asked)
+  }
+
+  @Test
+  fun aRowSearchesItsOwnSource() = app {
+    tap("Source")
+    val row = onNode(hasContentDescription("Source A, EN", substring = true))
+    row.performMouseInput { click(button = MouseButton.Secondary) }
+    waitForIdle()
+    tap("Search on Source A")
+    sources.search()
+    waitForIdle()
+    row.performMouseInput { click(button = MouseButton.Secondary) }
+    waitForIdle()
+    tap("Stop searching Source A")
+    assertEquals(listOf("search A", "stop titles A"), sources.asked)
+  }
+
+  @Test
+  fun theFieldHoldsTheTitleWhileSearching() = app {
+    tap("Source")
+    onNodeWithText("Search sources").assertIsDisplayed()
+    sources.search()
+    waitForIdle()
+    val field = onNode(hasSetTextAction())
+    field.assertTextContains("One")
+    field.performTextReplacement("Uno")
+    field.performImeAction()
+    press("AniList titles")
+    tap("Hitotsu")
+    assertEquals(listOf("title Uno", "title Hitotsu"), sources.asked)
+    field.assertTextContains("Hitotsu")
+  }
+
+  @Test
+  fun aResultBecomesTheMatchAndTheMatchIsRemoved() = app {
+    tap("Source")
+    sources.search()
+    waitForIdle()
+    press("Uno, similar title")
+    onNodeWithText("Remove match").assertDoesNotExist()
+    tap("Use as match")
+    press("One, current match")
+    onNodeWithText("Use as match").assertDoesNotExist()
+    tap("Remove match")
+    press("Uno, similar title")
+    tap("Open website")
+    assertEquals(listOf("match A /uno", "unmatch A"), sources.asked)
+    assertEquals(listOf("https://example.org/A/uno"), links)
+  }
+
+  @Test
+  fun aMatchFoundBySearchingCannotBeRemoved() = app {
+    tap("Source")
+    sources.search(removable = false)
+    waitForIdle()
+    press("One, current match")
+    onNodeWithText("Open website").assertIsDisplayed()
+    onNodeWithText("Remove match").assertDoesNotExist()
+  }
+
+  @Test
+  fun matchActionsWaitForTheScan() = app {
+    tap("Source")
+    sources.search(scanning = true)
+    waitForIdle()
+    press("Uno, similar title")
+    onNodeWithText("Use as match").assertIsNotEnabled()
+  }
+
+  @Test
+  fun aSourceThatFailsIsSearchedAgain() = app {
+    tap("Source")
+    val (a, b) = sources.state.value.sources
+    sources.state.value =
+      sources.state.value.copy(
+        sources = listOf(a.copy(rail = Rail(failed = true)), b.copy(rail = Rail(empty = true))),
+        title = TitleQuery("One", listOf("One")),
+      )
+    waitForIdle()
+    onNodeWithText("No results").assertIsDisplayed()
+    tap("Retry")
+    assertEquals(listOf("search A"), sources.asked)
+  }
+
+  @Test
+  fun theNextPageLoadsAsItsCardShows() = app {
+    tap("Source")
+    val (a, b) = sources.state.value.sources
+    fun show(count: Int, more: Boolean) {
+      val cards = List(count) { RailCard("/$it", "Page $it", null) }
+      sources.state.value =
+        sources.state.value.copy(
+          sources = listOf(a.copy(rail = Rail(cards, more = more)), b),
+          title = TitleQuery("One", listOf("One")),
+        )
+    }
+    show(1, more = true)
+    waitForIdle()
+    // There is room left for another page.
+    show(2, more = true)
+    waitForIdle()
+    assertEquals(listOf("more A", "more A"), sources.asked)
+    show(3, more = false)
+    waitForIdle()
+    onNodeWithContentDescription("More").assertDoesNotExist()
+  }
+
+  @Test
+  fun noMatchOffersToSearchThatSource() {
+    sources.choose("A")
+    sources.state.value =
+      sources.state.value.copy(
+        chapters = emptyList(),
+        notice = Notice("No match", "This title wasn't found in Source A.", Remedy.Another, "Search on Source A"),
+      )
+    app {
+      tap("Search on Source A")
+      onNodeWithText("Sources (2)").assertIsDisplayed()
+      assertEquals(listOf("choose A", "search A"), sources.asked)
+    }
+  }
+
+  @Test
+  fun closingTheSheetEndsTheSearch() = app {
+    tap("Source")
+    sources.search()
+    waitForIdle()
+    press("Close")
+    assertEquals(listOf("stop titles all"), sources.asked)
   }
 }

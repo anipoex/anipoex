@@ -3,7 +3,10 @@ package com.anipoex.ui.detail
 import com.anipoex.shared.Ago
 import com.anipoex.shared.sources.ChapterRow
 import com.anipoex.shared.sources.ExcludedRow
+import com.anipoex.shared.sources.Mark
 import com.anipoex.shared.sources.Notice
+import com.anipoex.shared.sources.Rail
+import com.anipoex.shared.sources.RailCard
 import com.anipoex.shared.sources.Reason
 import com.anipoex.shared.sources.Remedy
 import com.anipoex.shared.sources.Said
@@ -13,6 +16,7 @@ import com.anipoex.shared.sources.SourceStatus
 import com.anipoex.shared.sources.SourceSwitch
 import com.anipoex.shared.sources.Sources
 import com.anipoex.shared.sources.SourcesState
+import com.anipoex.shared.sources.TitleQuery
 import com.anipoex.shared.sources.Tone
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -51,6 +55,18 @@ internal class FakeSources : Sources {
   /** C, left out by a scan. */
   fun exclude() {
     state.value = state.value.copy(excluded = listOf(ExcludedRow(item("C"), Reason.NoMatch, false, null, false)))
+  }
+
+  /** A searches "One" and found two pages, the first its match. */
+  fun search(scanning: Boolean = false, removable: Boolean = true) {
+    val cards =
+      listOf(RailCard("/one", "One", null, Mark.Current, removable), RailCard("/uno", "Uno", null, Mark.Similar))
+    val (a, b) = state.value.sources
+    state.value =
+      state.value.copy(
+        sources = listOf(a.copy(rail = Rail(cards), scanning = scanning), b),
+        title = TitleQuery("One", listOf("One", "Hitotsu")),
+      )
   }
 
   override fun choose(source: String) {

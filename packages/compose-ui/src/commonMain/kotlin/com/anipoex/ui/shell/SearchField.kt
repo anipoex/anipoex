@@ -45,12 +45,13 @@ internal fun SearchField(
   placeholder: String,
   tinted: Boolean,
   request: FocusRequester,
+  onSearch: (String) -> Unit = {},
   actions: @Composable RowScope.() -> Unit,
 ) {
   val interaction = remember { MutableInteractionSource() }
   val focused by interaction.collectIsFocusedAsState()
   Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-    Field(field, placeholder, tinted, request, interaction, focused, Modifier.weight(1f))
+    Field(field, placeholder, tinted, request, interaction, focused, onSearch, Modifier.weight(1f))
     AnimatedVisibility(!focused) { Row(content = actions) }
   }
 }
@@ -64,6 +65,7 @@ private fun Field(
   request: FocusRequester,
   interaction: MutableInteractionSource,
   focused: Boolean,
+  onSearch: (String) -> Unit,
   modifier: Modifier,
 ) {
   val focus = LocalFocusManager.current
@@ -87,7 +89,10 @@ private fun Field(
     SearchBarDefaults.InputField(
       field,
       rememberSearchBarState(),
-      onSearch = { focus.clearFocus() },
+      onSearch = {
+        focus.clearFocus()
+        onSearch(it)
+      },
       Modifier.focusRequester(request).onPreviewKeyEvent {
         val escape = it.key == Key.Escape
         if (escape) close()

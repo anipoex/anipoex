@@ -182,7 +182,11 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   var figures by rememberSaveable { mutableStateOf(false) }
   var starting by rememberSaveable { mutableStateOf(false) }
   var choosing by rememberSaveable { mutableStateOf(false) }
-  if (choosing) SourcesSheet(model.sources, model.messages) { choosing = false }
+  if (choosing) 
+    SourcesSheet(model.sources, model.messages) {
+      choosing = false
+      model.sources.stopTitles()
+    }
   if (starting)
     NewThreadSheet(model.threads, { starting = false }) {
       starting = false
