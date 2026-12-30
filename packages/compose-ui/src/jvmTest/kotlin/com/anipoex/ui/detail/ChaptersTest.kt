@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -25,6 +28,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.test.swipeDown
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.sources.Notice
 import com.anipoex.shared.sources.Remedy
@@ -38,12 +42,13 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class ChaptersTest {
   private val sources = FakeSources()
+  private val details = OnePage()
   private val links = mutableListOf<String>()
 
   private fun app(width: Int = 412, check: ComposeUiTest.() -> Unit) = runSkikoComposeUiTest(Size(width.toFloat(), 1600f)) {
     val library = OneManga(null)
     val thread = FakeOpenThread()
-    val model = DetailModel(library, OnePage(), FakeReviews(), FakeThreads(), thread, sources)
+    val model = DetailModel(library, details, FakeReviews(), FakeThreads(), thread, sources)
     val handler =
       object : UriHandler {
         override fun openUri(uri: String) {
@@ -87,6 +92,14 @@ class ChaptersTest {
   }
 
   @Test
+  fun aPullAsksForThePageAndTheChaptersFromAnyTab() = app {
+    tap("Reviews")
+    onNode(hasScrollToIndexAction()).performTouchInput { swipeDown() }
+    waitForIdle()
+    assertEquals(1 to listOf("refresh"), details.retries to sources.asked)
+  }
+
+  @Test
   fun theSearchLeavesOnlyWhatItNames() = app {
     tap("Source")
     onNodeWithText("Not started").assertIsDisplayed()
@@ -106,7 +119,8 @@ class ChaptersTest {
     app {
       tap("Source A")
       onNodeWithText("Reading on Source A · c.1").assertIsDisplayed()
-      onNode(hasContentDescription("Source A, EN", substring = true)).assertIsSelected()
+      val chosen = onNode(hasContentDescription("Source A, EN", substring = true)).assertIsSelected()
+      assertEquals(Role.RadioButton, chosen.fetchSemanticsNode().config[SemanticsProperties.Role])
       onNode(hasContentDescription("Source B, EN", substring = true)).performTouchInput { longClick() }
       waitForIdle()
       onNodeWithText("Open website").assertDoesNotExist()

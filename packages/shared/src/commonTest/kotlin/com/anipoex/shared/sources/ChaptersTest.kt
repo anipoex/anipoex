@@ -27,6 +27,9 @@ private fun numbers(mangaTitle: String, vararg expected: Expected) =
     parseChapterNumbers(mangaTitle, expected.map { chapter(it.name, -1.0) }),
   )
 
+private fun numberOf(manga: String, name: String, given: Double = -1.0) =
+  toChapters(listOf(chapter(name, given)), manga).single().number
+
 class ChaptersTest {
   @Test
   fun aNameGivesItsNumber() {
@@ -110,15 +113,15 @@ class ChaptersTest {
         Triple("", "Ch.4", 4.0),
         Triple("", "Chapter 5 Part 3", 5.3),
       )
-    for ((title, name, number) in names) assertEquals(number, parseChapterNumber(title, name), name)
+    for ((title, name, number) in names) assertEquals(number, numberOf(title, name), name)
   }
 
   @Test
   fun theNumberTheSourceGaveIsKept() {
-    assertEquals(7.0, parseChapterNumber("", "Vol.1 Chapter 3", 7.0))
-    assertEquals(-2.0, parseChapterNumber("", "Chapter 3", -2.0))
-    assertEquals(2.0, parseChapterNumber("", "Chapter 2", -1.0))
-    assertEquals(-1.0, parseChapterNumber("", "Foo", -1.0))
+    assertEquals(7.0, numberOf("", "Vol.1 Chapter 3", 7.0))
+    assertEquals(-2.0, numberOf("", "Chapter 3", -2.0))
+    assertEquals(2.0, numberOf("", "Chapter 2", -1.0))
+    assertEquals(-1.0, numberOf("", "Foo", -1.0))
     assertEquals(
       listOf(ChapterNumbering("1", "7"), ChapterNumbering(null, "2")),
       parseChapterNumbers("", listOf(chapter("Vol.1 Chapter 3", 7.0), chapter("Chapter 2", -1.0))),
@@ -466,7 +469,7 @@ class ChaptersTest {
   fun hostileNamesAndLongListsEndSoon() {
     val hostile = listOf("9".repeat(20_000), "ch.".repeat(10_000), "vol ".repeat(10_000), " ".repeat(20_000) + "x", "1.".repeat(10_000))
     val took = measureTime {
-      for (name in hostile) parseChapterNumber("", name)
+      for (name in hostile) numberOf("", name)
       assertEquals(3_000, toChapters(List(3_000) { chapter("Vol.1 Chapter ${3_000 - it}: Name", -1.0) }, "Name").size)
     }
     assertTrue(took < 5.seconds, "$took")

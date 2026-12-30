@@ -63,8 +63,8 @@ class SourcesTest {
   /** By "search a" or "chapters a"; one that throws is the source's failure. */
   private val answers = mutableMapOf<String, suspend () -> String>()
 
-  private fun extension(id: String, lang: String = "en") =
-    InstalledExtension("pkg.$id", "Source $id", "1", "k", null, listOf(Source(id, "Source $id", lang, "https://$id.example.org")))
+  private fun extension(id: String, home: String? = "https://$id.example.org") =
+    InstalledExtension("pkg.$id", "Source $id", "1", "k", null, listOf(Source(id, "Source $id", "en", home)))
 
   /** A file can still be on its way when a test ends. */
   @AfterTest
@@ -308,13 +308,97 @@ class SourcesTest {
     sources.wait { it.sources.isNotEmpty() }
     sources.choose("a")
     sources.shows(3, 2, 1)
-    sources.choose("b")
+    sources.switchTo("b")
     sources.wait { it.chosen?.id == "b" }
     sources.undo()
     assertEquals("a", sources.shows(3, 2, 1).chosen?.id)
     sources.deselect()
     assertEquals("""{"1":{"deselected":true}}""", stored())
     assertEquals("Pick a source", sources.wait { it.chosen == null }.notice?.title)
+  }
+
+  @Test
+  fun undoGoesBackToBeforeTheSwitchItWasSaidFor() = runTest {
+    installed.value += extension("c")
+    val sources = open()
+    opened.value = detail(1, "One")
+    sources.wait { it.sources.isNotEmpty() }
+    sources.choose("a")
+    sources.shows(3, 2, 1)
+    sources.switchTo("b")
+    sources.choose("c")
+    sources.undo()
+    assertEquals("a", sources.shows(3, 2, 1).chosen?.id)
+
+    sources.switchTo("b")
+    opened.value = detail(2, "One")
+    sources.wait { it.notice?.title == "Pick a source" }
+    sources.choose("c")
+    sources.undo()
+    assertEquals("c", sources.shows(3, 2, 1).chosen?.id, "another manga's choice stays")
+  }
+
+  @Test
+  fun anotherSourceIsAheadOnlyOfAListThatIsKnown() = runTest {
+    val sources = open()
+    opened.value = detail(1, "One")
+    sources.wait { it.sources.isNotEmpty() }
+    sources.choose("b")
+    sources.shows(3, 2, 1)
+    sources.choose("a")
+    sources.shows(3, 2, 1)
+    answers["chapters a"] = { error("down") }
+    sources.refresh().join()
+    assertEquals(0, sources.wait { it.sources.first { row -> row.chosen }.error != null }.ahead, "the kept list counts")
+    sources.deselect()
+    assertEquals(emptyList(), sources.wait { it.chosen == null }.switches)
+  }
+
+  @Test
+  fun nothingIsAheadOfASourceWithoutTheManga() = runTest {
+    answers["search a"] = { found("Other") }
+    val sources = open()
+    opened.value = detail(1, "One")
+    sources.wait { it.sources.isNotEmpty() }
+    sources.choose("b")
+    sources.shows(3, 2, 1)
+    sources.choose("a")
+    val now = sources.wait { it.notice?.title == "No match" }
+    assertEquals(listOf("b") to 0, now.switches.map { it.source.id } to now.ahead)
+  }
+
+  /** Read by an earlier run, whose list couldn't be written. */
+  private suspend fun TestScope.behindItsProbe(): EngineSources {
+    val first = open()
+    opened.value = detail(1, "One")
+    first.wait { it.sources.isNotEmpty() }
+    first.choose("a")
+    first.shows(3, 2, 1)
+    val probes = folder / "source-probes.json"
+    until { FileSystem.SYSTEM.exists(probes) }
+    val later = FileSystem.SYSTEM.read(probes) { readUtf8() }.replace("\"latest\":3", "\"latest\":5")
+    FileSystem.SYSTEM.write(probes) { writeUtf8(later) }
+    asked.clear()
+    return open()
+  }
+
+  @Test
+  fun aListBehindWhatTheSourceHadShowsWhileItIsAskedAgain() = runTest {
+    val again = CompletableDeferred<String>()
+    val sources = behindItsProbe()
+    answers["chapters a"] = { again.await() }
+    assertEquals(3, sources.wait { it.refreshing }.chapters.size)
+    again.complete(chapters(5, 4, 3, 2, 1))
+    sources.shows(5, 4, 3, 2, 1)
+    assertEquals(listOf("chapters a"), asked)
+  }
+
+  @Test
+  fun aListBehindStaysWhenTheSourceFails() = runTest {
+    val sources = behindItsProbe()
+    answers["chapters a"] = { error("down") }
+    assertNull(sources.shows(3, 2, 1).notice)
+    assertEquals(listOf("chapters a"), asked)
   }
 
   @Test
@@ -383,5 +467,23 @@ class SourcesTest {
     }
     assertEquals("https://a.example.org/one", sources.website("a"))
     assertEquals("https://b.example.org", sources.website("b"), "only a web address opens")
+  }
+
+  @Test
+  fun aPageThatCannotBeOpenedSaysSo() = runTest {
+    installed.value = listOf(extension("a", home = null))
+    answers["mangaWebUrl a"] = { "null" }
+    val sources = open()
+    opened.value = detail(1, "One")
+    sources.wait { it.sources.isNotEmpty() }
+    sources.choose("a")
+    sources.shows(3, 2, 1)
+    answers["chapters a"] = { error("down") }
+    sources.refresh().join()
+    assertTrue(sources.wait { it.sources.first().error != null }.sources.first().website, "still offered after a failure")
+    said.clear()
+    assertNull(sources.website("a"))
+    until { said.isNotEmpty() }
+    assertEquals(listOf("Couldn't open this manga's page"), said)
   }
 }

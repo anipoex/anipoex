@@ -135,7 +135,9 @@ private struct DetailPage: View {
   }
 
   private func refresh() async {
-    if detail.tab == .chapters, sources.state.chosen != nil { await sources.refresh() } else { detail.retry() }
+    async let page: Void = detail.refresh()
+    await sources.refresh()
+    await page
   }
 
   private var facts: some View {

@@ -24,7 +24,6 @@ internal fun RefreshBox(
   refreshing: Boolean,
   onRefresh: () -> Unit,
   modifier: Modifier,
-  enabled: Boolean = true,
   content: @Composable BoxScope.() -> Unit,
 ) {
   val pull = rememberPullToRefreshState()
@@ -39,7 +38,7 @@ internal fun RefreshBox(
       }
     },
     pull,
-    enabled = enabled && pressed,
+    enabled = pressed,
     indicator = { PullToRefreshDefaults.LoadingIndicator(pull, refreshing, Modifier.align(Alignment.TopCenter)) },
     content = content,
   )

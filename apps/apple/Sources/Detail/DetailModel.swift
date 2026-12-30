@@ -26,6 +26,10 @@ final class DetailModel {
 
   func retry() { _ = details.retry() }
 
+  func refresh() async {
+    await withCheckedContinuation { done in DetailsWatchKt.refresh(details) { done.resume() } }
+  }
+
   func readDates(_ manga: Int32, onDone: @escaping (ReadDates) -> Void) {
     DetailsWatchKt.readDates(details, manga: manga, onDone: onDone)
   }

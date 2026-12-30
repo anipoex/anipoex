@@ -66,12 +66,6 @@ internal fun toChapters(listed: List<Chapter>, mangaTitle: String): List<Chapter
 /** Progress counts the last chapter read, so 0 reads none. */
 fun isRead(progress: Int, number: Double): Boolean = number >= 0 && progress > 0 && number <= progress
 
-/** The source's number when it gave one, else read from the name, else -1. */
-internal fun parseChapterNumber(mangaTitle: String, name: String, given: Double? = null): Double {
-  if (given != null && isKnown(given)) return given
-  return parseName(cleanName(mangaTitle, name))?.let { toDouble(it.text) } ?: given ?: -1.0
-}
-
 /**
  * Mihon's way: numbers every similar name shares aren't the chapter's, and
  * chapters without one take their neighbours'.

@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -96,6 +97,9 @@ import com.anipoex.ui.shell.Choices
 import com.anipoex.ui.shell.ListEnd
 import com.anipoex.ui.shell.Message
 import com.anipoex.ui.shell.RefreshBox
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -210,10 +214,18 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   val left = rememberScrollState()
   // Their first row's own buttons are tall enough to keep the distance.
   val under = if (tab == Tab.Reviews) GUTTER else 0.dp
-  // Only the chapters are asked again by hand.
+  val scope = rememberCoroutineScope()
+  var pulled by remember(manga.id) { mutableStateOf(false) }
+  val refresh: () -> Unit = {
+    scope.launch {
+      pulled = true
+      // An answer within a frame would leave the indicator hanging.
+      listOfNotNull(model.details.retry(), model.sources.refresh(), launch { delay(500) }).joinAll()
+      pulled = false
+    }
+  }
   val refreshable: @Composable (@Composable () -> Unit) -> Unit = { content ->
-    val onChapters = tab == Tab.Chapters && sources.chosen != null
-    RefreshBox(onChapters && sources.refreshing, { model.sources.refresh() }, Modifier.fillMaxSize(), onChapters) { content() }
+    RefreshBox(pulled || tab == Tab.Chapters && sources.refreshing, refresh, Modifier.fillMaxSize()) { content() }
   }
   val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   Hero(manga) {

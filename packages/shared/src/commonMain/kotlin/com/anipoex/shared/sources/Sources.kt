@@ -117,7 +117,7 @@ interface Sources {
   /** The source changed to, to say with a way to [undo]. */
   val switched: Flow<String>
 
-  /** Back to what was chosen before the last [choose]. */
+  /** Back to what was chosen before the last [switchTo]. */
   fun undo()
 
   fun deselect()
@@ -127,7 +127,7 @@ interface Sources {
   /** For when the sources are about to show: it can start the engine. */
   fun loadIcons()
 
-  /** The manga's page in the source, else the source's home. */
+  /** The manga's page in the source, else its home; else [problems] says so. */
   suspend fun website(source: String): String?
 }
 
@@ -217,9 +217,11 @@ internal class EngineSources(
     val rows =
       offered(installed, chosen?.id).sortedWith(bestFirst(probes, read, languages)).map {
         val probe = probes[it.id]
-        SourceRow(it, sourceStatus(probe, read, clock()), it.id == chosen?.id, probe?.error, it.home != null || probe?.matched == true)
+        val website = it.home != null || probe?.matched == true || it.id == match?.sourceId && match.manga != null
+        SourceRow(it, sourceStatus(probe, read, clock()), it.id == chosen?.id, probe?.error, website)
       }
-    val base = SourcesState(rows, chosen, progress = read, switches = switches(everySource, chosen?.id, probes, read))
+    val switches = match?.let { switches(everySource, it.sourceId, reached(now, it, probes, read), probes, read) }.orEmpty()
+    val base = SourcesState(rows, chosen, progress = read, switches = switches)
     if (chosen == null || match == null) return base.copy(notice = pick(rows.isEmpty()))
     if (manga in now.searching) return base.copy(loading = true)
     if (match.pending) {
@@ -245,6 +247,14 @@ internal class EngineSources(
     )
   }
 
+  /** The chosen source's; its list answers after a read that failed. Null when unknown. */
+  private fun reached(now: Known, match: SourceMatch, probes: Map<String, Probe>, read: Int): Int? {
+    if (match.manga == null) return null
+    probes[match.sourceId]?.takeIf { it.matched }?.let { return it.reach(read) }
+    val rows = now.listed.takeIf { it.page == page(now) }?.rows.orEmpty()
+    return if (rows.isEmpty()) null else reach(rows.map { it.number }, read)
+  }
+
   private fun pick(noSources: Boolean) =
     if (noSources) Notice("No sources installed", "Install an extension from the Extensions tab.", null)
     else Notice("Pick a source", "Choose where to read this manga.", Remedy.Choose)
@@ -255,7 +265,6 @@ internal class EngineSources(
     val current = known.value.match(manga)
     // One with no match, or a search that failed, is tried again.
     if (current?.sourceId == source && current.manga != null) return
-    before = manga to known.value.matches["$manga"]
     keep(manga, SourceMatch(source).toJson())
     search(manga, item)
   }
@@ -264,8 +273,11 @@ internal class EngineSources(
   override val switched: Flow<String> = mutableSwitched
 
   override fun switchTo(source: String) {
+    val manga = known.value.manga?.id ?: return
+    val item = source(source) ?: return
+    before = manga to known.value.matches["$manga"]
     choose(source)
-    source(source)?.let { mutableSwitched.tryEmit("Switched to ${it.name}") }
+    mutableSwitched.tryEmit("Switched to ${item.name}")
   }
 
   override fun undo() {
@@ -385,7 +397,9 @@ internal class EngineSources(
     val chosen = known.value.match(manga)?.takeIf { it.sourceId == source }?.manga
     val at = chosen ?: files.chapters(manga, source)?.manga
     val page = at?.let { attempt { inTime(searchTime) { engine.webUrl(source, it.url) } }.getOrNull() }
-    return page?.takeIf(::isWeb) ?: source(source)?.home
+    val address = page?.takeIf(::isWeb) ?: source(source)?.home
+    if (address == null) mutableProblems.tryEmit("Couldn't open this manga's page")
+    return address
   }
 
   private fun readMatches(): Map<String, JsonElement> =

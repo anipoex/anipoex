@@ -67,11 +67,15 @@ internal fun chapterGaps(numbers: List<Double>): List<Int> {
 }
 
 /** The last chapter that can be read in order from [read]: the first gap past it stops there. */
-private fun Probe.reach(read: Int): Int {
-  val latest = floor(latest).toInt()
-  val gap = gaps.orEmpty().filter { it > read }.minOrNull() ?: return latest
-  return minOf(latest, gap - 1)
+private fun reach(latest: Double, gaps: List<Int>, read: Int): Int {
+  val last = floor(latest).toInt()
+  val gap = gaps.filter { it > read }.minOrNull() ?: return last
+  return minOf(last, gap - 1)
 }
+
+internal fun Probe.reach(read: Int) = reach(latest, gaps.orEmpty(), read)
+
+internal fun reach(numbers: List<Double>, read: Int) = reach(latestOf(numbers), chapterGaps(numbers), read)
 
 private fun Probe.unread(read: Int) = (reach(read) - read).coerceAtLeast(0)
 
@@ -156,10 +160,15 @@ data class SourceSwitch(
     get() = listOfNotNull(chapter, "+$unread".takeIf { unread > 0 }).joinToString { it.inWords() }
 }
 
-/** The furthest first. */
-internal fun switches(sources: List<SourceItem>, chosen: String?, probes: Map<String, Probe>, read: Int): List<SourceSwitch> {
-  val own = maxOf(probes[chosen]?.reach(read) ?: 0, read)
-  return sources
+/** The furthest first. None is ahead while what the [chosen] one reaches, [own], isn't known. */
+internal fun switches(
+  sources: List<SourceItem>,
+  chosen: String,
+  own: Int?,
+  probes: Map<String, Probe>,
+  read: Int,
+): List<SourceSwitch> =
+  sources
     .mapNotNull { source ->
       val probe = probes[source.id]?.takeIf { it.matched && !it.errored && source.id != chosen }
       probe?.let { source to it }
@@ -167,6 +176,6 @@ internal fun switches(sources: List<SourceItem>, chosen: String?, probes: Map<St
     .sortedWith(compareByDescending<Pair<SourceItem, Probe>> { it.second.reach(read) }.thenByDescending { it.second.latest })
     .take(MAX_SWITCHES)
     .map { (source, probe) ->
-      SourceSwitch(source, "c.${numberText(probe.latest)}", probe.unread(read), (probe.reach(read) - own).coerceAtLeast(0))
+      val ahead = if (own == null) 0 else probe.reach(read) - maxOf(own, read)
+      SourceSwitch(source, "c.${numberText(probe.latest)}", probe.unread(read), ahead.coerceAtLeast(0))
     }
-}

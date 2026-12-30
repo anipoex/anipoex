@@ -97,7 +97,7 @@ private struct SourceControl: View {
           model.choosing = true
         } label: {
           Text(name).font(.app(.subheadline)).lineLimit(1).padding(.leading, 14).padding(.trailing, 8)
-            .frame(height: 36).contentShape(.rect.inset(by: -4))
+            .frame(minHeight: 36).contentShape(.rect.inset(by: -4))
         }
         .buttonStyle(.plain)
         .accessibilityHint("Shows every source")
@@ -107,7 +107,7 @@ private struct SourceControl: View {
         } label: {
           Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
             .overlay(alignment: .topTrailing) { dot.offset(x: 5, y: -5) }
-            .frame(width: 40, height: 36).contentShape(.rect.inset(by: -4))
+            .frame(minWidth: 40, minHeight: 36).contentShape(.rect.inset(by: -4))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(model.state.switchLabel)

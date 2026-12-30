@@ -54,7 +54,8 @@ internal class AniListDetails(
 
   private fun load(manga: Int): Job {
     load?.cancel()
-    mutableState.value = DetailState(library.work(manga)?.detail(), loading = true)
+    val shown = state.value.manga?.takeIf { it.id == manga }
+    mutableState.value = DetailState(shown ?: library.work(manga)?.detail(), loading = true)
     return scope.launch { fetch(manga) }.also { load = it }
   }
 

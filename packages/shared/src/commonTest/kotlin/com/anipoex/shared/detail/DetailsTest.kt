@@ -144,6 +144,20 @@ class DetailsTest {
   }
 
   @Test
+  fun askingAgainKeepsThePageOnScreen() = test {
+    val app = open()
+    app.details.open(1)
+    app.settled()
+    val answer = CompletableDeferred<HttpResponse>()
+    detail = { answer.await() }
+    val asked = app.details.retry()!!
+    assertEquals("Plot" to true, app.details.state.value.run { manga?.synopsis to loading })
+    answer.complete(page(synopsis = "New"))
+    asked.join()
+    assertEquals("New", app.details.state.value.manga?.synopsis)
+  }
+
+  @Test
   fun anotherMangaNeverShowsTheLastOnes() = test {
     val app = open()
     val late = CompletableDeferred<HttpResponse>()

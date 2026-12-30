@@ -38,8 +38,11 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -130,6 +133,7 @@ private fun SourceLine(
       row.chosen,
       onClick = onChoose,
       shapes = ListItemDefaults.segmentedShapes(index, count),
+      modifier = Modifier.semantics { role = Role.RadioButton },
       leadingContent = { SourceTile(row.source) },
       supportingContent = { Badges(row, Modifier.clearAndSetSemantics {}) },
       onLongClick = { menu = true },
