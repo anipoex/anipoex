@@ -76,7 +76,7 @@ private struct DetailPage: View {
   var body: some View {
     @Bindable var sources = sources
     page.background { Hero(manga: manga, scroll: scroll) }
-      .modifier(UndoBar(said: $sources.switched) { sources.sources.undo() })
+      .modifier(UndoBar(said: sources.choosing ? .constant(nil) : $sources.switched) { sources.sources.undo() })
       #if os(macOS)
         .overlay(alignment: .top) { BarBack(scroll: scroll) }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)

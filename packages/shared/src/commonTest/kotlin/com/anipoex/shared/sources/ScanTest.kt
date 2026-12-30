@@ -135,6 +135,58 @@ class ScanTest : SourcesSetup() {
     assertEquals("Source timed out", sources.wait { it.sources.first().error != null }.sources.first().error)
   }
 
+  /** Its own limit is shorter than ours, and all it leaves is what it says. */
+  @Test
+  fun aTimeoutOfTheEngineIsNotSearchedAgainEither() = runTest {
+    val sources = opened("a")
+    sources.scan().join()
+    asked.clear()
+    answers["chapters a"] = { error("Read timed out") }
+    sources.rescan("a").join()
+    assertEquals(0, asked("search a"))
+  }
+
+  @Test
+  fun theChosenOneFollowsItsPageWhenItMoves() = runTest {
+    val sources = opened("a")
+    sources.choose("a")
+    sources.shows(3, 2, 1)
+    var reads = 0
+    // Only the second read is of the new page.
+    answers["chapters a"] = { if (++reads == 2) chapters(4, 3, 2, 1) else error("404") }
+    answers["search a"] = { found("One").replace("/m/One", "/m/moved") }
+    sources.rescan("a").join()
+    sources.shows(4, 3, 2, 1)
+    settle()
+    assertEquals("+4", sources.state.value.sources.single().status.label)
+    assertTrue("/m/moved" in stored().orEmpty())
+  }
+
+  @Test
+  fun aScanThatFindsTheChosenOneEndsItsFailedSearch() = runTest {
+    answers["search a"] = { error("503") }
+    val sources = opened("a")
+    sources.choose("a")
+    sources.wait { it.notice?.title == "Couldn't search Source a" }
+    answers -= "search a"
+    sources.rescan("a").join()
+    sources.shows(3, 2, 1)
+    assertNull(sources.state.value.notice)
+  }
+
+  @Test
+  fun oneLeftOutWhileItIsReadKeepsNoChapters() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    answers["chapters a"] = { gate.await(); chapters(1) }
+    val sources = opened("a")
+    val scan = sources.rescan("a")
+    until { asked("chapters a") == 1 }
+    sources.exclude("a", Reason.Numbers).join()
+    gate.complete(Unit)
+    scan.join()
+    assertFalse(FileSystem.SYSTEM.exists(folder / "chapters" / "1-a.json"))
+  }
+
   @Test
   fun stoppingKeepsWhatWasKnown() = runTest {
     val sources = opened("a")
@@ -442,6 +494,33 @@ class ScanTest : SourcesSetup() {
     }
     until { folder.div("source-probes.json").let { file -> FileSystem.SYSTEM.exists(file) && "\"49\"" in probesFile() } }
     assertTrue(writes <= 2, "$writes writes")
+  }
+
+  @Test
+  fun whatIsDecidedByHandIsWrittenAtOnce() = runTest {
+    val store = SourceStore(notes, Files(folder), backgroundScope)
+    for (id in listOf("a", "b")) {
+      store.judge(1) { it.decide(id, Reason.Other, 1) }
+      until { "\"$id\"" in file("source-exclusions") }
+    }
+    assertTrue(testScheduler.currentTime < 2000)
+  }
+
+  /** Another program can hold it for a moment. */
+  @Test
+  fun aTableThatCantBeReadIsNotWrittenOver() = runTest {
+    val name = "source-exclusions.json"
+    FileSystem.SYSTEM.createDirectories(folder)
+    FileSystem.SYSTEM.write(folder / name) { writeUtf8("kept") }
+    val disk =
+      object : ForwardingFileSystem(FileSystem.SYSTEM) {
+        override fun source(file: Path) = if (file.name == name) throw IOException("In use") else super.source(file)
+      }
+    val store = SourceStore(notes, Files(folder, disk), backgroundScope)
+    store.judge(1) { it.decide("a", Reason.Other, 1) }
+    until { FileSystem.SYSTEM.exists(folder / "source-pins.json") }
+    settle()
+    assertEquals("kept", file("source-exclusions"))
   }
 
   @Test

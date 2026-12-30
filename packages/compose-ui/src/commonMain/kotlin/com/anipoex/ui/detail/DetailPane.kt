@@ -96,6 +96,7 @@ import com.anipoex.ui.shell.Action
 import com.anipoex.ui.shell.Choices
 import com.anipoex.ui.shell.ListEnd
 import com.anipoex.ui.shell.Message
+import com.anipoex.ui.shell.Messages
 import com.anipoex.ui.shell.RefreshBox
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
@@ -111,7 +112,9 @@ internal class DetailModel(
   val threads: Threads,
   val openThread: OpenThread,
   val sources: Sources,
-)
+) {
+  val messages = Messages()
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -179,7 +182,7 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   var figures by rememberSaveable { mutableStateOf(false) }
   var starting by rememberSaveable { mutableStateOf(false) }
   var choosing by rememberSaveable { mutableStateOf(false) }
-  if (choosing) SourcesSheet(model.sources) { choosing = false }
+  if (choosing) SourcesSheet(model.sources, model.messages) { choosing = false }
   if (starting)
     NewThreadSheet(model.threads, { starting = false }) {
       starting = false

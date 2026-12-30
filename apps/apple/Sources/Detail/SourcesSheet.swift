@@ -69,6 +69,7 @@ struct SourcesSheet: View {
         Text($0.error)
       }
     }
+    .modifier(UndoBar(said: $model.switched) { model.sources.undo() })
     .alert(
       "Exclude \(excluding?.source.name ?? "")",
       isPresented: Binding(get: { excluding != nil }, set: { if !$0 { excluding = nil } }), presenting: excluding

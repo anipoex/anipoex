@@ -100,7 +100,7 @@ internal class FakeLibrary(count: Int, private var names: List<String> = emptyLi
   override fun genres(list: String) = if (list == "CURRENT") listOf("Action", "Drama") else emptyList()
 
   override fun browse(list: String, search: String, genre: String?, options: ListOptions) =
-    if (list != "CURRENT" || options.started == Tri.Exclude) emptyList()
+    if (list != "CURRENT" || options.started == Tri.Exclude || options.unread == Tri.Include) emptyList()
     else manga.filter { search in it.title }.let { if (options.ascending) it else it.reversed() }
 
   override fun tracking(manga: Int) = null
@@ -379,6 +379,8 @@ class LibraryPaneTest {
     onNodeWithText("Unread").performClick()
     waitForIdle()
     assertEquals(Tri.Include, options.state.value.unread)
+    settle()
+    assertEquals(0, cards.size)
   }
 
   @Test

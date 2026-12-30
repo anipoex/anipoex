@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,6 +86,7 @@ import com.anipoex.ui.shell.AdaptiveSheet
 import com.anipoex.ui.shell.Ask
 import com.anipoex.ui.shell.Choice
 import com.anipoex.ui.shell.Message
+import com.anipoex.ui.shell.Messages
 import com.anipoex.ui.shell.SearchField
 import com.anipoex.ui.shell.open
 import kotlinx.coroutines.launch
@@ -93,7 +95,7 @@ import org.jetbrains.compose.resources.painterResource
 /** Every source, the best to read from first; a tap chooses it and closes. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SourcesSheet(sources: Sources, onDismiss: () -> Unit) {
+internal fun SourcesSheet(sources: Sources, messages: Messages, onDismiss: () -> Unit) {
   val state by sources.state.collectAsState()
   val search = rememberTextFieldState()
   val focus = remember { FocusRequester() }
@@ -101,54 +103,60 @@ internal fun SourcesSheet(sources: Sources, onDismiss: () -> Unit) {
   LaunchedEffect(sources) { sources.loadIcons() }
 
   AdaptiveSheet(onDismiss) { close ->
-    val count = state.sources.size + state.excluded.size
-    SheetTitle("Sources ($count)", state.reading) {
-      if (state.scan != null) Box(Modifier.size(48.dp), Alignment.Center) { LoadingIndicator(Modifier.size(32.dp)) }
-      else if (count > 0) Action(Res.drawable.refresh, "Scan all sources") { sources.scan() }
-      Action(Res.drawable.close, "Close", close)
-    }
-    state.scan?.let {
-      WavyProgress(it.done.toFloat() / it.total, Modifier.padding(start = GUTTER, end = GUTTER, bottom = 12.dp))
-    }
-    val shown = state.find(search.text.toString())
-    if (count > 0) Box(Modifier.padding(horizontal = GUTTER - 8.dp)) { SearchField(search, "Search sources", true, focus) {} }
-    if (shown.sources.isEmpty() && shown.excluded.isEmpty()) {
-      Message(
-        if (count == 0) "No sources installed" else "No sources found",
-        if (count == 0) "Install an extension from the Extensions tab." else "No source has that name.",
-        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-      )
-    } else
-      LazyColumn(
-        Modifier.selectableGroup(),
-        contentPadding = PaddingValues(GUTTER, 8.dp, GUTTER, GUTTER),
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-      ) {
-        item("available", "header") { SectionTitle("Available", shown.sources.size) }
-        if (shown.sources.isEmpty())
-          item("none", "none") {
-            Text(
-              "No sources",
-              Modifier.padding(vertical = 8.dp),
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              style = MaterialTheme.typography.bodyMedium,
-            )
-          }
-        itemsIndexed(shown.sources, { _, it -> it.source.id }, { _, _ -> "source" }) { index, it ->
-          SourceLine(it, sources, index, shown.sources.size, Modifier.animateItem(), { failed = it }) {
-            sources.choose(it.source.id)
-            close()
-          }
+    Box {
+      Column {
+        val count = state.sources.size + state.excluded.size
+        SheetTitle("Sources ($count)", state.reading) {
+          if (state.scan != null) Box(Modifier.size(48.dp), Alignment.Center) { LoadingIndicator(Modifier.size(32.dp)) }
+          else if (count > 0) Action(Res.drawable.refresh, "Scan all sources") { sources.scan() }
+          Action(Res.drawable.close, "Close", close)
         }
-        if (shown.excluded.isNotEmpty())
-          item("excluded", "header") {
-            SectionTitle("Excluded", shown.excluded.size) { ExcludedMenu(state, sources) }
-          }
-        // Its own key: one that changes section is another row.
-        itemsIndexed(shown.excluded, { _, it -> "excluded-${it.source.id}" }, { _, _ -> "excluded" }) { index, it ->
-          ExcludedLine(it, sources, index, shown.excluded.size, Modifier.animateItem()) { failed = it }
+        state.scan?.let {
+          WavyProgress(it.done.toFloat() / it.total, Modifier.padding(start = GUTTER, end = GUTTER, bottom = 12.dp))
         }
+        val shown = state.find(search.text.toString())
+        if (count > 0)
+          Box(Modifier.padding(horizontal = GUTTER - 8.dp)) { SearchField(search, "Search sources", true, focus) {} }
+        if (shown.sources.isEmpty() && shown.excluded.isEmpty()) {
+          Message(
+            if (count == 0) "No sources installed" else "No sources found",
+            if (count == 0) "Install an extension from the Extensions tab." else "No source has that name.",
+            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+          )
+        } else
+          LazyColumn(
+            Modifier.selectableGroup(),
+            contentPadding = PaddingValues(GUTTER, 8.dp, GUTTER, GUTTER),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+          ) {
+            item("available", "header") { SectionTitle("Available", shown.sources.size) }
+            if (shown.sources.isEmpty())
+              item("none", "none") {
+                Text(
+                  "No sources",
+                  Modifier.padding(vertical = 8.dp),
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  style = MaterialTheme.typography.bodyMedium,
+                )
+              }
+            itemsIndexed(shown.sources, { _, it -> it.source.id }, { _, _ -> "source" }) { index, it ->
+              SourceLine(it, sources, index, shown.sources.size, Modifier.animateItem(), { failed = it }) {
+                sources.choose(it.source.id)
+                close()
+              }
+            }
+            if (shown.excluded.isNotEmpty())
+              item("excluded", "header") {
+                SectionTitle("Excluded", shown.excluded.size) { ExcludedMenu(state, sources) }
+              }
+            // Its own key: one that changes section is another row.
+            itemsIndexed(shown.excluded, { _, it -> "excluded-${it.source.id}" }, { _, _ -> "excluded" }) { index, it ->
+              ExcludedLine(it, sources, index, shown.excluded.size, Modifier.animateItem()) { failed = it }
+            }
+          }
       }
+      messages.Sheet(Modifier.align(Alignment.BottomCenter))
+    }
   }
   failed?.let {
     AlertDialog(
@@ -300,7 +308,7 @@ private fun ExcludedLine(
           }
         }
       },
-      trailingContent = if (row.scanning) null else ({ TextButton(include) { Text("Include") } }),
+      trailingContent = if (row.scanning) null else ({ IncludeButton(row.source, include) }),
       onLongClick = { menu = true },
       colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
@@ -320,6 +328,11 @@ private fun ExcludedLine(
     )
   }
 }
+
+/** Named for the screen reader, which meets one per source. */
+@Composable
+private fun IncludeButton(source: SourceItem, onClick: () -> Unit) =
+  TextButton(onClick) { Text("Include", Modifier.semantics { contentDescription = "Include ${source.name}" }) }
 
 private val Reason.icon
   get() =

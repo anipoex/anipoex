@@ -11,7 +11,7 @@ final class SourcesModel {
   private(set) var chapters: [ChapterRow]
   /// Whether the sources' sheet is open.
   var choosing = false
-  /// The last change made from the menu, while it can be undone.
+  /// The last change by the menu or a scan, while it can be undone.
   var switched: Switched?
   var problem: String?
 

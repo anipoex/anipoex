@@ -55,7 +55,7 @@ internal class SourceReader(
     val kept = files.chapters(manga, source)?.manga
     val again = kept?.let { chapters(source, it) }
     // Searching would only double the wait.
-    again?.exceptionOrNull()?.let { if (it is SourceTimeout) return failed(it) }
+    again?.exceptionOrNull()?.let { if (TIMED_OUT.containsMatchIn(it.message.orEmpty())) return failed(it) }
     val listed = again?.getOrNull()
     if (kept != null && !listed.isNullOrEmpty()) return keep(manga, source, kept, listed)
     val at = attempt { find(source, titles) }.getOrElse { return failed(it) } ?: return ProbeRead.NoMatch
@@ -70,6 +70,9 @@ internal class SourceReader(
     return ProbeRead.Chapters(rows(answer))
   }
 }
+
+/** The engine has shorter limits of its own, known only by what they say. */
+private val TIMED_OUT = Regex("""\btimed? ?out\b""", RegexOption.IGNORE_CASE)
 
 internal class SourceTimeout : Exception("Source timed out")
 

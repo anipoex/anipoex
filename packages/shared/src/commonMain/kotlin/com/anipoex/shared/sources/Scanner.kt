@@ -31,7 +31,7 @@ internal class Scanner(
   private val progressOf: (manga: Int) -> Int,
   private val online: suspend () -> Boolean,
   private val clock: () -> Long,
-  private val onLanded: (manga: Int, source: String) -> Unit,
+  private val onLanded: suspend (manga: Int, source: String) -> Unit,
   private val onOffline: () -> Unit,
 ) {
   private val running = mutableMapOf<Pair<Int, String>, Job>()

@@ -1,6 +1,7 @@
 package com.anipoex.shared.sources
 
 import com.anipoex.shared.Saved
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -52,20 +53,17 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
   /** What is being read now, by manga; one with nothing running isn't here. */
   val scans = MutableStateFlow<Map<Int, Scan>>(emptyMap())
 
+  private val unreadable = mutableSetOf<String>()
+
   private val loading =
     scope.async {
       val read =
-        Kept(
-          probes = files.table(PROBES),
-          excluded = files.table(EXCLUSIONS),
-          pins = files.table(PINS),
-          challenged = files.table(CHALLENGED),
-        )
+        Kept(probes = read(PROBES), excluded = read(EXCLUSIONS), pins = read(PINS), challenged = read(CHALLENGED))
       mutableState.updateAndGet { read.copy(matches = it.matches) }
     }
 
   init {
-    write(PROBES) { it.probes }
+    write(PROBES, BETWEEN_WRITES) { it.probes }
     write(EXCLUSIONS) { it.excluded }
     write(PINS) { it.pins }
     write(CHALLENGED) { it.challenged }
@@ -93,12 +91,13 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     loaded()
     val before = state.value.judged(manga)
     val after = change(before)
-    if (after == before) return
-    mutableState.update {
-      it.copy(excluded = it.excluded + ("$manga" to after.excluded), pins = it.pins + ("$manga" to after.pins))
-    }
-    // Its page may be the wrong one: back in, it is searched again.
-    after.excluded.keys.filter { after.excludes(it) && !before.excludes(it) }.forEach { files.drop(manga, it) }
+    if (after != before)
+      mutableState.update {
+        it.copy(excluded = it.excluded + ("$manga" to after.excluded), pins = it.pins + ("$manga" to after.pins))
+      }
+    // Their page may be the wrong one: back in, they are searched again.
+    // All of them, as a read can end after its source was left out.
+    after.excluded.keys.filter(after::excludes).forEach { files.drop(manga, it) }
   }
 
   /** For good: the first time stays. */
@@ -108,9 +107,18 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     if (new.isNotEmpty()) mutableState.update { it.copy(challenged = it.challenged + new.associateWith { now }) }
   }
 
-  private inline fun <reified T> write(name: String, crossinline table: (Kept) -> Map<String, T>) {
+  private suspend inline fun <reified T> read(name: String): Map<String, T> =
+    files.table<T>(name) ?: emptyMap<String, T>().also { unreadable += name }
+
+  private inline fun <reified T> write(
+    name: String,
+    wait: Duration = Duration.ZERO,
+    crossinline table: (Kept) -> Map<String, T>,
+  ) {
     scope.launch {
       val read = table(loading.await())
+      // Writing would lose all it has.
+      if (name in unreadable) return@launch
       state
         .map { table(it) }
         .distinctUntilChanged { old, new -> old === new }
@@ -118,7 +126,7 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
         .conflate()
         .collect {
           files.keepTable(name, it)
-          delay(BETWEEN_WRITES)
+          delay(wait)
         }
     }
   }

@@ -47,7 +47,7 @@ internal fun MangaListPage(
   val rows = rememberLazyListState()
   val asRows = panes.fits && panes.libraryIsNarrow && options.narrowAsRows
 
-  val asked = listOf(search, genre, options.started, options.completed, options.sort, options.ascending)
+  val asked = options.run { listOf(search, genre, unread, started, completed, sort, ascending) }
   LaunchedEffect(asked, revision) {
     val next =
       withContext(Dispatchers.Default) {

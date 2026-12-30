@@ -165,7 +165,7 @@ interface Sources {
   /** Takes it back in and reads it. */
   fun include(source: String): Job
 
-  /** Reads again those a scan left out. */
+  /** Takes back in those a scan left out, and scans. */
   fun retryExcluded(): Job
 
   /** Forgets every exclusion and what the user decided by hand, and scans. */

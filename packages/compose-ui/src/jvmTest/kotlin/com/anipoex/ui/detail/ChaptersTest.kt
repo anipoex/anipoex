@@ -16,9 +16,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -33,6 +35,7 @@ import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.sources.Notice
 import com.anipoex.shared.sources.Remedy
 import com.anipoex.shared.sources.ScanProgress
+import com.anipoex.shared.sources.Switched
 import com.anipoex.ui.Problems
 import com.anipoex.ui.community.FakeOpenThread
 import com.anipoex.ui.community.FakeReviews
@@ -60,7 +63,7 @@ class ChaptersTest {
       CompositionLocalProvider(LocalUriHandler provides handler) {
         Box(Modifier.fillMaxSize()) {
           DetailPane(model, Panes(width, compact = true, manga = 1), 1) {}
-          Problems(library, thread, sources = sources)
+          Problems(library, thread, sources = sources, messages = model.messages)
         }
       }
     }
@@ -232,6 +235,21 @@ class ChaptersTest {
       tap("Undo")
       assertEquals(listOf("choose B", "choose A", "undo"), sources.asked)
     }
+  }
+
+  @Test
+  fun aPickIsUndoneFromTheOpenSheet() = app {
+    tap("Source")
+    sources.switched.tryEmit(Switched("Now reading from Source B", "Undo pick"))
+    waitForIdle()
+    onNode(hasText("Undo pick") and hasAnyAncestor(isDialog())).performClick()
+    waitForIdle()
+    assertEquals(listOf("undo"), sources.asked)
+    sources.switched.tryEmit(Switched("Now reading from Source A", "Undo pick"))
+    waitForIdle()
+    onNodeWithContentDescription("Close").performClick()
+    waitForIdle()
+    onNodeWithText("Now reading from Source A").assertIsDisplayed()
   }
 
   @Test

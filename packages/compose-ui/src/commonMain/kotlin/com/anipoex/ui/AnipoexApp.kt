@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Typography
@@ -44,6 +43,7 @@ import com.anipoex.ui.resources.maple_mono_regular
 import com.anipoex.ui.resources.maple_mono_semibold
 import com.anipoex.ui.settings.SettingsPage
 import com.anipoex.ui.shell.AdaptiveShell
+import com.anipoex.ui.shell.Messages
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -103,7 +103,7 @@ fun AnipoexApp(
         extensions = { ExtensionsPage(extensions) },
         settings = { SettingsPage(anipoex.session, anipoex.library, anipoex.sourceSettings, openSignIn) },
       )
-      Problems(anipoex.library, anipoex.openThread, others, library.selection.active, anipoex.sources)
+      Problems(anipoex.library, anipoex.openThread, others, library.selection.active, anipoex.sources, detail.messages)
     }
   }
 }
@@ -116,12 +116,13 @@ internal fun Problems(
   others: Flow<String> = emptyFlow(),
   selecting: Boolean = false,
   sources: Sources? = null,
+  messages: Messages = remember { Messages() },
 ) {
-  val snackbars = remember { SnackbarHostState() }
+  val snackbars = messages.snackbars
   LaunchedEffect(sources) {
     // The next change takes the place of the last one, whose undo is gone.
     sources?.switched?.collectLatest {
-      val answer = snackbars.showSnackbar(it.text, it.undo, duration = SnackbarDuration.Short)
+      val answer = snackbars.showSnackbar(it.text, it.undo, duration = SnackbarDuration.Long)
       if (answer == SnackbarResult.ActionPerformed) sources.undo()
     }
   }
@@ -134,7 +135,7 @@ internal fun Problems(
   }
   val above = if (selecting) SELECT_TOOLBAR else 80.dp
   Box(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = above), Alignment.BottomCenter) {
-    SnackbarHost(snackbars)
+    if (!messages.inSheet) SnackbarHost(snackbars)
   }
 }
 

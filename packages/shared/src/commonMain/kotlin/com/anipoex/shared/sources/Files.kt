@@ -18,7 +18,7 @@ import okio.SYSTEM
 /** A source's page for a manga and its own chapters there, as it lists them. */
 @Serializable internal class StoredChapters(val manga: SourceManga, val chapters: List<Chapter>)
 
-/** What is too large for `Saved`. A file that can't be read is an empty one. */
+/** What is too large for `Saved`. */
 internal class Files(private val folder: Path, private val disk: FileSystem = FileSystem.SYSTEM) {
   private val json = Json { ignoreUnknownKeys = true }
   private val writing = Mutex()
@@ -41,20 +41,26 @@ internal class Files(private val folder: Path, private val disk: FileSystem = Fi
     }
   }
 
-  /** Without the entries this version can't read. */
-  suspend inline fun <reified T> table(name: String): Map<String, T> {
-    val entries = read<Map<String, JsonElement>>(folder / "$name.json").orEmpty()
-    return withContext(Dispatchers.Default) {
-      entries.mapNotNull { (key, value) -> decoded<T>(value)?.let { key to it } }.toMap()
+  /** Without the entries this version can't read; null when the file is there and can't be opened. */
+  suspend inline fun <reified T> table(name: String): Map<String, T>? =
+    withContext(Dispatchers.Default) {
+      val path = folder / "$name.json"
+      try {
+        val entries = valid { json.decodeFromString<Map<String, JsonElement>>(disk.read(path) { readUtf8() }) }
+        entries.orEmpty().mapNotNull { (key, value) ->
+          valid { json.decodeFromJsonElement<T>(value) }?.let { key to it }
+        }.toMap()
+      } catch (_: IOException) {
+        if (disk.exists(path)) null else emptyMap()
+      }
     }
-  }
 
   suspend inline fun <reified T> keepTable(name: String, table: Map<String, T>) =
     write(folder / "$name.json") { json.encodeToString(table) }
 
-  private inline fun <reified T> decoded(value: JsonElement): T? =
+  private inline fun <T> valid(decode: () -> T): T? =
     try {
-      json.decodeFromJsonElement<T>(value)
+      decode()
     } catch (_: IllegalArgumentException) {
       null
     }
@@ -66,10 +72,8 @@ internal class Files(private val folder: Path, private val disk: FileSystem = Fi
   private suspend inline fun <reified T> read(path: Path): T? =
     withContext(Dispatchers.Default) {
       try {
-        json.decodeFromString<T>(disk.read(path) { readUtf8() })
+        valid { json.decodeFromString<T>(disk.read(path) { readUtf8() }) }
       } catch (_: IOException) {
-        null
-      } catch (_: IllegalArgumentException) {
         null
       }
     }

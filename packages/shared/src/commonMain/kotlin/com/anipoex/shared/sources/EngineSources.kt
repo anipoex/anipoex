@@ -302,13 +302,16 @@ internal class EngineSources(
     if ("$manga" !in store.state.value.matches) pick(manga, titles(manga))
   }
 
-  private fun landed(manga: Int, source: String) {
+  private suspend fun landed(manga: Int, source: String) {
+    val at = files.chapters(manga, source)?.manga
     val kept = store.state.value
     val match = kept.match(manga)?.takeIf { it.sourceId == source } ?: return
     if (kept.judged(manga).excludes(source)) return keep(manga, null)
-    val page = page()?.takeIf { it.manga == manga } ?: return
-    if (page.at != null) load(page, again = false)
-    else if (kept.probes(manga)[source]?.matched == true && !match.pending) search(manga, page.source, titles(manga))
+    if (at != null && at.url != match.manga?.url && kept.probes(manga)[source]?.matched == true) {
+      // Its page moved, or no search had found it: the new one loads by itself.
+      return keep(manga, match.copy(manga = at.copy(thumbnailUrl = null), pending = false).toJson())
+    }
+    page()?.takeIf { it.manga == manga && it.at != null }?.let { load(it, again = false) }
   }
 
   override fun exclude(source: String, reason: Reason): Job {
@@ -377,7 +380,7 @@ internal class EngineSources(
           val answer = StoredChapters(at.copy(thumbnailUrl = kept?.manga?.thumbnailUrl), chapters)
           val rows = rows(answer)
           // Kept before it shows, so changing source and back never asks again.
-          files.keep(manga, source.id, answer)
+          if (!store.state.value.judged(manga).excludes(source.id)) files.keep(manga, source.id, answer)
           record(manga, source, ProbeRead.Chapters(rows))
           list(page) { Listed(page, rows, loading = false) }
         }
