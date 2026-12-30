@@ -8,7 +8,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 private const val MAX_GAPS = 20
-private const val FAR_BEHIND = 10
+internal const val FAR_BEHIND = 10
 private const val MAX_SWITCHES = 5
 
 /** What the last read of a source found for a manga; the Expo app's shape, which it syncs. */
@@ -79,17 +79,31 @@ internal fun reach(numbers: List<Double>, read: Int) = reach(latestOf(numbers), 
 
 private fun Probe.unread(read: Int) = (reach(read) - read).coerceAtLeast(0)
 
+internal fun Probe.farBehind(read: Int) = read > 0 && read - latest >= FAR_BEHIND
+
+/** What orders the sources besides what they have. */
+internal data class Ranking(
+  /** The progress: a gap past it is where a source stops. */
+  val read: Int,
+  /** Sources whose site has asked for a check: they load slower. */
+  val challenged: Set<String>,
+  /** The preferred first. */
+  val languages: List<String>,
+)
+
 /**
  * The most chapters to read in order first. On a tie, one with no gap; then the
  * newest chapter, since a number the series skips leaves a gap in every source.
  */
-internal fun bestFirst(probes: Map<String, Probe>, read: Int, languages: List<String>): Comparator<SourceItem> {
+internal fun bestFirst(probes: Map<String, Probe>, ranking: Ranking): Comparator<SourceItem> {
+  val (read, challenged, languages) = ranking
   fun reach(source: SourceItem) = probes[source.id]?.reach(read) ?: -1
   fun newest(source: SourceItem) = probes[source.id]?.let { floor(it.latest).toInt() } ?: -1
   return compareByDescending<SourceItem> { probes[it.id]?.matched == true }
     .thenByDescending(::reach)
     .thenBy { reach(it) < newest(it) }
     .thenByDescending(::newest)
+    .thenBy { it.id in challenged }
     .thenBy { source -> languages.indexOf(baseLanguage(source.lang)).let { if (it < 0) languages.size else it } }
     .thenBy { it.name.lowercase() }
 }
@@ -108,7 +122,7 @@ internal fun sourceStatus(probe: Probe?, read: Int, now: Long): SourceStatus {
   val age = age(now - probe.updatedAt)
   if (probe.errored) return SourceStatus("error", Tone.Bad, age = age)
   if (!probe.matched) return SourceStatus("no match", Tone.Warning, age = age)
-  val outdated = read > 0 && read - probe.latest >= FAR_BEHIND
+  val outdated = probe.farBehind(read)
   // The read chapters it lacks: at 189.5 with 190 read, one.
   val behind = if (outdated) 0 else ceil(read - probe.latest).toInt()
   val unread = probe.unread(read)

@@ -46,7 +46,7 @@ class ProbeTest {
   private fun order(read: Int, probes: Map<String, Probe>, vararg sources: Pair<String, String>) =
     sources
       .map { (id, lang) -> SourceItem(id, id, id, lang, null, null) }
-      .sortedWith(bestFirst(probes, read, listOf("es", "en")))
+      .sortedWith(bestFirst(probes, Ranking(read, emptySet(), listOf("es", "en"))))
       .joinToString("") { it.id }
 
   @Test

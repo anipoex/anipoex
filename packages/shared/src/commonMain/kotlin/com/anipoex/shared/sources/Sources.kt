@@ -215,7 +215,7 @@ internal class EngineSources(
     val probes = now.probes["$manga"].orEmpty()
     val languages = listOf(language) + singleLanguages(installed)
     val rows =
-      offered(installed, chosen?.id).sortedWith(bestFirst(probes, read, languages)).map {
+      offered(installed, chosen?.id).sortedWith(bestFirst(probes, Ranking(read, emptySet(), languages))).map {
         val probe = probes[it.id]
         val website = it.home != null || probe?.matched == true || it.id == match?.sourceId && match.manga != null
         SourceRow(it, sourceStatus(probe, read, clock()), it.id == chosen?.id, probe?.error, website)
