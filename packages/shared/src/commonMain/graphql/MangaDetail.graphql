@@ -1,15 +1,16 @@
 query MangaDetail($id: Int!) {
   Media(id: $id, type: MANGA) {
     ...MangaWork
+    ...MangaPrequels
     bannerImage
     description
     format
     countryOfOrigin
     startDate {
-      year
+      ...DateParts
     }
     endDate {
-      year
+      ...DateParts
     }
     staff(perPage: 6, sort: RELEVANCE) {
       edges {
@@ -42,6 +43,49 @@ query MangaDetail($id: Int!) {
       }
     }
   }
+}
+
+# A prequel's own, a step at a time: nested, every manga would bring its relations' relations.
+query Prequels($id: Int!) {
+  Media(id: $id, type: MANGA) {
+    ...MangaPrequels
+  }
+}
+
+fragment MangaPrequels on Media {
+  id
+  relations {
+    edges {
+      relationType
+      node {
+        id
+        type
+        format
+        chapters
+        status
+        # All four: these replace the ones the cache has.
+        title {
+          userPreferred
+          romaji
+          english
+          native
+        }
+        synonyms
+        startDate {
+          ...DateParts
+        }
+        endDate {
+          ...DateParts
+        }
+      }
+    }
+  }
+}
+
+fragment DateParts on FuzzyDate {
+  year
+  month
+  day
 }
 
 # The newest reads and the first ones. AniList merges a run into "118 - 120".

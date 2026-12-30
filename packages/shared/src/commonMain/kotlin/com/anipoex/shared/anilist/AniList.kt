@@ -12,6 +12,7 @@ import com.anipoex.shared.anilist.graphql.MangaReadDatesQuery
 import com.anipoex.shared.anilist.graphql.MangaReviewsQuery
 import com.anipoex.shared.anilist.graphql.MangaThreadsQuery
 import com.anipoex.shared.anilist.graphql.OneThreadQuery
+import com.anipoex.shared.anilist.graphql.PrequelsQuery
 import com.anipoex.shared.anilist.graphql.SaveThreadCommentMutation
 import com.anipoex.shared.anilist.graphql.SaveThreadMutation
 import com.anipoex.shared.anilist.graphql.SaveTrackingMutation
@@ -20,6 +21,7 @@ import com.anipoex.shared.anilist.graphql.ToggleLikeMutation
 import com.anipoex.shared.anilist.graphql.ToggleThreadSubscriptionMutation
 import com.anipoex.shared.anilist.graphql.ViewerQuery
 import com.anipoex.shared.anilist.graphql.cache.Cache.cache
+import com.anipoex.shared.anilist.graphql.fragment.MangaPrequels
 import com.anipoex.shared.anilist.graphql.type.FuzzyDateInput
 import com.anipoex.shared.anilist.graphql.type.LikeableType
 import com.anipoex.shared.community.Comment
@@ -104,10 +106,14 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
 
   suspend fun knownWork(manga: Int): Work? = known(KnownMangaQuery(manga))?.Media?.mangaWork?.work()
 
-  suspend fun manga(token: String, id: Int): MangaDetail =
-    ask(MangaDetailQuery(id), token).Media?.detail() ?: throw DefaultApolloException("AniList did not return the manga")
+  suspend fun manga(token: String, id: Int): MangaDetailQuery.Media =
+    ask(MangaDetailQuery(id), token).Media ?: throw DefaultApolloException("AniList did not return the manga")
 
   suspend fun knownManga(id: Int): MangaDetail? = known(MangaDetailQuery(id))?.Media?.detail()
+
+  /** Asked once: from then on, what the cache has. */
+  suspend fun prequels(token: String, manga: Int): MangaPrequels? =
+    answer(client.query(PrequelsQuery(manga)).fetchPolicy(FetchPolicy.CacheFirst), token).Media?.mangaPrequels
 
   /** Past the ones that come with the manga. Never kept, like the pages below. */
   suspend fun reviews(token: String, manga: Int, page: Int): Page<Review> {

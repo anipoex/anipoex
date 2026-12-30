@@ -8,6 +8,7 @@ import com.anipoex.shared.anilist.offline
 import com.anipoex.shared.anilist.viewer
 import com.anipoex.shared.detail.DetailState
 import com.anipoex.shared.detail.Details
+import com.anipoex.shared.detail.detail
 import com.anipoex.shared.detail.page
 import com.anipoex.shared.library.MemoryStore
 import com.anipoex.shared.session.Session
@@ -64,7 +65,7 @@ class ReviewsTest {
     }
 
   private suspend fun show(manga: Int, ids: Iterable<Int>) {
-    val answer = AniList(Device(), FakeAniList { page(manga, more = "," + reviews(ids)) }).manga("abc", manga)
+    val answer = AniList(Device(), FakeAniList { page(manga, more = "," + reviews(ids)) }).manga("abc", manga).detail()
     details.state.value = DetailState(answer)
   }
 

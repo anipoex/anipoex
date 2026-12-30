@@ -36,6 +36,7 @@ internal class AniListDetails(
   private val aniList: AniList,
   private val session: Session,
   private val library: AniListLibrary,
+  private val keepSeason: suspend (Int, Chain) -> Unit,
   private val scope: CoroutineScope,
 ) : Details {
   private val mutableState = MutableStateFlow(DetailState())
@@ -68,7 +69,13 @@ internal class AniListDetails(
       } catch (_: ApolloException) {
         null
       }
-    mutableState.value = DetailState(answer ?: state.value.manga, failed = answer == null && known == null)
+    mutableState.value = DetailState(answer?.detail() ?: state.value.manga, failed = answer == null && known == null)
+    if (answer == null) return
+    try {
+      keepSeason(manga, chain(answer) { id -> session.ask { aniList.prequels(it, id) } })
+    } catch (_: ApolloException) {
+      // What is stored stays, and the next visit asks again.
+    }
   }
 
   override suspend fun readDates(manga: Int): ReadDates {

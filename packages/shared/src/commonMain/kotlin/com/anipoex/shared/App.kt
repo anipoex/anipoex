@@ -57,7 +57,7 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
 
   private val lists = AniListLibrary(aniList, session, saved, scope, news = news::of)
   val library: Library = lists
-  val details: Details = AniListDetails(aniList, session, lists, scope)
+  val details: Details = AniListDetails(aniList, session, lists, sourceStore::keepSeason, scope)
   val reviews: Reviews = AniListReviews(aniList, session, details, scope)
 
   private val forum = AniListThreads(aniList, session, saved, scope)

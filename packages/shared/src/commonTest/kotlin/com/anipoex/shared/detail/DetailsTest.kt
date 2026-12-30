@@ -13,6 +13,7 @@ import com.anipoex.shared.library.entry
 import com.anipoex.shared.library.group
 import com.anipoex.shared.library.library
 import com.anipoex.shared.session.Session
+import com.anipoex.shared.sources.Season
 import com.anipoex.shared.tracking.Notes
 import com.anipoex.shared.tracking.ReadDates
 import com.anipoex.shared.tracking.localDay
@@ -34,14 +35,20 @@ private fun staff(vararg people: Pair<String, String>) =
     "name":{"__typename":"StaffName","full":"${person.second}"}}}"""
   }
 
-internal fun page(id: Int = 1, synopsis: String = "Plot", more: String = "") =
+internal fun page(
+  id: Int = 1,
+  synopsis: String = "Plot",
+  more: String = "",
+  start: String = """{"__typename":"FuzzyDate","year":2018}""",
+  status: String = "FINISHED",
+) =
   json(
     200,
     """{"data":{"Media":{"__typename":"Media","id":$id,"title":{"__typename":"MediaTitle","userPreferred":"Name",
     "english":"Name","romaji":"Namae","native":"名前"},"synonyms":["name","Other"],
-    "coverImage":{"__typename":"MediaCoverImage","large":"c.jpg","color":null},"genres":["Action"],"status":"FINISHED",
+    "coverImage":{"__typename":"MediaCoverImage","large":"c.jpg","color":null},"genres":["Action"],"status":"$status",
     "chapters":40,"bannerImage":"b.jpg","description":"$synopsis","format":"MANGA","countryOfOrigin":"KR",
-    "startDate":{"__typename":"FuzzyDate","year":2018},"endDate":{"__typename":"FuzzyDate","year":2020},
+    "startDate":$start,"endDate":{"__typename":"FuzzyDate","year":2020},
     "staff":{"__typename":"StaffConnection","edges":[${staff("Art" to "Artist", "Story" to "Writer")}]}$more}}}""",
   )
 
@@ -64,10 +71,13 @@ class DetailsTest {
       "Library" -> lists()
       "MangaDetail" -> detail()
       "MangaReadDates" -> reads()
+      "Prequels" -> offline()
       "DeleteTracking" -> json(200, """{"data":{"DeleteMediaListEntry":{"__typename":"Deleted","deleted":true}}}""")
       else -> error(it)
     }
   }
+
+  private val seasons = mutableListOf<Pair<Int, Season>>()
 
   private class App(val library: AniListLibrary, val details: Details) {
     suspend fun settled() = details.state.first { !it.loading }
@@ -78,7 +88,7 @@ class DetailsTest {
     val session = Session(MemoryStore("abc"), "5", client, backgroundScope)
     val library = AniListLibrary(client, session, Notes(), backgroundScope)
     library.state.first { it.lists.isNotEmpty() && !it.refreshing }
-    return App(library, AniListDetails(client, session, library, backgroundScope))
+    return App(library, AniListDetails(client, session, library, { id, chain -> seasons += id to chain.season }, backgroundScope))
   }
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 10.seconds, testBody = body)
@@ -126,6 +136,20 @@ class DetailsTest {
     val state = app.settled()
     assertEquals("Plot", state.manga?.synopsis)
     assertFalse(state.failed)
+  }
+
+  @Test
+  fun whatCameBeforeIsKeptOnceItIsAllKnown() = test {
+    detail = { page(more = relations(related("SEQUEL", 2))) }
+    val app = open()
+    app.details.open(1)
+    app.settled()
+    testScheduler.advanceUntilIdle()
+    assertEquals(listOf(1 to true), seasons.map { (id, season) -> id to season.sequel })
+    detail = { page(more = relations(related("PREQUEL", 2, 81))) }
+    app.details.retry()!!.join()
+    assertEquals(1, seasons.size)
+    assertFalse(app.details.state.value.failed)
   }
 
   @Test

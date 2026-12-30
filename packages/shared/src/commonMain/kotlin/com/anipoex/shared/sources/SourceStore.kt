@@ -1,6 +1,7 @@
 package com.anipoex.shared.sources
 
 import com.anipoex.shared.Saved
+import com.anipoex.shared.detail.Chain
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -26,6 +27,8 @@ private const val EXCLUSIONS = "source-exclusions"
 private const val PINS = "source-pins"
 private const val MANUAL = "source-manual-matches"
 private const val CHALLENGED = "source-challenged"
+private const val SEASONS = "prequels"
+private const val OFFSETS = "chapter-offsets"
 
 /** A scan finds something new every moment, and each write has every manga. */
 private val BETWEEN_WRITES = 2.seconds
@@ -44,12 +47,20 @@ internal data class Kept(
   val manual: Map<String, Map<String, ManualMatch>> = emptyMap(),
   /** Sources whose site asked for a check, and when it first did. */
   val challenged: Map<String, Long> = emptyMap(),
+  /** One for each manga whose numbers AniList says something of. */
+  val seasons: Map<String, Season> = emptyMap(),
+  /** What the user says a page counts before the manga, 0 too. */
+  val offsets: Map<String, Map<String, Int>> = emptyMap(),
 ) {
   fun match(manga: Int) = readMatch(matches["$manga"])
 
   fun probes(manga: Int) = probes["$manga"].orEmpty()
 
   fun manual(manga: Int) = manual["$manga"].orEmpty()
+
+  fun season(manga: Int) = seasons["$manga"]
+
+  fun offsets(manga: Int) = offsets["$manga"].orEmpty()
 
   fun judged(manga: Int) = Judged(excluded["$manga"].orEmpty(), pins["$manga"].orEmpty())
 }
@@ -69,7 +80,7 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
       val read =
         Kept(
           probes = read(PROBES), excluded = read(EXCLUSIONS), pins = read(PINS),
-          manual = read(MANUAL), challenged = read(CHALLENGED),
+          manual = read(MANUAL), challenged = read(CHALLENGED), seasons = read(SEASONS), offsets = read(OFFSETS),
         )
       mutableState.updateAndGet { read.copy(matches = it.matches) }
     }
@@ -80,6 +91,8 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     write(PINS) { it.pins }
     write(MANUAL) { it.manual }
     write(CHALLENGED) { it.challenged }
+    write(SEASONS) { it.seasons }
+    write(OFFSETS) { it.offsets }
   }
 
   /** All but [Kept.matches] is read from files. */
@@ -106,6 +119,33 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     mutableState.update {
       val pages = if (match == null) it.manual(manga) - source else it.manual(manga) + (source to match)
       it.copy(manual = it.manual + ("$manga" to pages))
+    }
+  }
+
+  /** What AniList says now, unless a prequel it has no total for has one here. */
+  suspend fun keepSeason(manga: Int, chain: Chain) {
+    loaded()
+    val now = chain.season.takeIf { it.prequels.isNotEmpty() || it.sequel == true }
+    mutableState.update {
+      val stored = it.season(manga)
+      val ids = chain.season.prequels.map(Prequel::id) + listOfNotNull(chain.stoppedAt)
+      val further = chain.stoppedAt != null && stored?.prequels.orEmpty().map(Prequel::id).take(ids.size) == ids
+      when {
+        further || now == stored -> it
+        now == null -> it.copy(seasons = it.seasons - "$manga")
+        else -> it.copy(seasons = it.seasons + ("$manga" to now))
+      }
+    }
+  }
+
+  /** Null goes back to the automatic one. */
+  suspend fun keepOffset(manga: Int, source: String, offset: Int?) {
+    loaded()
+    mutableState.update {
+      val own = it.offsets(manga)
+      if (own[source] == offset) return@update it
+      val now = if (offset == null) own - source else own + (source to offset)
+      it.copy(offsets = if (now.isEmpty()) it.offsets - "$manga" else it.offsets + ("$manga" to now))
     }
   }
 

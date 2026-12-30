@@ -25,7 +25,7 @@ private fun rankings(vararg ranks: Triple<Int, String, Boolean>) =
   }
 
 class CommunityTest {
-  private suspend fun community(more: String) = AniList(Device(), FakeAniList { page(more = more) }).manga("abc", 1).community
+  private suspend fun community(more: String) = AniList(Device(), FakeAniList { page(more = more) }).manga("abc", 1).community()
 
   @Test
   fun theFiguresSkipWhatIsMissing() = runTest {

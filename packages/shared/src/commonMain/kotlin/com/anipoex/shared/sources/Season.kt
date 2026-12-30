@@ -6,7 +6,12 @@ import kotlin.math.floor
 import kotlin.math.ln
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonTransformingSerializer
 
 /** A manga a page may count before this one. The dates are in ms. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -21,7 +26,8 @@ internal data class Prequel(
 
 /** What AniList says of a manga's numbers; the Expo app's shape, which it syncs. */
 @OptIn(ExperimentalSerializationApi::class)
-@Serializable
+@KeepGeneratedSerializer
+@Serializable(with = SeasonShape::class)
 internal data class Season(
   @EncodeDefault(EncodeDefault.Mode.NEVER) val start: Long? = null,
   /** Its total, once finished. */
@@ -36,6 +42,13 @@ internal data class Season(
 
   val prequelTitles
     get() = prequels.flatMap { it.titles }
+}
+
+/** The first build kept only the prequels. */
+@OptIn(ExperimentalSerializationApi::class)
+private object SeasonShape : JsonTransformingSerializer<Season>(Season.generatedSerializer()) {
+  override fun transformDeserialize(element: JsonElement) =
+    if (element is JsonArray) JsonObject(mapOf("prequels" to element)) else element
 }
 
 /** Why the automatic offset is what it is. */

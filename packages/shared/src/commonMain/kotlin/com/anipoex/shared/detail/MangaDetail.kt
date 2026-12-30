@@ -66,8 +66,8 @@ internal fun MangaDetailQuery.Media.detail(): MangaDetail {
   val work = mangaWork.work()
   val year =
     when (work.publication) {
-      Publication.Finished -> endDate?.year
-      Publication.Releasing -> startDate?.year
+      Publication.Finished -> endDate?.dateParts?.year
+      Publication.Releasing -> startDate?.dateParts?.year
       else -> null
     }
   val country = COUNTRIES[countryOfOrigin?.toString()]
