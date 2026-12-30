@@ -123,13 +123,14 @@ private fun List<String>.each() = filter { normalized(it).isNotEmpty() }.distinc
 // Each can wait the whole timeout.
 private const val MAX_QUERIES = 5
 
-internal fun searchTitles(rows: List<TitleRow>): Titles {
+/** [taught] are the names its pages chosen by hand have, often one AniList doesn't know. */
+internal fun searchTitles(rows: List<TitleRow>, taught: List<String> = emptyList()): Titles {
   fun named(label: String) = rows.find { it.label == label }?.title
   val main = listOfNotNull(named("Romaji"), named("English")).ifEmpty { rows.take(1).map { it.title } }
   val synonyms = rows.filter { it.label == "Also known as" && isLatin(it.title) }.map { it.title }
   val subtitles = (main + synonyms).mapNotNull(::subtitle)
-  val search = (main + subtitles + synonyms).each()
-  return Titles(search.take(MAX_QUERIES), rows.map { it.title } + subtitles)
+  val search = (main + subtitles + taught.filter(::isLatin) + synonyms).each()
+  return Titles(search.take(MAX_QUERIES), rows.map { it.title } + subtitles + taught)
 }
 
 /** Some sources list a manga by it. One of a single word is often a sequel's. */

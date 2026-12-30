@@ -32,7 +32,8 @@ final class SourcesModel {
     await withCheckedContinuation { done in WatchKt.refresh(sources) { done.resume() } }
   }
 
-  func openWebsite(_ source: String, with open: OpenURLAction) {
-    WatchKt.website(sources, source: source) { if let url = $0 { open(url) } }
+  /// Of the result at `page`, or the manga's own.
+  func openWebsite(_ source: String, page: String? = nil, with open: OpenURLAction) {
+    WatchKt.website(sources, source: source, page: page) { if let url = $0 { open(url) } }
   }
 }

@@ -1,6 +1,7 @@
 package com.anipoex.shared.sources
 
 import com.anipoex.shared.detail.MangaDetail
+import com.anipoex.shared.detail.TitleRow
 import com.anipoex.shared.extensions.Extensions
 import com.anipoex.shared.extensions.InstalledExtension
 import com.anipoex.shared.extensions.SourceManga
@@ -74,10 +75,9 @@ internal class EngineSources(
   private val mutableProblems = MutableSharedFlow<String>(extraBufferCapacity = 4)
   override val problems: Flow<String> = mutableProblems
 
-  private val reader = SourceReader(engine, files, scope, searchTime, chaptersTime)
-  private val search = TitleSearch(engine, scope, searchTime, { titles(it).all }) { manga, source ->
-    files.chapters(manga, source)?.manga
-  }
+  private val reader =
+    SourceReader(engine, files, scope, searchTime, chaptersTime) { manga, source -> manual(manga, source) }
+  private val search = TitleSearch(engine, scope, searchTime, { titles(it).all }, reader::known, ::found)
   private val scanner = Scanner(reader, store, scope, progressOf, online, clock, ::landed)
 
   private val known = MutableStateFlow(Known())
@@ -88,7 +88,10 @@ internal class EngineSources(
       .stateIn(scope, SharingStarted.Eagerly, SourcesState())
 
   private var searches = 0
-  private var before: Before? = null
+  private var undoing: (() -> Unit)? = null
+
+  /** Pages taken by their title that the user took back: not again until the app restarts. */
+  private val declined = mutableSetOf<Triple<Int, String, String>>()
 
   init {
     scope.launch {
@@ -112,7 +115,11 @@ internal class EngineSources(
 
   private fun match(manga: Int) = store.state.value.match(manga)
 
-  private fun titles(manga: Int) = searchTitles(known.value.manga?.takeIf { it.id == manga }?.titles.orEmpty())
+  private fun manual(manga: Int, source: String) = store.state.value.manual(manga)[source]
+
+  private fun titles(manga: Int) = titles(manga, known.value.manga?.takeIf { it.id == manga }?.titles.orEmpty())
+
+  private fun titles(manga: Int, rows: List<TitleRow>) = searchTitles(rows, store.state.value.manual(manga).taught())
 
   /** Null with nothing chosen, or a source no longer installed. */
   private fun page(now: Known = known.value, kept: Kept = store.state.value): Page? {
@@ -142,6 +149,7 @@ internal class EngineSources(
     val chosen = everySource.find { it.id == match?.sourceId }
     val probes = kept.probes(manga)
     val judged = kept.judged(manga)
+    val manual = kept.manual(manga)
     val ranking = ranking(manga, kept, options)
     val read = ranking.read
     val scan = scans[manga] ?: Scan()
@@ -164,7 +172,7 @@ internal class EngineSources(
           suspicious = it.id in odd,
           challenged = it.id in kept.challenged,
           unmatched = probes[it.id]?.run { !matched && !errored } == true,
-          rail = searching?.rail(it.id),
+          rail = searching?.rail(it.id, manual[it.id]),
         )
       }
     val excluded =
@@ -172,7 +180,8 @@ internal class EngineSources(
         .map {
           val reason = reasonOf(judged.excluded.getValue(it.id).reason)
           val error = probes[it.id]?.error
-          ExcludedRow(it, reason, judged.byHand(it.id), error, website(it), it.id in scan.sources, searching?.rail(it.id))
+          val rail = searching?.rail(it.id, manual[it.id])
+          ExcludedRow(it, reason, judged.byHand(it.id), error, website(it), it.id in scan.sources, rail)
         }
         .sortedWith(compareBy({ it.reason.place }, { it.source.name.lowercase() }))
     val switches =
@@ -190,7 +199,8 @@ internal class EngineSources(
       return base.copy(notice = Notice("Couldn't search ${chosen.name}", problem, Remedy.Retry))
     }
     if (match.manga == null) {
-      return base.copy(notice = Notice("No match", "This title wasn't found in ${chosen.name}.", Remedy.Another))
+      val missing = "This title wasn't found in ${chosen.name}."
+      return base.copy(notice = Notice("No match", missing, Remedy.Another, search = "Search on ${chosen.name}"))
     }
     // Until its load starts, the list is still another page's.
     val list = now.listed.takeIf { it.page == page(now, kept) } ?: Listed()
@@ -236,14 +246,15 @@ internal class EngineSources(
   override fun switchTo(source: String) {
     val manga = known.value.manga?.id ?: return
     val item = source(source) ?: return
-    before = Before(manga, store.state.value.matches["$manga"])
+    val last = Before(manga, store.state.value.matches["$manga"])
+    undoing = { undo(last) }
     choose(source)
     mutableSwitched.tryEmit(Said("Switched to ${item.name}", "Undo"))
   }
 
   override fun undo() {
-    before?.let(::undo)
-    before = null
+    undoing?.invoke()
+    undoing = null
   }
 
   internal fun undo(last: Before) {
@@ -273,15 +284,16 @@ internal class EngineSources(
 
   override fun scan(): Job = run(null)
 
-  override fun rescan(source: String): Job = run(source)
+  override fun rescan(source: String): Job = run(setOf(source))
 
-  private fun run(only: String?): Job {
-    val manga = known.value.manga ?: return nothing()
+  /** [quiet] doesn't say which source it chose. */
+  private fun run(only: Set<String>?, manga: MangaDetail? = known.value.manga, quiet: Boolean = false): Job {
+    if (manga == null) return nothing()
     return scope.launch {
-      val scan = scan(manga.id, searchTitles(manga.titles), only)
+      val scan = scan(manga.id, manga.titles, only)
       if (scan.end == ScanEnd.Offline) mutableProblems.tryEmit(OFFLINE)
-      if (scan.said == null || known.value.manga?.id != manga.id) return@launch
-      before = scan.pick
+      if (scan.said == null || quiet || known.value.manga?.id != manga.id) return@launch
+      undoing = { scan.pick?.let(::undo) }
       mutableSwitched.tryEmit(scan.said)
     }
   }
@@ -292,11 +304,13 @@ internal class EngineSources(
   /** Reads the manga's sources and may choose the best, whichever page is open. */
   internal suspend fun scan(
     manga: Int,
-    titles: Titles,
-    only: String? = null,
+    rows: List<TitleRow>,
+    only: Set<String>? = null,
     run: Run? = null,
     onLeft: (Int) -> Unit = {},
   ): Scanned {
+    store.loaded()
+    val titles = titles(manga, rows)
     val sources = offered(installed.value, match(manga)?.sourceId)
     val end = scanner.scan(manga, titles, sources, only, run, onLeft)
     if (end != ScanEnd.Read) return Scanned(end)
@@ -378,22 +392,25 @@ internal class EngineSources(
     }
   }
 
-  override fun include(source: String): Job = whenIdle(source) { it.decide(source, null, clock()) }
+  override fun include(source: String): Job = whenIdle(setOf(source)) { it.decide(source, null, clock()) }
 
   override fun retryExcluded(): Job = whenIdle(null) { it.withoutAuto(clock()) }
 
   override fun resetExcluded(): Job = whenIdle(null) { it.reset(clock()) }
 
   /** A scan judging meanwhile would undo it, and the read after it wouldn't start. */
-  private fun whenIdle(only: String?, change: (Judged) -> Judged): Job {
-    val manga = known.value.manga?.id ?: return nothing()
-    val running = store.scans.value[manga]?.sources.orEmpty()
-    if (if (only == null) running.isNotEmpty() else only in running) return nothing()
+  private fun whenIdle(only: Set<String>?, change: (Judged) -> Judged): Job {
+    val manga = known.value.manga ?: return nothing()
+    val running = running(manga.id)
+    if ((only ?: running).any { it in running }) return nothing()
     return scope.launch {
-      store.judge(manga, change)
-      run(only).join()
+      store.judge(manga.id, change)
+      run(only, manga).join()
     }
   }
+
+  /** The sources being read by a scan. */
+  private fun running(manga: Int) = store.scans.value[manga]?.sources.orEmpty()
 
   override fun loadIcons() = readIcons()
 
@@ -413,13 +430,105 @@ internal class EngineSources(
 
   override fun stopTitles(source: String?) = search.stop(source)
 
+  override fun match(source: String, url: String): Job {
+    val manga = known.value.manga ?: return nothing()
+    val page = search.state.value?.results?.get(source)?.mangas?.find { it.url == url }
+    // What the scan reads would land over the change.
+    if (page == null || source in running(manga.id)) return nothing()
+    return scope.launch {
+      take(manga.id, source, ManualMatch(page))
+      val followed = follow(manga.id)
+      if (followed.isNotEmpty()) {
+        undoing = { scope.launch { followed.forEach { forget(manga.id, it) } } }
+        val more = "Matched ${followed.size} more source${if (followed.size == 1) "" else "s"} by title"
+        mutableSwitched.tryEmit(Said(more, "Unmatch"))
+      }
+      // Its choice would take the place of this undo.
+      run(followed + source, manga, quiet = followed.isNotEmpty()).join()
+    }
+  }
+
+  override fun unmatch(source: String): Job {
+    val manga = known.value.manga ?: return nothing()
+    val manual = manual(manga.id, source) ?: return nothing()
+    if (manual.byTitle) return scope.launch { forget(manga.id, source) }
+    if (source in running(manga.id)) return nothing()
+    return scope.launch {
+      drop(manga.id, source)
+      val item = source(source)
+      if (item != null && match(manga.id)?.sourceId == source) {
+        keep(manga.id, SourceMatch(source).toJson())
+        search(manga.id, item, titles(manga.id, manga.titles)).join()
+      }
+      run(setOf(source), manga).join()
+    }
+  }
+
+  private fun found(manga: Int, source: String) {
+    val open = known.value.manga?.takeIf { it.id == manga } ?: return
+    scope.launch {
+      val followed = follow(manga, source)
+      if (followed.isNotEmpty()) run(followed, open)
+    }
+  }
+
+  /**
+   * Gives the sources, or [only] one, the page they found with a title the
+   * manga is known by, and answers which. None loses the match it has.
+   */
+  private suspend fun follow(manga: Int, only: String? = null): Set<String> {
+    val kept = store.state.value
+    val judged = kept.judged(manga)
+    val results = search.state.value?.takeIf { it.manga == manga }?.results.orEmpty()
+    val all = titles(manga).all
+    val pages =
+      results
+        .filterKeys {
+          val matched = it in kept.manual(manga) || kept.probes(manga)[it]?.matched == true
+          val unwanted = judged.excludes(it) && judged.byHand(it)
+          (only == null || it == only) && !matched && !unwanted && it !in running(manga)
+        }
+        .mapNotNull { (source, found) -> pickMatch(found.mangas, all)?.let { source to it } }
+        .filter { (source, page) -> Triple(manga, source, page.url) !in declined }
+    pages.forEach { (source, page) -> take(manga, source, ManualMatch(page, byTitle = true)) }
+    return pages.map { it.first }.toSet()
+  }
+
+  /** One left out by hand is judged again by the read that follows. */
+  private suspend fun take(manga: Int, source: String, match: ManualMatch) {
+    store.keepManual(manga, source, match)
+    if (store.state.value.judged(manga).excludes(source)) store.judge(manga) { it.unpin(source, clock()) }
+    if (match(manga)?.sourceId == source)
+      keep(manga, SourceMatch(source, match.page.copy(thumbnailUrl = null)).toJson())
+    search.stop(source)
+  }
+
+  /** Takes back a page taken by its title, without searching: that would find it again. */
+  private suspend fun forget(manga: Int, source: String) {
+    val taken = manual(manga, source)?.takeIf { it.byTitle } ?: return
+    declined += Triple(manga, source, taken.url)
+    scanner.stop(manga, source)
+    drop(manga, source)
+    match(manga)?.takeIf { it.sourceId == source }?.let {
+      keep(manga, it.copy(manga = null, pending = false).toJson())
+    }
+    source(source)?.let { record(manga, it, ProbeRead.NoMatch) }
+  }
+
+  /** Its chapters go too: kept, they would bring the page back. */
+  private suspend fun drop(manga: Int, source: String) {
+    store.keepManual(manga, source, null)
+    files.drop(manga, source)
+    search.reread(manga, source)
+  }
+
   /** Answers the choice as it stands, unless a later one comes first. */
   private fun search(manga: Int, source: SourceItem, titles: Titles): Job {
     val search = ++searches
     known.update { it.copy(searching = it.searching + (manga to search)) }
     return scope.launch {
       // A source whose chapters are kept has the page it matched then.
-      val found = attempt { files.chapters(manga, source.id)?.manga ?: reader.find(source.id, titles) }
+      val found = attempt { reader.known(manga, source.id) ?: reader.find(source.id, titles) }
       fun counts() = known.value.searching[manga] == search
       if (!counts()) return@launch
       // First, so the notice says what went wrong as soon as it shows.
@@ -436,6 +545,7 @@ internal class EngineSources(
   private fun load(page: Page, again: Boolean): Job {
     val (manga, source) = page
     val at = page.at ?: return nothing()
+    val manual = manual(manga, source.id)
     known.update { it.copy(listed = if (it.listed.page == page) it.listed.copy(loading = true) else Listed(page)) }
     return scope.launch {
       store.loaded()
@@ -447,7 +557,10 @@ internal class EngineSources(
         list(page) { Listed(page, rows, loading = behind) }
         if (!behind) return@launch
       }
-      reader.chapters(source.id, at)
+      val read = reader.chapters(source.id, at)
+      // Kept, they would bring back a page the user has just changed.
+      if (manual(manga, source.id) != manual) return@launch
+      read
         .onSuccess { chapters ->
           val answer = StoredChapters(at.copy(thumbnailUrl = kept?.manga?.thumbnailUrl), chapters)
           val rows = rows(answer)
@@ -472,12 +585,12 @@ internal class EngineSources(
   private suspend fun record(manga: Int, source: SourceItem, read: ProbeRead) =
     store.record(manga, source.id, toProbe(source, read, clock()))
 
-  override suspend fun website(source: String): String? {
+  override suspend fun website(source: String, page: String?): String? {
     val manga = known.value.manga?.id ?: return null
     val chosen = match(manga)?.takeIf { it.sourceId == source }?.manga
-    val at = chosen ?: files.chapters(manga, source)?.manga
-    val page = at?.let { reader.webUrl(source, it) }
-    val address = page?.takeIf(::isWeb) ?: source(source)?.home
+    val at = page ?: (chosen ?: reader.known(manga, source))?.url
+    val home = if (page == null) source(source)?.home else null
+    val address = at?.let { reader.webUrl(source, it) }?.takeIf(::isWeb) ?: home
     if (address == null) mutableProblems.tryEmit("Couldn't open this manga's page")
     return address
   }

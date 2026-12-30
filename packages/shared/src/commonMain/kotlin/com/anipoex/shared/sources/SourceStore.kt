@@ -24,6 +24,7 @@ private const val MATCHES = "source-matches"
 private const val PROBES = "source-probes"
 private const val EXCLUSIONS = "source-exclusions"
 private const val PINS = "source-pins"
+private const val MANUAL = "source-manual-matches"
 private const val CHALLENGED = "source-challenged"
 
 /** A scan finds something new every moment, and each write has every manga. */
@@ -39,12 +40,16 @@ internal data class Kept(
   val probes: Map<String, Map<String, Probe>> = emptyMap(),
   val excluded: Map<String, Map<String, Exclusion>> = emptyMap(),
   val pins: Map<String, Map<String, Pin>> = emptyMap(),
+  /** The pages chosen by hand. */
+  val manual: Map<String, Map<String, ManualMatch>> = emptyMap(),
   /** Sources whose site asked for a check, and when it first did. */
   val challenged: Map<String, Long> = emptyMap(),
 ) {
   fun match(manga: Int) = readMatch(matches["$manga"])
 
   fun probes(manga: Int) = probes["$manga"].orEmpty()
+
+  fun manual(manga: Int) = manual["$manga"].orEmpty()
 
   fun judged(manga: Int) = Judged(excluded["$manga"].orEmpty(), pins["$manga"].orEmpty())
 }
@@ -62,7 +67,10 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
   private val loading =
     scope.async {
       val read =
-        Kept(probes = read(PROBES), excluded = read(EXCLUSIONS), pins = read(PINS), challenged = read(CHALLENGED))
+        Kept(
+          probes = read(PROBES), excluded = read(EXCLUSIONS), pins = read(PINS),
+          manual = read(MANUAL), challenged = read(CHALLENGED),
+        )
       mutableState.updateAndGet { read.copy(matches = it.matches) }
     }
 
@@ -70,6 +78,7 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     write(PROBES, { rest() }) { it.probes }
     write(EXCLUSIONS, ::restUnlessByHand) { it.excluded }
     write(PINS) { it.pins }
+    write(MANUAL) { it.manual }
     write(CHALLENGED) { it.challenged }
   }
 
@@ -89,6 +98,15 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
   suspend fun record(manga: Int, source: String, probe: Probe) {
     loaded()
     mutableState.update { it.copy(probes = it.probes + ("$manga" to it.probes(manga) + (source to probe))) }
+  }
+
+  /** The page the user wants for [source]; null forgets it. */
+  suspend fun keepManual(manga: Int, source: String, match: ManualMatch?) {
+    loaded()
+    mutableState.update {
+      val pages = if (match == null) it.manual(manga) - source else it.manual(manga) + (source to match)
+      it.copy(manual = it.manual + ("$manga" to pages))
+    }
   }
 
   suspend fun judge(manga: Int, change: (Judged) -> Judged) {

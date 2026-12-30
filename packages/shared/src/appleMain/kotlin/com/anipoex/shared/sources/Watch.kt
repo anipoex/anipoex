@@ -40,6 +40,6 @@ fun Sources.refresh(onDone: () -> Unit) {
   }
 }
 
-fun Sources.website(source: String, onFound: (String?) -> Unit) {
-  MainScope().launch { onFound(website(source)) }
+fun Sources.website(source: String, page: String?, onFound: (String?) -> Unit) {
+  MainScope().launch { onFound(website(source, page)) }
 }

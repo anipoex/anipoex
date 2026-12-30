@@ -134,6 +134,9 @@ abstract class SourcesSetup {
   /** For what no state says; the files are written on real threads. */
   internal suspend fun until(done: () -> Boolean) = withContext(Dispatchers.Default) { while (!done()) delay(5) }
 
+  internal fun SourcesState.rail(source: String) =
+    sources.find { it.source.id == source }?.rail ?: excluded.find { it.source.id == source }?.rail
+
   /** Time for what shouldn't happen to happen. */
   internal suspend fun settle() = withContext(Dispatchers.Default) { delay(60) }
 

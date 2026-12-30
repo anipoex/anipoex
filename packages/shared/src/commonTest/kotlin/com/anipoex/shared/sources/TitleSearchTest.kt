@@ -11,9 +11,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class TitleSearchTest : SourcesSetup() {
-  private fun SourcesState.rail(source: String) =
-    sources.find { it.source.id == source }?.rail ?: excluded.find { it.source.id == source }?.rail
-
   private fun SourcesState.cards(source: String) = rail(source)?.cards.orEmpty().map { it.title }
 
   private suspend fun Sources.finds(source: String, vararg titles: String) =

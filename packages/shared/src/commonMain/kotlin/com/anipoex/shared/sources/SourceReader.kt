@@ -19,8 +19,13 @@ internal class SourceReader(
   private val scope: CoroutineScope,
   private val searchTime: Duration,
   private val chaptersTime: Duration,
+  private val manualOf: (manga: Int, source: String) -> ManualMatch?,
 ) {
   private val reading = mutableMapOf<String, Deferred<Result<List<Chapter>>>>()
+
+  /** Its page in [source] without searching: the one chosen by hand, else the one whose chapters are kept. */
+  suspend fun known(manga: Int, source: String): SourceManga? =
+    manualOf(manga, source)?.page ?: files.chapters(manga, source)?.manga
 
   /** Null when no result is called like the manga. */
   suspend fun find(source: String, titles: Titles): SourceManga? {
@@ -47,11 +52,16 @@ internal class SourceReader(
       .await()
   }
 
-  suspend fun webUrl(source: String, at: SourceManga): String? =
-    attempt { inTime(searchTime) { engine.webUrl(source, at.url) } }.getOrNull()
+  suspend fun webUrl(source: String, page: String): String? =
+    attempt { inTime(searchTime) { engine.webUrl(source, page) } }.getOrNull()
 
   /** Finds the manga and keeps its chapters. The page it was on last time skips the search. */
   suspend fun read(manga: Int, source: String, titles: Titles): ProbeRead {
+    val manual = manualOf(manga, source)
+    if (manual != null) {
+      val chapters = chapters(source, manual.page).getOrElse { return failed(it) }
+      return if (manualOf(manga, source) == manual) keep(manga, source, manual.page, chapters) else ProbeRead.NoMatch
+    }
     val kept = files.chapters(manga, source)?.manga
     val again = kept?.let { chapters(source, it) }
     // Searching would only double the wait.

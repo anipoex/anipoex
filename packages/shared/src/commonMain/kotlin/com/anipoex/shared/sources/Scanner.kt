@@ -71,7 +71,7 @@ internal class Scanner(
     manga: Int,
     titles: Titles,
     sources: List<SourceItem>,
-    only: String? = null,
+    only: Set<String>? = null,
     run: Run? = null,
     onLeft: (Int) -> Unit = {},
   ): ScanEnd {
@@ -82,7 +82,7 @@ internal class Scanner(
     val expired = judged.expired(clock())
     val wanted =
       sources.filter {
-        val asked = if (only != null) it.id == only else !judged.excludes(it.id) || it.id in expired
+        val asked = if (only != null) it.id in only else !judged.excludes(it.id) || it.id in expired
         asked && it.id !in now.sources && it.id !in run?.slow.orEmpty()
       }
     val before = store.state.value.probes(manga)

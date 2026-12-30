@@ -44,6 +44,9 @@ internal data class Judged(val excluded: Map<String, Exclusion> = emptyMap(), va
     return Judged(if (next == null) excluded else excluded + (source to next), pins + (source to Pin(now)))
   }
 
+  /** The next read decides it, not the user. */
+  fun unpin(source: String, now: Long) = if (byHand(source)) copy(pins = pins + (source to Pin(now, now))) else this
+
   /** After a read of [source] found [probe]; [before] is what the last one did. */
   fun judge(source: String, probe: Probe, before: Probe?, read: Int, chosen: String?, now: Long): Judged {
     if (byHand(source)) return this

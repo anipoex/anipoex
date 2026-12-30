@@ -96,7 +96,7 @@ internal class EngineLibraryScan(
         launch {
           try {
             val called = titles(id).ifEmpty { return@launch }
-            tally.add(id, sources.scan(id, searchTitles(called), run = run) { if (it <= TAIL) tail.complete() })
+            tally.add(id, sources.scan(id, called, run = run) { if (it <= TAIL) tail.complete() })
           } finally {
             tail.complete()
             now -= id
@@ -143,7 +143,7 @@ internal class EngineLibraryScan(
     if (sources.noSources) return tell("No sources installed")
     val called = titles(manga).ifEmpty { return }
     scope.launch {
-      val scan = sources.scan(manga, searchTitles(called), run = Run(everything, slowAfter = null))
+      val scan = sources.scan(manga, called, run = Run(everything, slowAfter = null))
       when (scan.end) {
         ScanEnd.Recent -> tell("Checked recently")
         ScanEnd.Offline -> tell(OFFLINE)

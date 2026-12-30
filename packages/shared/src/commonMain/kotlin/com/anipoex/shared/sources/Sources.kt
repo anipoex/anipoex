@@ -13,7 +13,13 @@ enum class Remedy(val label: String) {
 }
 
 /** Said where the chapters would be. */
-data class Notice(val title: String, val description: String, val remedy: Remedy?)
+data class Notice(
+  val title: String,
+  val description: String,
+  val remedy: Remedy?,
+  /** Offers `searchTitles` in the chosen source, under this name. */
+  val search: String? = null,
+)
 
 data class SourceRow(
   val source: SourceItem,
@@ -222,6 +228,12 @@ interface Sources {
   /** For when the sources are about to show: it can start the engine. */
   fun loadIcons()
 
-  /** The manga's page in the source, else its home; else [problems] says so. */
-  suspend fun website(source: String): String?
+  /** Makes the result at [url] the manga's page in [source]; the sources that found the same title follow. */
+  fun match(source: String, url: String): Job
+
+  /** Back to finding the manga by its titles. */
+  fun unmatch(source: String): Job
+
+  /** That of the result at [page], or the manga's own in the source, else its home; else [problems] says so. */
+  suspend fun website(source: String, page: String? = null): String?
 }

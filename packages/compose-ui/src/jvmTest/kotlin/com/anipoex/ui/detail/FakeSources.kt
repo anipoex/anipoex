@@ -113,5 +113,9 @@ internal class FakeSources : Sources {
 
   override fun loadIcons() = Unit
 
-  override suspend fun website(source: String) = "https://example.org/$source"
+  override fun match(source: String, url: String) = ask("match $source $url")
+
+  override fun unmatch(source: String) = ask("unmatch $source")
+
+  override suspend fun website(source: String, page: String?) = "https://example.org/$source${page.orEmpty()}"
 }

@@ -76,13 +76,14 @@ internal data class Searching(
   /** The page each source matched before. */
   val matched: Map<String, SourceManga> = emptyMap(),
 ) {
-  fun rail(source: String): Rail? {
+  fun rail(source: String, manual: ManualMatch?): Rail? {
     val now = results[source] ?: return null
-    val current = matched[source]
+    val current = manual?.page ?: matched[source]
     val first =
       current?.let {
         val cover = it.thumbnailUrl ?: now.mangas.find { found -> found.url == it.url }?.thumbnailUrl
-        RailCard(it.url, it.title, cover, Mark.Current)
+        val mark = if (manual?.byTitle == true) Mark.ByTitle else Mark.Current
+        RailCard(it.url, it.title, cover, mark, removable = manual != null)
       }
     val others =
       now.mangas
@@ -104,6 +105,8 @@ internal class TitleSearch(
   /** Every title of the manga. */
   private val titlesOf: (manga: Int) -> List<String>,
   private val matchOf: suspend (manga: Int, source: String) -> SourceManga?,
+  /** A page of results arrived. */
+  private val onFound: (manga: Int, source: String) -> Unit,
 ) {
   private val mutableState = MutableStateFlow<Searching?>(null)
 
@@ -162,6 +165,7 @@ internal class TitleSearch(
             Results(mangas, page, more = more, similar = bestSimilar(mangas, titlesOf(manga))?.url)
           }
         }
+        if (found != null) onFound(manga, source)
       }
   }
 
