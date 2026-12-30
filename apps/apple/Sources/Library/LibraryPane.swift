@@ -182,6 +182,9 @@ private struct MangaListPage: View {
       #else
         .onExitCommand { model.selection = .none }
       #endif
+    } else {
+      // With no view at all nothing appears, and the list is never asked for.
+      Color.clear
     }
   }
 
