@@ -24,11 +24,13 @@ import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.TokenStore
 import com.anipoex.shared.sources.EngineSources
 import com.anipoex.shared.sources.Files
+import com.anipoex.shared.sources.NewsReader
 import com.anipoex.shared.sources.SourceSettings
 import com.anipoex.shared.sources.SourceStore
 import com.anipoex.shared.sources.Sources
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
 
 const val APP_NAME = "Anipoex Next"
@@ -40,7 +42,15 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
 
   val session = Session(store, clientId, aniList, scope)
 
-  private val lists = AniListLibrary(aniList, session, saved, scope)
+  private val extensions = Extensions(engine)
+  private val installed = EngineCatalog(extensions, RepoReader(secureHttp()), saved, scope)
+  val catalog: Catalog = installed
+  val sourceSettings = SourceSettings(saved, installed.installed, scope)
+  private val sourceFiles = Files(folder.toPath() / "sources")
+  private val sourceStore = SourceStore(saved, sourceFiles, scope)
+  private val news = NewsReader(sourceStore, sourceFiles, installed.installed, scope)
+
+  private val lists = AniListLibrary(aniList, session, saved, scope, news = news::of)
   val library: Library = lists
   val details: Details = AniListDetails(aniList, session, lists, scope)
   val reviews: Reviews = AniListReviews(aniList, session, details, scope)
@@ -49,16 +59,11 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
   val threads: Threads = forum
   val openThread: OpenThread = AniListOpenThread(aniList, session, forum, scope)
 
-  private val extensions = Extensions(engine)
-  private val installed = EngineCatalog(extensions, RepoReader(secureHttp()), saved, scope)
-  val catalog: Catalog = installed
-  val sourceSettings = SourceSettings(saved, installed.installed, scope)
-  private val sourceFiles = Files(folder.toPath() / "sources")
   val sources: Sources =
     EngineSources(
       extensions,
       installed.installed,
-      SourceStore(saved, sourceFiles, scope),
+      sourceStore,
       sourceFiles,
       sourceSettings.state,
       opened = details.state.map { it.manga },
@@ -71,4 +76,8 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
 
   val listOptions = SavedListOptions(saved)
   val panes = SavedPanes(saved)
+
+  init {
+    scope.launch { news.changes.collect { lists.newsChanged() } }
+  }
 }

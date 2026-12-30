@@ -49,6 +49,9 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
   private val mutableState = MutableStateFlow(Kept(matches = readMatches()))
   val state: StateFlow<Kept> = mutableState
 
+  /** What is being read now, by manga; one with nothing running isn't here. */
+  val scans = MutableStateFlow<Map<Int, Scan>>(emptyMap())
+
   private val loading =
     scope.async {
       val read =

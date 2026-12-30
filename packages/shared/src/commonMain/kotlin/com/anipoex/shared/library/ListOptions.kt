@@ -24,6 +24,7 @@ enum class Tri(val label: String) {
 
 enum class SortBy(val label: String) {
   Title("Alphabetical"),
+  Unread("Unread"),
   Chapters("Total chapters"),
   Updated("Last updated"),
   Added("Date added"),
@@ -40,6 +41,7 @@ private const val NARROWEST = 3
 private const val CELL = 150
 
 data class ListOptions(
+  val unread: Tri = Tri.Any,
   val started: Tri = Tri.Any,
   val completed: Tri = Tri.Any,
   val sort: SortBy = SortBy.Title,
@@ -50,9 +52,9 @@ data class ListOptions(
   /** A library narrowed by the detail beside it shows rows, not covers. */
   val narrowAsRows: Boolean = true,
 ) {
-  val filtered = started != Tri.Any || completed != Tri.Any
+  val filtered = listOf(unread, started, completed).any { it != Tri.Any }
 
-  fun unfiltered(): ListOptions = copy(started = Tri.Any, completed = Tri.Any)
+  fun unfiltered(): ListOptions = copy(unread = Tri.Any, started = Tri.Any, completed = Tri.Any)
 
   /** The order in use turns around; a new one starts in its natural direction. */
   fun sortedBy(by: SortBy): ListOptions =
@@ -79,6 +81,7 @@ class SavedListOptions(private val saved: Saved) {
     }
     val device = buildJsonObject {
       putJsonObject("filters") {
+        put("unread", options.unread.stored)
         put("started", options.started.stored)
         put("completed", options.completed.stored)
       }
@@ -100,6 +103,7 @@ class SavedListOptions(private val saved: Saved) {
     val order = device["sort"] as? JsonObject
     val sort = order.choice("by") ?: SortBy.Title
     return ListOptions(
+      unread = filters.choice("unread") ?: Tri.Any,
       started = filters.choice("started") ?: Tri.Any,
       completed = filters.choice("completed") ?: Tri.Any,
       sort = sort,

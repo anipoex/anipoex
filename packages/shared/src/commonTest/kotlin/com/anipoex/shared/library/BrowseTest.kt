@@ -3,9 +3,11 @@ package com.anipoex.shared.library
 import com.anipoex.shared.library.SortBy.Chapters
 import com.anipoex.shared.library.SortBy.Score
 import com.anipoex.shared.library.SortBy.Title
+import com.anipoex.shared.sources.News
 import com.anipoex.shared.tracking.TrackingForm
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 private fun manga(
@@ -88,6 +90,33 @@ class BrowseTest {
     val list = listOf(manga(3, "b", score = 7.0), manga(2, "a", score = 7.0), manga(1, "b", score = 7.0))
     val sorted = list.browse("", null, ListOptions(sort = Score, ascending = false))
     assertEquals(listOf(2, 1, 3), sorted.map { it.id })
+  }
+
+  @Test
+  fun newChaptersFilterAndSort() {
+    val list = listOf(manga(1, "a"), manga(2, "b", total = 10), manga(3, "c"), manga(4, "d"))
+    val news = mapOf(2 to News(unread = 0, latest = 3.0), 3 to News(unread = 5, latest = 40.0), 4 to News(unread = 2, latest = 7.0))
+    fun titles(options: ListOptions) = list.browse("", null, options) { id, _ -> news[id] ?: News() }.joinToString("") { it.title }
+    assertEquals("cd", titles(ListOptions(unread = Tri.Include)))
+    assertEquals("ab", titles(ListOptions(unread = Tri.Exclude)), "unknown isn't unread")
+    assertEquals("cdba", titles(ListOptions().sortedBy(SortBy.Unread)))
+    assertEquals("bdca", titles(ListOptions(sort = SortBy.Unread)))
+    assertEquals("dbca", titles(ListOptions(sort = Chapters)), "without a total, the latest in its source")
+  }
+
+  @Test
+  fun aCardSaysWhatIsNew() {
+    val card = manga(1, "Title", read = 12).item
+    assertEquals(card, card.with(News(ahead = 3)))
+    val new = card.with(News(unread = 4, ahead = 3))
+    assertEquals("Title, Releasing, 12 chapters read, 4 unread", new.spoken)
+    assertFalse(new.ahead, "only once its source has no more")
+    val behind = card.with(News(unread = 0, ahead = 1, scanning = true))
+    assertEquals(
+      "Title, Releasing, 12 chapters read, up to date, another source has 1 more chapter, scanning sources",
+      behind.spoken,
+    )
+    assertEquals(Triple(0, true, true), Triple(behind.unread, behind.ahead, behind.scanning))
   }
 
   @Test

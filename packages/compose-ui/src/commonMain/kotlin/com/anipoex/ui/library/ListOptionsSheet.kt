@@ -31,6 +31,7 @@ import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_downward
 import com.anipoex.ui.resources.arrow_upward
 import com.anipoex.ui.resources.calendar_today
+import com.anipoex.ui.resources.fiber_new
 import com.anipoex.ui.resources.menu_book
 import com.anipoex.ui.resources.sort_by_alpha
 import com.anipoex.ui.resources.star
@@ -43,6 +44,7 @@ private val SortBy.icon
   get() =
     when (this) {
       SortBy.Title -> Res.drawable.sort_by_alpha
+      SortBy.Unread -> Res.drawable.fiber_new
       SortBy.Chapters -> Res.drawable.menu_book
       SortBy.Updated -> Res.drawable.update
       SortBy.Added -> Res.drawable.calendar_today
@@ -69,8 +71,9 @@ internal fun ListOptionsSheet(
       ) {
         when (tab) {
           OptionsTab.Filter -> {
-            FilterRow("Started", 0, options.started) { onChange(options.copy(started = it)) }
-            FilterRow("Completed", 1, options.completed) { onChange(options.copy(completed = it)) }
+            FilterRow("Unread", 0, options.unread) { onChange(options.copy(unread = it)) }
+            FilterRow("Started", 1, options.started) { onChange(options.copy(started = it)) }
+            FilterRow("Completed", 2, options.completed) { onChange(options.copy(completed = it)) }
           }
           OptionsTab.Sort ->
             SortBy.entries.forEach { by ->
@@ -105,7 +108,7 @@ private fun FilterRow(label: String, index: Int, state: Tri, onChange: (Tri) -> 
   val colors = MaterialTheme.colorScheme
   SegmentedListItem(
     onClick = { onChange(state.next) },
-    shapes = ListItemDefaults.segmentedShapes(index, 2),
+    shapes = ListItemDefaults.segmentedShapes(index, 3),
     Modifier.semantics { stateDescription = state.label },
     leadingContent = {
       TriStateCheckbox(

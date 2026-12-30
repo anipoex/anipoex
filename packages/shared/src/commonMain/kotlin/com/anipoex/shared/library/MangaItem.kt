@@ -1,5 +1,7 @@
 package com.anipoex.shared.library
 
+import com.anipoex.shared.sources.News
+
 enum class Publication(val label: String) {
   Releasing("Releasing"),
   Finished("Finished"),
@@ -22,7 +24,26 @@ data class MangaItem(
   val spoken: String,
   /** The share read, 0 to 1. */
   val fraction: Float?,
-)
+  /** Chapters to read in its source; null when unknown. */
+  val unread: Int? = null,
+  /** Up to date in its source, while another one has more. */
+  val ahead: Boolean = false,
+  /** Its sources are being read. */
+  val scanning: Boolean = false,
+) {
+  internal fun with(news: News): MangaItem {
+    if (news.unread == null && !news.scanning) return this
+    val ahead = news.ahead.takeIf { it > 0 && news.unread == 0 }
+    val said =
+      listOfNotNull(
+        spoken,
+        news.unread?.let { if (it == 0) "up to date" else "$it unread" },
+        ahead?.let { "another source has $it more ${if (it == 1) "chapter" else "chapters"}" },
+        "scanning sources".takeIf { news.scanning },
+      )
+    return copy(spoken = said.joinToString(), unread = news.unread, ahead = ahead != null, scanning = news.scanning)
+  }
+}
 
 internal fun mangaItem(
   id: Int,

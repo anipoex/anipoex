@@ -183,9 +183,10 @@ internal fun switches(
   judged: Judged,
   probes: Map<String, Probe>,
   read: Int,
-): List<SourceSwitch> =
-  readable(sources, judged, probes)
-    .filter { it.id != chosen }
+): List<SourceSwitch> {
+  val readable = readable(sources.map { it.id }, judged, probes).toSet() - chosen
+  return sources
+    .filter { it.id in readable }
     .map { it to probes.getValue(it.id) }
     .sortedWith(compareByDescending<Pair<SourceItem, Probe>> { it.second.reach(read) }.thenByDescending { it.second.latest })
     .take(MAX_SWITCHES)
@@ -193,3 +194,4 @@ internal fun switches(
       val ahead = if (own == null) 0 else probe.reach(read) - maxOf(own, read)
       SourceSwitch(source, "c.${numberText(probe.latest)}", probe.unread(read), ahead.coerceAtLeast(0))
     }
+}

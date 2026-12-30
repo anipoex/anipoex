@@ -22,7 +22,7 @@ class BestTest {
   @Test
   fun aNumberFarFromTheOthersIsSuspicious() {
     fun odd(latest: Double, vararg others: Double, judged: Judged = Judged()) =
-      suspicious("a", sources("abcd"), judged, mapOf("a" to probe(latest)) + "bcd".map { "$it" }.zip(others.map { probe(it) }))
+      "a" in suspicious("abcd".map { "$it" }, judged, mapOf("a" to probe(latest)) + "bcd".map { "$it" }.zip(others.map { probe(it) }))
     assertTrue(odd(63.0, 40.0, 44.0), "past twenty over their median, 42")
     assertFalse(odd(62.0, 40.0, 44.0))
     assertFalse(odd(500.0, 40.0), "one other says nothing")
@@ -41,7 +41,7 @@ class BestTest {
         "e" to probe(40.0),
         "f" to probe(42.0),
       )
-    assertEquals("de", readable(sources("abcdefg"), leavingOut("f"), probes).joinToString("") { it.id })
+    assertEquals("de", readable("abcdefg".map { "$it" }, leavingOut("f"), probes).joinToString(""))
     assertEquals("d", best(sources("abcdefg"), leavingOut("f"), probes, ranking()))
     assertNull(best(sources("bc"), Judged(), probes, ranking()))
   }

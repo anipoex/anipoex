@@ -69,12 +69,12 @@ final class LibraryModel: Searchable {
 
 extension ListOptions {
   func with(
-    started: Tri? = nil, completed: Tri? = nil, density: Int32? = nil, title: TitlePosition? = nil,
-    narrowAsRows: Bool? = nil
+    unread: Tri? = nil, started: Tri? = nil, completed: Tri? = nil, density: Int32? = nil,
+    title: TitlePosition? = nil, narrowAsRows: Bool? = nil
   ) -> ListOptions {
     doCopy(
-      started: started ?? self.started, completed: completed ?? self.completed, sort: sort,
-      ascending: ascending, density: density ?? self.density, title: title ?? self.title,
+      unread: unread ?? self.unread, started: started ?? self.started, completed: completed ?? self.completed,
+      sort: sort, ascending: ascending, density: density ?? self.density, title: title ?? self.title,
       narrowAsRows: narrowAsRows ?? self.narrowAsRows)
   }
 }

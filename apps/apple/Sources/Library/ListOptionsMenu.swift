@@ -129,6 +129,7 @@ private struct FilterChoices: View {
       Text("All genres").tag(String?.none)
       ForEach(model.library.genres(list: list), id: \.self) { Text($0).tag(String?.some($0)) }
     }
+    tri("Unread", "sparkles", options.unread) { options.with(unread: $0) }
     tri("Started", "book", options.started) { options.with(started: $0) }
     tri("Completed", "flag.checkered", options.completed) { options.with(completed: $0) }
   }
@@ -198,7 +199,7 @@ private struct SortChoices: View {
 
   var body: some View {
     Picker("Sort", selection: sort) {
-      ForEach([SortBy.title, .chapters, .updated, .added, .score], id: \.label) {
+      ForEach([SortBy.title, .unread, .chapters, .updated, .added, .score], id: \.label) {
         Label($0.label, systemImage: $0.symbol).tag($0)
       }
     }
@@ -265,6 +266,7 @@ extension SortBy {
   fileprivate var symbol: String {
     switch self {
     case .title: "textformat.abc"
+    case .unread: "sparkles"
     case .chapters: "book"
     case .updated: "clock"
     case .added: "calendar.badge.plus"

@@ -1,5 +1,7 @@
 package com.anipoex.shared.library
 
+import com.anipoex.shared.sources.News
+
 private val SPACES = Regex("\\s+")
 private val MARKS = Regex("\\p{M}+")
 
@@ -15,7 +17,14 @@ private fun Tri.passes(value: Boolean) = this == Tri.Any || (this == Tri.Include
 private fun Entry.matches(words: List<String>) =
   words.isEmpty() || work.names.any { name -> words.all { it in name } }
 
-internal fun List<Entry>.browse(search: String, genre: String?, options: ListOptions): List<MangaItem> {
+private class Row(val entry: Entry, val news: News)
+
+internal fun List<Entry>.browse(
+  search: String,
+  genre: String?,
+  options: ListOptions,
+  news: (manga: Int, read: Int) -> News = { _, _ -> News() },
+): List<MangaItem> {
   val words = search.lowercase().split(SPACES).filter { it.isNotEmpty() }
   return filter {
       (genre == null || genre in it.work.genres) &&
@@ -23,24 +32,27 @@ internal fun List<Entry>.browse(search: String, genre: String?, options: ListOpt
         options.started.passes(it.form.progress > 0) &&
         options.completed.passes(it.work.publication == Publication.Finished)
     }
+    .map { Row(it, news(it.id, it.form.progress)) }
+    .filter { options.unread.passes((it.news.unread ?: 0) > 0) }
     .sortedWith(order(options))
-    .map { it.item }
+    .map { it.entry.item.with(it.news) }
 }
 
-private fun Entry.value(sort: SortBy): Double? =
+private fun Row.value(sort: SortBy): Double? =
   when (sort) {
     SortBy.Title -> null
-    SortBy.Chapters -> work.chapters?.toDouble()
-    SortBy.Updated -> updatedAt?.toDouble()
-    SortBy.Added -> createdAt?.toDouble()
-    SortBy.Score -> form.score.takeIf { it > 0 }
+    SortBy.Unread -> news.unread?.toDouble()
+    SortBy.Chapters -> entry.work.chapters?.toDouble() ?: news.latest
+    SortBy.Updated -> entry.updatedAt?.toDouble()
+    SortBy.Added -> entry.createdAt?.toDouble()
+    SortBy.Score -> entry.form.score.takeIf { it > 0 }
   }
 
 /** What is missing goes last both ways; ties go by title, then id. */
-private fun order(options: ListOptions): Comparator<Entry> {
-  val byTitle = missingLast<Entry, String>(options.ascending || options.sort != SortBy.Title) { it.work.sortTitle }
-  val byValue = missingLast<Entry, Double>(options.ascending) { it.value(options.sort) }
-  return (if (options.sort == SortBy.Title) byTitle else byValue.then(byTitle)).thenBy { it.id }
+private fun order(options: ListOptions): Comparator<Row> {
+  val byTitle = missingLast<Row, String>(options.ascending || options.sort != SortBy.Title) { it.entry.work.sortTitle }
+  val byValue = missingLast<Row, Double>(options.ascending) { it.value(options.sort) }
+  return (if (options.sort == SortBy.Title) byTitle else byValue.then(byTitle)).thenBy { it.entry.id }
 }
 
 private fun <T, V : Comparable<V>> missingLast(ascending: Boolean, value: (T) -> V?): Comparator<T> {

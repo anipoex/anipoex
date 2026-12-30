@@ -10,7 +10,7 @@ class ListOptionsTest {
   @Test
   fun optionsSurviveARestart() {
     val chosen =
-      ListOptions(Tri.Exclude, Tri.Include, SortBy.Score, true, -1, TitlePosition.Over, narrowAsRows = false)
+      ListOptions(Tri.Include, Tri.Exclude, Tri.Include, SortBy.Score, true, -1, TitlePosition.Over, narrowAsRows = false)
     val saved = Memory()
     SavedListOptions(saved).set(chosen)
     assertEquals(chosen, SavedListOptions(saved).state.value)
@@ -25,7 +25,7 @@ class ListOptionsTest {
       ListOptions(started = Tri.Include, title = TitlePosition.Below),
       read(
         "mangaList" to """{"density":4,"title":"below"}""",
-        "device.mangaList" to """{"filters":{"started":"include","completed":true},"sort":{"by":"unread"}}""",
+        "device.mangaList" to """{"filters":{"started":"include","completed":true},"sort":{"by":"downloaded"}}""",
       ),
     )
     assertEquals(

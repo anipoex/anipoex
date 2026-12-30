@@ -376,6 +376,9 @@ class LibraryPaneTest {
     shortcuts.tryEmit(Shortcut.Tab)
     waitForIdle()
     onNodeWithText("Started").assertIsDisplayed()
+    onNodeWithText("Unread").performClick()
+    waitForIdle()
+    assertEquals(Tri.Include, options.state.value.unread)
   }
 
   @Test

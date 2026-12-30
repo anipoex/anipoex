@@ -7,6 +7,7 @@ import com.anipoex.shared.anilist.TokenRefused
 import com.anipoex.shared.anilist.wait
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.SessionState
+import com.anipoex.shared.sources.News
 import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.Edits
 import com.anipoex.shared.tracking.ListStatus
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
@@ -137,6 +139,7 @@ internal class AniListLibrary(
   private val session: Session,
   saved: Saved,
   private val scope: CoroutineScope,
+  private val news: (manga: Int, read: Int) -> News = { _, _ -> News() },
   private val now: () -> Instant = Clock.System::now,
 ) : Library {
   private val mutableState = MutableStateFlow(LibraryState(loading = session.token != null))
@@ -203,7 +206,10 @@ internal class AniListLibrary(
   override fun genres(list: String): List<String> = shelves[list].flatMap { it.work.genres }.distinct().sorted()
 
   override fun browse(list: String, search: String, genre: String?, options: ListOptions): List<MangaItem> =
-    shelves[list].browse(search, genre, options)
+    shelves[list].browse(search, genre, options, news)
+
+  /** What [browse] adds to each manga is another now. */
+  fun newsChanged() = mutableState.update { it.copy(revision = it.revision + 1) }
 
   /** What is known of a manga without asking. */
   fun work(manga: Int): Work? = shelves.find(manga)?.work

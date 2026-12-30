@@ -5,8 +5,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -36,17 +34,13 @@ internal class Scanner(
   private val onLanded: (manga: Int, source: String) -> Unit,
   private val onOffline: () -> Unit,
 ) {
-  private val mutableState = MutableStateFlow<Map<Int, Scan>>(emptyMap())
-  /** By manga; one with nothing running isn't here. */
-  val state: StateFlow<Map<Int, Scan>> = mutableState
-
   private val running = mutableMapOf<Pair<Int, String>, Job>()
   private val turns = mutableMapOf<String, Mutex>()
 
   /** False when there was nothing to read, or no connection. */
   suspend fun scan(manga: Int, titles: Titles, sources: List<SourceItem>, only: String? = null): Boolean {
     store.loaded()
-    val now = state.value[manga] ?: Scan()
+    val now = store.scans.value[manga] ?: Scan()
     if (only == null && now.progress != null) return false
     val judged = store.state.value.judged(manga)
     val expired = judged.expired(clock())
@@ -111,7 +105,7 @@ internal class Scanner(
   }
 
   private fun change(manga: Int, change: (Scan) -> Scan) =
-    mutableState.update {
+    store.scans.update {
       val next = change(it[manga] ?: Scan())
       if (next == Scan()) it - manga else it + (manga to next)
     }

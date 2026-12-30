@@ -78,7 +78,7 @@ internal class EngineSources(
 
   private val known = MutableStateFlow(Known())
   override val state: StateFlow<SourcesState> =
-    combine(combine(known, store.state, scanner.state, ::Triple), installed, options, progressed) { now, installed, options, _ ->
+    combine(combine(known, store.state, store.scans, ::Triple), installed, options, progressed) { now, installed, options, _ ->
         shown(now.first, now.second, now.third, installed, options)
       }
       .stateIn(scope, SharingStarted.Eagerly, SourcesState())
@@ -136,7 +136,7 @@ internal class EngineSources(
     val read = ranking.read
     val scan = scans[manga] ?: Scan()
     val offered = offered(installed, chosen?.id)
-    val odd = offered.filter { suspicious(it.id, offered, judged, probes) }.mapTo(HashSet()) { it.id }
+    val odd = suspicious(offered.map { it.id }, judged, probes)
     fun website(source: SourceItem) =
       source.home != null || probes[source.id]?.matched == true || source.id == match?.sourceId && match.manga != null
     val (out, available) = offered.partition { judged.excludes(it.id) }
@@ -328,7 +328,7 @@ internal class EngineSources(
   /** A scan judging meanwhile would undo it, and the read after it wouldn't start. */
   private fun whenIdle(only: String?, change: (Judged) -> Judged): Job {
     val manga = known.value.manga?.id ?: return nothing()
-    val running = scanner.state.value[manga]?.sources.orEmpty()
+    val running = store.scans.value[manga]?.sources.orEmpty()
     if (if (only == null) running.isNotEmpty() else only in running) return nothing()
     return scope.launch {
       store.judge(manga, change)
