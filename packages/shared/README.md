@@ -34,11 +34,12 @@ What a list entry, a status or a tracking rule *means* is in [okf/](../../okf/in
 
 ## Why the folders repeat
 
-The same names appear once per system, but the code doesn't. Each app gets `commonMain` and the one folder of its system:
+The same names appear once per system, but the code doesn't. Each app gets `commonMain` and the folder of its system; Android and Windows also share `javaMain`:
 
 | Folder | Holds |
 |---|---|
 | `commonMain` | The logic, for every system. Almost everything is here. |
+| `javaMain` | What Android and Windows do alike, since both run on Java |
 | `androidMain` | The few lines only Android does differently |
 | `appleMain` | The same for Mac, iPad and iPhone, and what lets Swift follow a state |
 | `jvmMain` | The same for Windows, and the process that runs extensions there |
@@ -73,16 +74,16 @@ sequenceDiagram
 | A rule, an order or a text both interfaces need | `commonMain`, in its folder, with a test in `commonTest` |
 | A question to AniList | A `.graphql` in `commonMain/graphql` and a function in `AniList.kt` that returns one of our types: the generated ones stay inside the package |
 | Files of the app, hashes or gzip | `commonMain`, with [Okio](https://square.github.io/okio/), which Apollo already brings |
-| The same small thing, with another API on each system | `expect` in `commonMain` and an `actual` per system |
+| The same small thing, with another API on each system | `expect` in `commonMain` and an `actual` per system: one in `javaMain` when Android and Windows can share it |
 | Something the app has to hand over: secure storage, a folder the user picked, the engine | An interface in `commonMain`, like `TokenStore`, `Saved` or `Engine` |
 | A state Swift has to follow | A `watch` in `appleMain`, since Swift can't collect a flow |
 | Anything drawn | Not here |
 
-Android and Windows repeat two tiny files, `Day` and `Decomposed`, because both run on Java. A folder for the two isn't worth its setup while that is all they share: files work in `commonMain`, and the Java that runs extensions is already shared in [extension-runtime](../extension-runtime).
+The Java that runs extensions isn't in `javaMain`: it is in [extension-runtime](../extension-runtime).
 
 ## Good to know
 
 - Call it from the main thread. Only `Library.genres` and `Library.browse` may leave it.
 - The schema is the Expo app's, [`schema.graphql`](../../apps/expo/schema.graphql).
-- The build reads the AniList addresses and client ids from `.env.local` at the repo root: see [CONTRIBUTING.md](../../CONTRIBUTING.md#-build-and-run).
+- The build reads the AniList addresses and the AniList and GitHub client ids from `.env.local` at the repo root: see [CONTRIBUTING.md](../../CONTRIBUTING.md#-build-and-run).
 - Run the tests with `moon run shared:test`.

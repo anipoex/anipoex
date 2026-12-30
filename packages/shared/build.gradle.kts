@@ -15,6 +15,7 @@ val generateEnv by tasks.registering {
       "ANILIST_AUTHORIZE_URL",
       "ANILIST_CLIENT_ID_NATIVE",
       "ANILIST_CLIENT_ID_WEB",
+      "GITHUB_CLIENT_ID",
     )
   inputs.property("text", text)
   outputs.dir(output)
@@ -69,6 +70,9 @@ kotlin {
         implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.10.0")
       }
     }
+    // Both run on Java, and have the OkHttp that comes with Apollo.
+    androidMain { kotlin.srcDir("src/javaMain/kotlin") }
+    jvmMain { kotlin.srcDir("src/javaMain/kotlin") }
     commonTest.dependencies {
       implementation(kotlin("test"))
       implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")

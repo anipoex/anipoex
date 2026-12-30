@@ -7,8 +7,8 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 
-fun tokenStore(): TokenStore =
-  if (onWindows) DpapiTokenStore(File(appData, "session")) else DevelopmentTokenStore(File(appData, "session"))
+fun tokenStore(name: String): TokenStore =
+  File(appData, name).let { if (onWindows) DpapiTokenStore(it) else DevelopmentTokenStore(it) }
 
 /** Encrypted by Windows for this user account. */
 private class DpapiTokenStore(private val file: File) : TokenStore {

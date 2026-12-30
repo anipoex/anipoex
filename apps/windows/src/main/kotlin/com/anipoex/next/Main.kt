@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 
 fun main() {
   val saved = SavedFile(File(appData, "options.properties"))
-  val anipoex = Anipoex(tokenStore(), saved, Env.ANILIST_CLIENT_ID_WEB, appData.path, extensionEngine())
+  val anipoex = Anipoex(tokenStore("session"), saved, Env.ANILIST_CLIENT_ID_WEB, appData.path, extensionEngine())
   val signIn = LoopbackSignIn()
   val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
 

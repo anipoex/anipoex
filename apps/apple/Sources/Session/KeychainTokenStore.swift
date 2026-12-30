@@ -1,11 +1,15 @@
 import Foundation
 import Shared
 
-/// The same entry as the Expo app, so replacing it keeps the session.
+/// The Expo app's entries, so replacing it keeps its sessions.
 ///
 /// See https://github.com/expo/expo/tree/main/packages/expo-secure-store/ios
 final class KeychainTokenStore: TokenStore {
-  private let account = Data("anilist_access_token".utf8)
+  private let account: Data
+
+  init(_ name: String) {
+    account = Data(name.utf8)
+  }
 
   private var entry: [CFString: Any] {
     [

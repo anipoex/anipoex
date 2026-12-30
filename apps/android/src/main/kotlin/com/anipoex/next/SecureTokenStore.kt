@@ -17,18 +17,18 @@ private const val PROVIDER = "AndroidKeyStore"
 private const val CIPHER = "AES/GCM/NoPadding"
 private const val SERVICE = "key_v1"
 private const val ALIAS = "$CIPHER:$SERVICE:keystoreUnauthenticated"
-private const val ENTRY = "$SERVICE-anilist_access_token"
 
 /**
- * Same place and format as the Expo app, so replacing it keeps the session.
+ * The Expo app's entries, so replacing it keeps its sessions.
  *
  * @see https://github.com/expo/expo/tree/main/packages/expo-secure-store/android
  */
-class SecureTokenStore(context: Context) : TokenStore {
+class SecureTokenStore(context: Context, name: String) : TokenStore {
+  private val entry = "$SERVICE-$name"
   private val preferences = context.getSharedPreferences("SecureStore", Context.MODE_PRIVATE)
 
   override fun read(): String? {
-    val saved = preferences.getString(ENTRY, null) ?: return null
+    val saved = preferences.getString(entry, null) ?: return null
     // An entry outlives its key after a reinstall or a restored backup.
     return try {
       val item = JSONObject(saved)
@@ -44,8 +44,8 @@ class SecureTokenStore(context: Context) : TokenStore {
   override fun write(token: String?): Boolean =
     try {
       val item = token?.let { encrypt(it).toString() }
-      preferences.edit(commit = true) { putString(ENTRY, item) }
-      preferences.getString(ENTRY, null) == item
+      preferences.edit(commit = true) { putString(entry, item) }
+      preferences.getString(entry, null) == item
     } catch (_: Exception) {
       false
     }

@@ -19,7 +19,7 @@ final class AppModel {
     // Of this app alone: outside the sandbox every Mac app shares the parent.
     let folder = URL.applicationSupportDirectory.appending(path: Bundle.main.bundleIdentifier!)
     let anipoex = Anipoex(
-      store: KeychainTokenStore(), saved: SavedDefaults(),
+      store: KeychainTokenStore("anilist_access_token"), saved: SavedDefaults(),
       clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE, folder: folder.path(percentEncoded: false),
       engine: AppEngine())
     session = SessionModel(session: anipoex.session)
