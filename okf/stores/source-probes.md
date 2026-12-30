@@ -39,5 +39,8 @@ the message was kept have none and offer nothing until the next read.
 Mirrors the plugin's `probes` map and its gist file `seanime-msu-probes.json`. Survives
 sign-out and [syncs](sync-meta.md), except a probe that failed, which stays on its device.
 
+The native apps keep them in one JSON file and write them only when the chosen source is read: they
+don't scan or exclude yet, so a source never picked shows *not scanned*.
+
 `key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
 records stored before keys read unchanged.

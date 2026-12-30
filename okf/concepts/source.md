@@ -95,4 +95,9 @@ is stable across launches.
   detail shows an "Open on <source>" button next to the source picker once the manga has a
   match; it opens the manga's page on that source's site, or says it couldn't.
 
+In the native apps the detail's chapters have a button named after the chosen source: it opens the
+source sheet, and its arrow a menu to refresh, open the website or change to another source that
+found the manga, with a dot when one of those has more chapters. Exclusions, scans, the user's language order (they use the device's language first)
+and the search by hand aren't there yet.
+
 Sources come only from [extensions](extension.md); the app ships none of its own.

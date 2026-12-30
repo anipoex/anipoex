@@ -48,5 +48,9 @@ a source again instead of failing to load chapters. [Excluding](../concepts/sour
 Deselecting it stores `{ deselected: true }`: no source is chosen, opening the detail picks none and the list shows no `+N`, until
 the user picks a source or a scan does as it would with none chosen; it syncs like a pick by hand. Survives sign-out (it is not cleared) and [syncs](sync-meta.md) when picked by hand; a scan's pick stays on its device.
 
+The native apps keep the same record under the same key, and leave alone the entries they can't read. They
+have no manual matches to learn titles from and don't scan yet, so every pick is the user's. Changing source
+from the detail's menu says "Switched to <source>" for a few seconds, with *Undo*.
+
 `key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
 records stored before keys read unchanged.
