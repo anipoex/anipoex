@@ -26,6 +26,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okio.FileSystem
+import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
 import okio.SYSTEM
@@ -52,7 +53,17 @@ abstract class SourcesSetup {
   internal val folder: Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sources-${Random.nextLong()}"
 
   /** Only one, as in the app: two would write over each other. */
-  internal val files by lazy { Files(folder) }
+  internal val files by lazy { Files(folder, disk) }
+
+  /** By a file's name, what happens just before it is in place. */
+  internal val onWrite = mutableMapOf<String, () -> Unit>()
+  private val disk =
+    object : ForwardingFileSystem(FileSystem.SYSTEM) {
+      override fun atomicMove(source: Path, target: Path) {
+        onWrite.remove(target.name)?.invoke()
+        super.atomicMove(source, target)
+      }
+    }
   internal val opened = MutableStateFlow<MangaDetail?>(null)
   internal val progress = MutableStateFlow(0)
   internal val installed = MutableStateFlow(listOf(extension("a"), extension("b")))

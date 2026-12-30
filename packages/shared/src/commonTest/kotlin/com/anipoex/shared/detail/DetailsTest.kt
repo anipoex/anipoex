@@ -79,7 +79,7 @@ class DetailsTest {
 
   private val seasons = mutableListOf<Pair<Int, Season>>()
 
-  private class App(val library: AniListLibrary, val details: Details) {
+  private class App(val session: Session, val library: AniListLibrary, val details: Details) {
     suspend fun settled() = details.state.first { !it.loading }
   }
 
@@ -88,7 +88,8 @@ class DetailsTest {
     val session = Session(MemoryStore("abc"), "5", client, backgroundScope)
     val library = AniListLibrary(client, session, Notes(), backgroundScope)
     library.state.first { it.lists.isNotEmpty() && !it.refreshing }
-    return App(library, AniListDetails(client, session, library, { id, chain -> seasons += id to chain.season }, backgroundScope))
+    val details = AniListDetails(client, session, library, { id, chain -> seasons += id to chain.season }, backgroundScope)
+    return App(session, library, details)
   }
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 10.seconds, testBody = body)
@@ -150,6 +151,19 @@ class DetailsTest {
     app.details.retry()!!.join()
     assertEquals(1, seasons.size)
     assertFalse(app.details.state.value.failed)
+  }
+
+  /** What it has by then would replace all that is stored. */
+  @Test
+  fun signingOutHalfwayKeepsNoSeason() = test {
+    val app = open()
+    detail = {
+      app.session.signOut()
+      page(more = relations(related("PREQUEL", 2, 81)))
+    }
+    app.details.open(1)
+    app.details.retry()!!.join()
+    assertEquals(emptyList(), seasons)
   }
 
   @Test

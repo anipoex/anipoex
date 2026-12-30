@@ -82,11 +82,12 @@ internal class SourceReader(
   private suspend fun keep(manga: Int, source: String, at: SourceManga, chapters: List<Chapter>): ProbeRead {
     val answer = StoredChapters(at, chapters)
     val listed = rows(answer)
-    val count = store.state.value.count(manga, source, at.title, listed, clock())
-    val rows = listed.inSeason(count)
-    if (letsGo(manga, source, at.url, rows)) return ProbeRead.NoMatch
+    fun count() = store.state.value.count(manga, source, at.title, listed, clock())
+    if (letsGo(manga, source, at.url, listed.inSeason(count()))) return ProbeRead.NoMatch
     files.keep(manga, source, answer)
-    return ProbeRead.Chapters(rows, count)
+    // Again: a change of offset during the write recounts only what was read before.
+    val count = count()
+    return ProbeRead.Chapters(listed.inSeason(count), count)
   }
 
   /**

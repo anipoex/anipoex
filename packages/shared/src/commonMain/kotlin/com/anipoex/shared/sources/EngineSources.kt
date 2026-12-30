@@ -176,6 +176,7 @@ internal class EngineSources(
         val scanning = it.id in scan.sources
         val probe = probes[it.id]?.takeIf { _ -> kept.isCounted(manga, it.id) }
         val earlier = probe?.onlyEarlier == true
+        val ownOffset = it.id in kept.offsets(manga)
         val status = sourceStatus(probe, read, clock(), it.id in odd).run { if (earlier) copy(chapter = null) else this }
         SourceRow(
           source = it,
@@ -188,7 +189,8 @@ internal class EngineSources(
           challenged = it.id in kept.challenged,
           unmatched = probes[it.id]?.run { !matched && !errored } == true,
           rail = searching?.rail(it.id, manual[it.id]),
-          offsetEditable = hasPage(it) && (numbersOn || it.id in kept.offsets(manga)),
+          // One set by hand can be undone though the last read failed.
+          offsetEditable = hasPage(it) && (numbersOn || ownOffset) || ownOffset && probes[it.id]?.errored == true,
           onlyEarlier = earlier,
         )
       }.sortedBy { it.rail.place }
@@ -634,8 +636,10 @@ internal class EngineSources(
           if (reader.letsGo(manga, source.id, at.url, listed.rows)) return@launch lose(page)
           // Kept before it shows, so changing source and back never asks again.
           if (!store.state.value.judged(manga).excludes(source.id)) files.keep(manga, source.id, answer)
-          record(manga, source, ProbeRead.Chapters(listed.rows, listed.count))
-          list(page) { listed }
+          // The offset may have changed during the write.
+          val now = listed.copy(count = count(page, listed.listed))
+          record(manga, source, ProbeRead.Chapters(now.rows, now.count))
+          list(page) { now }
         }
         .onFailure { problem ->
           val showing = known.value.listed.run { this.page == page && rows.isNotEmpty() }

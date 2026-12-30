@@ -72,7 +72,8 @@ internal class AniListDetails(
     mutableState.value = DetailState(answer?.detail() ?: state.value.manga, failed = answer == null && known == null)
     if (answer == null) return
     try {
-      keepSeason(manga, chain(answer) { id -> session.ask { aniList.prequels(it, id) } })
+      // One question for all: signed out halfway, it would look like there were no more.
+      session.ask { token -> chain(answer) { aniList.prequels(token, it) } }?.let { keepSeason(manga, it) }
     } catch (_: ApolloException) {
       // What is stored stays, and the next visit asks again.
     }

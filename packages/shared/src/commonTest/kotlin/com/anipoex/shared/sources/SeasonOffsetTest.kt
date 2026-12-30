@@ -10,6 +10,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -232,6 +234,41 @@ class SeasonOffsetTest : SourcesSetup() {
     go.complete(Unit)
     scan.join()
     assertEquals(12 to 3.0, probe("a")?.run { offset to latest })
+  }
+
+  /** By then nothing is left to count it again. */
+  @Test
+  fun aChangeOfOffsetWhileAReadIsKeptStands() = runTest {
+    answers["chapters a"] = { page(1..15) }
+    answers["chapters b"] = { page(1..15) }
+    val sources = opened()
+    fun change(source: String) {
+      onWrite["1-$source.json"] = {
+        backgroundScope.launch(Dispatchers.Unconfined) { kept.keepOffset(1, source, 12) }
+      }
+    }
+    change("a")
+    sources.rescan("a").join()
+    assertEquals(12 to 3.0, probe("a")?.run { offset to latest })
+    change("b")
+    sources.choose("b")
+    sources.shows(3, 2, 1)
+    assertEquals(12 to 3.0, probe("b")?.run { offset to latest })
+  }
+
+  @Test
+  fun anOwnOffsetCanBeChangedAfterAFailedRead() = runTest {
+    answers["chapters a"] = { page(1..15) }
+    val sources = opened()
+    sources.rescan("a").join()
+    sources.keepOffset("a", 12).join()
+    sources.choose("b")
+    answers["chapters a"] = { error("Down") }
+    answers["search a"] = { error("Down") }
+    sources.rescan("a").join()
+    val row = sources.wait { it.label("a") == "error" }.sources.first { it.source.id == "a" }
+    assertFalse(row.chosen)
+    assertTrue(row.offsetEditable)
   }
 
   @Test
