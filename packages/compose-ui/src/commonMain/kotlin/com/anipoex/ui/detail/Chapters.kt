@@ -61,12 +61,12 @@ import com.anipoex.ui.shell.open
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
-/** Those of the chosen source, in its order; [total] is how many AniList says there are. */
+/** Those of the chosen source, in its order; [total] is AniList's count. */
 internal fun LazyListScope.chapters(state: SourcesState, total: Int?, sources: Sources, onChoose: () -> Unit) {
   item("source", "source") {
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
       Text(
-        (total ?: state.chapters.size).takeIf { it > 0 }?.let { if (it == 1) "1 chapter" else "$it chapters" }.orEmpty(),
+        state.counted(total),
         Modifier.weight(1f),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,

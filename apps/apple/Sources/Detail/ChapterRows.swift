@@ -1,0 +1,163 @@
+import Shared
+import SwiftUI
+
+/// The chapters of the chosen source, in its order. As in `CommunityRows`, the
+/// rows have a section of their own.
+struct ChapterRows: View {
+  let model: SourcesModel
+  /// How many AniList says there are.
+  let total: KotlinInt?
+
+  var body: some View {
+    let state = model.state
+    let read = state.progress
+    Section {
+      HStack(spacing: 12) {
+        Text(state.counted(total: total)).font(.app(.caption)).foregroundStyle(.secondary).lineLimit(1)
+          .layoutPriority(2)
+        Spacer(minLength: 0)
+        SourceControl(model: model).layoutPriority(1)
+      }
+      .listRowBackground(Color.clear)
+      .listRowSeparator(.hidden)
+    }
+    Section {
+      ForEach(model.chapters, id: \.id) {
+        ChapterLine(chapter: $0, read: ChaptersKt.isRead(progress: read, number: $0.number))
+      }
+    }
+    Section {
+      Group {
+        if let notice = state.notice {
+          EmptyPage(title: notice.title, message: notice.description_) {
+            if let remedy = notice.remedy {
+              Button(app: remedy.label, font: .app(.subheadline)) { fix(remedy) }
+            }
+          }
+        } else if state.loading {
+          // Tall: a shorter page would scroll back when its tab changes.
+          ProgressView().padding(16).frame(maxWidth: .infinity, minHeight: 600, alignment: .top)
+            .accessibilityLabel("Loading chapters")
+        }
+      }
+      .listRowBackground(Color.clear)
+      .listRowSeparator(.hidden)
+    }
+  }
+
+  private func fix(_ remedy: Remedy) {
+    if remedy == .retry { _ = model.sources.refresh() } else { model.choosing = true }
+  }
+}
+
+private struct ChapterLine: View {
+  let chapter: ChapterRow
+  let read: Bool
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(spacing: 6) {
+        if read { Image(systemName: "checkmark").font(.caption).foregroundStyle(.tint).accessibilityLabel("Read") }
+        Text(chapter.title).font(.app(.callout)).lineLimit(1)
+      }
+      if !chapter.date.isEmpty { Text(chapter.date).font(.app(.caption)).foregroundStyle(.secondary) }
+    }
+    .opacity(read ? 0.64 : 1)
+    .padding(.vertical, 4)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .combine)
+    .listRowBackground(Color.detailRow)
+  }
+}
+
+/// Its name opens every source; the arrow, a menu to change in one step.
+private struct SourceControl: View {
+  let model: SourcesModel
+
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    let name = model.state.chosen?.name ?? "Source"
+    #if os(macOS)
+      Menu {
+        SourceMenu(state: model.state, model: model)
+      } label: {
+        Text(name).font(.app(.body))
+      } primaryAction: {
+        model.choosing = true
+      }
+      .menuStyle(.button)
+      .buttonStyle(.bordered)
+      .fixedSize()
+      .overlay(alignment: .topTrailing) { dot.offset(x: 2, y: -2) }
+      .accessibilityLabel("\(name), \(model.state.switchLabel)")
+    #else
+      HStack(spacing: 0) {
+        Button {
+          model.choosing = true
+        } label: {
+          Text(name).font(.app(.subheadline)).lineLimit(1).padding(.leading, 14).padding(.trailing, 8)
+            .frame(height: 36).contentShape(.rect.inset(by: -4))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows every source")
+        Divider().frame(height: 16)
+        Menu {
+          SourceMenu(state: model.state, model: model)
+        } label: {
+          Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
+            .overlay(alignment: .topTrailing) { dot.offset(x: 5, y: -5) }
+            .frame(width: 40, height: 36).contentShape(.rect.inset(by: -4))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(model.state.switchLabel)
+      }
+      .foregroundStyle(.secondary)
+      .modifier(GlassCapsule())
+    #endif
+  }
+
+  @ViewBuilder private var dot: some View {
+    if model.state.ahead > 0, let good = Tone.good.fill(dark: scheme == .dark) {
+      Circle().fill(good).frame(width: 7, height: 7).allowsHitTesting(false).accessibilityHidden(true)
+    }
+  }
+}
+
+private struct SourceMenu: View {
+  /// Handed over: an open or closed Mac menu doesn't see the model change.
+  let state: SourcesState
+  let model: SourcesModel
+
+  @Environment(\.openURL) private var openURL
+
+  var body: some View {
+    let chosen = state.sources.first(where: \.chosen)
+    Group {
+      if let chosen {
+        Section {
+          Button("Refresh", systemImage: "arrow.clockwise") { _ = model.sources.refresh() }
+          if chosen.website {
+            Button("Open website", systemImage: "safari") { model.openWebsite(chosen.source.id, with: openURL) }
+          }
+        }
+      }
+      Section("Switch to") {
+        if state.switches.isEmpty {
+          Button(chosen == nil ? "No source matched" : "No other source matched") {}.disabled(true)
+        }
+        ForEach(state.switches, id: \.source.id) { other in
+          Button {
+            model.sources.switchTo(source: other.source.id)
+          } label: {
+            Text(other.source.name)
+            Text(other.unread > 0 ? "\(other.chapter) · +\(other.unread)" : other.chapter)
+          }
+          .accessibilityLabel("\(other.source.name), \(other.spoken)")
+        }
+      }
+      Section { Button("More sources…", systemImage: "puzzlepiece.extension") { model.choosing = true } }
+    }
+    .labelStyle(.titleAndIcon)
+  }
+}

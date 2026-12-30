@@ -12,6 +12,10 @@ fun Sources.watchProblems(onProblem: (String) -> Unit) {
   MainScope().launch { problems.collect(onProblem) }
 }
 
+fun Sources.watchSwitched(onSwitch: (String) -> Unit) {
+  MainScope().launch { switched.collect(onSwitch) }
+}
+
 /** Swift 6 can't wait for a `Job` from the main actor. */
 fun Sources.refresh(onDone: () -> Unit) {
   MainScope().launch {

@@ -9,6 +9,7 @@ struct AdaptiveShell: View {
   var body: some View {
     @Bindable var library = app.library
     @Bindable var community = app.community
+    @Bindable var sources = app.sources
     @Bindable var extensions = app.extensions
     GeometryReader { window in
       let compact = PanesKt.isCompact(
@@ -70,11 +71,13 @@ struct AdaptiveShell: View {
     #if os(iOS)
       .sheet(isPresented: $library.choosing) { ListOptionsSheet(model: app.library) }
     #endif
+    .sheet(isPresented: $sources.choosing) { SourcesSheet(model: app.sources) }
     .sheet(isPresented: $library.managing) { ManageListsSheet(model: app.library) }
     .sheet(isPresented: $extensions.managing) { ReposSheet(model: app.extensions) }
     // Here, as a change can fail long after its sheet closed.
     .tell($library.problem, when: !app.library.editing && !app.library.managing)
     .tell($community.problem, when: !app.community.inSheet)
+    .tell($sources.problem, when: !sources.choosing)
     .tell($extensions.problem, when: !extensions.managing)
     // Last, so that the sheets get it too.
     .font(.app(.body))

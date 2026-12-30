@@ -90,6 +90,14 @@ data class SourcesState(
     get() = (chosen?.let { "Reading on ${it.baseName}" } ?: if (progress > 0) "Read" else "Not started") +
       if (progress > 0) " · c.$progress" else ""
 
+  /** [total] is how many AniList says there are; empty when nobody knows. */
+  fun counted(total: Int?): String =
+    when (val count = total ?: chapters.size) {
+      0 -> ""
+      1 -> "1 chapter"
+      else -> "$count chapters"
+    }
+
   fun find(name: String): List<SourceRow> = sources.filter { it.source.name.contains(name.trim(), ignoreCase = true) }
 }
 

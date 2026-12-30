@@ -6,11 +6,12 @@ import SwiftUI
 struct CommunityRows: View {
   let community: CommunityModel
   let manga: Int32
+  let discussing: Bool
 
   @Environment(\.openURL) private var openURL
 
   var body: some View {
-    if community.discussing == manga { discussions } else { reviews }
+    if discussing { discussions } else { reviews }
   }
 
   @ViewBuilder private var reviews: some View {
@@ -83,12 +84,12 @@ private struct Row<Label: View>: View {
     .accessibilityLabel(spoken)
     .accessibilityAddTraits(.isButton)
     .accessibilityAction(.default, action)
-    .listRowBackground(Color.communityRow)
+    .listRowBackground(Color.detailRow)
   }
 }
 
 extension Color {
-  fileprivate static var communityRow: Color {
+  static var detailRow: Color {
     #if os(macOS)
       .clear
     #else

@@ -5,6 +5,7 @@ struct DetailPane: View {
   let library: LibraryModel
   let detail: DetailModel
   let community: CommunityModel
+  let sources: SourcesModel
   let panes: Panes
   let onChange: (Panes) -> Void
 
@@ -20,8 +21,11 @@ struct DetailPane: View {
     let nothing = open == nil && !(panes.manga != nil && lists.loading)
     Group {
       if let page {
-        DetailPage(library: library, detail: detail, community: community, manga: page, panes: panes, nameOut: $nameOut)
-          .id(page.id)
+        DetailPage(
+          library: library, detail: detail, community: community, sources: sources, manga: page, panes: panes,
+          nameOut: $nameOut
+        )
+        .id(page.id)
       } else if nothing {
         EmptyPage(title: "Choose a manga", message: "Its details open here.") {}
       } else if detail.state.failed {
@@ -62,6 +66,7 @@ private struct DetailPage: View {
   let library: LibraryModel
   let detail: DetailModel
   let community: CommunityModel
+  let sources: SourcesModel
   let manga: MangaDetail
   let panes: Panes
   @Binding var nameOut: Bool
@@ -69,7 +74,9 @@ private struct DetailPage: View {
   @State private var scroll = Scroll()
 
   var body: some View {
+    @Bindable var sources = sources
     page.background { Hero(manga: manga, scroll: scroll) }
+      .modifier(UndoBar(said: $sources.switched) { sources.sources.undo() })
       #if os(macOS)
         .overlay(alignment: .top) { BarBack(scroll: scroll) }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -81,8 +88,8 @@ private struct DetailPage: View {
       HStack(spacing: 0) {
         ScrollView { facts.padding(16) }.modifier(Scrolls(scroll: scroll))
         VStack(spacing: 0) {
-          CommunitySwitch(community: community, manga: manga.id).padding(16)
-          list { CommunityRows(community: community, manga: manga.id) }
+          TabSwitch(detail: detail).padding(16)
+          list { rows }
         }
         .frame(maxWidth: .infinity)
       }
@@ -91,15 +98,23 @@ private struct DetailPage: View {
         Section {
           Group {
             facts
-            CommunitySwitch(community: community, manga: manga.id)
+            TabSwitch(detail: detail)
           }
           .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
           .listRowBackground(Color.clear)
           .listRowSeparator(.hidden)
         }
-        CommunityRows(community: community, manga: manga.id)
+        rows
       }
       .modifier(Scrolls(scroll: scroll))
+    }
+  }
+
+  @ViewBuilder private var rows: some View {
+    if detail.tab == .chapters {
+      ChapterRows(model: sources, total: manga.total)
+    } else {
+      CommunityRows(community: community, manga: manga.id, discussing: detail.tab == .discussions)
     }
   }
 
@@ -116,6 +131,11 @@ private struct DetailPage: View {
       #endif
       // The page's own, as beside it.
       .scrollContentBackground(.hidden)
+      .refreshable { await refresh() }
+  }
+
+  private func refresh() async {
+    if detail.tab == .chapters, sources.state.chosen != nil { await sources.refresh() } else { detail.retry() }
   }
 
   private var facts: some View {
@@ -303,42 +323,45 @@ private struct DetailCover: View {
   }
 }
 
-private struct CommunitySwitch: View {
-  let community: CommunityModel
-  let manga: Int32
-
-  private var discussing: Binding<Bool> {
-    Binding(get: { community.discussing == manga }, set: { community.discussing = $0 ? manga : nil })
-  }
+private struct TabSwitch: View {
+  @Bindable var detail: DetailModel
 
   var body: some View {
     #if os(macOS)
-      Segments(name: "Community", first: "Discussions", second: "Reviews", isFirst: discussing)
+      Segments(name: "Shown", labels: DetailTab.allCases.map(\.title), picked: index)
     #else
-      Picker("Community", selection: discussing) {
-        Text("Discussions").tag(true)
-        Text("Reviews").tag(false)
+      Picker("Shown", selection: $detail.tab) {
+        ForEach(DetailTab.allCases, id: \.self) { Text($0.title).tag($0) }
       }
       .pickerStyle(.segmented)
       .labelsHidden()
     #endif
   }
+
+  #if os(macOS)
+    private var index: Binding<Int> {
+      Binding(
+        get: { DetailTab.allCases.firstIndex(of: detail.tab) ?? 0 }, set: { detail.tab = DetailTab.allCases[$0] })
+    }
+  #endif
+}
+
+extension DetailTab {
+  fileprivate var title: String { rawValue.capitalized }
 }
 
 #if os(macOS)
   /// AppKit's, as the Mac's segmented `Picker` takes no font.
   private struct Segments: NSViewRepresentable {
     let name: String
-    let first: String
-    let second: String
-    @Binding var isFirst: Bool
+    let labels: [String]
+    @Binding var picked: Int
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSSegmentedControl {
       let control = NSSegmentedControl(
-        labels: [first, second], trackingMode: .selectOne, target: context.coordinator,
-        action: #selector(Coordinator.pick))
+        labels: labels, trackingMode: .selectOne, target: context.coordinator, action: #selector(Coordinator.pick))
       control.segmentDistribution = .fillEqually
       control.setContentHuggingPriority(.defaultLow, for: .horizontal)
       control.setAccessibilityLabel(name)
@@ -346,15 +369,15 @@ private struct CommunitySwitch: View {
     }
 
     func updateNSView(_ control: NSSegmentedControl, context: Context) {
-      context.coordinator.onPick = { isFirst = $0 }
+      context.coordinator.onPick = { picked = $0 }
       control.font = .app(.body)
-      control.selectedSegment = isFirst ? 0 : 1
+      control.selectedSegment = picked
     }
 
     @MainActor final class Coordinator: NSObject {
-      var onPick: (Bool) -> Void = { _ in }
+      var onPick: (Int) -> Void = { _ in }
 
-      @objc func pick(_ control: NSSegmentedControl) { onPick(control.selectedSegment == 0) }
+      @objc func pick(_ control: NSSegmentedControl) { onPick(control.selectedSegment) }
     }
   }
 #endif

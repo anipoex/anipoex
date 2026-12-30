@@ -20,9 +20,6 @@ final class CommunityModel {
   @ObservationIgnored private var gone: String?
   @ObservationIgnored private var forms = 0
 
-  /// The manga whose discussions show instead of its reviews: here, as a rotation makes its page again.
-  var discussing: Int32?
-
   init(reviews: any Reviews, threads: any Threads, openThread: any OpenThread) {
     source = reviews
     forum = threads

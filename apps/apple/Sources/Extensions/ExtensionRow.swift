@@ -32,7 +32,7 @@ struct ExtensionRow: View {
   private var badges: some View {
     HStack(spacing: 6) {
       Badge(text: item.language.code.uppercased())
-      if item.nsfw { Badge(text: "18+", warns: true) }
+      if item.nsfw { Badge(text: "18+", tone: .bad) }
       Badge(text: item.versions)
     }
     .accessibilityElement()
@@ -71,18 +71,6 @@ struct ExtensionRow: View {
       }
     }
     .labelStyle(.titleAndIcon)
-  }
-}
-
-private struct Badge: View {
-  let text: String
-  var warns = false
-
-  var body: some View {
-    Text(text).font(.app(.caption)).foregroundStyle(warns ? .white : .primary).lineLimit(1).minimumScaleFactor(0.7)
-      .padding(.horizontal, 6)
-      .padding(.vertical, 2)
-      .background(warns ? AnyShapeStyle(.red) : AnyShapeStyle(.fill.tertiary), in: .capsule)
   }
 }
 

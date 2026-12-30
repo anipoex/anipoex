@@ -8,6 +8,7 @@ final class AppModel {
   let library: LibraryModel
   let detail: DetailModel
   let community: CommunityModel
+  let sources: SourcesModel
   let panes: SavedPanes
   let extensions: ExtensionsModel
   /// Which page ⌘F and ⌘R are for.
@@ -24,6 +25,7 @@ final class AppModel {
     library = LibraryModel(library: anipoex.library, options: anipoex.listOptions)
     detail = DetailModel(details: anipoex.details)
     community = CommunityModel(reviews: anipoex.reviews, threads: anipoex.threads, openThread: anipoex.openThread)
+    sources = SourcesModel(sources: anipoex.sources)
     panes = anipoex.panes
     extensions = ExtensionsModel(catalog: anipoex.catalog)
     _ = extensions.catalog.check()
