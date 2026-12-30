@@ -1,7 +1,6 @@
 package com.anipoex.shared.sources
 
 import com.anipoex.shared.Saved
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -11,10 +10,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
@@ -27,6 +28,9 @@ private const val CHALLENGED = "source-challenged"
 
 /** A scan finds something new every moment, and each write has every manga. */
 private val BETWEEN_WRITES = 2.seconds
+
+/** What a scan may lose if the app is killed; when it ends, it is all written. */
+private val WHILE_SCANNING = 15.seconds
 
 /** By manga, then by source. */
 internal data class Kept(
@@ -63,7 +67,7 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     }
 
   init {
-    write(PROBES, BETWEEN_WRITES) { it.probes }
+    write(PROBES, ::rest) { it.probes }
     write(EXCLUSIONS) { it.excluded }
     write(PINS) { it.pins }
     write(CHALLENGED) { it.challenged }
@@ -107,12 +111,17 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     if (new.isNotEmpty()) mutableState.update { it.copy(challenged = it.challenged + new.associateWith { now }) }
   }
 
+  private suspend fun rest() {
+    delay(BETWEEN_WRITES)
+    withTimeoutOrNull(WHILE_SCANNING) { scans.first { it.isEmpty() } }
+  }
+
   private suspend inline fun <reified T> read(name: String): Map<String, T> =
     files.table<T>(name) ?: emptyMap<String, T>().also { unreadable += name }
 
   private inline fun <reified T> write(
     name: String,
-    wait: Duration = Duration.ZERO,
+    noinline rest: suspend () -> Unit = {},
     crossinline table: (Kept) -> Map<String, T>,
   ) {
     scope.launch {
@@ -126,7 +135,7 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
         .conflate()
         .collect {
           files.keepTable(name, it)
-          delay(wait)
+          rest()
         }
     }
   }

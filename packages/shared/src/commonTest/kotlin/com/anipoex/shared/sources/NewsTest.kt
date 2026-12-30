@@ -4,7 +4,13 @@ import com.anipoex.shared.extensions.Chapter
 import com.anipoex.shared.extensions.SourceManga
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -92,5 +98,46 @@ class NewsTest : SourcesSetup() {
     store.scans.value = mapOf(1 to Scan(setOf("a")), 2 to Scan(setOf("a")))
     assertEquals(News(unread = 4, latest = 12.0, scanning = true), news.of(1, read = 8))
     assertEquals(News(scanning = true), news.of(2, read = 0))
+  }
+
+  /** The library asks for every manga each time one of them changes. */
+  @Test
+  fun whatDidNotChangeIsAnsweredFromMemory() = runTest {
+    known("a" to probe(12.0), "b" to probe(20.0))
+    choose("a")
+    until { news.of(1, read = 8).ahead == 8 }
+    val first = news.of(1, read = 8)
+    store.record(2, "a", probe(3.0))
+    assertSame(first, news.of(1, read = 8))
+    assertEquals(2, news.of(1, read = 10).unread)
+    val all = installed.value
+    installed.value = all.take(1)
+    until { news.of(1, read = 10).ahead == 0 }
+    installed.value = all
+    until { news.of(1, read = 10).ahead == 8 }
+    store.judge(1) { it.decide("b", Reason.Other, 1) }
+    assertEquals(0, news.of(1, read = 10).ahead)
+    store.record(1, "a", probe(13.0))
+    assertEquals(3, news.of(1, read = 10).unread)
+    choose("b")
+    assertEquals(10, news.of(1, read = 10).unread)
+  }
+
+  /** The library filters its whole list on each. */
+  @Test
+  fun aBurstOfAnswersIsToldOnceAndTheLastIsNeverLost() = runTest {
+    known("a" to probe(1.0))
+    choose("a")
+    val told = mutableListOf<Int?>()
+    backgroundScope.launch { news.changes.collect { told += news.of(1, read = 0).unread } }
+    delay(2.seconds)
+    told.clear()
+    repeat(20) {
+      store.record(1, "a", probe(it + 1.0))
+      delay(10.milliseconds)
+    }
+    delay(2.seconds)
+    assertTrue(told.size <= 2, "$told")
+    assertEquals(20, told.last())
   }
 }

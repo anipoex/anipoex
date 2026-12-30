@@ -7,6 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,8 +18,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import okio.FileSystem
-import okio.IOException
 import okio.ForwardingFileSystem
+import okio.IOException
 import okio.Path
 import okio.SYSTEM
 
@@ -494,6 +495,26 @@ class ScanTest : SourcesSetup() {
     }
     until { folder.div("source-probes.json").let { file -> FileSystem.SYSTEM.exists(file) && "\"49\"" in probesFile() } }
     assertTrue(writes <= 2, "$writes writes")
+  }
+
+  /** The file has every manga's, so a long scan would write it whole hundreds of times. */
+  @Test
+  fun aLongScanWritesSeldomAndAsItEnds() = runTest {
+    val store = SourceStore(notes, Files(folder), backgroundScope)
+    val probe = Probe("a", "a", 1.0, 1, matched = true, errored = false, updatedAt = 1)
+    suspend fun written(manga: Int) {
+      store.record(manga, "a", probe)
+      until { FileSystem.SYSTEM.exists(folder / "source-probes.json") && "\"$manga\"" in probesFile() }
+    }
+    store.scans.value = mapOf(1 to Scan())
+    written(1)
+    written(2)
+    val during = testScheduler.currentTime.milliseconds
+    assertTrue(during >= 15.seconds, "$during")
+    store.scans.value = emptyMap()
+    written(3)
+    val after = testScheduler.currentTime.milliseconds - during
+    assertTrue(after <= 4.seconds, "$after")
   }
 
   @Test

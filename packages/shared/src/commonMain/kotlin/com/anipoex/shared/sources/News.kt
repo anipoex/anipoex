@@ -1,8 +1,10 @@
 package com.anipoex.shared.sources
 
 import com.anipoex.shared.extensions.InstalledExtension
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,8 +14,13 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+
+/** Each one filters and sorts the whole library again. */
+private val BETWEEN_CHANGES = 500.milliseconds
 
 /** What the sources say of a manga, by what is known of them. */
 internal data class News(
@@ -35,14 +42,27 @@ internal class NewsReader(
   /** The kept list of a chosen source, from before the read that failed at [failedAt]. */
   private class KeptList(val source: String, val url: String, val failedAt: Long?, val numbers: List<Double>?)
 
+  /** The answer for a manga, and what it came [from]: a scan changes a few, and the library asks for all. */
+  private class Answer(val read: Int, val from: Array<Any?>, val news: News)
+
   private val here =
     installed.map(::ids).stateIn(scope, SharingStarted.Eagerly, ids(installed.value))
 
   private val lists = MutableStateFlow<Map<Int, KeptList>>(emptyMap())
 
-  /** Emits when some [of] may answer something else. */
+  private val answers = mutableMapOf<Int, Answer>()
+
+  /** Compose filters off the main thread, and a new filter can start before the last one ends. */
+  private val answering = Mutex()
+
+  /** Emits when some [of] may answer something else, a burst of them as one. */
   val changes: Flow<*> =
     combine(store.state, here, lists, store.scans.map { it.keys }.distinctUntilChanged()) { _, _, _, _ -> }
+      .conflate()
+      .transform {
+        emit(it)
+        delay(BETWEEN_CHANGES)
+      }
 
   init {
     scope.launch {
@@ -55,15 +75,37 @@ internal class NewsReader(
   }
 
   fun of(manga: Int, read: Int): News {
-    val scanning = manga in store.scans.value
     val kept = store.state.value
+    val news =
+      if (answering.tryLock()) {
+        try {
+          remembered(manga, read, kept)
+        } finally {
+          answering.unlock()
+        }
+      } else {
+        answer(manga, read, kept)
+      }
+    return if (manga in store.scans.value) news.copy(scanning = true) else news
+  }
+
+  private fun remembered(manga: Int, read: Int, kept: Kept): News {
+    val key = "$manga"
+    val from =
+      arrayOf(kept.matches[key], kept.probes[key], kept.excluded[key], kept.pins[key], lists.value[manga], here.value)
+    val last = answers[manga]?.takeIf { it.read == read && from.indices.all { i -> from[i] === it.from[i] } }
+    return (last ?: Answer(read, from, answer(manga, read, kept)).also { answers[manga] = it }).news
+  }
+
+  private fun answer(manga: Int, read: Int, kept: Kept): News {
     val probes = kept.probes(manga)
     val judged = kept.judged(manga)
     val match = kept.match(manga)
     if (match == null) {
       // A match that isn't one says the user wants none.
-      val best = if ("$manga" in kept.matches) emptyList() else readable(probes.keys, judged, probes).map(probes::getValue)
-      return News(best.maxOfOrNull { it.unread(read) }, latest = best.maxOfOrNull { it.latest }, scanning = scanning)
+      val best =
+        if ("$manga" in kept.matches) emptyList() else readable(probes.keys, judged, probes).map(probes::getValue)
+      return News(best.maxOfOrNull { it.unread(read) }, latest = best.maxOfOrNull { it.latest })
     }
     val probe = probes[match.sourceId]?.takeIf { it.matched }
     val numbers = lists.value[manga]?.takeIf { it.source == match.sourceId && it.url == match.manga?.url }?.numbers
@@ -73,10 +115,10 @@ internal class NewsReader(
         probe != null -> probe.reach(read) to probe.latest
         numbers != null -> reach(numbers, read) to latestOf(numbers)
         else -> null
-      } ?: return News(scanning = scanning)
+      } ?: return News()
     val others = readable(probes.keys.filter { it in here.value }, judged, probes) - match.sourceId
     val best = others.maxOfOrNull { probes.getValue(it).reach(read) } ?: 0
-    return News((reach - read).coerceAtLeast(0), (best - maxOf(reach, read)).coerceAtLeast(0), latest, scanning)
+    return News((reach - read).coerceAtLeast(0), (best - maxOf(reach, read)).coerceAtLeast(0), latest)
   }
 
   private fun ids(installed: List<InstalledExtension>): Set<String> = allSources(installed).mapTo(HashSet()) { it.id }
