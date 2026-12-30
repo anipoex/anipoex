@@ -47,9 +47,6 @@ class ScanTest : SourcesSetup() {
   private val SourcesState.out
     get() = excluded.joinToString { "${it.source.id} ${it.reason} ${if (it.byHand) "you" else "auto"}" }
 
-  /** Time for what shouldn't happen to happen. */
-  private suspend fun settle() = withContext(Dispatchers.Default) { delay(60) }
-
   private fun file(name: String) =
     try {
       FileSystem.SYSTEM.read(folder / "$name.json") { readUtf8() }

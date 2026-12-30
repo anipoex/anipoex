@@ -28,6 +28,10 @@ data class SourceRow(
   val suspicious: Boolean = false,
   /** Its site asked for a Cloudflare check: it loads slower. */
   val challenged: Boolean = false,
+  /** It was read and doesn't have the manga. */
+  val unmatched: Boolean = false,
+  /** What it found, while it searches by title. */
+  val rail: Rail? = null,
 ) {
   /** Why it could be left out, the likely one first. */
   val reasons: List<Reason>
@@ -60,6 +64,7 @@ data class ExcludedRow(
   val error: String?,
   val website: Boolean,
   val scanning: Boolean = false,
+  val rail: Rail? = null,
 ) {
   val language
     get() = source.lang.uppercase()
@@ -98,6 +103,8 @@ data class SourcesState(
   val refreshing: Boolean = false,
   val notice: Notice? = null,
   val switches: List<SourceSwitch> = emptyList(),
+  /** Being searched in the sources that have a `rail`. */
+  val title: TitleQuery? = null,
 ) {
   /** Chapters only another source has; 0 when none. */
   val ahead: Int
@@ -123,8 +130,33 @@ data class SourcesState(
       else -> "$count chapters"
     }
 
-  /** The sources called like [name], of both kinds. */
+  private val searching
+    get() = sources.count { it.rail != null } + excluded.count { it.rail != null }
+
+  /** The searches by title to offer, each with the sources it would add. */
+  val presets: List<TitlePreset>
+    get() {
+      val idle = sources.filter { it.rail == null }
+      val out = excluded.filter { it.rail == null }
+      fun preset(name: String, available: List<SourceRow>, excluded: List<ExcludedRow>): TitlePreset {
+        val ids = available.map { it.source.id } + excluded.map { it.source.id }
+        return TitlePreset(if (title == null) "Search $name (${ids.size})" else "Add $name (+${ids.size})", ids)
+      }
+      // One that failed would fail again.
+      return listOf(
+        preset("unmatched", idle.filter { it.unmatched }, out.filter { it.reason == Reason.NoMatch }),
+        preset("excluded", emptyList(), out),
+        preset("all", idle, out),
+      ).filter { it.sources.isNotEmpty() }
+    }
+
+  /** Null with nothing to stop. */
+  val stopSearching: String?
+    get() = "Stop searching ($searching)".takeIf { title != null }
+
+  /** The sources called like [name], of both kinds; all of them while the field holds a title. */
   fun find(name: String): SourcesState {
+    if (title != null) return this
     fun SourceItem.found() = this.name.contains(name.trim(), ignoreCase = true)
     return copy(sources = sources.filter { it.source.found() }, excluded = excluded.filter { it.source.found() })
   }
@@ -174,6 +206,18 @@ interface Sources {
   fun deselect()
 
   fun refresh(): Job
+
+  /** Searches these by title too, for the user to choose a page. It ends with the sources' list. */
+  fun searchTitles(sources: List<String>)
+
+  /** Another title, in every source that searches. */
+  fun searchTitle(title: String)
+
+  /** The next page of what [source] finds. */
+  fun moreTitles(source: String)
+
+  /** Null ends every search. */
+  fun stopTitles(source: String? = null)
 
   /** For when the sources are about to show: it can start the engine. */
   fun loadIcons()

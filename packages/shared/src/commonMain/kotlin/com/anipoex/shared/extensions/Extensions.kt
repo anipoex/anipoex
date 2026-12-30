@@ -20,7 +20,14 @@ interface Engine {
 }
 
 @Serializable
-data class Source(val id: String, val name: String, val lang: String, val homeUrl: String? = null)
+data class Source(
+  val id: String,
+  val name: String,
+  val lang: String,
+  val homeUrl: String? = null,
+  /** Some sites refuse a cover asked for without them. */
+  val headers: Map<String, String> = emptyMap(),
+)
 
 /** A manga's page in a source. [memo]: the source's own notes, handed back to it as they came. */
 @Serializable
@@ -30,6 +37,8 @@ data class SourceManga(
   val thumbnailUrl: String? = null,
   val memo: String? = null,
 )
+
+@Serializable internal class SearchPage(val mangas: List<SourceManga>, val hasNextPage: Boolean = false)
 
 /**
  * As the source lists it: [number] is -1 when it gives none, and [dateUpload] 0.
@@ -77,9 +86,8 @@ class Extensions(private val engine: Engine) {
   suspend fun popular(source: Source): List<SourceManga> =
     call("popular", "sourceId" to source.id, "page" to 1).list("mangas")
 
-  /** The first page of what the source finds. */
-  internal suspend fun search(sourceId: String, query: String): List<SourceManga> =
-    call("search", "sourceId" to sourceId, "query" to query, "page" to 1).list("mangas")
+  internal suspend fun search(sourceId: String, query: String, page: Int = 1): SearchPage =
+    json.decodeFromJsonElement(call("search", "sourceId" to sourceId, "query" to query, "page" to page))
 
   /** The hosts that answered with a Cloudflare check since the engine started. */
   internal suspend fun challengedHosts(): List<String> = json.decodeFromJsonElement(call("challengedHosts"))

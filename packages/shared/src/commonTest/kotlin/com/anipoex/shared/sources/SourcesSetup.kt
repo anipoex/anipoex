@@ -41,8 +41,8 @@ internal fun chapters(vararg numbers: Int) =
     """{"url":"/c/$it","name":"Chapter $it","number":$it.0,"scanlator":null,"dateUpload":0,"memo":null}"""
   }
 
-internal fun found(vararg titles: String) =
-  titles.joinToString(prefix = """{"mangas":[""", postfix = """],"hasNextPage":false}""") {
+internal fun found(vararg titles: String, more: Boolean = false) =
+  titles.joinToString(prefix = """{"mangas":[""", postfix = """],"hasNextPage":$more}""") {
     """{"url":"/m/$it","title":"$it","thumbnailUrl":null,"memo":"{\"k\":1}"}"""
   }
 
@@ -56,7 +56,7 @@ abstract class SourcesSetup {
   internal val asked = mutableListOf<String>()
   internal val said = mutableListOf<String>()
 
-  /** What was searched, as "a One", and whose chapters were asked for. */
+  /** What was searched, as "a One" or "a One p2", and whose chapters were asked for. */
   internal val queries = mutableListOf<String>()
   internal val pages = mutableListOf<String>()
 
@@ -94,7 +94,8 @@ abstract class SourcesSetup {
           scope.async {
             // Calls come from many threads, and this is only one.
             asked += name
-            sent["query"]?.jsonPrimitive?.content?.let { queries += "${name.substringAfter(' ')} $it" }
+            val page = sent["page"]?.jsonPrimitive?.content?.takeIf { it != "1" }?.let { " p$it" }.orEmpty()
+            sent["query"]?.jsonPrimitive?.content?.let { queries += "${name.substringAfter(' ')} $it$page" }
             if (method == "chapters") pages += sent.getValue("mangaUrl").jsonPrimitive.content
             val answer = answers[name] ?: { answer(method) }
             reply(
@@ -132,6 +133,9 @@ abstract class SourcesSetup {
 
   /** For what no state says; the files are written on real threads. */
   internal suspend fun until(done: () -> Boolean) = withContext(Dispatchers.Default) { while (!done()) delay(5) }
+
+  /** Time for what shouldn't happen to happen. */
+  internal suspend fun settle() = withContext(Dispatchers.Default) { delay(60) }
 
   internal fun stored() = notes.read("source-matches")
 }

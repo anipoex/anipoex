@@ -75,12 +75,15 @@ internal class EngineSources(
   override val problems: Flow<String> = mutableProblems
 
   private val reader = SourceReader(engine, files, scope, searchTime, chaptersTime)
+  private val search = TitleSearch(engine, scope, searchTime, { titles(it).all }) { manga, source ->
+    files.chapters(manga, source)?.manga
+  }
   private val scanner = Scanner(reader, store, scope, progressOf, online, clock, ::landed)
 
   private val known = MutableStateFlow(Known())
   override val state: StateFlow<SourcesState> =
-    combine(combine(known, store.state, store.scans, ::Triple), installed, options, progressed) { now, installed, options, _ ->
-        shown(now.first, now.second, now.third, installed, options)
+    combine(combine(known, store.state, store.scans, ::Triple), installed, options, progressed, search.state) { now, installed, options, _, search ->
+        shown(now.first, now.second, now.third, installed, options, search)
       }
       .stateIn(scope, SharingStarted.Eagerly, SourcesState())
 
@@ -88,7 +91,12 @@ internal class EngineSources(
   private var before: Before? = null
 
   init {
-    scope.launch { opened.collect { manga -> known.update { it.copy(manga = manga) } } }
+    scope.launch {
+      opened.collect { manga ->
+        if (manga?.id != known.value.manga?.id) search.stop()
+        known.update { it.copy(manga = manga) }
+      }
+    }
     scope.launch {
       combine(known, store.state, installed) { now, kept, _ -> page(now, kept) }
         .distinctUntilChanged()
@@ -126,6 +134,7 @@ internal class EngineSources(
     scans: Map<Int, Scan>,
     installed: List<InstalledExtension>,
     options: SourceOptions,
+    searching: Searching?,
   ): SourcesState {
     val manga = now.manga?.id ?: return SourcesState()
     val match = kept.match(manga)
@@ -154,19 +163,26 @@ internal class EngineSources(
           scanning = scanning,
           suspicious = it.id in odd,
           challenged = it.id in kept.challenged,
+          unmatched = probes[it.id]?.run { !matched && !errored } == true,
+          rail = searching?.rail(it.id),
         )
       }
     val excluded =
       out
         .map {
           val reason = reasonOf(judged.excluded.getValue(it.id).reason)
-          ExcludedRow(it, reason, judged.byHand(it.id), probes[it.id]?.error, website(it), it.id in scan.sources)
+          val error = probes[it.id]?.error
+          ExcludedRow(it, reason, judged.byHand(it.id), error, website(it), it.id in scan.sources, searching?.rail(it.id))
         }
         .sortedWith(compareBy({ it.reason.place }, { it.source.name.lowercase() }))
     val switches =
       match?.let { switches(everySource, it.sourceId, reached(now, kept, it, read), judged, probes, read) }.orEmpty()
+    val title = searching?.takeIf { it.results.isNotEmpty() }?.let { TitleQuery(it.title, titles(manga).each) }
     val base =
-      SourcesState(rows, excluded, scan.progress, scan.sources.isNotEmpty(), chosen, progress = read, switches = switches)
+      SourcesState(
+        rows, excluded, scan.progress, scan.sources.isNotEmpty(), chosen,
+        progress = read, switches = switches, title = title,
+      )
     if (chosen == null || match == null) return base.copy(notice = unchosen(offered.isEmpty()))
     if (manga in now.searching) return base.copy(loading = true)
     if (match.pending) {
@@ -342,6 +358,7 @@ internal class EngineSources(
   }
 
   private suspend fun landed(manga: Int, source: String) {
+    search.reread(manga, source)
     val at = files.chapters(manga, source)?.manga
     val kept = store.state.value
     val match = kept.match(manga)?.takeIf { it.sourceId == source } ?: return
@@ -379,6 +396,22 @@ internal class EngineSources(
   }
 
   override fun loadIcons() = readIcons()
+
+  override fun searchTitles(sources: List<String>) {
+    val manga = known.value.manga ?: return
+    val now = search.state.value
+    val idle = sources.filter { now?.results?.get(it)?.failed != false }
+    search.start(manga.id, idle, now?.title ?: titles(manga.id).search.firstOrNull() ?: manga.title)
+  }
+
+  override fun searchTitle(title: String) {
+    val now = search.state.value ?: return
+    if (title.isNotBlank()) search.start(now.manga, now.results.keys, title.trim())
+  }
+
+  override fun moreTitles(source: String) = search.more(source)
+
+  override fun stopTitles(source: String?) = search.stop(source)
 
   /** Answers the choice as it stands, unless a later one comes first. */
   private fun search(manga: Int, source: SourceItem, titles: Titles): Job {

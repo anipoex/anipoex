@@ -88,8 +88,37 @@ internal fun pickMatch(results: List<SourceManga>, titles: List<String>): Source
   return results.find { titleKey(it.title) in wanted } ?: results.find { titleKey(withoutEdition(it.title)) in wanted }
 }
 
+// A suggestion only: sequels and spin-offs reach it too.
+private const val SIMILAR = 0.7
+
+/** The letter pairs of a title, each with how many times it comes. */
+private fun pairs(title: String) = normalized(title).replace(" ", "").zipWithNext().groupingBy { it }.eachCount()
+
+/** Sørensen–Dice, from 0 to 1. */
+private fun likeness(one: Map<Pair<Char, Char>, Int>, other: Map<Pair<Char, Char>, Int>): Double {
+  val shared = one.entries.sumOf { (pair, count) -> minOf(count, other[pair] ?: 0) }
+  return 2.0 * shared / (one.values.sum() + other.values.sum()).coerceAtLeast(1)
+}
+
+/** The closest to a title when none equals one; null when none comes near. */
+internal fun bestSimilar(results: List<SourceManga>, titles: List<String>): SourceManga? {
+  if (pickMatch(results, titles) != null) return null
+  val known = titles.map(::pairs)
+  return results
+    .map { result -> result to pairs(result.title).let { own -> known.maxOfOrNull { likeness(own, it) } ?: 0.0 } }
+    .filter { it.second >= SIMILAR }
+    .maxByOrNull { it.second }
+    ?.first
+}
+
 /** [search] is what to ask a source for, in order; [all], what counts as the manga. */
-internal class Titles(val search: List<String>, val all: List<String>)
+internal class Titles(val search: List<String>, val all: List<String>) {
+  /** [all], each once. */
+  val each
+    get() = all.each()
+}
+
+private fun List<String>.each() = filter { normalized(it).isNotEmpty() }.distinctBy(::normalized)
 
 // Each can wait the whole timeout.
 private const val MAX_QUERIES = 5
@@ -99,7 +128,7 @@ internal fun searchTitles(rows: List<TitleRow>): Titles {
   val main = listOfNotNull(named("Romaji"), named("English")).ifEmpty { rows.take(1).map { it.title } }
   val synonyms = rows.filter { it.label == "Also known as" && isLatin(it.title) }.map { it.title }
   val subtitles = (main + synonyms).mapNotNull(::subtitle)
-  val search = (main + subtitles + synonyms).filter { normalized(it).isNotEmpty() }.distinctBy(::normalized)
+  val search = (main + subtitles + synonyms).each()
   return Titles(search.take(MAX_QUERIES), rows.map { it.title } + subtitles)
 }
 

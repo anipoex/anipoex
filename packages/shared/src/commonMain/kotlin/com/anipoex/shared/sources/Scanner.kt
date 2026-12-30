@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** More would only raise the engine's peak of memory: a phone has little to spare. */
-private const val AT_ONCE = 3
+internal const val AT_ONCE = 3
 
 /** Of a scan of every source. */
 data class ScanProgress(val done: Int, val total: Int)

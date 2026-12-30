@@ -25,7 +25,7 @@ internal class SourceReader(
   /** Null when no result is called like the manga. */
   suspend fun find(source: String, titles: Titles): SourceManga? {
     for (query in titles.search) {
-      val results = inTime(searchTime) { engine.search(source, query) }
+      val results = inTime(searchTime) { engine.search(source, query) }.mangas
       pickMatch(results, titles.all)?.let { return it }
     }
     return null

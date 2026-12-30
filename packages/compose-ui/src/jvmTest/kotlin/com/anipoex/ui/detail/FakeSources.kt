@@ -95,6 +95,22 @@ internal class FakeSources : Sources {
 
   override fun resetExcluded() = ask("reset")
 
+  override fun searchTitles(sources: List<String>) {
+    asked += "search ${sources.joinToString()}"
+  }
+
+  override fun searchTitle(title: String) {
+    asked += "title $title"
+  }
+
+  override fun moreTitles(source: String) {
+    asked += "more $source"
+  }
+
+  override fun stopTitles(source: String?) {
+    asked += "stop titles ${source ?: "all"}"
+  }
+
   override fun loadIcons() = Unit
 
   override suspend fun website(source: String) = "https://example.org/$source"

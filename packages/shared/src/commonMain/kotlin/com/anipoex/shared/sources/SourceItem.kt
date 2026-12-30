@@ -19,6 +19,8 @@ data class SourceItem(
   val icon: String?,
   /** The site's address on the web, when it says one. */
   val home: String?,
+  /** To ask for its covers with. */
+  val headers: Map<String, String> = emptyMap(),
 ) {
   /** Its icon until it loads, or without one, on [tint]; an extension's too. */
   val initials
@@ -48,6 +50,7 @@ private fun InstalledExtension.items() =
       lang = it.lang,
       icon = icon,
       home = it.homeUrl?.takeIf(::isWeb),
+      headers = it.headers,
     )
   }
 
