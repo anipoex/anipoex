@@ -12,7 +12,7 @@ final class SourcesModel {
   /// Whether the sources' sheet is open.
   var choosing = false
   /// The last change by the menu or a scan, while it can be undone.
-  var switched: Switched?
+  var switched: Said?
   var problem: String?
 
   init(sources: any Sources) {

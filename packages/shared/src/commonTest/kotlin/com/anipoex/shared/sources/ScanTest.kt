@@ -369,13 +369,13 @@ class ScanTest : SourcesSetup() {
   fun theBestIsPickedAndUndoneOnlyWhileItIsThatPick() = runTest {
     answers["chapters b"] = { chapters(5, 4, 3, 2, 1) }
     val sources = opened()
-    val picks = mutableListOf<Switched>()
+    val picks = mutableListOf<Said>()
     backgroundScope.async { sources.switched.collect(picks::add) }
     sources.scan().join()
     sources.shows(5, 4, 3, 2, 1)
     assertTrue("\"auto\":true" in stored()!!)
     until { picks.isNotEmpty() }
-    assertEquals(Switched("Now reading from Source b · +5", "Undo pick"), picks.single())
+    assertEquals(Said("Now reading from Source b · +5", "Undo pick"), picks.single())
     sources.undo()
     sources.wait { it.chosen == null }
     assertEquals("{}", stored())
@@ -535,7 +535,7 @@ class ScanTest : SourcesSetup() {
     settings.move("fr", 0)
     assertEquals(listOf("fr", "en", "es"), codes())
     settings.setAutoPick(false)
-    assertEquals("""{"autoPick":false,"languages":["fr","en","es"]}""", notes.read("sources"))
+    assertEquals("""{"autoPick":false,"languages":["fr","en","es"],"slowSkip":60}""", notes.read("sources"))
     val again = SourceSettings(notes, installed, CoroutineScope(Dispatchers.Unconfined), "en").state.value
     assertEquals(listOf("fr", "en", "es") to false, again.languages.map { it.code } to again.autoPick)
 

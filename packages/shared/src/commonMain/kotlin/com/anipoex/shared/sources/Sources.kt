@@ -130,8 +130,8 @@ data class SourcesState(
   }
 }
 
-/** The source changed without its list on screen: [text], and a button that calls `undo`. */
-data class Switched(val text: String, val undo: String)
+/** What to say of a change made off screen, with the button that calls `undo`, if any. */
+data class Said(val text: String, val undo: String? = null)
 
 /** The source and chapters of the manga whose page is open. Call it from the main thread. */
 interface Sources {
@@ -147,7 +147,7 @@ interface Sources {
   fun switchTo(source: String)
 
   /** By [switchTo] or by a scan. */
-  val switched: Flow<Switched>
+  val switched: Flow<Said>
 
   /** Back to what was chosen before the last [switched]. */
   fun undo()

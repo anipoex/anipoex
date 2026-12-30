@@ -11,7 +11,7 @@ import com.anipoex.shared.sources.SourceStatus
 import com.anipoex.shared.sources.SourceSwitch
 import com.anipoex.shared.sources.Sources
 import com.anipoex.shared.sources.SourcesState
-import com.anipoex.shared.sources.Switched
+import com.anipoex.shared.sources.Said
 import com.anipoex.shared.sources.Tone
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,7 +26,7 @@ internal class FakeSources : Sources {
   val asked = mutableListOf<String>()
   override val state = MutableStateFlow(shown(null))
   override val problems = MutableSharedFlow<String>()
-  override val switched = MutableSharedFlow<Switched>(extraBufferCapacity = 1)
+  override val switched = MutableSharedFlow<Said>(extraBufferCapacity = 1)
 
   private fun shown(chosen: String?) =
     SourcesState(
@@ -56,7 +56,7 @@ internal class FakeSources : Sources {
 
   override fun switchTo(source: String) {
     choose(source)
-    switched.tryEmit(Switched("Switched to Source $source", "Undo"))
+    switched.tryEmit(Said("Switched to Source $source", "Undo"))
   }
 
   override fun undo() {

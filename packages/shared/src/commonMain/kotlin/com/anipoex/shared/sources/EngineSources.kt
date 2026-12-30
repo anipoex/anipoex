@@ -29,6 +29,8 @@ import kotlinx.serialization.json.JsonElement
 /** The scan's choice waits for the answer. */
 private val HOSTS_TIME = 3.seconds
 
+internal const val OFFLINE = "You're offline"
+
 /** The chapters on screen; [page] says whose they are. */
 private data class Listed(
   val page: Page? = null,
@@ -47,8 +49,8 @@ private data class Known(
   val listed: Listed = Listed(),
 )
 
-/** What [EngineSources.undo] goes back to; [pick] is the scan's choice it undoes, if it was one. */
-private class Before(val manga: Int, val match: JsonElement?, val pick: SourceMatch? = null)
+/** What to go back to; [pick] is the scan's choice it undoes, if it was one. */
+internal class Before(val manga: Int, val match: JsonElement?, val pick: SourceMatch? = null)
 
 internal class EngineSources(
   private val engine: Extensions,
@@ -73,8 +75,7 @@ internal class EngineSources(
   override val problems: Flow<String> = mutableProblems
 
   private val reader = SourceReader(engine, files, scope, searchTime, chaptersTime)
-  private val scanner =
-    Scanner(reader, store, scope, progressOf, online, clock, ::landed) { mutableProblems.tryEmit("You're offline") }
+  private val scanner = Scanner(reader, store, scope, progressOf, online, clock, ::landed)
 
   private val known = MutableStateFlow(Known())
   override val state: StateFlow<SourcesState> =
@@ -213,20 +214,23 @@ internal class EngineSources(
     search(manga, item, titles(manga))
   }
 
-  private val mutableSwitched = MutableSharedFlow<Switched>(extraBufferCapacity = 1)
-  override val switched: Flow<Switched> = mutableSwitched
+  private val mutableSwitched = MutableSharedFlow<Said>(extraBufferCapacity = 1)
+  override val switched: Flow<Said> = mutableSwitched
 
   override fun switchTo(source: String) {
     val manga = known.value.manga?.id ?: return
     val item = source(source) ?: return
     before = Before(manga, store.state.value.matches["$manga"])
     choose(source)
-    mutableSwitched.tryEmit(Switched("Switched to ${item.name}", "Undo"))
+    mutableSwitched.tryEmit(Said("Switched to ${item.name}", "Undo"))
   }
 
   override fun undo() {
-    val last = before ?: return
+    before?.let(::undo)
     before = null
+  }
+
+  internal fun undo(last: Before) {
     val now = match(last.manga)
     // The user may have chosen by hand since the scan did.
     if (last.pick != null && (now?.sourceId != last.pick.sourceId || now.auto != last.pick.auto)) return
@@ -257,21 +261,56 @@ internal class EngineSources(
 
   private fun run(only: String?): Job {
     val manga = known.value.manga ?: return nothing()
-    val sources = offered(installed.value, match(manga.id)?.sourceId)
-    val titles = searchTitles(manga.titles)
     return scope.launch {
-      if (!scanner.scan(manga.id, titles, sources, only)) return@launch
-      val hosts = attempt { inTime(HOSTS_TIME) { engine.challengedHosts() } }.getOrDefault(emptyList())
-      val asked = sources.filter { it.home != null && hosts.any { host -> sameSite(host, it.home) } }
-      store.challenge(asked.map { it.id }, clock())
-      val last = store.state.value.matches["${manga.id}"]
-      val (source, match) = pick(manga.id, titles) ?: return@launch
-      if (known.value.manga?.id != manga.id) return@launch
-      val unread = store.state.value.probes(manga.id)[source.id]?.unread(progressOf(manga.id)) ?: 0
-      before = Before(manga.id, last, match)
-      val more = if (unread > 0) " · +$unread" else ""
-      mutableSwitched.tryEmit(Switched("Now reading from ${source.name}$more", "Undo pick"))
+      val scan = scan(manga.id, searchTitles(manga.titles), only)
+      if (scan.end == ScanEnd.Offline) mutableProblems.tryEmit(OFFLINE)
+      if (scan.said == null || known.value.manga?.id != manga.id) return@launch
+      before = scan.pick
+      mutableSwitched.tryEmit(scan.said)
     }
+  }
+
+  /** What a scan of a manga did; [pick] undoes the source it chose, which [said] names. */
+  internal class Scanned(val end: ScanEnd, val pick: Before? = null, val said: Said? = null)
+
+  /** Reads the manga's sources and may choose the best, whichever page is open. */
+  internal suspend fun scan(
+    manga: Int,
+    titles: Titles,
+    only: String? = null,
+    run: Run? = null,
+    onLeft: (Int) -> Unit = {},
+  ): Scanned {
+    val sources = offered(installed.value, match(manga)?.sourceId)
+    val end = scanner.scan(manga, titles, sources, only, run, onLeft)
+    if (end != ScanEnd.Read) return Scanned(end)
+    val hosts = attempt { inTime(HOSTS_TIME) { engine.challengedHosts() } }.getOrDefault(emptyList())
+    val asked = sources.filter { it.home != null && hosts.any { host -> sameSite(host, it.home) } }
+    store.challenge(asked.map { it.id }, clock())
+    val last = store.state.value.matches["$manga"]
+    val (source, match) = pick(manga, titles) ?: return Scanned(end)
+    val unread = store.state.value.probes(manga)[source.id]?.unread(progressOf(manga)) ?: 0
+    val more = if (unread > 0) " · +$unread" else ""
+    return Scanned(end, Before(manga, last, match), Said("Now reading from ${source.name}$more", "Undo pick"))
+  }
+
+  internal fun stop(manga: Int) = scanner.stop(manga)
+
+  internal val noSources
+    get() = allSources(installed.value).isEmpty()
+
+  /** When any of its sources was last read; 0 for never. */
+  internal suspend fun lastRead(manga: Int): Long {
+    store.loaded()
+    return store.state.value.probes(manga).values.maxOfOrNull { it.updatedAt } ?: 0
+  }
+
+  /** Whether any source it can be read from has chapters past the progress, not only the chosen one. */
+  internal fun hasNew(manga: Int): Boolean {
+    val kept = store.state.value
+    val probes = kept.probes(manga)
+    val sources = offered(installed.value, kept.match(manga)?.sourceId).map { it.id }
+    return readable(sources, kept.judged(manga), probes).any { probes.getValue(it).unread(progressOf(manga)) > 0 }
   }
 
   override fun stop(source: String) {

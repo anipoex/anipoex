@@ -56,6 +56,10 @@ abstract class SourcesSetup {
   internal val asked = mutableListOf<String>()
   internal val said = mutableListOf<String>()
 
+  /** What was searched, as "a One", and whose chapters were asked for. */
+  internal val queries = mutableListOf<String>()
+  internal val pages = mutableListOf<String>()
+
   /** By "search a" or "chapters a"; one that throws is the source's failure. */
   internal val answers = mutableMapOf<String, suspend () -> String>()
 
@@ -77,6 +81,7 @@ abstract class SourcesSetup {
 
   internal val settings by lazy { SourceSettings(notes, installed, CoroutineScope(Dispatchers.Unconfined), "en") }
   internal var online = true
+  internal lateinit var kept: SourceStore
   internal var now = 1L
 
   internal fun TestScope.open(searchTime: Duration = 1.minutes, chaptersTime: Duration = 1.minutes): EngineSources {
@@ -89,6 +94,8 @@ abstract class SourcesSetup {
           scope.async {
             // Calls come from many threads, and this is only one.
             asked += name
+            sent["query"]?.jsonPrimitive?.content?.let { queries += "${name.substringAfter(' ')} $it" }
+            if (method == "chapters") pages += sent.getValue("mangaUrl").jsonPrimitive.content
             val answer = answers[name] ?: { answer(method) }
             reply(
               try {
@@ -101,9 +108,10 @@ abstract class SourcesSetup {
         }
       }
     val files = Files(folder)
+    kept = SourceStore(notes, files, scope)
     val sources =
       EngineSources(
-        Extensions(engine), installed, SourceStore(notes, files, scope), files, settings.state, opened,
+        Extensions(engine), installed, kept, files, settings.state, opened,
         { progress.value }, progress, scope, { online }, {}, "en", { now }, searchTime, chaptersTime,
       )
     scope.async { sources.problems.collect(said::add) }

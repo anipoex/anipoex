@@ -103,7 +103,7 @@ private fun MangaDetailQuery.Staff.author(): String? {
   return (named.find { it?.role.orEmpty().contains("story", ignoreCase = true) } ?: named.firstOrNull())?.node?.name?.full
 }
 
-private fun Work.titleRows(): List<TitleRow> {
+internal fun Work.titleRows(): List<TitleRow> {
   val fields = listOf("English" to english, "Romaji" to romaji, "Native" to native)
   val shown = (fields.find { it.second == title }?.first ?: "Title") to title
   return (listOf(shown) + fields + synonyms.map { "Also known as" to it })

@@ -1,6 +1,11 @@
 package com.anipoex.shared.sources
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
@@ -10,6 +15,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** More would only raise the engine's peak of memory: a phone has little to spare. */
 private const val AT_ONCE = 3
@@ -19,6 +26,26 @@ data class ScanProgress(val done: Int, val total: Int)
 
 /** What runs for a manga: a scan of them all has [progress], one of a single source doesn't. */
 internal data class Scan(val sources: Set<String> = emptySet(), val progress: ScanProgress? = null)
+
+/** How a scan of a manga went. */
+internal enum class ScanEnd { Read, Recent, Nothing, Offline }
+
+/** A scan of many manga, which spares what it can. */
+internal class Run(val everything: Boolean, val slowAfter: Duration?) {
+  /** The sources left out of the rest for reading too slowly, with their names. */
+  val slow = mutableMapOf<String, String>()
+}
+
+private val RECENT = 1.hours.inWholeMilliseconds
+private val STILL_WITHOUT = 7.days.inWholeMilliseconds
+
+/** A timer this late slept with the app: whatever it timed wasn't slow. */
+private val SUSPENDED = 5.seconds.inWholeMilliseconds
+
+private fun Probe?.spared(now: Long): Boolean {
+  val age = now - (this ?: return false).updatedAt
+  return age < RECENT || !matched && !errored && age < STILL_WITHOUT
+}
 
 /**
  * Reads many sources for a manga and judges each as it answers, on what is
@@ -32,26 +59,39 @@ internal class Scanner(
   private val online: suspend () -> Boolean,
   private val clock: () -> Long,
   private val onLanded: suspend (manga: Int, source: String) -> Unit,
-  private val onOffline: () -> Unit,
 ) {
   private val running = mutableMapOf<Pair<Int, String>, Job>()
   private val turns = mutableMapOf<String, Mutex>()
 
-  /** False when there was nothing to read, or no connection. */
-  suspend fun scan(manga: Int, titles: Titles, sources: List<SourceItem>, only: String? = null): Boolean {
+  /** The reads of a [Run] behind another manga's: a skip frees them. */
+  private val waiting = mutableSetOf<Pair<Int, String>>()
+
+  /** [onLeft] hears how many sources are still to answer. */
+  suspend fun scan(
+    manga: Int,
+    titles: Titles,
+    sources: List<SourceItem>,
+    only: String? = null,
+    run: Run? = null,
+    onLeft: (Int) -> Unit = {},
+  ): ScanEnd {
     store.loaded()
     val now = store.scans.value[manga] ?: Scan()
-    if (only == null && now.progress != null) return false
+    if (only == null && now.progress != null) return ScanEnd.Nothing
     val judged = store.state.value.judged(manga)
     val expired = judged.expired(clock())
-    val targets =
+    val wanted =
       sources.filter {
-        val wanted = if (only != null) it.id == only else !judged.excludes(it.id) || it.id in expired
-        wanted && it.id !in now.sources
+        val asked = if (only != null) it.id == only else !judged.excludes(it.id) || it.id in expired
+        asked && it.id !in now.sources && it.id !in run?.slow.orEmpty()
       }
-    if (targets.isEmpty()) return false
-
     val before = store.state.value.probes(manga)
+    val sparing = run?.everything == false
+    val targets = wanted.filterNot { sparing && before[it.id].spared(clock()) }
+    if (targets.isEmpty()) return if (wanted.isEmpty()) ScanEnd.Nothing else ScanEnd.Recent
+
+    var left = targets.size
+    onLeft(left)
     change(manga) {
       Scan(it.sources + targets.map(SourceItem::id), if (only == null) ScanProgress(0, targets.size) else it.progress)
     }
@@ -63,7 +103,7 @@ internal class Scanner(
         for (source in targets) {
           val job = launch {
             places.withPermit {
-              val read = inTurn(source.id) { reader.read(manga, source.id, titles) }
+              val read = inTurn(manga, source, run) { reader.read(manga, source.id, titles) } ?: return@withPermit
               if (read is ProbeRead.Failed && !online()) {
                 offline = true
                 every.cancelChildren()
@@ -74,19 +114,25 @@ internal class Scanner(
           }
           running[manga to source.id] = job
           // Not a `finally`: one stopped before it starts never gets there.
-          job.invokeOnCompletion { ended(manga, source.id, counted = only == null) }
+          job.invokeOnCompletion {
+            ended(manga, source.id, counted = only == null)
+            onLeft(--left)
+          }
         }
       }
     } finally {
       if (only == null) change(manga) { it.copy(progress = null) }
     }
-    if (offline) onOffline()
-    return !offline
+    return if (offline) ScanEnd.Offline else ScanEnd.Read
   }
 
   /** Its last probe stays; the engine's call runs out on its own. */
   fun stop(manga: Int, source: String) {
     running[manga to source]?.cancel()
+  }
+
+  fun stop(manga: Int) {
+    running.filterKeys { it.first == manga }.values.toList().forEach(Job::cancel)
   }
 
   private suspend fun land(manga: Int, source: SourceItem, read: ProbeRead, before: Probe?) {
@@ -113,10 +159,18 @@ internal class Scanner(
   /**
    * One read at a time per source: a second one would wait inside the
    * extension's own rate limit, and that wait would count against its time.
+   * Null when the [run] leaves the source out as slow.
    */
-  private suspend fun inTurn(source: String, read: suspend () -> ProbeRead): ProbeRead {
-    val turn = turns.getOrPut(source, ::Mutex)
-    turn.lock()
+  private suspend fun inTurn(manga: Int, source: SourceItem, run: Run?, read: suspend () -> ProbeRead): ProbeRead? {
+    if (run != null && source.id in run.slow) return null
+    val turn = turns.getOrPut(source.id, ::Mutex)
+    val place = manga to source.id
+    if (run != null) waiting += place
+    try {
+      turn.lock()
+    } finally {
+      waiting -= place
+    }
     val reading =
       scope.async {
         try {
@@ -125,7 +179,14 @@ internal class Scanner(
           turn.unlock()
         }
       }
-    return reading.await()
+    val limit = run?.slowAfter ?: return reading.await()
+    do {
+      val due = clock() + limit.inWholeMilliseconds
+      withContext(Dispatchers.Default) { withTimeoutOrNull(limit) { reading.await() } }?.let { return it }
+    } while (clock() - due > SUSPENDED)
+    run.slow[source.id] = source.name
+    waiting.filter { it.second == source.id }.forEach { running[it]?.cancel() }
+    return null
   }
 }
 

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Says what changed over the page for a while, with a way back.
 struct UndoBar: ViewModifier {
-  @Binding var said: Switched?
+  @Binding var said: Said?
   let undo: () -> Void
 
   @Environment(\.accessibilityVoiceOverEnabled) private var spoken
@@ -13,22 +13,25 @@ struct UndoBar: ViewModifier {
       ZStack {
         if let said {
           HStack(spacing: 16) {
-            Text(said.text).font(.app(.callout)).lineLimit(2)
-            Button {
-              undo()
-              self.said = nil
-            } label: {
-              Text(said.undo).font(.app(.callout, .bold)).padding(.vertical, 12).contentShape(.rect)
+            Text(said.text).font(.app(.callout)).lineLimit(3).padding(.vertical, 12)
+            if let action = said.undo {
+              Button {
+                undo()
+                self.said = nil
+              } label: {
+                Text(action).font(.app(.callout, .bold)).padding(.vertical, 12).contentShape(.rect)
+              }
+              .buttonStyle(.plain)
+              .foregroundStyle(.tint)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.tint)
           }
           .padding(.horizontal, 20)
           .modifier(GlassCapsule())
           .padding(16)
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: said) {
-            AccessibilityNotification.Announcement("\(said.text). \(said.undo) is at the end of the page.").post()
+            let way = said.undo.map { ". \($0) is at the end of the page." } ?? ""
+            AccessibilityNotification.Announcement(said.text + way).post()
             guard (try? await Task.sleep(for: .seconds(spoken ? 15 : 5))) != nil else { return }
             self.said = nil
           }

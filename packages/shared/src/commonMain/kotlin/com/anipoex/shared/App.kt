@@ -10,6 +10,7 @@ import com.anipoex.shared.community.Reviews
 import com.anipoex.shared.community.Threads
 import com.anipoex.shared.detail.AniListDetails
 import com.anipoex.shared.detail.Details
+import com.anipoex.shared.detail.titleRows
 import com.anipoex.shared.extensions.Catalog
 import com.anipoex.shared.extensions.Engine
 import com.anipoex.shared.extensions.EngineCatalog
@@ -22,12 +23,16 @@ import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.TokenStore
+import com.anipoex.shared.sources.EngineLibraryScan
 import com.anipoex.shared.sources.EngineSources
 import com.anipoex.shared.sources.Files
+import com.anipoex.shared.sources.LibraryScan
 import com.anipoex.shared.sources.NewsReader
 import com.anipoex.shared.sources.SourceSettings
 import com.anipoex.shared.sources.SourceStore
 import com.anipoex.shared.sources.Sources
+import com.anipoex.shared.tracking.ListStatus
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -59,7 +64,7 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
   val threads: Threads = forum
   val openThread: OpenThread = AniListOpenThread(aniList, session, forum, scope)
 
-  val sources: Sources =
+  private val reader =
     EngineSources(
       extensions,
       installed.installed,
@@ -72,6 +77,15 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
       scope,
       ::online,
       installed::readIcons,
+    )
+  val sources: Sources = reader
+  val libraryScan: LibraryScan =
+    EngineLibraryScan(
+      reader,
+      reading = { lists.ids(ListStatus.Reading.key).toList() },
+      titles = { lists.work(it)?.titleRows().orEmpty() },
+      slowAfter = { sourceSettings.state.value.slowSkip.takeIf { it > 0 }?.seconds },
+      scope,
     )
 
   val listOptions = SavedListOptions(saved)
