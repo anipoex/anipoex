@@ -1,16 +1,20 @@
 package com.anipoex.ui.detail
 
 import com.anipoex.shared.Ago
+import com.anipoex.shared.sources.AutoOffset
 import com.anipoex.shared.sources.ChapterRow
 import com.anipoex.shared.sources.ExcludedRow
 import com.anipoex.shared.sources.Mark
 import com.anipoex.shared.sources.Notice
 import com.anipoex.shared.sources.OffsetForm
+import com.anipoex.shared.sources.OffsetReason
 import com.anipoex.shared.sources.Rail
 import com.anipoex.shared.sources.RailCard
 import com.anipoex.shared.sources.Reason
 import com.anipoex.shared.sources.Remedy
 import com.anipoex.shared.sources.Said
+import com.anipoex.shared.sources.SeasonPart
+import com.anipoex.shared.sources.SeasonStart
 import com.anipoex.shared.sources.SourceItem
 import com.anipoex.shared.sources.SourceRow
 import com.anipoex.shared.sources.SourceStatus
@@ -57,6 +61,21 @@ internal class FakeSources : Sources {
   fun exclude() {
     state.value = state.value.copy(excluded = listOf(ExcludedRow(item("C"), Reason.NoMatch, false, null, false)))
   }
+
+  /** A numbers on: 10 chapters before this season's, and one of the next. */
+  fun numberOn() {
+    fun other(number: Int, part: SeasonPart) = ChapterRow("/$number", -1.0, "Chapter $number", "", null, null, part)
+    val (a, b) = state.value.sources
+    state.value =
+      state.value.copy(
+        sources = listOf(a.copy(offsetEditable = true, website = true), b.copy(onlyEarlier = true)),
+        earlier = listOf(other(10, SeasonPart.Earlier), other(9, SeasonPart.Earlier)),
+        next = listOf(other(14, SeasonPart.Next)),
+        seasonStart = SeasonStart("This season starts at chapter 11", "Some sources keep counting.", "To change it…"),
+      )
+  }
+
+  var ownOffset: Int? = null
 
   /** A searches "One" and found two pages, the first its match. */
   fun search(scanning: Boolean = false, removable: Boolean = true) {
@@ -134,7 +153,8 @@ internal class FakeSources : Sources {
 
   override fun unmatch(source: String) = ask("unmatch $source")
 
-  override suspend fun offset(source: String): OffsetForm? = null
+  override suspend fun offset(source: String) =
+    OffsetForm(item(source), ownOffset, AutoOffset(10, OffsetReason.Continues, "Zero"), listOf(1.0, 13.0))
 
   override fun keepOffset(source: String, offset: Int?) = ask("offset $source $offset")
 

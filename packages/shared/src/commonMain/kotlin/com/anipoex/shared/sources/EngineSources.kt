@@ -175,7 +175,8 @@ internal class EngineSources(
       available.sortedWith(compareBy<SourceItem> { placeOf(counted[it.id], it.id in odd) }.then(bestFirst(counted, ranking))).map {
         val scanning = it.id in scan.sources
         val probe = probes[it.id]?.takeIf { _ -> kept.isCounted(manga, it.id) }
-        val status = sourceStatus(probe, read, clock(), it.id in odd)
+        val earlier = probe?.onlyEarlier == true
+        val status = sourceStatus(probe, read, clock(), it.id in odd).run { if (earlier) copy(chapter = null) else this }
         SourceRow(
           source = it,
           status = if (scanning) status.copy(label = SCANNING, tone = Tone.Neutral) else status,
@@ -188,7 +189,7 @@ internal class EngineSources(
           unmatched = probes[it.id]?.run { !matched && !errored } == true,
           rail = searching?.rail(it.id, manual[it.id]),
           offsetEditable = hasPage(it) && (numbersOn || it.id in kept.offsets(manga)),
-          onlyEarlier = probe?.onlyEarlier == true,
+          onlyEarlier = earlier,
         )
       }.sortedBy { it.rail.place }
     val excluded =

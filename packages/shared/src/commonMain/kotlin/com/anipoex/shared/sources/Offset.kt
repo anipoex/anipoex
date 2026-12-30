@@ -16,7 +16,7 @@ internal fun seasonStart(offset: Int): SeasonStart? {
 private const val EARLIER = "Nothing here is this season yet."
 
 /** A source's offset, to edit and give to [Sources.keepOffset]. */
-class OffsetForm internal constructor(
+class OffsetForm(
   val source: SourceItem,
   /** The user's; null while it is the automatic one. */
   val own: Int?,

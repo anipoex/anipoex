@@ -49,6 +49,7 @@ import com.anipoex.ui.community.FakeReviews
 import com.anipoex.ui.community.FakeThreads
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class ChaptersTest {
@@ -454,5 +455,83 @@ class ChaptersTest {
     waitForIdle()
     press("Close")
     assertEquals(listOf("stop titles all"), sources.asked)
+  }
+
+  private fun numberingOn(check: ComposeUiTest.() -> Unit) {
+    sources.choose("A")
+    sources.numberOn()
+    sources.asked.clear()
+    app(check = check)
+  }
+
+  @Test
+  fun seasonGroupsStartClosedAndOpen() = numberingOn {
+    onNodeWithText("Chapter 14").assertDoesNotExist()
+    onNodeWithText("Chapter 10").assertDoesNotExist()
+    val next = onNodeWithText("Next season").fetchSemanticsNode().positionInRoot.y
+    val own = onNodeWithText("Chapter 3").fetchSemanticsNode().positionInRoot.y
+    val earlier = onNodeWithText("Earlier seasons").fetchSemanticsNode().positionInRoot.y
+    assertTrue(next < own && own < earlier)
+    tap("Earlier seasons")
+    onNodeWithText("Chapter 10").assertIsDisplayed()
+    // Chapter 1, and both of the season before.
+    assertEquals(3, onAllNodesWithContentDescription("Read").fetchSemanticsNodes().size)
+    tap("Next season")
+    onNodeWithText("Chapter 14").assertIsDisplayed()
+    assertEquals(3, onAllNodesWithContentDescription("Read").fetchSemanticsNodes().size)
+    tap("Earlier seasons")
+    onNodeWithText("Chapter 10").assertDoesNotExist()
+  }
+
+  @Test
+  fun theSheetSaysWhereTheSeasonStarts() = numberingOn {
+    tap("Source A")
+    onNodeWithText("· only earlier seasons", useUnmergedTree = true).assertExists()
+    tap("This season starts at chapter 11")
+    onNodeWithText("Some sources keep counting.", substring = true).assertIsDisplayed()
+  }
+
+  @Test
+  fun theOffsetIsOfferedOnlyWhereItCanChange() = numberingOn {
+    tap("Source A")
+    rowMenu("Source A, EN")
+    tap("Chapter offset…")
+    onNodeWithText("Chapter offset").assertIsDisplayed()
+    onNodeWithText("OK").assertIsNotEnabled()
+    tap("Cancel")
+    onNodeWithText("Chapter offset").assertDoesNotExist()
+    rowMenu("Source B, EN")
+    onNodeWithText("Rescan").assertIsDisplayed()
+    onNodeWithText("Chapter offset…").assertDoesNotExist()
+  }
+
+  @Test
+  fun aStepOffAutomaticIsSetByYou() = numberingOn {
+    menu()
+    tap("Chapter offset…")
+    onNodeWithText("Automatic: numbering continues from Zero (10 chapters).", substring = true).assertIsDisplayed()
+    onNodeWithText("Use automatic (10)").assertDoesNotExist()
+    press("One chapter more")
+    onNodeWithText("Set by you. Chapter 12 here is chapter 1 on AniList.").assertIsDisplayed()
+    val field = onNodeWithContentDescription("Chapters before this season")
+    field.performTextReplacement("")
+    onNodeWithText("OK").assertIsNotEnabled()
+    field.performTextReplacement("4")
+    tap("OK")
+    assertEquals(listOf("offset A 4"), sources.asked)
+    onNodeWithText("Chapter offset").assertDoesNotExist()
+  }
+
+  @Test
+  fun useAutomaticGoesBack() = numberingOn {
+    sources.ownOffset = 4
+    menu()
+    tap("Chapter offset…")
+    onNodeWithText("Set by you.", substring = true).assertIsDisplayed()
+    onNodeWithText("OK").assertIsNotEnabled()
+    tap("Use automatic (10)")
+    onNodeWithText("Automatic:", substring = true).assertIsDisplayed()
+    tap("OK")
+    assertEquals(listOf("offset A null"), sources.asked)
   }
 }

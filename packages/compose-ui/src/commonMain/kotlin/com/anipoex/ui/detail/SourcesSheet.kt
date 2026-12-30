@@ -23,9 +23,11 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -34,10 +36,15 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -67,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import com.anipoex.shared.sources.ExcludedRow
 import com.anipoex.shared.sources.Rail
 import com.anipoex.shared.sources.Reason
+import com.anipoex.shared.sources.SeasonStart
 import com.anipoex.shared.sources.SourceItem
 import com.anipoex.shared.sources.SourceRow
 import com.anipoex.shared.sources.Sources
@@ -86,8 +94,10 @@ import com.anipoex.ui.resources.deselect
 import com.anipoex.ui.resources.error
 import com.anipoex.ui.resources.find_in_page
 import com.anipoex.ui.resources.hourglass
+import com.anipoex.ui.resources.info
 import com.anipoex.ui.resources.language
 import com.anipoex.ui.resources.more_vert
+import com.anipoex.ui.resources.numbers
 import com.anipoex.ui.resources.refresh
 import com.anipoex.ui.resources.search_off
 import com.anipoex.ui.resources.swap_horiz
@@ -109,7 +119,7 @@ import org.jetbrains.compose.resources.painterResource
 /** Every source, the best to read from first; a tap chooses it and closes. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SourcesSheet(sources: Sources, messages: Messages, onDismiss: () -> Unit) {
+internal fun SourcesSheet(sources: Sources, messages: Messages, onOffset: (String) -> Unit, onDismiss: () -> Unit) {
   val state by sources.state.collectAsState()
   val search = rememberTextFieldState()
   val focus = remember { FocusRequester() }
@@ -129,6 +139,7 @@ internal fun SourcesSheet(sources: Sources, messages: Messages, onDismiss: () ->
         state.scan?.let {
           WavyProgress(it.done.toFloat() / it.total, Modifier.padding(start = GUTTER, end = GUTTER, bottom = 12.dp))
         }
+        state.seasonStart?.let { SeasonLine(it) }
         val shown = state.find(search.text.toString())
         val title = state.title
         if (count > 0)
@@ -166,7 +177,7 @@ internal fun SourcesSheet(sources: Sources, messages: Messages, onDismiss: () ->
               { it.scanning },
               { it.chosen },
             ) { it, index, of ->
-              SourceLine(it, sources, index, of, Modifier.animateItem(), { failed = it }) {
+              SourceLine(it, sources, index, of, Modifier.animateItem(), { failed = it }, onOffset) {
                 sources.choose(it.source.id)
                 close()
               }
@@ -282,6 +293,30 @@ private fun TitleField(title: TitleQuery, sources: Sources) {
   }
 }
 
+internal fun offset(row: SourceRow, onOffset: (String) -> Unit) =
+  Choice("Chapter offset…", Res.drawable.numbers) { onOffset(row.source.id) }.takeIf { row.offsetEditable }
+
+/** Where this season starts in the chosen source; a tap says why. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SeasonLine(start: SeasonStart) {
+  val tooltip = rememberTooltipState(isPersistent = true)
+  val scope = rememberCoroutineScope()
+  TooltipBox(
+    TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+    { RichTooltip { Text("${start.text}\n\n${start.note}") } },
+    tooltip,
+    Modifier.padding(start = GUTTER - 12.dp, end = GUTTER, bottom = 4.dp),
+    enableUserInput = false,
+  ) {
+    val colors = ButtonDefaults.textButtonColors(contentColor = Tone.Warning.fill)
+    TextButton({ scope.launch { tooltip.show() } }, colors = colors, contentPadding = PaddingValues(12.dp, 8.dp)) {
+      Icon(painterResource(Res.drawable.info), null, Modifier.size(18.dp))
+      Text(start.line, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodyMedium)
+    }
+  }
+}
+
 private fun searching(source: SourceItem, rail: Rail?, sources: Sources) =
   if (rail == null)
     Choice("Search on ${source.baseName}", Res.drawable.find_in_page) { sources.searchTitles(listOf(source.id)) }
@@ -344,6 +379,7 @@ private fun SourceLine(
   count: Int,
   modifier: Modifier,
   onError: (Failure) -> Unit,
+  onOffset: (String) -> Unit,
   onChoose: () -> Unit,
 ) {
   val shapes = ListItemDefaults.segmentedShapes(index, count)
@@ -364,9 +400,9 @@ private fun SourceLine(
           if (row.challenged) Image(painterResource(Res.drawable.cloudflare), null)
           Pill(row.status.label, row.status.tone)
           row.status.chapter?.let { Pill(it) }
-          row.status.age?.let {
+          listOfNotNull(row.status.age?.compact, row.earlier).forEach {
             Text(
-              "· ${it.compact}",
+              "· $it",
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               style = MaterialTheme.typography.labelSmall,
             )
@@ -392,6 +428,7 @@ private fun SourceLine(
             onError(Failure(row.source, it, "Rescan") { sources.rescan(id) })
           }
         },
+        offset(row, onOffset),
       ),
       listOfNotNull(
         Choice("Deselect", Res.drawable.deselect, pick = sources::deselect).takeIf { row.chosen },

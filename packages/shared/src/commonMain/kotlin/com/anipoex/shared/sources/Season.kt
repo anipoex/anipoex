@@ -52,10 +52,10 @@ private object SeasonShape : JsonTransformingSerializer<Season>(Season.generated
 }
 
 /** Why the automatic offset is what it is. */
-internal enum class OffsetReason { None, After, Title, Continues, Prequel, Restarts, Unsure }
+enum class OffsetReason { None, After, Title, Continues, Prequel, Restarts, Unsure }
 
 /** [prequel] is the one whose total the offset is. */
-internal data class AutoOffset(val offset: Int, val reason: OffsetReason, val prequel: String? = null)
+data class AutoOffset(val offset: Int, val reason: OffsetReason, val prequel: String? = null)
 
 /** How a page's numbers become this manga's. */
 internal data class Count(

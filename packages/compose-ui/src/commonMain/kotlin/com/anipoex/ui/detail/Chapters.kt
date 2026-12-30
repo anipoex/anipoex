@@ -1,10 +1,13 @@
 package com.anipoex.ui.detail
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -35,13 +38,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.sources.ChapterRow
 import com.anipoex.shared.sources.Notice
 import com.anipoex.shared.sources.Remedy
+import com.anipoex.shared.sources.SeasonPart
 import com.anipoex.shared.sources.SourceSwitch
 import com.anipoex.shared.sources.Sources
 import com.anipoex.shared.sources.SourcesState
@@ -52,6 +60,7 @@ import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_drop_down
 import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.extension
+import com.anipoex.ui.resources.keyboard_arrow_down
 import com.anipoex.ui.resources.language
 import com.anipoex.ui.resources.replay
 import com.anipoex.ui.shell.ActionGroup
@@ -61,8 +70,16 @@ import com.anipoex.ui.shell.open
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
-/** Those of the chosen source, in its order; [total] is AniList's count. */
-internal fun LazyListScope.chapters(state: SourcesState, total: Int?, sources: Sources, onChoose: () -> Unit) {
+/** Those of the chosen source, in its order; [total] is AniList's count, and [seasons] those shown open. */
+internal fun LazyListScope.chapters(
+  state: SourcesState,
+  total: Int?,
+  sources: Sources,
+  seasons: Set<SeasonPart>,
+  onSeason: (SeasonPart) -> Unit,
+  onOffset: (String) -> Unit,
+  onChoose: () -> Unit,
+) {
   item("source", "source") {
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
       Text(
@@ -73,14 +90,60 @@ internal fun LazyListScope.chapters(state: SourcesState, total: Int?, sources: S
         overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.labelLarge,
       )
-      SourceButton(state, sources, onChoose)
+      SourceButton(state, sources, onOffset, onChoose)
     }
+  }
+  if (state.next.isNotEmpty()) {
+    season("Next season", SeasonPart.Next, state.next, SeasonPart.Next in seasons, onSeason)
+    item("chapters-apart", "apart") { Spacer(Modifier.height(APART)) }
   }
   itemsIndexed(state.chapters, { _, it -> "chapter-${it.id}" }, { _, _ -> "chapter" }) { index, it ->
     Chapter(it, isRead(state.progress, it.number), index, state.chapters.size)
   }
+  if (state.earlier.isNotEmpty()) {
+    if (state.chapters.isNotEmpty()) item("chapters-before", "apart") { Spacer(Modifier.height(APART)) }
+    season("Earlier seasons", SeasonPart.Earlier, state.earlier, SeasonPart.Earlier in seasons, onSeason)
+  }
   state.notice?.let { item("chapters-notice", "notice") { Said(it, state, sources, onChoose) } }
   if (state.loading) item("chapters-loading", "loading") { Loading() }
+}
+
+private val APART = 8.dp
+
+/** Another season's on the same page, under a header that opens them. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun LazyListScope.season(
+  title: String,
+  part: SeasonPart,
+  chapters: List<ChapterRow>,
+  open: Boolean,
+  onToggle: (SeasonPart) -> Unit,
+) {
+  val count = if (open) chapters.size + 1 else 1
+  item("season-$part", "season") {
+    val turn by animateFloatAsState(if (open) 180f else 0f)
+    SegmentedListItem(
+      onClick = { onToggle(part) },
+      shapes = ListItemDefaults.segmentedShapes(0, count),
+      modifier =
+        Modifier.animateItem().semantics {
+          role = Role.Button
+          heading()
+          stateDescription = if (open) "Expanded" else "Collapsed"
+        },
+      trailingContent = { Icon(painterResource(Res.drawable.keyboard_arrow_down), null, Modifier.rotate(turn)) },
+      colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title)
+        Pill("${chapters.size}")
+      }
+    }
+  }
+  if (open)
+    itemsIndexed(chapters, { _, it -> "chapter-${it.id}" }, { _, _ -> "chapter" }) { index, it ->
+      Chapter(it, read = part == SeasonPart.Earlier, index + 1, count)
+    }
 }
 
 @Composable
@@ -128,7 +191,7 @@ private fun LazyItemScope.Chapter(chapter: ChapterRow, read: Boolean, index: Int
 /** Its name opens every source; the arrow, a menu to change in one step. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SourceButton(state: SourcesState, sources: Sources, onChoose: () -> Unit) {
+private fun SourceButton(state: SourcesState, sources: Sources, onOffset: (String) -> Unit, onChoose: () -> Unit) {
   var open by remember { mutableStateOf(false) }
   SplitButtonLayout(
     leadingButton = {
@@ -152,14 +215,21 @@ private fun SourceButton(state: SourcesState, sources: Sources, onChoose: () -> 
             if (state.ahead > 0) Box(Modifier.align(Alignment.TopEnd).size(6.dp).background(Tone.Good.fill, CircleShape))
           }
         }
-        SourceMenu(open, state, sources, onChoose) { open = false }
+        SourceMenu(open, state, sources, onOffset, onChoose) { open = false }
       }
     },
   )
 }
 
 @Composable
-private fun SourceMenu(open: Boolean, state: SourcesState, sources: Sources, onChoose: () -> Unit, onClose: () -> Unit) {
+private fun SourceMenu(
+  open: Boolean,
+  state: SourcesState,
+  sources: Sources,
+  onOffset: (String) -> Unit,
+  onChoose: () -> Unit,
+  onClose: () -> Unit,
+) {
   val links = LocalUriHandler.current
   val scope = rememberCoroutineScope()
   val chosen = state.sources.find { it.chosen }
@@ -173,6 +243,7 @@ private fun SourceMenu(open: Boolean, state: SourcesState, sources: Sources, onC
             scope.launch { sources.website(chosen.source.id)?.let(links::open) }
           }
             .takeIf { chosen.website },
+          offset(chosen, onOffset),
         ),
         onClose,
         0,

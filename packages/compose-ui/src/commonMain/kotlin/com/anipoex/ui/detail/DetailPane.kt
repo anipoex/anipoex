@@ -72,6 +72,7 @@ import com.anipoex.shared.detail.TitleRow
 import com.anipoex.shared.layout.PanePreset
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.Library
+import com.anipoex.shared.sources.SeasonPart
 import com.anipoex.shared.sources.Sources
 import com.anipoex.ui.community.FiguresSheet
 import com.anipoex.ui.community.NewThreadSheet
@@ -182,11 +183,14 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   var figures by rememberSaveable { mutableStateOf(false) }
   var starting by rememberSaveable { mutableStateOf(false) }
   var choosing by rememberSaveable { mutableStateOf(false) }
-  if (choosing) 
-    SourcesSheet(model.sources, model.messages) {
+  var counting by rememberSaveable { mutableStateOf<String?>(null) }
+  var seasons by rememberSaveable { mutableStateOf(emptySet<SeasonPart>()) }
+  if (choosing)
+    SourcesSheet(model.sources, model.messages, { counting = it }) {
       choosing = false
       model.sources.stopTitles()
     }
+  counting?.let { OffsetSheet(model.sources, it) { counting = null } }
   if (starting)
     NewThreadSheet(model.threads, { starting = false }) {
       starting = false
@@ -210,7 +214,17 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   }
   val list: LazyListScope.() -> Unit = {
     when (tab) {
-      Tab.Chapters -> chapters(sources, manga.total, model.sources) { choosing = true }
+      Tab.Chapters ->
+        chapters(
+          sources,
+          manga.total,
+          model.sources,
+          seasons,
+          { seasons = if (it in seasons) seasons - it else seasons + it },
+          { counting = it },
+        ) {
+          choosing = true
+        }
       Tab.Discussions -> discussions(manga.id, threads, model.threads::sort, model.threads::more, { starting = true }, model.openThread::open)
       Tab.Reviews -> reviews(manga.id, reviews, model.reviews::more)
     }

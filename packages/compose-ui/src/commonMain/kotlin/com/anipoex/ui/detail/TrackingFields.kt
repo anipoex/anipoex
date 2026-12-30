@@ -86,17 +86,18 @@ import org.jetbrains.compose.resources.painterResource
 
 /** One field's own page: nothing is saved until OK. */
 @Composable
-private fun ColumnScope.Field(
+internal fun ColumnScope.Field(
   title: String,
   ready: Boolean,
   onCancel: () -> Unit,
   onConfirm: () -> Unit,
+  subtitle: String? = null,
   effects: List<String> = emptyList(),
   onRemove: (() -> Unit)? = null,
   removable: Boolean = false,
   content: @Composable ColumnScope.() -> Unit,
 ) {
-  SheetTitle(title)
+  SheetTitle(title, subtitle)
   Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()), content = content)
   Column(
     Modifier.padding(horizontal = GUTTER).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
@@ -139,7 +140,7 @@ internal fun ColumnScope.StatusField(
   val read by readDates(details, manga.id)
   var status by remember { mutableStateOf(form.status) }
   val change = form.changeStatus(status, manga.total, today(), read)
-  Field("Status", change.ready, onCancel, { onSave(change.form) }, change.effects) {
+  Field("Status", change.ready, onCancel, { onSave(change.form) }, effects = change.effects) {
     Column(Modifier.padding(horizontal = GUTTER).selectableGroup(), Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
       ListStatus.entries.forEachIndexed { index, it ->
         SegmentedListItem(
@@ -165,48 +166,14 @@ internal fun ColumnScope.ProgressField(
   onSave: (TrackingForm) -> Unit,
 ) {
   val read by readDates(details, manga.id)
-  var progress by remember { mutableIntStateOf(form.progress) }
-  // Emptied to type another number, which isn't a zero.
-  var blank by remember { mutableStateOf(false) }
+  var typed by remember { mutableStateOf<Int?>(form.progress) }
   val total = manga.total
-  fun step(to: Int) {
-    blank = false
-    progress = to.coerceAtMost(total ?: to)
-  }
+  val progress = typed ?: form.progress
   val change = form.changeProgress(progress, total, today(), read)
-  Field("Progress", change.ready && !blank, onCancel, { onSave(change.form) }, change.effects.takeUnless { blank }.orEmpty()) {
+  val effects = if (typed == null) emptyList() else change.effects
+  Field("Progress", change.ready && typed != null, onCancel, { onSave(change.form) }, effects = effects) {
     Column(Modifier.fillMaxWidth().padding(horizontal = GUTTER), horizontalAlignment = Alignment.CenterHorizontally) {
-      BasicTextField(
-        if (blank) "" else "$progress",
-        { text ->
-          val typed = text.filter { it in '0'..'9' }.take(5).toIntOrNull()
-          blank = typed == null
-          if (typed != null) progress = typed.coerceAtMost(total ?: typed)
-        },
-        Modifier.fillMaxWidth().semantics { contentDescription = "Chapters read" },
-        textStyle =
-          MaterialTheme.typography.displayLarge.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-        singleLine = true,
-      )
-      Caption(if (total == null) "chapters read" else "of $total chapters")
-      Row(Modifier.padding(vertical = 16.dp), Arrangement.spacedBy(12.dp)) {
-        FilledTonalIconButton(
-          { step(progress - 1) },
-          Modifier.size(IconButtonDefaults.mediumContainerSize()),
-          enabled = progress > 0,
-        ) {
-          Icon(painterResource(Res.drawable.remove), "One chapter less")
-        }
-        FilledIconButton(
-          { step(progress + 1) },
-          Modifier.size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide)),
-          enabled = total == null || progress < total,
-        ) {
-          Icon(painterResource(Res.drawable.add), "One chapter more")
-        }
-      }
+      ChapterCount(typed, "Chapters read", if (total == null) "chapters read" else "of $total chapters", total) { typed = it }
       total?.let {
         LinearWavyProgressIndicator(
           { (progress.toFloat() / it).coerceAtMost(1f) },
@@ -215,6 +182,44 @@ internal fun ColumnScope.ProgressField(
           waveSpeed = 0.dp,
         )
       }
+    }
+  }
+}
+
+/** A large number to type or step. Null once emptied to type another, which isn't a zero. */
+@Composable
+internal fun ColumnScope.ChapterCount(value: Int?, name: String, caption: String, max: Int? = null, onChange: (Int?) -> Unit) {
+  var last by remember { mutableIntStateOf(value ?: 0) }
+  val count = value ?: last
+  fun change(to: Int?) {
+    last = to ?: count
+    onChange(to?.coerceAtMost(max ?: to))
+  }
+  BasicTextField(
+    value?.toString().orEmpty(),
+    { text -> change(text.filter { it in '0'..'9' }.take(5).toIntOrNull()) },
+    Modifier.fillMaxWidth().semantics { contentDescription = name },
+    textStyle =
+      MaterialTheme.typography.displayLarge.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center),
+    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+    singleLine = true,
+  )
+  Caption(caption)
+  Row(Modifier.padding(vertical = 16.dp), Arrangement.spacedBy(12.dp)) {
+    FilledTonalIconButton(
+      { change(count - 1) },
+      Modifier.size(IconButtonDefaults.mediumContainerSize()),
+      enabled = count > 0,
+    ) {
+      Icon(painterResource(Res.drawable.remove), "One chapter less")
+    }
+    FilledIconButton(
+      { change(count + 1) },
+      Modifier.size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide)),
+      enabled = max == null || count < max,
+    ) {
+      Icon(painterResource(Res.drawable.add), "One chapter more")
     }
   }
 }

@@ -190,6 +190,7 @@ class SeasonOffsetTest : SourcesSetup() {
     val row = sources.wait { now -> now.sources.any { it.onlyEarlier } }.sources.first { it.onlyEarlier }
     assertTrue(row.offsetEditable)
     assertTrue(row.spoken.endsWith("only earlier seasons"))
+    assertNull(row.status.chapter, "it would say 0")
   }
 
   @Test
