@@ -34,5 +34,8 @@ record; undoing that, or removing one of those, drops it and leaves the source u
 without searching again, as a search would take the same page back. A removed match no longer
 teaches.
 
+The native apps keep the same records in one JSON file, read as the
+[exclusions](source-exclusions.md) are.
+
 `key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
 records stored before keys read unchanged.

@@ -98,7 +98,7 @@ is stable across launches.
 In the native apps the detail's chapters have a button named after the chosen source: it opens the
 source sheet, and its arrow a menu to refresh, open the website or change to another source that
 found the manga, with a dot when one of those has more chapters. The sheet scans one manga's sources,
-excludes them and orders them as above, and Settings has the auto-pick switch and the
-language order. The Reading scan, season offsets and the search by hand aren't there yet.
+excludes them, orders them and searches them by hand as above, and Settings has the auto-pick
+switch and the language order. Season offsets aren't there yet.
 
 Sources come only from [extensions](extension.md); the app ships none of its own.
