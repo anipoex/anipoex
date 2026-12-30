@@ -2,7 +2,8 @@
 
 ## 2026-12-30
 
-* **The native apps scan a manga's sources**: from its source sheet, three at once, with the same probes, exclusions, automatic pick and ranking as before; the library shows and filters by new chapters, and Settings orders the languages. The scan of the Reading list, season offsets and the search by hand come later. Updated [Source](concepts/source.md), [Source exclusion](concepts/source-exclusion.md), [Unread chapters](metrics/unread-chapters.md), [Chosen source](stores/source-matches.md), [Source probes](stores/source-probes.md), [Source chapters](stores/source-chapters.md), [Source exclusions](stores/source-exclusions.md), [Source pins](stores/source-pins.md), [Challenged sources](stores/source-challenged.md) and [Settings](stores/settings.md).
+* **The native apps scan the Reading list**: all of it, everything again, or a selection, with the same order, skips, summary and undo as before, and the time to wait on a slow source in Settings. Activity and scanning in the background come later. Updated [Source probes](stores/source-probes.md) and [Settings](stores/settings.md).
+* **The native apps scan a manga's sources**: from its source sheet, three at once, with the same probes, exclusions, automatic pick and ranking as before; the library shows and filters by new chapters, and Settings orders the languages. Season offsets and the search by hand come later. Updated [Source](concepts/source.md), [Source exclusion](concepts/source-exclusion.md), [Unread chapters](metrics/unread-chapters.md), [Chosen source](stores/source-matches.md), [Source probes](stores/source-probes.md), [Source chapters](stores/source-chapters.md), [Source exclusions](stores/source-exclusions.md), [Source pins](stores/source-pins.md), [Challenged sources](stores/source-challenged.md) and [Settings](stores/settings.md).
 
 ## 2026-12-29
 
