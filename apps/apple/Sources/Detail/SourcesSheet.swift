@@ -6,6 +6,11 @@ struct SourcesSheet: View {
   @Bindable var model: SourcesModel
 
   @State private var search = ""
+  /// The title to search, while one is.
+  @State private var title = ""
+  #if os(iOS)
+    @State private var detent = PresentationDetent.medium
+  #endif
   @State private var failure: Failure?
   /// Waiting for the reason to leave it out.
   @State private var excluding: SourceRow?
@@ -28,7 +33,15 @@ struct SourcesSheet: View {
       VStack(spacing: 0) {
         #if os(macOS)
           status.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
-          TextField("Search sources", text: $search).textFieldStyle(.roundedBorder).padding(16)
+          if let query = state.title {
+            HStack {
+              TextField("Title to search", text: $title).textFieldStyle(.roundedBorder).onSubmit(submit)
+              TitlesMenu(query: query, typed: $title, model: model).menuStyle(.borderlessButton).fixedSize()
+            }
+            .padding(16)
+          } else {
+            TextField("Search sources", text: $search).textFieldStyle(.roundedBorder).padding(16)
+          }
         #endif
         if shown.sources.isEmpty && shown.excluded.isEmpty {
           EmptyPage(
@@ -40,12 +53,25 @@ struct SourcesSheet: View {
         }
       }
       #if os(iOS)
-        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search sources")
+        .searchable(
+          text: state.title == nil ? $search : $title, placement: .navigationBarDrawer(displayMode: .always),
+          prompt: state.title == nil ? "Search sources" : "Title to search"
+        )
         .autocorrectionDisabled()
+        .onSubmit(of: .search, submit)
       #endif
-      .sheetTitle("Sources (\(count))")
+      // An iPhone cuts the count off beside a search's three buttons.
+      .sheetTitle(state.title == nil ? "Sources (\(count))" : "Sources")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(app: "Close") { dismiss() } }
+        if count > 0 {
+          #if os(iOS)
+            if let query = state.title {
+              ToolbarItem(placement: Self.aside) { TitlesMenu(query: query, typed: $title, model: model) }
+            }
+          #endif
+          ToolbarItem(placement: Self.aside) { SearchMenu(state: state, model: model) }
+        }
         ToolbarItem(placement: Self.aside) {
           if state.scan != nil {
             ProgressView().controlSize(.small).accessibilityLabel(state.reading)
@@ -80,12 +106,25 @@ struct SourcesSheet: View {
     .ask($resetting) { _ = model.sources.resetExcluded() }
     .tell($model.problem, when: model.choosing)
     .onAppear { model.sources.loadIcons() }
+    .onChange(of: state.title?.text, initial: true) { _, text in
+      title = text ?? ""
+      #if os(iOS)
+        // Half has no room for what is found.
+        if text != nil { detent = .large }
+      #endif
+    }
     #if os(macOS)
       .frame(width: 460, height: 560)
     #else
       // An iPad's half is a card of two rows.
-      .presentationDetents(UIDevice.current.userInterfaceIdiom == .pad ? [.large] : [.medium, .large])
+      .presentationDetents(
+        UIDevice.current.userInterfaceIdiom == .pad ? [.large] : [.medium, .large], selection: $detent)
     #endif
+  }
+
+  /// An answered title goes on in the field; an empty one isn't searched.
+  private func submit() {
+    if model.state.title != nil { model.sources.searchTitle(title: title) }
   }
 
   private var status: some View {
@@ -107,6 +146,9 @@ struct SourcesSheet: View {
               model.sources.choose(source: row.source.id)
               dismiss()
             }
+            if let rail = row.rail {
+              TitleRail(source: row.source, rail: rail, scanning: row.scanning, model: model)
+            }
           }
         } header: {
           VStack(alignment: .leading, spacing: 12) {
@@ -119,7 +161,12 @@ struct SourcesSheet: View {
         }
         if !excluded.isEmpty {
           Section {
-            ForEach(excluded, id: \.source.id) { ExcludedLine(row: $0, model: model, failure: $failure) }
+            ForEach(excluded, id: \.source.id) { row in
+              ExcludedLine(row: row, model: model, failure: $failure)
+              if let rail = row.rail {
+                TitleRail(source: row.source, rail: rail, scanning: row.scanning, model: model)
+              }
+            }
           } header: {
             HStack {
               SectionName(title: "Excluded", count: excluded.count)
@@ -132,7 +179,10 @@ struct SourcesSheet: View {
       }
     }
     .font(nil)
-    .animation(reduceMotion ? nil : .default, value: sources.map(\.source.id) + excluded.map(\.source.id))
+    .animation(
+      reduceMotion ? nil : .default,
+      value: sources.map { "\($0.source.id) \($0.rail != nil)" } + excluded.map { "\($0.source.id) \($0.rail != nil)" }
+    )
     #if os(macOS)
       .listStyle(.inset)
     #endif
@@ -140,6 +190,14 @@ struct SourcesSheet: View {
 
   @ViewBuilder private var manage: some View {
     let state = model.state
+    let idle = state.excluded.filter { $0.rail == nil }.map(\.source.id)
+    if idle.isEmpty {
+      Button("Stop searching", systemImage: "minus.magnifyingglass") {
+        for row in state.excluded { model.sources.stopTitles(source: row.source.id) }
+      }
+    } else {
+      Button("Search titles", systemImage: "doc.text.magnifyingglass") { model.sources.searchTitles(sources: idle) }
+    }
     if state.excluded.contains(where: { !$0.byHand }) {
       Button("Retry auto-excluded", systemImage: "arrow.clockwise") { _ = model.sources.retryExcluded() }
         .disabled(state.busy)
@@ -148,6 +206,82 @@ struct SourcesSheet: View {
       resetting = SourcesKt.resettingExclusions()
     }
     .disabled(state.busy)
+  }
+}
+
+/// Searches a title in many sources, for the user to choose the manga's page.
+private struct SearchMenu: View {
+  let state: SourcesState
+  let model: SourcesModel
+
+  var body: some View {
+    let searching = state.title != nil
+    Menu {
+      Group {
+        ForEach(state.presets, id: \.label) { preset in
+          Button(preset.label, systemImage: "doc.text.magnifyingglass") {
+            model.sources.searchTitles(sources: preset.sources)
+          }
+        }
+        if let stop = state.stopSearching {
+          Section {
+            Button(stop, systemImage: "minus.magnifyingglass", role: .destructive) {
+              model.sources.stopTitles(source: nil)
+            }
+          }
+        }
+      }
+      .labelStyle(.titleAndIcon)
+    } label: {
+      Label("Search titles", systemImage: "doc.text.magnifyingglass").labelStyle(.iconOnly)
+        .foregroundStyle(searching ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+    }
+    .menuIndicator(.hidden)
+    .help("Search titles")
+    .accessibilityAddTraits(searching ? .isSelected : [])
+  }
+}
+
+/// The names the manga is known by, to search another.
+private struct TitlesMenu: View {
+  let query: TitleQuery
+  @Binding var typed: String
+  let model: SourcesModel
+
+  var body: some View {
+    Menu {
+      ForEach(query.choices, id: \.self) { title in
+        Toggle(title, isOn: Binding(get: { title == typed }, set: { _ in search(title) }))
+      }
+    } label: {
+      Label("AniList titles", systemImage: "arrow.right.arrow.left").labelStyle(.iconOnly)
+    }
+    .menuIndicator(.hidden)
+    .help("AniList titles")
+  }
+
+  private func search(_ title: String) {
+    typed = title
+    model.sources.searchTitle(title: title)
+  }
+}
+
+/// For the menu of a source's row.
+private struct SearchSource: View {
+  let source: SourceItem
+  let searching: Bool
+  let model: SourcesModel
+
+  var body: some View {
+    if searching {
+      Button("Stop searching \(source.baseName)", systemImage: "minus.magnifyingglass") {
+        model.sources.stopTitles(source: source.id)
+      }
+    } else {
+      Button("Search on \(source.baseName)", systemImage: "doc.text.magnifyingglass") {
+        model.sources.searchTitles(sources: [source.id])
+      }
+    }
   }
 }
 
@@ -215,6 +349,7 @@ private struct SourceLine: View {
 
   @ViewBuilder private var actions: some View {
     read
+    SearchSource(source: row.source, searching: row.rail != nil, model: model)
     Website(title: "Open website", source: row.source, exists: row.website, model: model)
     if let error = row.error {
       Button("See error", systemImage: "exclamationmark.circle") { failure = Failure(source: row.source, error: error) }
@@ -260,6 +395,7 @@ private struct ExcludedLine: View {
     } else {
       Button("Include", systemImage: "arrow.uturn.backward", action: include)
     }
+    SearchSource(source: row.source, searching: row.rail != nil, model: model)
     Website(title: "Open website", source: row.source, exists: row.website, model: model)
     if let error = row.error {
       Button("See error", systemImage: "exclamationmark.circle") {

@@ -71,7 +71,11 @@ struct AdaptiveShell: View {
     #if os(iOS)
       .sheet(isPresented: $library.choosing) { ListOptionsSheet(model: app.library) }
     #endif
-    .sheet(isPresented: $sources.choosing) { SourcesSheet(model: app.sources) }
+    .sheet(isPresented: $sources.choosing) {
+      sources.sources.stopTitles(source: nil)
+    } content: {
+      SourcesSheet(model: app.sources)
+    }
     .sheet(isPresented: $library.managing) { ManageListsSheet(model: app.library) }
     .sheet(isPresented: $extensions.managing) { ReposSheet(model: app.extensions) }
     // Here, as a change can fail long after its sheet closed.

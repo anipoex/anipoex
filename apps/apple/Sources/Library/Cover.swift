@@ -26,6 +26,8 @@ struct Cover: View {
   var whole = false
   /// Shown until there is a picture.
   var letters: String?
+  /// Some hosts give the picture only with these.
+  var headers: [String: String] = [:]
 
   @Environment(\.displayScale) private var scale
   @State private var loaded: (key: String, image: CGImage)?
@@ -58,7 +60,7 @@ struct Cover: View {
           loaded = (key, kept)
           return
         }
-        guard let image = await load(url, pixels: pixels) else {
+        guard let image = await load(url, headers: headers, pixels: pixels) else {
           if !Task.isCancelled { failed = key }
           return
         }
@@ -71,8 +73,11 @@ struct Cover: View {
 }
 
 /// Decoded here rather than on the first draw, off the main thread.
-@concurrent private func load(_ url: String, pixels: Int) async -> CGImage? {
-  guard let url = URL(string: url), let (data, _) = try? await covers.data(from: url),
+@concurrent private func load(_ url: String, headers: [String: String], pixels: Int) async -> CGImage? {
+  guard let url = URL(string: url) else { return nil }
+  var request = URLRequest(url: url)
+  for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
+  guard let (data, _) = try? await covers.data(for: request),
     let source = CGImageSourceCreateWithData(data as CFData, nil)
   else { return nil }
   let options: [CFString: Any] = [

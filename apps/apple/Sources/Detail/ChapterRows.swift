@@ -30,8 +30,15 @@ struct ChapterRows: View {
       Group {
         if let notice = state.notice {
           EmptyPage(title: notice.title, message: notice.description_) {
+            if let label = notice.search, let chosen = state.chosen {
+              Button(app: label, font: .app(.subheadline)) {
+                model.sources.searchTitles(sources: [chosen.id])
+                model.choosing = true
+              }
+            }
             if let remedy = notice.remedy {
-              Button(app: remedy.label, font: .app(.subheadline)) { fix(remedy) }
+              let button = Button(app: remedy.label, font: .app(.subheadline)) { fix(remedy) }
+              if notice.search == nil { button } else { button.buttonStyle(.borderless) }
             }
           }
         } else if state.loading {
