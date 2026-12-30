@@ -73,7 +73,7 @@ class ProbeTest {
   }
 
   private fun status(probe: Probe?, read: Int, now: Long = 1) =
-    sourceStatus(probe, read, now).run { "$label $tone ${chapter.orEmpty()} ${age.orEmpty()}".trim() }
+    sourceStatus(probe, read, now).run { "$label $tone ${chapter.orEmpty()} ${age?.compact.orEmpty()}".trim() }
 
   @Test
   fun aRowSaysWhatItsProbeFound() {
@@ -86,12 +86,6 @@ class ProbeTest {
     assertEquals("+0 Info c.180 now", status(probe(180.0), 190), "far behind")
     assertEquals("error Bad  now", status(toProbe(SOURCE, ProbeRead.Failed("x"), 1), 0))
     assertEquals("no match Warning  now", status(toProbe(SOURCE, ProbeRead.NoMatch, 1), 0))
-  }
-
-  @Test
-  fun itSaysHowLongAgo() {
-    fun age(minutes: Long) = sourceStatus(probe(1.0).copy(updatedAt = 0), 0, minutes * MINUTE).age
-    assertEquals(listOf("now", "5m", "2h", "3d"), listOf(0L, 5, 2 * 60, 3 * 24 * 60).map(::age))
   }
 
   @Test

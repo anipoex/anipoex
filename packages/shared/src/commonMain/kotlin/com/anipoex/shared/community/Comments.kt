@@ -1,7 +1,9 @@
 package com.anipoex.shared.community
 
+import com.anipoex.shared.Ago
 import com.anipoex.shared.anilist.graphql.ForumRepliesQuery
 import com.anipoex.shared.anilist.graphql.SaveThreadCommentMutation
+import com.anipoex.shared.timeAgo
 
 data class Person(val id: Int, val name: String, val avatar: String?)
 

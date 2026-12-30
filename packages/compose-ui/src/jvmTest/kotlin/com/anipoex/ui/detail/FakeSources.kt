@@ -1,17 +1,18 @@
 package com.anipoex.ui.detail
 
+import com.anipoex.shared.Ago
 import com.anipoex.shared.sources.ChapterRow
 import com.anipoex.shared.sources.ExcludedRow
 import com.anipoex.shared.sources.Notice
 import com.anipoex.shared.sources.Reason
 import com.anipoex.shared.sources.Remedy
+import com.anipoex.shared.sources.Said
 import com.anipoex.shared.sources.SourceItem
 import com.anipoex.shared.sources.SourceRow
 import com.anipoex.shared.sources.SourceStatus
 import com.anipoex.shared.sources.SourceSwitch
 import com.anipoex.shared.sources.Sources
 import com.anipoex.shared.sources.SourcesState
-import com.anipoex.shared.sources.Said
 import com.anipoex.shared.sources.Tone
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -20,6 +21,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 private fun item(id: String) = SourceItem(id, "Source $id", "Source $id", "en", null, null)
 
 private val pick = Notice("Pick a source", "Choose where to read this manga.", Remedy.Choose)
+
+private val HOURS = Ago("2h", "2h ago", "2 hours ago")
+private val NOW = Ago("now", "just now", "just now")
 
 /** Two sources: A reads to 3, and B failed. */
 internal class FakeSources : Sources {
@@ -32,8 +36,8 @@ internal class FakeSources : Sources {
     SourcesState(
       sources =
         listOf(
-          SourceRow(item("A"), SourceStatus("+3", Tone.Good, "c.3", "2h"), chosen == "A", null, true),
-          SourceRow(item("B"), SourceStatus("error", Tone.Bad, age = "now"), chosen == "B", "HTTP 403", false),
+          SourceRow(item("A"), SourceStatus("+3", Tone.Good, "c.3", HOURS), chosen == "A", null, true),
+          SourceRow(item("B"), SourceStatus("error", Tone.Bad, age = NOW), chosen == "B", "HTTP 403", false),
         ),
       chosen = chosen?.let(::item),
       chapters =

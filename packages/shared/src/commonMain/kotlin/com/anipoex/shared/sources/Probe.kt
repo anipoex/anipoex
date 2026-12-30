@@ -1,8 +1,11 @@
 package com.anipoex.shared.sources
 
+import com.anipoex.shared.Ago
 import com.anipoex.shared.extensions.baseLanguage
+import com.anipoex.shared.timeAgo
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.time.Instant
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -110,15 +113,15 @@ internal fun bestFirst(probes: Map<String, Probe>, ranking: Ranking): Comparator
 enum class Tone { Neutral, Good, Info, Warning, Bad }
 
 /** What a row says of its source: "+12 c.120 2h". */
-data class SourceStatus(val label: String, val tone: Tone, val chapter: String? = null, val age: String? = null) {
+data class SourceStatus(val label: String, val tone: Tone, val chapter: String? = null, val age: Ago? = null) {
   val spoken: String
-    get() = listOfNotNull(label, chapter, age).joinToString { it.inWords() }
+    get() = listOfNotNull(label.inWords(), chapter?.inWords(), age?.spoken).joinToString()
 }
 
 /** Derived from the progress, so reading a chapter changes it without a new read. */
 internal fun sourceStatus(probe: Probe?, read: Int, now: Long, suspicious: Boolean = false): SourceStatus {
   if (probe == null) return SourceStatus("not scanned", Tone.Neutral)
-  val age = age(now - probe.updatedAt)
+  val age = timeAgo(probe.updatedAt / 1000, Instant.fromEpochMilliseconds(now))
   if (probe.errored) return SourceStatus("error", Tone.Bad, age = age)
   if (!probe.matched) return SourceStatus("no match", Tone.Warning, age = age)
   val outdated = probe.farBehind(read)
@@ -137,28 +140,11 @@ internal fun sourceStatus(probe: Probe?, read: Int, now: Long, suspicious: Boole
   return SourceStatus(if (behind > 0) "-$behind" else "+$unread", tone, chapter, age)
 }
 
-private fun age(millis: Long): String {
-  val minutes = millis / 60_000
-  return when {
-    minutes < 1 -> "now"
-    minutes < 60 -> "${minutes}m"
-    minutes < 24 * 60 -> "${minutes / 60}h"
-    else -> "${minutes / (24 * 60)}d"
-  }
-}
-
 private val COUNT = Regex("([+-])(\\d+)")
-private val AGE = Regex("(\\d+)([mhd])")
-private val UNITS = mapOf("m" to "minute", "h" to "hour", "d" to "day")
 
 private fun String.inWords(): String {
   COUNT.matchEntire(this)?.let { return "${it.groupValues[2]} ${if (it.groupValues[1] == "+") "new" else "behind"}" }
-  AGE.matchEntire(this)?.let {
-    val (count, unit) = it.destructured
-    return "$count ${UNITS[unit]}${if (count == "1") "" else "s"} ago"
-  }
-  if (startsWith("c.")) return "chapter " + drop(2).replace("?", ", numbers in doubt")
-  return if (this == "now") "just now" else this
+  return if (startsWith("c.")) "chapter " + drop(2).replace("?", ", numbers in doubt") else this
 }
 
 /** Another source with the manga, to change to in one step. */

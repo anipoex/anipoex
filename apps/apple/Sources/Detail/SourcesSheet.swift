@@ -181,7 +181,7 @@ private struct SourceLine: View {
         if row.challenged { Image(systemName: "cloud.fill").font(.caption).foregroundStyle(.orange) }
         Badge(text: row.status.label, tone: row.status.tone)
         if let chapter = row.status.chapter { Badge(text: chapter) }
-        if let age = row.status.age { Text("· \(age)").font(.app(.caption)).foregroundStyle(.secondary) }
+        if let age = row.status.age { Text("· \(age.compact)").font(.app(.caption)).foregroundStyle(.secondary) }
       } trailing: {
         if row.chosen { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint) }
       }

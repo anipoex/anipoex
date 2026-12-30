@@ -244,7 +244,11 @@ private fun SourceLine(
           Pill(row.status.label, row.status.tone)
           row.status.chapter?.let { Pill(it) }
           row.status.age?.let {
-            Text("· $it", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Text(
+              "· ${it.compact}",
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              style = MaterialTheme.typography.labelSmall,
+            )
           }
         }
       },

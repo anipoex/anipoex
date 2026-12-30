@@ -1,10 +1,12 @@
 package com.anipoex.shared.community
 
+import com.anipoex.shared.Ago
 import com.anipoex.shared.Saved
 import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.anilist.graphql.fragment.MangaThread
 import com.anipoex.shared.anilist.graphql.type.ThreadSort as RawSort
 import com.anipoex.shared.session.Session
+import com.anipoex.shared.timeAgo
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant

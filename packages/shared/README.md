@@ -28,6 +28,8 @@ Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt
 | `sources` | Where a manga is read from: finds it in one source or scans them all, numbers the chapters and keeps them. From that come which source is ahead, which are left out, the one picked for you and the new chapters your library shows. |
 | `extensions` | The repositories you trust, what they list and what is installed, with the changes on their way. Also asks the extension engine for sources, manga, chapters and pages: each app hands over its own engine, as each system runs it its own way. |
 
+The few files beside `App.kt` are what several folders need. How long ago something was is always `timeAgo`: "5m" in a row of figures, "5m ago" in a sentence and "5 minutes ago" for a screen reader.
+
 What a list entry, a status or a tracking rule *means* is in [okf/](../../okf/index.md).
 
 ## Why the folders repeat
