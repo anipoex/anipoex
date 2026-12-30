@@ -140,6 +140,10 @@ internal fun countOf(season: Season?, own: Int?, title: String, numbers: List<Do
 /** Whether [offset] leaves a page nothing of this season. */
 internal fun onlyEarlier(offset: Int, numbers: List<Double>) = wholes(numbers).maxOrNull()?.let { offset >= it } == true
 
+/** The same of a page already counted: a chapter of this season is 1 or more. */
+internal val Probe.onlyEarlier
+  get() = matched && (offset ?: 0) > 0 && latest < 1 && beyond == null
+
 /** One counted with another offset than the user's, or before probes kept it, waits for a read. */
 internal fun Probe.isCounted(season: Season?, own: Int?) =
   !matched || season?.prequels.isNullOrEmpty() || offset != null && (own ?: offset) == offset

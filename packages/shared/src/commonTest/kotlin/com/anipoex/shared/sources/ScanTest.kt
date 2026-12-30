@@ -411,7 +411,7 @@ class ScanTest : SourcesSetup() {
   fun openingAMangaPicksFromWhatIsKnown() = runTest {
     settings.setAutoPick(false)
     opened().scan().join()
-    until { FileSystem.SYSTEM.exists(folder / "source-probes.json") && "\"b\"" in probesFile() }
+    until { FileSystem.SYSTEM.exists(folder / "source-probes.json") && listOf("a", "b").all { "\"$it\"" in probesFile() } }
     settings.setAutoPick(true)
     asked.clear()
     val later = open()

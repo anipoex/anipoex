@@ -35,10 +35,17 @@ internal const val OFFLINE = "You're offline"
 /** The chapters on screen; [page] says whose they are. */
 private data class Listed(
   val page: Page? = null,
-  val rows: List<ChapterRow> = emptyList(),
+  /** As the source numbers them. */
+  val listed: List<ChapterRow> = emptyList(),
+  val count: Count = Count(),
   val loading: Boolean = true,
   val problem: String? = null,
-)
+) {
+  val rows = listed.inSeason(count)
+  private val parts = rows.groupBy { it.part }
+
+  fun of(part: SeasonPart) = parts[part].orEmpty()
+}
 
 /** Where chapters come from. [manga] is null while the source is being searched. */
 private data class Page(val manga: Int, val source: SourceItem, val at: SourceManga?)
@@ -75,8 +82,7 @@ internal class EngineSources(
   private val mutableProblems = MutableSharedFlow<String>(extraBufferCapacity = 4)
   override val problems: Flow<String> = mutableProblems
 
-  private val reader =
-    SourceReader(engine, files, scope, searchTime, chaptersTime) { manga, source -> manual(manga, source) }
+  private val reader = SourceReader(engine, files, store, scope, searchTime, chaptersTime, clock)
   private val search = TitleSearch(engine, scope, searchTime, { titles(it).all }, reader::known, ::found)
   private val scanner = Scanner(reader, store, scope, progressOf, online, clock, ::landed)
 
@@ -110,6 +116,7 @@ internal class EngineSources(
           }
         }
     }
+    scope.launch { recountOnChanges() }
     scope.launch { known.map { it.manga?.id }.distinctUntilChanged().collectLatest { if (it != null) pickOnOpening(it) } }
   }
 
@@ -119,7 +126,10 @@ internal class EngineSources(
 
   private fun titles(manga: Int) = titles(manga, known.value.manga?.takeIf { it.id == manga }?.titles.orEmpty())
 
-  private fun titles(manga: Int, rows: List<TitleRow>) = searchTitles(rows, store.state.value.manual(manga).taught())
+  private fun titles(manga: Int, rows: List<TitleRow>): Titles {
+    val kept = store.state.value
+    return searchTitles(rows, kept.manual(manga).taught(), kept.season(manga)?.prequelTitles.orEmpty())
+  }
 
   /** Null with nothing chosen, or a source no longer installed. */
   private fun page(now: Known = known.value, kept: Kept = store.state.value): Page? {
@@ -148,20 +158,24 @@ internal class EngineSources(
     val everySource = allSources(installed)
     val chosen = everySource.find { it.id == match?.sourceId }
     val probes = kept.probes(manga)
+    val counted = kept.counted(manga)
     val judged = kept.judged(manga)
     val manual = kept.manual(manga)
     val ranking = ranking(manga, kept, options)
     val read = ranking.read
     val scan = scans[manga] ?: Scan()
     val offered = offered(installed, chosen?.id)
-    val odd = suspicious(offered.map { it.id }, judged, probes)
-    fun website(source: SourceItem) =
-      source.home != null || probes[source.id]?.matched == true || source.id == match?.sourceId && match.manga != null
+    val odd = suspicious(offered.map { it.id }, judged, counted)
+    fun hasPage(source: SourceItem) =
+      probes[source.id]?.matched == true || source.id == match?.sourceId && match.manga != null
+    fun website(source: SourceItem) = source.home != null || hasPage(source)
+    val numbersOn = !kept.season(manga)?.prequels.isNullOrEmpty()
     val (out, available) = offered.partition { judged.excludes(it.id) }
     val rows =
-      available.sortedWith(compareBy<SourceItem> { placeOf(probes[it.id], it.id in odd) }.then(bestFirst(probes, ranking))).map {
+      available.sortedWith(compareBy<SourceItem> { placeOf(counted[it.id], it.id in odd) }.then(bestFirst(counted, ranking))).map {
         val scanning = it.id in scan.sources
-        val status = sourceStatus(probes[it.id], read, clock(), it.id in odd)
+        val probe = probes[it.id]?.takeIf { _ -> kept.isCounted(manga, it.id) }
+        val status = sourceStatus(probe, read, clock(), it.id in odd)
         SourceRow(
           source = it,
           status = if (scanning) status.copy(label = SCANNING, tone = Tone.Neutral) else status,
@@ -173,6 +187,8 @@ internal class EngineSources(
           challenged = it.id in kept.challenged,
           unmatched = probes[it.id]?.run { !matched && !errored } == true,
           rail = searching?.rail(it.id, manual[it.id]),
+          offsetEditable = hasPage(it) && (numbersOn || it.id in kept.offsets(manga)),
+          onlyEarlier = probe?.onlyEarlier == true,
         )
       }.sortedBy { it.rail.place }
     val excluded =
@@ -185,7 +201,7 @@ internal class EngineSources(
         }
         .sortedWith(compareBy({ it.rail.place }, { it.reason.place }, { it.source.name.lowercase() }))
     val switches =
-      match?.let { switches(everySource, it.sourceId, reached(now, kept, it, read), judged, probes, read) }.orEmpty()
+      match?.let { switches(everySource, it.sourceId, reached(now, kept, it, read), judged, counted, read) }.orEmpty()
     val title = searching?.takeIf { it.results.isNotEmpty() }?.let { TitleQuery(it.title, titles(manga).each) }
     val base =
       SourcesState(
@@ -206,7 +222,10 @@ internal class EngineSources(
     val list = now.listed.takeIf { it.page == page(now, kept) } ?: Listed()
     val problem = list.problem
     return base.copy(
-      chapters = list.rows,
+      chapters = list.of(SeasonPart.This),
+      earlier = list.of(SeasonPart.Earlier),
+      next = list.of(SeasonPart.Next),
+      seasonStart = seasonStart(list.count.offset),
       loading = list.loading && list.rows.isEmpty(),
       refreshing = list.loading && list.rows.isNotEmpty(),
       notice =
@@ -221,7 +240,9 @@ internal class EngineSources(
   /** The chosen source's; its list answers after a read that failed. Null when unknown. */
   private fun reached(now: Known, kept: Kept, match: SourceMatch, read: Int): Int? {
     if (match.manga == null) return null
-    kept.probes(now.manga?.id ?: return null)[match.sourceId]?.takeIf { it.matched }?.let { return it.reach(read) }
+    val manga = now.manga?.id ?: return null
+    if (!kept.isCounted(manga, match.sourceId)) return null
+    kept.probes(manga)[match.sourceId]?.takeIf { it.matched }?.let { return it.reach(read) }
     val rows = now.listed.takeIf { it.page == page(now, kept) }?.rows.orEmpty()
     return if (rows.isEmpty()) null else reach(rows.map { it.number }, read)
   }
@@ -343,7 +364,7 @@ internal class EngineSources(
   /** Whether any source it can be read from has chapters past the progress, not only the chosen one. */
   internal fun hasNew(manga: Int): Boolean {
     val kept = store.state.value
-    val probes = kept.probes(manga)
+    val probes = kept.counted(manga)
     val sources = offered(installed.value, kept.match(manga)?.sourceId).map { it.id }
     return readable(sources, kept.judged(manga), probes).any { probes.getValue(it).unread(progressOf(manga)) > 0 }
   }
@@ -357,7 +378,7 @@ internal class EngineSources(
     if (!options.value.autoPick) return null
     val kept = store.state.value
     val last = kept.match(manga)
-    val probes = kept.probes(manga)
+    val probes = kept.counted(manga)
     val sources = offered(installed.value, last?.sourceId)
     val ranking = ranking(manga, kept, options.value)
     val next = nextPick(last, best(sources, kept.judged(manga), probes, ranking), probes, ranking.read) ?: return null
@@ -373,8 +394,45 @@ internal class EngineSources(
   private suspend fun pickOnOpening(manga: Int) {
     store.loaded()
     installed.first { it.isNotEmpty() }
+    // Those from before probes said what they were counted with.
+    recount(manga) { it.offset == null }
     if ("$manga" !in store.state.value.matches) pick(manga, titles(manga))
   }
+
+  private suspend fun recountOnChanges() {
+    store.loaded()
+    var last = store.state.value
+    store.state.collect { now ->
+      val before = last
+      last = now
+      if (now.seasons === before.seasons && now.offsets === before.offsets) return@collect
+      (before.seasons.keys + now.seasons.keys + before.offsets.keys + now.offsets.keys)
+        .filter { now.seasons[it] != before.seasons[it] || now.offsets[it] != before.offsets[it] }
+        .forEach { manga -> manga.toIntOrNull()?.let { recount(it) } }
+    }
+  }
+
+  /** From the kept lists, without asking any source. */
+  private suspend fun recount(manga: Int, which: (Probe) -> Boolean = { true }) {
+    known.update {
+      val page = it.listed.page
+      if (page?.manga != manga) it else it.copy(listed = it.listed.copy(count = count(page, it.listed.listed)))
+    }
+    for ((source, first) in store.state.value.probes(manga)) {
+      if (!first.matched || !which(first)) continue
+      val answer = files.chapters(manga, source)
+      val listed = answer?.let { rows(it) }
+      // Taken now: a scan may have found more meanwhile.
+      val kept = store.state.value
+      val probe = kept.probes(manga)[source] ?: continue
+      val count = kept.count(manga, source, answer?.manga?.title.orEmpty(), listed.orEmpty(), clock())
+      val next = probe.recounted(listed, count)
+      if (next != probe) store.record(manga, source, next)
+    }
+  }
+
+  private fun count(page: Page, listed: List<ChapterRow>) =
+    store.state.value.count(page.manga, page.source.id, page.at?.title.orEmpty(), listed, clock())
 
   private suspend fun landed(manga: Int, source: String) {
     search.reread(manga, source)
@@ -557,10 +615,11 @@ internal class EngineSources(
       store.loaded()
       val kept = files.chapters(manga, source.id)?.takeIf { it.manga.url == at.url }
       if (!again && kept != null) {
-        val rows = rows(kept)
+        val listed = listed(page, kept)
+        if (reader.letsGo(manga, source.id, at.url, listed.rows)) return@launch lose(page)
         val probe = store.state.value.probes(manga)[source.id]
-        val behind = probe?.matched == true && probe.latest > latestOf(rows.map { it.number })
-        list(page) { Listed(page, rows, loading = behind) }
+        val behind = probe?.matched == true && probe.latest > latestOf(listed.rows.map { it.number })
+        list(page) { listed.copy(loading = behind) }
         if (!behind) return@launch
       }
       val read = reader.chapters(source.id, at)
@@ -570,11 +629,12 @@ internal class EngineSources(
       read
         .onSuccess { chapters ->
           val answer = StoredChapters(at.copy(thumbnailUrl = kept?.manga?.thumbnailUrl), chapters)
-          val rows = rows(answer)
+          val listed = listed(page, answer)
+          if (reader.letsGo(manga, source.id, at.url, listed.rows)) return@launch lose(page)
           // Kept before it shows, so changing source and back never asks again.
           if (!store.state.value.judged(manga).excludes(source.id)) files.keep(manga, source.id, answer)
-          record(manga, source, ProbeRead.Chapters(rows))
-          list(page) { Listed(page, rows, loading = false) }
+          record(manga, source, ProbeRead.Chapters(listed.rows, listed.count))
+          list(page) { listed }
         }
         .onFailure { problem ->
           val showing = known.value.listed.run { this.page == page && rows.isNotEmpty() }
@@ -585,12 +645,41 @@ internal class EngineSources(
     }
   }
 
+  private suspend fun listed(page: Page, answer: StoredChapters): Listed {
+    val rows = rows(answer)
+    return Listed(page, rows, count(page, rows), loading = false)
+  }
+
+  /** It had only the prequel's chapters: the source has no match, and the manga no source. */
+  private suspend fun lose(page: Page) {
+    val (manga, source) = page
+    record(manga, source, ProbeRead.NoMatch)
+    search.reread(manga, source.id)
+    if (match(manga)?.run { sourceId == source.id && this.manga?.url == page.at?.url } == true) keep(manga, null)
+  }
+
   /** Unless another page took its place. */
   private fun list(page: Page, change: (Listed) -> Listed) =
     known.update { if (it.listed.page == page) it.copy(listed = change(it.listed)) else it }
 
   private suspend fun record(manga: Int, source: SourceItem, read: ProbeRead) =
     store.record(manga, source.id, toProbe(source, read, clock()))
+
+  override suspend fun offset(source: String): OffsetForm? {
+    val manga = known.value.manga?.id ?: return null
+    val item = source(source) ?: return null
+    val answer = files.chapters(manga, source)
+    val numbers = answer?.let { rows(it) }.orEmpty().map { it.number }
+    val kept = store.state.value
+    val season = kept.season(manga).takeIf { answer != null }
+    val auto = autoOffset(season, answer?.manga?.title.orEmpty(), numbers, clock())
+    return OffsetForm(item, kept.offsets(manga)[source], auto, numbers)
+  }
+
+  override fun keepOffset(source: String, offset: Int?): Job {
+    val manga = known.value.manga?.id ?: return nothing()
+    return scope.launch { store.keepOffset(manga, source, offset) }
+  }
 
   override suspend fun website(source: String, page: String?): String? {
     val manga = known.value.manga?.id ?: return null

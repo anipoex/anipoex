@@ -1,6 +1,7 @@
 package com.anipoex.shared.sources
 
 import com.anipoex.shared.extensions.InstalledExtension
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,9 +39,18 @@ internal class NewsReader(
   private val files: Files,
   installed: StateFlow<List<InstalledExtension>>,
   scope: CoroutineScope,
+  private val clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
   /** The kept list of a chosen source, from before the read that failed at [failedAt]. */
-  private class KeptList(val source: String, val url: String, val failedAt: Long?, val numbers: List<Double>?)
+  private class KeptList(
+    val source: String,
+    val url: String,
+    val failedAt: Long?,
+    /** What its numbers were counted with. */
+    val season: Season?,
+    val own: Int?,
+    val numbers: List<Double>?,
+  )
 
   /** The answer for a manga, and what it came [from]: a scan changes a few, and the library asks for all. */
   private class Answer(val read: Int, val from: Array<Any?>, val news: News)
@@ -68,7 +78,10 @@ internal class NewsReader(
     scope.launch {
       store.loaded()
       store.state
-        .distinctUntilChanged { old, new -> old.matches === new.matches && old.probes === new.probes }
+        .distinctUntilChanged { old, new ->
+          old.matches === new.matches && old.probes === new.probes &&
+            old.seasons === new.seasons && old.offsets === new.offsets
+        }
         .conflate()
         .collect { kept -> lists.value = withContext(Dispatchers.Default) { listsOf(kept) } }
     }
@@ -92,13 +105,16 @@ internal class NewsReader(
   private fun remembered(manga: Int, read: Int, kept: Kept): News {
     val key = "$manga"
     val from =
-      arrayOf(kept.matches[key], kept.probes[key], kept.excluded[key], kept.pins[key], lists.value[manga], here.value)
+      arrayOf(
+        kept.matches[key], kept.probes[key], kept.excluded[key], kept.pins[key],
+        kept.seasons[key], kept.offsets[key], lists.value[manga], here.value,
+      )
     val last = answers[manga]?.takeIf { it.read == read && from.indices.all { i -> from[i] === it.from[i] } }
     return (last ?: Answer(read, from, answer(manga, read, kept)).also { answers[manga] = it }).news
   }
 
   private fun answer(manga: Int, read: Int, kept: Kept): News {
-    val probes = kept.probes(manga)
+    val probes = kept.counted(manga)
     val judged = kept.judged(manga)
     val match = kept.match(manga)
     if (match == null) {
@@ -107,11 +123,11 @@ internal class NewsReader(
         if ("$manga" in kept.matches) emptyList() else readable(probes.keys, judged, probes).map(probes::getValue)
       return News(best.maxOfOrNull { it.unread(read) }, latest = best.maxOfOrNull { it.latest })
     }
-    val probe = probes[match.sourceId]?.takeIf { it.matched }
+    val probe = kept.probes(manga)[match.sourceId]?.takeIf { it.matched }
     val numbers = lists.value[manga]?.takeIf { it.source == match.sourceId && it.url == match.manga?.url }?.numbers
     val (reach, latest) =
       when {
-        match.manga == null -> null
+        match.manga == null || !kept.isCounted(manga, match.sourceId) -> null
         probe != null -> probe.reach(read) to probe.latest
         numbers != null -> reach(numbers, read) to latestOf(numbers)
         else -> null
@@ -132,16 +148,20 @@ internal class NewsReader(
       val source = match.sourceId
       val probe = kept.probes(manga)[source]
       if (probe?.matched == true) continue
-      val last = lists.value[manga]?.takeIf { it.source == source && it.url == url && it.failedAt == probe?.updatedAt }
-      next[manga] =
-        last
-          ?: KeptList(
-            source,
-            url,
-            probe?.updatedAt,
-            files.chapters(manga, source)?.takeIf { it.manga.url == url }?.let { list -> rows(list).map { it.number } },
-          )
+      val season = kept.season(manga)
+      val own = kept.offsets(manga)[source]
+      val last =
+        lists.value[manga]?.takeIf {
+          it.source == source && it.url == url && it.failedAt == probe?.updatedAt && it.season == season && it.own == own
+        }
+      next[manga] = last ?: KeptList(source, url, probe?.updatedAt, season, own, numbers(kept, manga, source, url))
     }
     return next
+  }
+
+  private suspend fun numbers(kept: Kept, manga: Int, source: String, url: String): List<Double>? {
+    val answer = files.chapters(manga, source)?.takeIf { it.manga.url == url } ?: return null
+    val listed = rows(answer)
+    return listed.inSeason(kept.count(manga, source, answer.manga.title, listed, clock())).map { it.number }
   }
 }

@@ -111,8 +111,11 @@ internal fun bestSimilar(results: List<SourceManga>, titles: List<String>): Sour
     ?.first
 }
 
-/** [search] is what to ask a source for, in order; [all], what counts as the manga. */
-internal class Titles(val search: List<String>, val all: List<String>) {
+/**
+ * [search] is what to ask a source for, in order; [all], what counts as the
+ * manga. Those of the [prequel], whose page may carry it, are the last resort.
+ */
+internal class Titles(val search: List<String>, val all: List<String>, val prequel: Titles? = null) {
   /** [all], each once. */
   val each
     get() = all.each()
@@ -122,15 +125,21 @@ private fun List<String>.each() = filter { normalized(it).isNotEmpty() }.distinc
 
 // Each can wait the whole timeout.
 private const val MAX_QUERIES = 5
+private const val PREQUEL_QUERIES = 2
 
 /** [taught] are the names its pages chosen by hand have, often one AniList doesn't know. */
-internal fun searchTitles(rows: List<TitleRow>, taught: List<String> = emptyList()): Titles {
+internal fun searchTitles(
+  rows: List<TitleRow>,
+  taught: List<String> = emptyList(),
+  prequels: List<String> = emptyList(),
+): Titles {
   fun named(label: String) = rows.find { it.label == label }?.title
   val main = listOfNotNull(named("Romaji"), named("English")).ifEmpty { rows.take(1).map { it.title } }
   val synonyms = rows.filter { it.label == "Also known as" && isLatin(it.title) }.map { it.title }
   val subtitles = (main + synonyms).mapNotNull(::subtitle)
   val search = (main + subtitles + taught.filter(::isLatin) + synonyms).each()
-  return Titles(search.take(MAX_QUERIES), rows.map { it.title } + subtitles + taught)
+  val prequel = Titles(prequels.filter(::isLatin).each().take(PREQUEL_QUERIES), prequels)
+  return Titles(search.take(MAX_QUERIES), rows.map { it.title } + subtitles + taught, prequel)
 }
 
 /** Some sources list a manga by it. One of a single word is often a sequel's. */

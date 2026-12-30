@@ -5,6 +5,7 @@ import com.anipoex.shared.sources.ChapterRow
 import com.anipoex.shared.sources.ExcludedRow
 import com.anipoex.shared.sources.Mark
 import com.anipoex.shared.sources.Notice
+import com.anipoex.shared.sources.OffsetForm
 import com.anipoex.shared.sources.Rail
 import com.anipoex.shared.sources.RailCard
 import com.anipoex.shared.sources.Reason
@@ -132,6 +133,10 @@ internal class FakeSources : Sources {
   override fun match(source: String, url: String) = ask("match $source $url")
 
   override fun unmatch(source: String) = ask("unmatch $source")
+
+  override suspend fun offset(source: String): OffsetForm? = null
+
+  override fun keepOffset(source: String, offset: Int?) = ask("offset $source $offset")
 
   override suspend fun website(source: String, page: String?) = "https://example.org/$source${page.orEmpty()}"
 }

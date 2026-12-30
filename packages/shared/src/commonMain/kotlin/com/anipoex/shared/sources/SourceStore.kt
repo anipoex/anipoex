@@ -62,6 +62,16 @@ internal data class Kept(
 
   fun offsets(manga: Int) = offsets["$manga"].orEmpty()
 
+  /** The probes that say something of the manga's own numbers. */
+  fun counted(manga: Int) = counted(probes(manga), season(manga), offsets(manga))
+
+  fun isCounted(manga: Int, source: String) =
+    probes(manga)[source]?.isCounted(season(manga), offsets(manga)[source]) != false
+
+  /** How the numbers of a page called [title] become the manga's. */
+  fun count(manga: Int, source: String, title: String, listed: List<ChapterRow>, now: Long) =
+    countOf(season(manga), offsets(manga)[source], title, listed.map { it.number }, now)
+
   fun judged(manga: Int) = Judged(excluded["$manga"].orEmpty(), pins["$manga"].orEmpty())
 }
 

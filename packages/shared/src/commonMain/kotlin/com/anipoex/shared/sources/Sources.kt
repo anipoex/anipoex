@@ -38,6 +38,10 @@ data class SourceRow(
   val unmatched: Boolean = false,
   /** What it found, while it searches by title. */
   val rail: Rail? = null,
+  /** `offset` has something to change. */
+  val offsetEditable: Boolean = false,
+  /** Its page has nothing of this season yet. */
+  val onlyEarlier: Boolean = false,
 ) {
   /** Why it could be left out, the likely one first. */
   val reasons: List<Reason>
@@ -48,7 +52,11 @@ data class SourceRow(
 
   /** The whole row in words. */
   val spoken
-    get() = listOfNotNull(source.baseName, language, "Cloudflare check".takeIf { challenged }, status.spoken).joinToString()
+    get() = listOfNotNull(source.baseName, language, "Cloudflare check".takeIf { challenged }, status.spoken, earlier).joinToString()
+
+  /** Said after its age. */
+  val earlier
+    get() = "only earlier seasons".takeIf { onlyEarlier }
 }
 
 /** Asked before [Sources.resetExcluded]. */
@@ -99,8 +107,13 @@ data class SourcesState(
   /** Some source is being read by a scan. */
   val busy: Boolean = false,
   val chosen: SourceItem? = null,
-  /** In the source's order. */
+  /** Of this manga, in the source's order. */
   val chapters: List<ChapterRow> = emptyList(),
+  /** The prequel's and the sequel's on the same page, which no progress counts. */
+  val earlier: List<ChapterRow> = emptyList(),
+  val next: List<ChapterRow> = emptyList(),
+  /** When the page counts the earlier seasons first. */
+  val seasonStart: SeasonStart? = null,
   /** The last chapter read. */
   val progress: Int = 0,
   /** Nothing to show yet, and an answer on its way. */
@@ -115,6 +128,10 @@ data class SourcesState(
   /** Chapters only another source has; 0 when none. */
   val ahead: Int
     get() = switches.maxOfOrNull { it.ahead } ?: 0
+
+  /** `offset` has something to change in the chosen source. */
+  val offsetEditable: Boolean
+    get() = sources.any { it.chosen && it.offsetEditable }
 
   /** What the menu that changes the source is called. */
   val switchLabel: String
@@ -233,6 +250,12 @@ interface Sources {
 
   /** Back to finding the manga by its titles. */
   fun unmatch(source: String): Job
+
+  /** How many chapters [source] counts before this manga's, to edit. Null for one that isn't installed. */
+  suspend fun offset(source: String): OffsetForm?
+
+  /** Null goes back to the automatic one. What was read is counted again, without asking the source. */
+  fun keepOffset(source: String, offset: Int?): Job
 
   /** That of the result at [page], or the manga's own in the source, else its home; else [problems] says so. */
   suspend fun website(source: String, page: String? = null): String?

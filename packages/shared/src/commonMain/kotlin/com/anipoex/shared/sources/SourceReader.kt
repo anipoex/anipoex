@@ -16,12 +16,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal class SourceReader(
   private val engine: Extensions,
   private val files: Files,
+  private val store: SourceStore,
   private val scope: CoroutineScope,
   private val searchTime: Duration,
   private val chaptersTime: Duration,
-  private val manualOf: (manga: Int, source: String) -> ManualMatch?,
+  private val clock: () -> Long,
 ) {
   private val reading = mutableMapOf<String, Deferred<Result<List<Chapter>>>>()
+
+  private fun manualOf(manga: Int, source: String) = store.state.value.manual(manga)[source]
 
   /** Its page in [source] without searching: the one chosen by hand, else the one whose chapters are kept. */
   suspend fun known(manga: Int, source: String): SourceManga? =
@@ -29,9 +32,11 @@ internal class SourceReader(
 
   /** Null when no result is called like the manga. */
   suspend fun find(source: String, titles: Titles): SourceManga? {
-    for (query in titles.search) {
-      val results = inTime(searchTime) { engine.search(source, query) }.mangas
-      pickMatch(results, titles.all)?.let { return it }
+    for (titles in listOfNotNull(titles, titles.prequel)) {
+      for (query in titles.search) {
+        val results = inTime(searchTime) { engine.search(source, query) }.mangas
+        pickMatch(results, titles.all)?.let { return it }
+      }
     }
     return null
   }
@@ -76,8 +81,26 @@ internal class SourceReader(
 
   private suspend fun keep(manga: Int, source: String, at: SourceManga, chapters: List<Chapter>): ProbeRead {
     val answer = StoredChapters(at, chapters)
+    val listed = rows(answer)
+    val count = store.state.value.count(manga, source, at.title, listed, clock())
+    val rows = listed.inSeason(count)
+    if (letsGo(manga, source, at.url, rows)) return ProbeRead.NoMatch
     files.keep(manga, source, answer)
-    return ProbeRead.Chapters(rows(answer))
+    return ProbeRead.Chapters(rows, count)
+  }
+
+  /**
+   * True for a page with only the prequel's chapters, which is forgotten: kept,
+   * it would stay the source's match for good.
+   */
+  suspend fun letsGo(manga: Int, source: String, url: String, rows: List<ChapterRow>): Boolean {
+    val kept = store.state.value
+    val manual = kept.manual(manga)[source]?.takeIf { it.url == url }
+    // What the user decided stays: gone, there would be no menu to change it.
+    if (!rows.onlyPrequel() || manual?.byTitle == false || source in kept.offsets(manga)) return false
+    if (files.chapters(manga, source)?.manga?.url == url) files.drop(manga, source)
+    if (manual != null) store.keepManual(manga, source, null)
+    return true
   }
 }
 
@@ -88,6 +111,7 @@ internal class SourceTimeout : Exception("Source timed out")
 
 internal fun failed(problem: Throwable) = ProbeRead.Failed(problem.message ?: problem.toString())
 
+/** As the source numbers them. */
 internal suspend fun rows(stored: StoredChapters) =
   withContext(Dispatchers.Default) { toChapters(stored.chapters, stored.manga.title) }
 

@@ -50,6 +50,9 @@ internal fun found(vararg titles: String, more: Boolean = false) =
 abstract class SourcesSetup {
   internal val notes = Notes()
   internal val folder: Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sources-${Random.nextLong()}"
+
+  /** Only one, as in the app: two would write over each other. */
+  internal val files by lazy { Files(folder) }
   internal val opened = MutableStateFlow<MangaDetail?>(null)
   internal val progress = MutableStateFlow(0)
   internal val installed = MutableStateFlow(listOf(extension("a"), extension("b")))
@@ -108,7 +111,6 @@ abstract class SourcesSetup {
           }
         }
       }
-    val files = Files(folder)
     kept = SourceStore(notes, files, scope)
     val sources =
       EngineSources(

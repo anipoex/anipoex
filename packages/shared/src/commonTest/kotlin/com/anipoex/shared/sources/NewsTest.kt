@@ -1,5 +1,6 @@
 package com.anipoex.shared.sources
 
+import com.anipoex.shared.detail.Chain
 import com.anipoex.shared.extensions.Chapter
 import com.anipoex.shared.extensions.SourceManga
 import kotlin.test.Test
@@ -17,7 +18,6 @@ import kotlinx.coroutines.test.runTest
 private val PAGE = SourceManga("/m/One", "One")
 
 class NewsTest : SourcesSetup() {
-  private val files by lazy { Files(folder) }
   private lateinit var store: SourceStore
   private lateinit var news: NewsReader
 
@@ -90,6 +90,23 @@ class NewsTest : SourcesSetup() {
     assertEquals(News(unread = 2, latest = 3.0), news.of(1, read = 1))
     choose("a", PAGE.copy(url = "/m/another"))
     news.changes.first { news.of(1, read = 1).unread == null }
+  }
+
+  @Test
+  fun aSeasonCountsFromItsOwnFirstChapter() = runTest {
+    known("a" to probe(15.0), "b" to probe(20.0).copy(offset = 0, unsure = true))
+    store.keepSeason(1, Chain(Season(chapters = 5, prequels = listOf(Prequel(9, listOf("Zero"), 10)))))
+    choose("a")
+    assertEquals(News(), news.of(1, read = 0), "counted before anyone knew of the prequel")
+    store.record(1, "a", probe(5.0).copy(offset = 10))
+    assertEquals(News(unread = 5, latest = 5.0), news.of(1, read = 0), "nor is one in doubt ahead")
+    store.keepOffset(1, "a", 12)
+    assertEquals(News(), news.of(1, read = 0), "counted with another offset")
+    files.keep(1, "a", StoredChapters(PAGE, (15 downTo 1).map { Chapter("/c/$it", "Chapter $it", it.toDouble()) }))
+    store.record(1, "a", probe(0.0, matched = false, errored = true))
+    until { news.of(1, read = 0).unread == 3 }
+    store.keepOffset(1, "a", null)
+    until { news.of(1, read = 0).unread == 5 }
   }
 
   @Test

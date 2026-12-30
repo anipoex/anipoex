@@ -20,8 +20,6 @@ class ManualMatchTest : SourcesSetup() {
       ""
     }
 
-  private val files by lazy { Files(folder) }
-
   private fun manual(source: String) = kept.state.value.manual(1)[source]
 
   private fun probe(source: String) = kept.state.value.probes(1)[source]
