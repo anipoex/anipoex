@@ -1,6 +1,7 @@
 package com.anipoex.shared.extensions
 
 import com.anipoex.shared.Saved
+import com.anipoex.shared.Settings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,9 +19,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 
@@ -61,8 +63,6 @@ interface Catalog {
   fun removeRepo(repo: Repo)
 }
 
-@Serializable private class SavedRepos(val repos: List<JsonElement> = emptyList())
-
 private data class Known(
   val repos: List<Repo>,
   val installed: List<InstalledExtension>,
@@ -78,10 +78,11 @@ internal class EngineCatalog(
   private val saved: Saved,
   private val scope: CoroutineScope,
   private val language: String = deviceLanguage(),
+  private val settings: Settings = Settings(saved),
 ) : Catalog {
   private val known =
     MutableStateFlow(
-      Known(readRepoList(), read<List<InstalledExtension>>(INSTALLED).orEmpty())
+      Known(repos(), read<List<InstalledExtension>>(INSTALLED).orEmpty())
     )
   override val state: StateFlow<CatalogState> =
     known.map(::shown).flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.Eagerly, shown(known.value))
@@ -95,6 +96,16 @@ internal class EngineCatalog(
   /** The engine changes one package at a time, and isn't read halfway. */
   private val turn = Mutex()
   private var loading: Job? = null
+
+  init {
+    settings.onPull {
+      val repos = repos()
+      if (repos != known.value.repos) {
+        known.update { it.copy(repos = repos) }
+        if (loading?.isActive == true) refresh() else check()
+      }
+    }
+  }
 
   private fun shown(now: Known): CatalogState {
     val extensions =
@@ -226,17 +237,23 @@ internal class EngineCatalog(
 
   private fun keepRepos(repos: List<Repo>) {
     known.update { it.copy(repos = repos) }
-    saved.write(REPOS, json.encodeToString(SavedRepos(repos.map { json.encodeToJsonElement(it) })))
+    // As stored when it can be: another version can say more of one, or have one this can't read.
+    val stored = storedRepos()
+    val kept = stored.filter { readRepo(it)?.let(repos::contains) != false }
+    val new = repos.filter { repo -> stored.none { readRepo(it) == repo } }.map { json.encodeToJsonElement(it) }
+    settings.patch(REPOS, JsonObject(mapOf("repos" to JsonArray(kept + new))))
   }
 
   /** One that doesn't read leaves the rest. */
-  private fun readRepoList(): List<Repo> =
-    read<SavedRepos>(REPOS)?.repos.orEmpty().mapNotNull {
-      try {
-        json.decodeFromJsonElement<Repo>(it)
-      } catch (_: IllegalArgumentException) {
-        null
-      }
+  private fun repos(): List<Repo> = storedRepos().mapNotNull(::readRepo)
+
+  private fun storedRepos(): List<JsonElement> = (settings.section(REPOS)["repos"] as? JsonArray).orEmpty()
+
+  private fun readRepo(stored: JsonElement): Repo? =
+    try {
+      json.decodeFromJsonElement<Repo>(stored)
+    } catch (_: IllegalArgumentException) {
+      null
     }
 
   private inline fun <reified T> read(key: String): T? =

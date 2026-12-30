@@ -1,9 +1,10 @@
 package com.anipoex.shared.library
 
 import com.anipoex.shared.Saved
+import com.anipoex.shared.Settings
+import com.anipoex.shared.parsed
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -69,15 +70,23 @@ private const val VIEW = "mangaList"
 private const val DEVICE = "device.mangaList"
 
 /** The list's options, the same after a restart. */
-class SavedListOptions(private val saved: Saved) {
+class SavedListOptions internal constructor(private val saved: Saved, private val settings: Settings) {
+  constructor(saved: Saved) : this(saved, Settings(saved))
+
   private val mutableState = MutableStateFlow(read())
   val state: StateFlow<ListOptions> = mutableState
 
+  init {
+    settings.onPull { mutableState.value = read() }
+  }
+
   fun set(options: ListOptions) {
+    val before = state.value
     mutableState.value = options
+    // Only what was chosen: a default written here would beat another device's choice.
     val view = buildJsonObject {
-      put("density", options.density)
-      put("title", options.title.stored)
+      if (options.density != before.density) put("density", options.density)
+      if (options.title != before.title) put("title", options.title.stored)
     }
     val device = buildJsonObject {
       putJsonObject("filters") {
@@ -91,13 +100,13 @@ class SavedListOptions(private val saved: Saved) {
       }
       put("narrowAsRows", options.narrowAsRows)
     }
-    saved.write(VIEW, view.toString())
+    settings.patch(VIEW, view)
     saved.write(DEVICE, device.toString())
   }
 
   /** What another build wrote and this one can't read takes its default. */
   private fun read(): ListOptions {
-    val view = saved.read(VIEW).parsed()
+    val view = settings.section(VIEW)
     val device = saved.read(DEVICE).parsed()
     val filters = device["filters"] as? JsonObject
     val order = device["sort"] as? JsonObject
@@ -122,6 +131,3 @@ private fun JsonObject?.value(key: String) = this?.get(key) as? JsonPrimitive
 
 private inline fun <reified T : Enum<T>> JsonObject?.choice(key: String): T? =
   value(key)?.contentOrNull?.let { stored -> enumValues<T>().find { it.stored == stored } }
-
-private fun String?.parsed(): JsonObject =
-  this?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: JsonObject(emptyMap())

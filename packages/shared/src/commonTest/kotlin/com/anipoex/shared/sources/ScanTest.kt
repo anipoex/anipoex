@@ -1,5 +1,6 @@
 package com.anipoex.shared.sources
 
+import com.anipoex.shared.Settings
 import com.anipoex.shared.extensions.languageName
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -588,7 +589,7 @@ class ScanTest : SourcesSetup() {
     assertEquals(listOf("fr", "en", "es"), codes())
     settings.setAutoPick(false)
     assertEquals("""{"autoPick":false,"languages":["fr","en","es"],"slowSkip":60}""", notes.read("sources"))
-    val again = SourceSettings(notes, installed, CoroutineScope(Dispatchers.Unconfined), "en").state.value
+    val again = SourceSettings(Settings(notes), installed, CoroutineScope(Dispatchers.Unconfined), "en").state.value
     assertEquals(listOf("fr", "en", "es") to false, again.languages.map { it.code } to again.autoPick)
 
     val sources = open()

@@ -1,5 +1,6 @@
 package com.anipoex.shared.sources
 
+import com.anipoex.shared.Settings
 import com.anipoex.shared.detail.TitleRow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -312,7 +313,7 @@ class LibraryScanTest : SourcesSetup() {
   fun aSlowSourceIsOneOfAMinuteUntilTheUserSaysOtherwise() {
     assertEquals(60, settings.state.value.slowSkip)
     settings.setSlowSkip(0)
-    val again = SourceSettings(notes, installed, CoroutineScope(Dispatchers.Unconfined), "en").state.value
+    val again = SourceSettings(Settings(notes), installed, CoroutineScope(Dispatchers.Unconfined), "en").state.value
     assertEquals(0, again.slowSkip)
     assertEquals(listOf("Off", "30 s", "1 min", "2 min"), slowSkips.map(::slowSkipLabel))
   }

@@ -2,6 +2,8 @@ package com.anipoex.shared.sources
 
 import com.anipoex.shared.Saved
 import com.anipoex.shared.detail.Chain
+import com.anipoex.shared.sync.SyncTable
+import com.anipoex.shared.sync.changed
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -13,12 +15,18 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.serializer
 
 // The Expo app's names and shapes, which it syncs.
 private const val MATCHES = "source-matches"
@@ -29,6 +37,8 @@ private const val MANUAL = "source-manual-matches"
 private const val CHALLENGED = "source-challenged"
 private const val SEASONS = "prequels"
 private const val OFFSETS = "chapter-offsets"
+
+private val format = Json { ignoreUnknownKeys = true }
 
 /** A scan finds something new every moment, and each write has every manga. */
 private val BETWEEN_WRITES = 2.seconds
@@ -115,8 +125,10 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     mutableState.update {
       it.copy(matches = if (match == null) it.matches - "$manga" else it.matches + ("$manga" to match))
     }
-    saved.write(MATCHES, Json.encodeToString(state.value.matches))
+    writeMatches()
   }
+
+  private fun writeMatches() = saved.write(MATCHES, Json.encodeToString(state.value.matches))
 
   suspend fun record(manga: Int, source: String, probe: Probe) {
     loaded()
@@ -215,10 +227,105 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     }
   }
 
+  /** What syncs with the user's other devices; the rest, such as the chapters, stays here. */
+  val tables: List<SyncTable<*>> =
+    listOf(
+      // A scan's pick follows what reads here; one by hand beats it anywhere.
+      perManga("matches", { it.matches }, { copy(matches = it) }, ::isAuto, localYields = true) { writeMatches() },
+      perSource("manual-matches", { it.manual }, { copy(manual = it) }),
+      perManga("prequels", { it.seasons }, { copy(seasons = it) }),
+      perSource("chapter-offsets", { it.offsets }, { copy(offsets = it) }),
+      perSource("exclusions", { it.excluded }, { copy(excluded = it) }, { it.reason == Reason.Error.key }),
+      perSource("pins", { it.pins }, { copy(pins = it) }),
+      perSource("probes", { it.probes }, { copy(probes = it) }, { it.errored }),
+    )
+
+  private inline fun <reified T : Any> perManga(
+    name: String,
+    noinline table: (Kept) -> Map<String, T>,
+    noinline put: Kept.(Map<String, T>) -> Kept,
+    noinline local: (T) -> Boolean = { false },
+    localYields: Boolean = false,
+    noinline written: () -> Unit = {},
+  ): SyncTable<T> =
+    Synced(name, serializer(), false, table, table, { put(table(this).changed(it)) }, local, localYields, written)
+
+  private inline fun <reified T : Any> perSource(
+    name: String,
+    noinline table: (Kept) -> Map<String, Map<String, T>>,
+    noinline put: Kept.(Map<String, Map<String, T>>) -> Kept,
+    noinline local: (T) -> Boolean = { false },
+  ): SyncTable<T> =
+    Synced(name, serializer(), true, table, { table(it).flat() }, { put(table(this).changedDeep(it)) }, local)
+
+  private inner class Synced<T : Any>(
+    override val name: String,
+    private val serializer: KSerializer<T>,
+    /** Its keys are `manga/source`, not only the manga. */
+    private val bySource: Boolean,
+    private val table: (Kept) -> Map<String, *>,
+    private val records: (Kept) -> Map<String, T>,
+    private val put: Kept.(Map<String, T?>) -> Kept,
+    private val local: (T) -> Boolean,
+    override val localYields: Boolean = false,
+    private val written: () -> Unit = {},
+  ) : SyncTable<T> {
+    override val changes = flow {
+      state.distinctUntilChanged { old, new -> table(old) === table(new) }.conflate().collect {
+        emit(it)
+        rest()
+      }
+    }
+
+    override suspend fun read(): Map<String, T> {
+      loaded()
+      return records(state.value)
+    }
+
+    override suspend fun write(seen: Map<String, T>, changes: Map<String, T?>): Set<String> {
+      loaded()
+      var taken = emptyMap<String, T?>()
+      mutableState.update { kept ->
+        val now = records(kept)
+        taken = changes.filterKeys { ('/' in it) == bySource && now[it] == seen[it] }
+        if (taken.isEmpty()) kept else kept.put(taken)
+      }
+      if (taken.isNotEmpty()) written()
+      return taken.keys
+    }
+
+    override fun encode(value: T) = format.encodeToJsonElement(serializer, value)
+
+    override fun decode(json: JsonElement): T? =
+      try {
+        format.decodeFromJsonElement(serializer, json)
+      } catch (_: IllegalArgumentException) {
+        null
+      }
+
+    override fun isLocal(value: T) = local(value)
+  }
+
   private fun readMatches(): Map<String, JsonElement> =
     try {
       saved.read(MATCHES)?.let { Json.decodeFromString<Map<String, JsonElement>>(it) }.orEmpty()
     } catch (_: IllegalArgumentException) {
       emptyMap()
     }
+}
+
+private fun isAuto(match: JsonElement) = ((match as? JsonObject)?.get("auto") as? JsonPrimitive)?.booleanOrNull == true
+
+/** By `manga/source`. */
+private fun <T> Map<String, Map<String, T>>.flat(): Map<String, T> = buildMap {
+  for ((manga, own) in this@flat) for ((source, value) in own) put("$manga/$source", value)
+}
+
+private fun <T : Any> Map<String, Map<String, T>>.changedDeep(changes: Map<String, T?>): Map<String, Map<String, T>> {
+  val all = toMutableMap()
+  for ((manga, own) in changes.entries.groupBy { it.key.substringBefore('/') }) {
+    val now = all[manga].orEmpty().changed(own.associate { it.key.substringAfter('/') to it.value })
+    if (now.isEmpty()) all -= manga else all[manga] = now
+  }
+  return all
 }

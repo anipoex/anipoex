@@ -1,5 +1,7 @@
 package com.anipoex.shared.extensions
 
+import com.anipoex.shared.Settings
+import com.anipoex.shared.section
 import com.anipoex.shared.tracking.Notes
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +37,10 @@ class CatalogTest {
       """{"name":"$name","signingKey":"$key","extensionList":{"extensions":$entries}}""".encodeUtf8()
   }
 
-  private fun TestScope.open() = EngineCatalog(Extensions(engine), RepoReader(web), notes, backgroundScope, "en")
+  private val settings = Settings(notes)
+
+  private fun TestScope.open() =
+    EngineCatalog(Extensions(engine), RepoReader(web), notes, backgroundScope, "en", settings)
 
   private suspend fun EngineCatalog.add(home: String) = trust(find("$home/index.json").repo!!).join()
 
@@ -78,6 +83,22 @@ class CatalogTest {
     catalog.removeRepo(catalog.state.value.repos.single())
     catalog.shows("one 1.6.1 ✓")
     assertEquals(emptyList(), open().state.value.repos)
+  }
+
+  @Test
+  fun aRepoAddedOnAnotherDeviceIsReadHere() = runTest {
+    repo(A, "key", "one@1.6.1")
+    repo(B, "key", "two@1.6.1")
+    val catalog = open()
+    catalog.add(A)
+    val here = settings.table.read()
+    val two = """{"baseUrl":"$B","name":"B","indexUrl":"$B/index.json","signingKey":"key","legacy":false,"color":"red"}"""
+    val odd = """{"kind":"another"}"""
+    val repos = here.getValue("extensions")["repos"].toString().removeSurrounding("[", "]")
+    settings.table.write(here, mapOf("extensions" to section("""{"repos":[$repos,$two,$odd]}""")))
+    catalog.shows("one 1.6.1", "two 1.6.1")
+    catalog.removeRepo(catalog.state.value.repos.first())
+    assertEquals(section("""{"repos":[$two,$odd]}"""), settings.section("extensions"))
   }
 
   @Test

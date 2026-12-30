@@ -47,10 +47,11 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
 
   val session = Session(store, clientId, aniList, scope)
 
+  private val settings = Settings(saved)
   private val extensions = Extensions(engine)
-  private val installed = EngineCatalog(extensions, RepoReader(secureHttp()), saved, scope)
+  private val installed = EngineCatalog(extensions, RepoReader(secureHttp()), saved, scope, settings = settings)
   val catalog: Catalog = installed
-  val sourceSettings = SourceSettings(saved, installed.installed, scope)
+  val sourceSettings = SourceSettings(settings, installed.installed, scope)
   private val sourceFiles = Files(folder.toPath() / "sources")
   private val sourceStore = SourceStore(saved, sourceFiles, scope)
   private val news = NewsReader(sourceStore, sourceFiles, installed.installed, scope)
@@ -88,7 +89,7 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
       scope,
     )
 
-  val listOptions = SavedListOptions(saved)
+  val listOptions = SavedListOptions(saved, settings)
   val panes = SavedPanes(saved)
 
   init {

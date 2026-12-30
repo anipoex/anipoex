@@ -1,5 +1,6 @@
 package com.anipoex.shared.sources
 
+import com.anipoex.shared.Settings
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.detail.TitleRow
 import com.anipoex.shared.extensions.Engine
@@ -93,7 +94,9 @@ abstract class SourcesSetup {
     }
   }
 
-  internal val settings by lazy { SourceSettings(notes, installed, CoroutineScope(Dispatchers.Unconfined), "en") }
+  internal val settings by lazy {
+    SourceSettings(Settings(notes), installed, CoroutineScope(Dispatchers.Unconfined), "en")
+  }
   internal var online = true
   internal lateinit var kept: SourceStore
   internal var now = 1L

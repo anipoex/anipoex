@@ -1,6 +1,6 @@
 package com.anipoex.shared.sources
 
-import com.anipoex.shared.Saved
+import com.anipoex.shared.Settings
 import com.anipoex.shared.extensions.InstalledExtension
 import com.anipoex.shared.extensions.Language
 import com.anipoex.shared.extensions.deviceLanguage
@@ -16,6 +16,9 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 
 // The Expo app's section and shape, which it syncs.
 private const val SOURCES = "sources"
@@ -57,7 +60,7 @@ private data class Stored(
 
 class SourceSettings
 internal constructor(
-  private val saved: Saved,
+  private val settings: Settings,
   installed: StateFlow<List<InstalledExtension>>,
   scope: CoroutineScope,
   private val device: String = deviceLanguage(),
@@ -65,6 +68,10 @@ internal constructor(
   private val stored = MutableStateFlow(read())
   val state: StateFlow<SourceOptions> =
     combine(stored, installed, ::shown).stateIn(scope, SharingStarted.Eagerly, shown(stored.value, installed.value))
+
+  init {
+    settings.onPull { stored.value = read() }
+  }
 
   fun setAutoPick(on: Boolean) = keep { it.copy(autoPick = on) }
 
@@ -84,15 +91,15 @@ internal constructor(
 
   private fun keep(change: (Stored) -> Stored) {
     stored.update(change)
-    saved.write(SOURCES, json.encodeToString(stored.value))
+    settings.patch(SOURCES, json.encodeToJsonElement(stored.value).jsonObject)
   }
 
   private fun read(): Stored =
     try {
-      saved.read(SOURCES)?.let { json.decodeFromString<Stored>(it) }
+      json.decodeFromJsonElement(settings.section(SOURCES))
     } catch (_: IllegalArgumentException) {
-      null
-    } ?: Stored()
+      Stored()
+    }
 }
 
 private val json = Json { ignoreUnknownKeys = true }
