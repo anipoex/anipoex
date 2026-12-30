@@ -6,7 +6,13 @@ import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.round
 
-/** [id] is its url. [number] is negative without one: -1, or the negative the source gave. */
+/** Whose a chapter is, on a page that carries more than one season. */
+enum class SeasonPart { This, Earlier, Next }
+
+/**
+ * [id] is its url. [number] is negative without one: -1, also on another
+ * season's, so nothing counts it; or the negative the source gave.
+ */
 data class ChapterRow(
   val id: String,
   val number: Double,
@@ -15,6 +21,9 @@ data class ChapterRow(
   val date: String,
   val scanlator: String?,
   val memo: String?,
+  val part: SeasonPart = SeasonPart.This,
+  /** The number of one of the sequel's in this manga's count: 82 after 81. */
+  val beyond: Double? = null,
 )
 
 /** As text, like "10.5" or "19a"; null when the name has none. */
@@ -62,6 +71,25 @@ internal fun toChapters(listed: List<Chapter>, mangaTitle: String): List<Chapter
     )
   }
 }
+
+/** From the source's numbers to AniList's. */
+internal fun List<ChapterRow>.inSeason(count: Count): List<ChapterRow> =
+  if (count.offset <= 0 && count.end == null) this else map { it.inSeason(count) }
+
+private fun ChapterRow.inSeason(count: Count): ChapterRow {
+  if (number < 0) return this
+  // Rounded: 100.1 - 81 is 19.099999999999994.
+  val shifted = if (count.offset > 0) round((number - count.offset) * 1000) / 1000 else number
+  return when {
+    count.offset > 0 && shifted < 1 -> copy(number = -1.0, part = SeasonPart.Earlier)
+    // 81.5 belongs to 81, as in the gaps.
+    count.end != null && floor(shifted) > count.end -> copy(number = -1.0, part = SeasonPart.Next, beyond = shifted)
+    else -> copy(number = shifted)
+  }
+}
+
+/** Some of the prequel's chapters and none of this manga's. */
+internal fun List<ChapterRow>.onlyPrequel() = any { it.part == SeasonPart.Earlier } && none { it.number >= 0 }
 
 /** Progress counts the last chapter read, so 0 reads none. */
 fun isRead(progress: Int, number: Double): Boolean = number >= 0 && progress > 0 && number <= progress

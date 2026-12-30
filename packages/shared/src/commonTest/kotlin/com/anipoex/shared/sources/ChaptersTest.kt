@@ -474,4 +474,41 @@ class ChaptersTest {
     }
     assertTrue(took < 5.seconds, "$took")
   }
+
+  private val seasons =
+    listOf("Notice" to -1.0, "121" to 121.0, "100.1" to 100.1, "82" to 82.0, "81.5" to 81.5, "81" to 81.0, "1" to 1.0)
+      .map { (name, number) -> chapter(name, number) }
+
+  private fun counted(offset: Int, end: Int? = null) = toChapters(seasons, "").inSeason(Count(offset, end))
+
+  @Test
+  fun aPageThatNumbersOnIsNumberedAsAniListDoes() {
+    val rows = counted(81)
+    assertEquals(listOf(-1.0, 40.0, 19.1, 1.0, -1.0, -1.0, -1.0), rows.map { it.number })
+    assertEquals(listOf("81.5", "81", "1"), rows.filter { it.part == SeasonPart.Earlier }.map { it.title })
+    assertEquals(toChapters(seasons, ""), counted(0), "nothing taken off, nothing changes")
+  }
+
+  @Test
+  fun whatIsPastTheEndIsTheSequels() {
+    val first = counted(0, end = 81)
+    assertEquals(listOf(-1.0, -1.0, -1.0, -1.0, 81.5, 81.0, 1.0), first.map { it.number })
+    assertEquals(listOf(121.0, 100.1, 82.0), first.filter { it.part == SeasonPart.Next }.map { it.beyond })
+    // A second season of 20 after 81: 121 is its 40.
+    val second = counted(81, end = 20)
+    assertEquals(listOf(-1.0, -1.0, 19.1, 1.0, -1.0, -1.0, -1.0), second.map { it.number })
+    assertEquals(listOf(40.0), second.filter { it.part == SeasonPart.Next }.map { it.beyond })
+  }
+
+  @Test
+  fun aPageWithNothingOfThisSeasonIsThePrequels() {
+    assertFalse(counted(81).onlyPrequel())
+    assertTrue(counted(121).onlyPrequel())
+    assertFalse(counted(0).onlyPrequel())
+  }
+
+  @Test
+  fun aSourcesNegativeStaysWithAnOffset() {
+    assertEquals(-2.0, toChapters(listOf(chapter("Notice", -2.0)), "").inSeason(Count(81)).single().number)
+  }
 }

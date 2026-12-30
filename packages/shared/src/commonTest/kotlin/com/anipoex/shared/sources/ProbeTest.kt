@@ -157,4 +157,44 @@ class SourceItemTest {
     assertEquals("https://example.org", home("https://example.org"))
     for (address in listOf("about:blank", "javascript:alert(1)", "file:///etc", "")) assertNull(home(address), address)
   }
+
+  private fun read(count: Count, vararg numbers: Double) =
+    toProbe(SOURCE, ProbeRead.Chapters(rows(*numbers).inSeason(count), count), 5)
+
+  @Test
+  fun aProbeKeepsWhatItWasCountedWith() {
+    val second = read(Count(81, unsure = true), 83.0, 82.0, 81.0)
+    assertEquals(listOf(2.0, 3, 81, true), second.run { listOf(latest, count, offset, unsure) })
+    val finished = read(Count(0, end = 81), 84.0, 81.0, 80.0)
+    assertEquals(listOf(81.0, 81, 84), finished.run { listOf(latest, end, beyond) })
+    assertNull(read(Count(0, end = 81), 80.0).beyond)
+  }
+
+  @Test
+  fun aNewCountRenumbersWhatTheKeptListGave() {
+    val list = rows(121.0, 120.0)
+    val probe = read(Count(), 121.0, 120.0)
+    val next = probe.recounted(list, Count(81))
+    assertEquals(listOf(40.0, 81, 5L), next.run { listOf(latest, offset, updatedAt) }, "with its time")
+    assertEquals(probe, probe.recounted(list, Count()))
+    val another = probe.copy(latest = 150.0, count = 40)
+    assertEquals(another, another.recounted(list, Count(81)), "another device's list")
+    // Counted at 81 by a build that didn't keep the offset.
+    assertEquals(next, next.copy(offset = null).recounted(list, Count(81)))
+  }
+
+  @Test
+  fun aNewEndRecountsOrStopsTheProbe() {
+    val list = rows(84.0, 82.0, 80.0)
+    val probe = read(Count(), 84.0, 82.0, 80.0)
+    val ended = probe.recounted(list, Count(0, end = 81))
+    assertEquals(listOf(80.0, 81), ended.run { listOf(latest, end) })
+    assertEquals(82.0, ended.recounted(list, Count(0, end = 83)).latest)
+    assertEquals(probe, ended.recounted(list, Count()), "running again")
+    val far = probe(90.0, listOf(85, 70)).copy(count = 89, offset = 0)
+    val stopped = far.recounted(null, Count(0, end = 81))
+    assertEquals(listOf(81.0, 81, listOf(70), 81, 90), stopped.run { listOf(latest, count, gaps, end, beyond) })
+    assertEquals(90, stopped.recounted(null, Count(0, end = 70)).beyond, "the furthest known stays")
+    assertEquals(far, far.recounted(null, Count(0, end = 95)))
+  }
 }

@@ -29,36 +29,74 @@ internal data class Probe(
   @EncodeDefault(EncodeDefault.Mode.NEVER) val gaps: List<Int>? = null,
   /** The prequel's chapters taken off its numbers. */
   @EncodeDefault(EncodeDefault.Mode.NEVER) val offset: Int? = null,
+  /** Where the manga ended when it was counted. */
   @EncodeDefault(EncodeDefault.Mode.NEVER) val end: Int? = null,
+  /** The last chapter past [end], the sequel's. */
   @EncodeDefault(EncodeDefault.Mode.NEVER) val beyond: Int? = null,
+  /** See [Count.unsure]. */
   @EncodeDefault(EncodeDefault.Mode.NEVER) val unsure: Boolean? = null,
   @EncodeDefault(EncodeDefault.Mode.NEVER) val error: String? = null,
   val updatedAt: Long,
 )
 
 internal sealed interface ProbeRead {
-  class Chapters(val rows: List<ChapterRow>) : ProbeRead
+  /** The [rows] are already in [count]. */
+  class Chapters(val rows: List<ChapterRow>, val count: Count = Count()) : ProbeRead
 
   data object NoMatch : ProbeRead
 
   class Failed(val message: String) : ProbeRead
 }
 
-internal fun toProbe(source: SourceItem, read: ProbeRead, now: Long): Probe {
-  val numbers = (read as? ProbeRead.Chapters)?.rows.orEmpty().map { it.number }
+internal fun toProbe(source: SourceItem, read: ProbeRead, now: Long) = toProbe(source.id, source.name, read, now)
+
+private fun toProbe(source: String, name: String, read: ProbeRead, now: Long): Probe {
+  val rows = (read as? ProbeRead.Chapters)?.rows.orEmpty()
+  val numbers = rows.map { it.number }
+  val count = (read as? ProbeRead.Chapters)?.count?.takeIf { rows.isNotEmpty() }
   return Probe(
-    provider = source.id,
-    providerName = source.name,
+    provider = source,
+    providerName = name,
     latest = latestOf(numbers),
     count = numbers.size,
     matched = numbers.isNotEmpty(),
     errored = read is ProbeRead.Failed,
     gaps = chapterGaps(numbers).ifEmpty { null },
-    offset = 0.takeIf { numbers.isNotEmpty() },
+    offset = count?.offset,
+    end = count?.end,
+    beyond = rows.mapNotNull { it.beyond }.maxOrNull()?.let { floor(it).toInt() },
+    unsure = true.takeIf { count?.unsure == true },
     error = (read as? ProbeRead.Failed)?.message,
     updatedAt = now,
   )
 }
+
+/**
+ * Counted again without a read, from the [listed] rows as the source numbers
+ * them. One they didn't give waits for a read, and only stops at the end.
+ */
+internal fun Probe.recounted(listed: List<ChapterRow>?, count: Count): Probe {
+  if (!matched) return this
+  fun by(count: Count) =
+    toProbe(provider, providerName, ProbeRead.Chapters(listed.orEmpty().inSeason(count), count), updatedAt)
+  fun Probe.gives(other: Probe) = latest == other.latest && this.count == other.count && gaps == other.gaps
+  val next = by(count)
+  // One with no offset is older than the field: the new count may be its own.
+  val known = offset == null && next.gives(this) || by(Count(offset ?: 0, end)).gives(this)
+  return if (known) next else count.end?.let(::endedAt) ?: this
+}
+
+/** shortcut: how many rows are left isn't known, so [Probe.count] is only a limit; only 0 matters. */
+private fun Probe.endedAt(end: Int) =
+  if (latest <= end) this
+  else
+    copy(
+      latest = end.toDouble(),
+      count = minOf(count, end),
+      gaps = gaps?.filter { it <= end }?.ifEmpty { null },
+      end = end,
+      beyond = maxOf(beyond ?: 0, floor(latest).toInt()),
+    )
 
 /** 0 when none is numbered. */
 internal fun latestOf(numbers: List<Double>) = numbers.maxOrNull()?.coerceAtLeast(0.0) ?: 0.0
