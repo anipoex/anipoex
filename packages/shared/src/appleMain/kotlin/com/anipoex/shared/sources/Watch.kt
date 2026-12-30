@@ -40,6 +40,10 @@ fun Sources.refresh(onDone: () -> Unit) {
   }
 }
 
+fun Sources.offset(source: String, onFound: (OffsetForm?) -> Unit) {
+  MainScope().launch { onFound(offset(source)) }
+}
+
 fun Sources.website(source: String, page: String?, onFound: (String?) -> Unit) {
   MainScope().launch { onFound(website(source, page)) }
 }

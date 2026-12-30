@@ -111,6 +111,7 @@ struct SourcesSheet: View {
       Button("Cancel", role: .cancel) {}
     }
     .ask($resetting) { _ = model.sources.resetExcluded() }
+    .offsetSheet(model, when: model.choosing)
     .tell($model.problem, when: model.choosing)
     .onAppear { model.sources.loadIcons() }
     .onChange(of: state.title?.text, initial: true) { _, text in
@@ -140,6 +141,7 @@ struct SourcesSheet: View {
       if let scan = model.state.scan {
         ProgressView(value: Double(scan.done), total: Double(scan.total)).accessibilityHidden(true)
       }
+      if let start = model.state.seasonStart { SeasonLine(start: start) }
     }
   }
 
@@ -213,6 +215,35 @@ struct SourcesSheet: View {
       resetting = SourcesKt.resettingExclusions()
     }
     .disabled(state.busy)
+  }
+}
+
+/// Where this season starts in the chosen source; a tap says why.
+private struct SeasonLine: View {
+  let start: SeasonStart
+
+  @State private var open = false
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    Button {
+      open = true
+    } label: {
+      Label(start.line, systemImage: "info.circle").font(.app(.subheadline)).contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .foregroundStyle(Tone.warning.fill(dark: scheme == .dark) ?? .orange)
+    .popover(isPresented: $open) {
+      VStack(alignment: .leading, spacing: 12) {
+        Text(start.text)
+        Text(start.note).foregroundStyle(.secondary)
+      }
+      .font(.app(.subheadline))
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(width: 280, alignment: .leading)
+      .padding(16)
+      .presentationCompactAdaptation(.popover)
+    }
   }
 }
 
@@ -322,7 +353,9 @@ private struct SourceLine: View {
         if row.challenged { Image(systemName: "cloud.fill").font(.caption).foregroundStyle(.orange) }
         Badge(text: row.status.label, tone: row.status.tone)
         if let chapter = row.status.chapter { Badge(text: chapter) }
-        if let age = row.status.age { Text("· \(age.compact)").font(.app(.caption)).foregroundStyle(.secondary) }
+        ForEach([row.status.age?.compact, row.earlier].compactMap { $0 }, id: \.self) {
+          Text("· \($0)").font(.app(.caption)).foregroundStyle(.secondary).lineLimit(1)
+        }
       } trailing: {
         if row.chosen { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint) }
       }
@@ -361,6 +394,7 @@ private struct SourceLine: View {
     if let error = row.error {
       Button("See error", systemImage: "exclamationmark.circle") { failure = Failure(source: row.source, error: error) }
     }
+    OffsetButton(row: row, model: model)
     if row.chosen { Button("Deselect", systemImage: "xmark.circle") { model.sources.deselect() } }
     Menu("Exclude", systemImage: "eye.slash") { Reasons(row: row, model: model) }
   }

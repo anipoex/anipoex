@@ -9,8 +9,12 @@ final class SourcesModel {
   private(set) var state: SourcesState
   /// Read once, as every reading copies the whole Kotlin list.
   private(set) var chapters: [ChapterRow]
+  private(set) var next: [ChapterRow]
+  private(set) var earlier: [ChapterRow]
   /// Whether the sources' sheet is open.
   var choosing = false
+  /// The chapter offset being edited.
+  var offset: OffsetForm?
   /// The last change by the menu or a scan, while it can be undone.
   var switched: Said?
   var problem: String?
@@ -20,9 +24,13 @@ final class SourcesModel {
     let state = sources.state.value as! SourcesState
     self.state = state
     chapters = state.chapters
+    next = state.next
+    earlier = state.earlier
     WatchKt.watch(sources) { [weak self] in
       self?.state = $0
       self?.chapters = $0.chapters
+      self?.next = $0.next
+      self?.earlier = $0.earlier
     }
     WatchKt.watchProblems(sources) { [weak self] in self?.problem = $0 }
     WatchKt.watchSwitched(sources) { [weak self] in self?.switched = $0 }
@@ -30,6 +38,10 @@ final class SourcesModel {
 
   func refresh() async {
     await withCheckedContinuation { done in WatchKt.refresh(sources) { done.resume() } }
+  }
+
+  func editOffset(_ source: String) {
+    WatchKt.offset(sources, source: source) { [weak self] in self?.offset = $0 }
   }
 
   /// Of the result at `page`, or the manga's own.

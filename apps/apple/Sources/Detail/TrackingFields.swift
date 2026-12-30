@@ -86,13 +86,13 @@ extension View {
   }
 
   /// For VoiceOver: what a choice changes elsewhere shows under it.
-  fileprivate func announcing(_ effects: [String]) -> some View {
+  func announcing(_ effects: [String]) -> some View {
     onChange(of: effects) { _, next in
       if !next.isEmpty { AccessibilityNotification.Announcement(next.joined(separator: ", ")).post() }
     }
   }
 
-  fileprivate func confirming(_ title: String, ready: Bool, onConfirm: @escaping () -> Void) -> some View {
+  func confirming(_ title: String, ready: Bool, onConfirm: @escaping () -> Void) -> some View {
     modifier(Confirming(title: title, ready: ready, onConfirm: onConfirm))
   }
 }
@@ -175,64 +175,85 @@ private struct ProgressPage: View {
   let total: KotlinInt?
   let read: ReadDates?
   let save: (TrackingForm) -> Void
-  @State private var progress: Int
-  /// Emptied to type another number, which isn't a zero.
-  @State private var blank = false
+  @State private var typed: Int?
 
   init(form: TrackingForm, total: KotlinInt?, read: ReadDates?, save: @escaping (TrackingForm) -> Void) {
     self.form = form
     self.total = total
     self.read = read
     self.save = save
-    _progress = State(initialValue: Int(form.progress))
+    _typed = State(initialValue: Int(form.progress))
   }
 
   var body: some View {
+    let progress = typed ?? Int(form.progress)
     let change = form.changeProgress(progress: Int32(progress), total: total, today: DayKt.today(), read: read)
+    let effects = typed == nil ? [] : change.effects
     let last = total?.intValue
     ScrollView {
       VStack(spacing: 16) {
-        VStack(spacing: 2) {
-          TextField("Chapters read", text: typed)
-            .textFieldStyle(.plain)
-            .font(.app(.largeTitle, .bold))
-            .multilineTextAlignment(.center)
-            #if os(iOS)
-              .keyboardType(.numberPad)
-            #endif
-          Text(last.map { "of \($0) chapters" } ?? "chapters read").font(.app(.subheadline)).foregroundStyle(.secondary)
-        }
-        HStack(spacing: 12) {
-          step("One chapter less", "minus", to: progress - 1).buttonStyle(.bordered).disabled(progress <= 0)
-          step("One chapter more", "plus", to: progress + 1).buttonStyle(.borderedProminent)
-            .disabled(last.map { progress >= $0 } ?? false)
-        }
+        ChapterCount(
+          value: $typed, name: "Chapters read", caption: last.map { "of \($0) chapters" } ?? "chapters read", max: last)
         if let last { ProgressView(value: min(Double(progress), Double(last)), total: Double(last)).accessibilityHidden(true) }
-        if !blank && !change.effects.isEmpty {
-          Text(change.effects.joined(separator: "\n")).font(.app(.footnote)).foregroundStyle(.secondary)
+        if !effects.isEmpty {
+          Text(effects.joined(separator: "\n")).font(.app(.footnote)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
       }
       .padding(16)
     }
-    .announcing(blank ? [] : change.effects)
-    .confirming("Progress", ready: change.ready && !blank) { save(change.form) }
+    .announcing(effects)
+    .confirming("Progress", ready: change.ready && typed != nil) { save(change.form) }
+  }
+}
+
+/// A large number to type or step.
+struct ChapterCount: View {
+  /// Nil once emptied to type another, which isn't a zero.
+  @Binding var value: Int?
+  let name: String
+  let caption: String
+  var max: Int?
+
+  @State private var last = 0
+
+  var body: some View {
+    let count = value ?? last
+    VStack(spacing: 2) {
+      TextField(name, text: typed)
+        .textFieldStyle(.plain)
+        .font(.app(.largeTitle, .bold))
+        .multilineTextAlignment(.center)
+        #if os(iOS)
+          .keyboardType(.numberPad)
+        #endif
+      Text(caption).font(.app(.subheadline)).foregroundStyle(.secondary)
+    }
+    HStack(spacing: 12) {
+      step("One chapter less", "minus", to: count - 1).buttonStyle(.bordered).disabled(count <= 0)
+      step("One chapter more", "plus", to: count + 1).buttonStyle(.borderedProminent)
+        .disabled(max.map { count >= $0 } ?? false)
+    }
   }
 
   private var typed: Binding<String> {
     Binding(
-      get: { blank ? "" : "\(progress)" },
+      get: { value.map { "\($0)" } ?? "" },
       set: { text in
         let next = Int(text.filter { ("0"..."9").contains($0) }.prefix(5))
-        blank = next == nil
-        if let next { progress = min(next, total?.intValue ?? next) }
+        // The Mac's focused field sends back what is set for it.
+        if next != value { change(to: next) }
       })
+  }
+
+  private func change(to next: Int?) {
+    if next == nil { last = value ?? last }
+    value = next.map { min($0, max ?? $0) }
   }
 
   private func step(_ label: String, _ symbol: String, to next: Int) -> some View {
     Button {
-      blank = false
-      progress = min(next, total?.intValue ?? next)
+      change(to: next)
     } label: {
       Label(label, systemImage: symbol).labelStyle(.iconOnly).frame(width: 48, height: 24)
     }

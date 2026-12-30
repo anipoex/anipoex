@@ -21,11 +21,13 @@ struct ChapterRows: View {
       .listRowBackground(Color.clear)
       .listRowSeparator(.hidden)
     }
+    SeasonGroup(title: "Next season", chapters: model.next, read: false)
     Section {
       ForEach(model.chapters, id: \.id) {
         ChapterLine(chapter: $0, read: ChaptersKt.isRead(progress: read, number: $0.number))
       }
     }
+    SeasonGroup(title: "Earlier seasons", chapters: model.earlier, read: true)
     Section {
       Group {
         if let notice = state.notice {
@@ -54,6 +56,44 @@ struct ChapterRows: View {
 
   private func fix(_ remedy: Remedy) {
     if remedy == .retry { _ = model.sources.refresh() } else { model.choosing = true }
+  }
+}
+
+/// Another season's on the same page, under a row that opens them.
+private struct SeasonGroup: View {
+  let title: String
+  let chapters: [ChapterRow]
+  let read: Bool
+
+  @State private var open = false
+
+  var body: some View {
+    if !chapters.isEmpty {
+      Section {
+        Button {
+          withAnimation { open.toggle() }
+        } label: {
+          HStack(spacing: 8) {
+            Text(title).font(.app(.callout))
+            Badge(text: "\(chapters.count)")
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+              .rotationEffect(.degrees(open ? 90 : 0))
+          }
+          .padding(.vertical, 4)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title), \(chapters.count)")
+        .accessibilityValue(open ? "Expanded" : "Collapsed")
+        .accessibilityAddTraits(.isHeader)
+        .listRowBackground(Color.detailRow)
+        if open { ForEach(chapters, id: \.id) { ChapterLine(chapter: $0, read: read) } }
+      }
+      #if os(iOS)
+        .listSectionSpacing(8)
+      #endif
+    }
   }
 }
 
@@ -147,6 +187,7 @@ private struct SourceMenu: View {
           if chosen.website {
             Button("Open website", systemImage: "safari") { model.openWebsite(chosen.source.id, with: openURL) }
           }
+          OffsetButton(row: chosen, model: model)
         }
       }
       Section("Switch to") {

@@ -76,6 +76,7 @@ struct AdaptiveShell: View {
     } content: {
       SourcesSheet(model: app.sources)
     }
+    .offsetSheet(app.sources, when: !sources.choosing)
     .sheet(isPresented: $library.managing) { ManageListsSheet(model: app.library) }
     .sheet(isPresented: $extensions.managing) { ReposSheet(model: app.extensions) }
     // Here, as a change can fail long after its sheet closed.
