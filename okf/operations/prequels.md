@@ -28,3 +28,5 @@ query Prequels($id: Int!) {
   sequel's total too, to find the season after it ([next seasons](../stores/next-seasons.md)):
   only from the open detail, one step per sequel passed, three at most. Home and the
   scan's notice never ask: they read what is cached.
+
+The native apps ask it the same way for a manga's prequels, and not yet for a sequel's own sequel.

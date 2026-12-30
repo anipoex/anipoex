@@ -50,8 +50,9 @@ query MangaDetail($id: Int!) {
 [`MangaDetail.graphql`](../../packages/shared/src/commonMain/graphql/MangaDetail.graphql)
 asks only for what the native page shows: the library's fields plus description, format,
 country of origin, banner, start and end years, 6 staff by relevance, the
-[community stats](../concepts/community-stats.md) and the 3 most helpful reviews. The list entry isn't in
-it: the page reads it from the library, with its
+[community stats](../concepts/community-stats.md), the 3 most helpful reviews and the relations a
+[season offset](../stores/season-offsets.md) needs: no covers, as nothing suggests the sequel yet.
+The list entry isn't in it: the page reads it from the library, with its
 [pending change](../stores/pending-progress.md) over it.
 
 - The page paints from the library or its own last answer, then asks again each time it
