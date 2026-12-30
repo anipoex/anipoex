@@ -32,6 +32,7 @@ import androidx.compose.ui.test.swipeDown
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.sources.Notice
 import com.anipoex.shared.sources.Remedy
+import com.anipoex.shared.sources.ScanProgress
 import com.anipoex.ui.Problems
 import com.anipoex.ui.community.FakeOpenThread
 import com.anipoex.ui.community.FakeReviews
@@ -132,6 +133,78 @@ class ChaptersTest {
       waitForIdle()
       onNodeWithText("Sources (2)").assertIsDisplayed()
       assertEquals(listOf("choose A"), sources.asked)
+    }
+  }
+
+  private fun ComposeUiTest.rowMenu(source: String) {
+    onNode(hasContentDescription(source, substring = true)).performMouseInput { click(button = MouseButton.Secondary) }
+    waitForIdle()
+  }
+
+  @Test
+  fun everySourceIsScannedFromTheTop() = app {
+    tap("Source")
+    onNodeWithContentDescription("Scan all sources").performClick()
+    sources.state.value = sources.state.value.copy(scan = ScanProgress(3, 12), busy = true)
+    waitForIdle()
+    onNodeWithText("Scanning 3 of 12").assertIsDisplayed()
+    onNodeWithContentDescription("Scan all sources").assertDoesNotExist()
+    assertEquals(listOf("scan"), sources.asked)
+  }
+
+  @Test
+  fun aSourceIsRescannedStoppedAndExcluded() = app {
+    tap("Source")
+    rowMenu("Source A, EN")
+    tap("Rescan")
+    rowMenu("Source A, EN")
+    tap("Exclude…")
+    tap("Wrong chapter numbers")
+    sources.state.value = sources.state.value.run { copy(sources = sources.map { it.copy(scanning = true) }) }
+    waitForIdle()
+    rowMenu("Source A, EN")
+    tap("Stop scanning")
+    assertEquals(listOf("rescan A", "exclude A Numbers", "stop A"), sources.asked)
+  }
+
+  @Test
+  fun theErrorOffersToAskAgain() = app {
+    tap("Source")
+    rowMenu("Source B, EN")
+    tap("See error")
+    tap("Rescan")
+    onNodeWithText("Couldn't read Source B").assertDoesNotExist()
+    assertEquals(listOf("rescan B"), sources.asked)
+  }
+
+  @Test
+  fun anExcludedSourceComesBack() {
+    sources.exclude()
+    app {
+      tap("Source")
+      onNodeWithText("Sources (3)").assertIsDisplayed()
+      onNodeWithText("Excluded (1)").assertIsDisplayed()
+      tap("Include")
+      rowMenu("Source C, EN, no match, excluded by a scan")
+      onNodeWithText("Open website").assertDoesNotExist()
+      onNodeWithContentDescription("Excluded sources actions").assertExists()
+      assertEquals(listOf("include C"), sources.asked)
+    }
+  }
+
+  @Test
+  fun resettingTheExclusionsIsConfirmed() {
+    sources.exclude()
+    app {
+      tap("Source")
+      onNodeWithContentDescription("Excluded sources actions").performClick()
+      tap("Retry auto-excluded")
+      onNodeWithContentDescription("Excluded sources actions").performClick()
+      tap("Reset all")
+      onNodeWithText("Reset exclusions?").assertIsDisplayed()
+      assertEquals(listOf("retry"), sources.asked)
+      tap("Reset")
+      assertEquals(listOf("retry", "reset"), sources.asked)
     }
   }
 

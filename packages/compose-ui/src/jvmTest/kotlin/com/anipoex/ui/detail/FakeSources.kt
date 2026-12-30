@@ -1,6 +1,7 @@
 package com.anipoex.ui.detail
 
 import com.anipoex.shared.sources.ChapterRow
+import com.anipoex.shared.sources.ExcludedRow
 import com.anipoex.shared.sources.Notice
 import com.anipoex.shared.sources.Reason
 import com.anipoex.shared.sources.Remedy
@@ -42,6 +43,11 @@ internal class FakeSources : Sources {
       notice = pick.takeIf { chosen == null },
       switches = if (chosen == "B") listOf(SourceSwitch(item("A"), "c.3", 2, 2)) else emptyList(),
     )
+
+  /** C, left out by a scan. */
+  fun exclude() {
+    state.value = state.value.copy(excluded = listOf(ExcludedRow(item("C"), Reason.NoMatch, false, null, false)))
+  }
 
   override fun choose(source: String) {
     asked += "choose $source"

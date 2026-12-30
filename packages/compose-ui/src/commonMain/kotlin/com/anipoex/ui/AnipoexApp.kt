@@ -101,7 +101,7 @@ fun AnipoexApp(
           DetailPane(detail, panes, manga, onChange)
         },
         extensions = { ExtensionsPage(extensions) },
-        settings = { SettingsPage(anipoex.session, anipoex.library, openSignIn) },
+        settings = { SettingsPage(anipoex.session, anipoex.library, anipoex.sourceSettings, openSignIn) },
       )
       Problems(anipoex.library, anipoex.openThread, others, library.selection.active, anipoex.sources)
     }

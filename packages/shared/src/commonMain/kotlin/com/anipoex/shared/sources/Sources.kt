@@ -1,5 +1,6 @@
 package com.anipoex.shared.sources
 
+import com.anipoex.shared.community.Confirm
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +29,10 @@ data class SourceRow(
   /** Its site asked for a Cloudflare check: it loads slower. */
   val challenged: Boolean = false,
 ) {
+  /** Why it could be left out, the likely one first. */
+  val reasons: List<Reason>
+    get() = if (suspicious) listOf(Reason.Numbers) + (Reason.entries - Reason.Numbers) else Reason.entries
+
   val language
     get() = source.lang.uppercase()
 
@@ -35,6 +40,16 @@ data class SourceRow(
   val spoken
     get() = listOfNotNull(source.baseName, language, "Cloudflare check".takeIf { challenged }, status.spoken).joinToString()
 }
+
+/** Asked before [Sources.resetExcluded]. */
+fun resettingExclusions() =
+  Confirm(
+    "Reset exclusions?",
+    "Your manual choices for this manga are cleared too, and every source is scanned again.",
+    confirm = "Reset",
+    cancel = "Cancel",
+    destructive = true,
+  )
 
 /** A source that isn't read for this manga. */
 data class ExcludedRow(
@@ -48,6 +63,9 @@ data class ExcludedRow(
 ) {
   val language
     get() = source.lang.uppercase()
+
+  val scanningLabel
+    get() = SCANNING
 
   /** Who left it out. */
   val by
@@ -91,6 +109,9 @@ data class SourcesState(
 
   /** Under the sources' title. */
   val reading: String
+    get() = scan?.let { "Scanning ${it.done} of ${it.total}" } ?: from
+
+  private val from
     get() = (chosen?.let { "Reading on ${it.baseName}" } ?: if (progress > 0) "Read" else "Not started") +
       if (progress > 0) " · c.$progress" else ""
 

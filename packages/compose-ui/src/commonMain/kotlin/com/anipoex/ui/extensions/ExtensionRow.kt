@@ -95,12 +95,12 @@ internal fun ExtensionRow(
       val main =
         when {
           busy -> null
-          !extension.installed -> Choice("Install", Res.drawable.download, install)
-          extension.hasUpdate -> Choice("Update", Res.drawable.update, update)
+          !extension.installed -> Choice("Install", Res.drawable.download, pick = install)
+          extension.hasUpdate -> Choice("Update", Res.drawable.update, pick = update)
           else -> null
         }
       val website = extension.website?.let { Choice("Open website", Res.drawable.language) { links.open(it) } }
-      val remove = Choice("Uninstall", Res.drawable.delete, onUninstall).takeIf { extension.installed && !busy }
+      val remove = Choice("Uninstall", Res.drawable.delete, pick = onUninstall).takeIf { extension.installed && !busy }
       ActionMenu(menu, { menu = false }, listOfNotNull(main, website), listOfNotNull(remove))
     },
   ) {

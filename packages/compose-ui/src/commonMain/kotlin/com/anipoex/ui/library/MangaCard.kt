@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +46,9 @@ import coil3.compose.AsyncImage
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Publication
 import com.anipoex.shared.library.TitlePosition
+import com.anipoex.shared.sources.Tone
+import com.anipoex.ui.detail.fill
+import com.anipoex.ui.detail.ink
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.close
@@ -87,7 +92,8 @@ internal fun MangaCard(
         TitlePosition.Over -> TitleOver(manga, Modifier.align(Alignment.BottomCenter))
       }
       if (picked ?: marked == true) Box(Modifier.fillMaxSize().border(3.dp, MaterialTheme.colorScheme.primary, COVER))
-      picked?.let { PickMark(it, Modifier.align(Alignment.TopEnd).padding(INSET)) }
+      val corner = Modifier.align(Alignment.TopEnd).padding(INSET)
+      if (picked == null) NewsBadge(manga, corner) else PickMark(picked, corner)
     }
     if (title != TitlePosition.Over) {
       Text(
@@ -148,6 +154,21 @@ private fun ProgressBadge(manga: MangaItem, modifier: Modifier = Modifier) {
     contentColor = MaterialTheme.colorScheme.onSurface,
   ) {
     Text(manga.progress, maxLines = 1, overflow = TextOverflow.Ellipsis)
+  }
+}
+
+/** The chapters to read, with a dot when only another source has more. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun NewsBadge(manga: MangaItem, modifier: Modifier = Modifier) {
+  val unread = manga.unread
+  if (manga.scanning) return ContainedLoadingIndicator(modifier.size(24.dp))
+  if (unread == null) return
+  val tone = if (unread > 0) Tone.Good else Tone.Neutral
+  // The ring holds it on a cover of any colour.
+  Badge(modifier.border(1.dp, tone.ink, CircleShape), tone.fill, tone.ink) {
+    Text("$unread")
+    if (manga.ahead) Box(Modifier.padding(start = 3.dp).size(6.dp).background(Tone.Good.fill, CircleShape))
   }
 }
 

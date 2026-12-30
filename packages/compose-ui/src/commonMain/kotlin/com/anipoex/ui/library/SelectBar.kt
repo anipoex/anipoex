@@ -70,7 +70,7 @@ internal fun SelectBar(selection: Selection, narrow: Boolean, shown: List<Int>, 
   }
 }
 
-internal fun manageLists(open: () -> Unit) = Choice("Manage lists…", Res.drawable.edit, open)
+internal fun manageLists(open: () -> Unit) = Choice("Manage lists…", Res.drawable.edit, pick = open)
 
 /** What can be done to the picked manga. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

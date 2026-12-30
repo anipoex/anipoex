@@ -75,4 +75,19 @@ class BestTest {
     assertNull(next(SourceMatch("b"), further + ("b" to FAILED)), "nobody knows how far it goes")
     assertNull(next(SourceMatch("b"), further - "b"))
   }
+
+  @Test
+  fun oddNumbersAreTheFirstReasonOffered() {
+    val row = SourceRow(SourceItem("a", "A", "A", "en", null, null), SourceStatus("+1", Tone.Good), false, null, false)
+    assertEquals(Reason.entries, row.reasons)
+    assertEquals(Reason.Numbers, row.copy(suspicious = true).reasons.first())
+    assertEquals(Reason.entries.toSet(), row.copy(suspicious = true).reasons.toSet())
+  }
+
+  @Test
+  fun theScanIsSaidInPlaceOfTheSource() {
+    val state = SourcesState(progress = 2)
+    assertEquals("Read · c.2", state.reading)
+    assertEquals("Scanning 3 of 12", state.copy(scan = ScanProgress(3, 12)).reading)
+  }
 }

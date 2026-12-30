@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-internal class Choice(val label: String, val icon: DrawableResource, val pick: () -> Unit)
+internal class Choice(val label: String, val icon: DrawableResource, val enabled: Boolean = true, val pick: () -> Unit)
 
 /** A menu of actions in groups; the empty ones are left out. */
 @Composable
@@ -46,6 +46,7 @@ internal fun ActionGroup(
         },
         text = { Text(it.label) },
         shape = MenuDefaults.itemShape(index, choices.size).shape,
+        enabled = it.enabled,
         leadingIcon = { Icon(painterResource(it.icon), null) },
       )
     }

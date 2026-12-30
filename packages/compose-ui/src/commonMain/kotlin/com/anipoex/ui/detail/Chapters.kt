@@ -192,7 +192,7 @@ private fun SourceMenu(open: Boolean, state: SourcesState, sources: Sources, onC
         )
       }
     }
-    ActionGroup(listOf(Choice("More sources…", Res.drawable.extension, onChoose)), onClose, groups - 1, groups)
+    ActionGroup(listOf(Choice("More sources…", Res.drawable.extension, pick = onChoose)), onClose, groups - 1, groups)
   }
 }
 

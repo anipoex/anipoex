@@ -141,6 +141,8 @@ internal fun MangaRows(
               Modifier.clearAndSetSemantics {},
             )
           },
+          trailingContent =
+            if (it.unread == null && !it.scanning) null else ({ NewsBadge(it, Modifier.clearAndSetSemantics {}) }),
           onLongClick = onMenu,
           onLongClickLabel = "Show actions",
           colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),

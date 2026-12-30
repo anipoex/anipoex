@@ -26,31 +26,36 @@ import androidx.compose.ui.unit.dp
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.SessionState
+import com.anipoex.shared.sources.SourceSettings
 import com.anipoex.ui.detail.WaitingNote
 
 @Composable
-internal fun SettingsPage(session: Session, library: Library, openSignIn: () -> Unit) {
+internal fun SettingsPage(session: Session, library: Library, sources: SourceSettings, openSignIn: () -> Unit) {
   val state by session.state.collectAsState()
   val lists by library.state.collectAsState()
+  val options by sources.state.collectAsState()
   // Changing many manga offline leaves as many waiting.
   LazyColumn(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).widthIn(max = 640.dp).fillMaxWidth()) {
     item { Account(state, openSignIn, session::signOut) }
     if (lists.waiting.isNotEmpty())
-      item {
-        Text(
-          "Not sent yet",
-          Modifier.padding(16.dp, 24.dp, 16.dp, 8.dp).semantics { heading() },
-          style = MaterialTheme.typography.titleMedium,
-        )
-      }
+      item { Heading("Not sent yet") }
     items(lists.waiting, { it.manga }) {
       Column {
         Text(it.title.ifEmpty { "Manga ${it.manga}" }, Modifier.padding(horizontal = 16.dp))
         WaitingNote(it, library, Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp))
       }
     }
+    sourceSettings(options, sources::setAutoPick, sources::move)
   }
 }
+
+@Composable
+internal fun Heading(text: String) =
+  Text(
+    text,
+    Modifier.padding(16.dp, 24.dp, 16.dp, 8.dp).semantics { heading() },
+    style = MaterialTheme.typography.titleMedium,
+  )
 
 @Composable
 private fun Account(state: SessionState, onSignIn: () -> Unit, onSignOut: () -> Unit) {

@@ -1,6 +1,7 @@
 package com.anipoex.ui.library
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -12,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.library.MangaItem
@@ -42,6 +44,17 @@ class MangaGridTest {
   @Test fun aTitleOverTheCoverLeavesEvenGaps() = assertEquals(8f to 8f, gaps(TitlePosition.Over))
 
   @Test fun aTitleBelowNeedsMoreRoom() = assertEquals(8f to 20f, gaps(TitlePosition.Below))
+
+  @Test
+  fun aCardCountsItsNewChapters() {
+    manga = listOf(item(1).copy(unread = 3), item(2).copy(unread = 0), item(3).copy(unread = 7, scanning = true))
+    runComposeUiTest {
+      setContent { Column { manga.forEach { NewsBadge(it) } } }
+      onNodeWithText("3").assertExists()
+      onNodeWithText("0").assertExists()
+      onNodeWithText("7").assertDoesNotExist()
+    }
+  }
 
   /** Between columns and between rows. */
   private fun gaps(title: TitlePosition): Pair<Float, Float> {

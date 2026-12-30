@@ -1,0 +1,45 @@
+package com.anipoex.ui.settings
+
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runComposeUiTest
+import com.anipoex.shared.extensions.Language
+import com.anipoex.shared.sources.SourceOptions
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalTestApi::class)
+class SourceSettingsTest {
+  private val asked = mutableListOf<Any>()
+
+  private fun page(vararg languages: Language, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
+    setContent {
+      LazyColumn { sourceSettings(SourceOptions(true, languages.toList()), asked::add) { code, to -> asked += code to to } }
+    }
+    check()
+  }
+
+  @Test
+  fun theSwitchTurnsOffTheAutomaticChoice() = page {
+    onNodeWithText("Auto-pick a source").assertIsOn().performClick()
+    onNodeWithText("Install an extension in one language to order them here.").assertExists()
+    assertEquals(listOf<Any>(false), asked)
+  }
+
+  @Test
+  fun aLanguageMovesFromItsMenu() = page(Language("en", "English"), Language("es", "Spanish"), Language("fr", "French")) {
+    onNodeWithContentDescription("Move French").performClick()
+    onNodeWithText("Move down").assertIsNotEnabled()
+    onNodeWithText("Move up").performClick()
+    onNodeWithContentDescription("Move French").performClick()
+    onNodeWithText("Move to top").performClick()
+    waitForIdle()
+    assertEquals(listOf<Any>("fr" to 1, "fr" to 0), asked)
+  }
+}

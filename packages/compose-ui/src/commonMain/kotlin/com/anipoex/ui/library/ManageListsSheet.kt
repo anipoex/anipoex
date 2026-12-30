@@ -131,7 +131,7 @@ private fun ListRow(
       ActionMenu(
         open,
         { open = false },
-        listOf(Choice("Rename", Res.drawable.edit, onRename), Choice("Delete", Res.drawable.delete, onDelete)),
+        listOf(Choice("Rename", Res.drawable.edit, pick = onRename), Choice("Delete", Res.drawable.delete, pick = onDelete)),
       )
     },
   ) {

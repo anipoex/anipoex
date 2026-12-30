@@ -105,7 +105,7 @@ private fun CardMenu(manga: Int, onSelect: () -> Unit, onClose: () -> Unit) {
   ActionMenu(
     true,
     onClose,
-    listOf(Choice("Select", Res.drawable.select_check_box, onSelect)),
+    listOf(Choice("Select", Res.drawable.select_check_box, pick = onSelect)),
     listOf(
       if (share != null) Choice("Share", Res.drawable.share) { share(url) }
       else Choice("Copy link", Res.drawable.content_copy) { clipboard.setText(AnnotatedString(url)) },

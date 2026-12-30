@@ -25,7 +25,17 @@ data class SourceOptions(
   val autoPick: Boolean = true,
   /** Those of the installed extensions, the preferred first: a tie goes by it. */
   val languages: List<Language> = emptyList(),
-)
+) {
+  val autoPickNote
+    get() = "After a scan, the one with the most new chapters"
+
+  val languagesNote
+    get() =
+      if (languages.isEmpty()) "Install an extension in one language to order them here."
+      else
+        "Sources tied on new chapters go to the language higher up. " +
+          "Multi-language extensions only offer these languages."
+}
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable

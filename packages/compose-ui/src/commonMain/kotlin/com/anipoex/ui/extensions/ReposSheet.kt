@@ -162,7 +162,7 @@ private fun RepoRow(repo: Repo, offered: String?, index: Int, count: Int, onRemo
           repo.website?.let { Choice("Open website", Res.drawable.language) { links.open(it) } },
           Choice("Copy URL", Res.drawable.content_copy) { clipboard.setText(AnnotatedString(repo.indexUrl)) },
         ),
-        listOf(Choice("Remove", Res.drawable.delete, onRemove)),
+        listOf(Choice("Remove", Res.drawable.delete, pick = onRemove)),
       )
     },
   ) {
