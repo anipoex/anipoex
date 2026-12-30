@@ -1,6 +1,8 @@
 package com.anipoex.shared.sync
 
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -127,6 +129,7 @@ internal class GistTarget(
   private val gitHub: GitHub,
   private val token: String,
   private var id: String?,
+  private val worker: CoroutineDispatcher,
   private val keepId: (String) -> Unit,
 ) : SyncTarget {
   private var gist: Gist? = null
@@ -157,7 +160,8 @@ internal class GistTarget(
   private suspend fun change(files: Map<String, JsonElement>) {
     if (files.isEmpty()) return
     val body = JsonObject(mapOf("files" to JsonObject(files)))
-    gitHub.call("PATCH", "/gists/${id ?: load().id}", token, body)
+    val path = "/gists/${id ?: load().id}"
+    withContext(worker) { gitHub.call("PATCH", path, token, body) }
   }
 
   private suspend fun load(): Gist {
@@ -176,11 +180,11 @@ internal class GistTarget(
   }
 
   /** One that hasn't changed isn't sent again, nor counts for GitHub's limit. */
-  private suspend fun fetch(id: String): Gist {
+  private suspend fun fetch(id: String): Gist = withContext(worker) {
     val last = gist?.takeIf { it.id == id }
     val answer = gitHub.call("GET", "/gists/$id", token, etag = etag.takeIf { last != null })
-    if (answer.status == 304 && last != null) return last
+    if (answer.status == 304 && last != null) return@withContext last
     etag = answer.headers["etag"]
-    return answer.read<Gist>().also { gist = it }
+    answer.read<Gist>().also { gist = it }
   }
 }

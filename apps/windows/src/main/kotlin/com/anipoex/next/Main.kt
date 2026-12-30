@@ -15,6 +15,7 @@ import com.anipoex.shared.APP_NAME
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.Env
 import com.anipoex.shared.session.Session
+import com.anipoex.shared.sync.DeviceKind
 import com.anipoex.ui.AnipoexApp
 import com.anipoex.ui.Shortcut
 import java.awt.Desktop
@@ -28,7 +29,17 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 
 fun main() {
   val saved = SavedFile(File(appData, "options.properties"))
-  val anipoex = Anipoex(tokenStore("session"), saved, Env.ANILIST_CLIENT_ID_WEB, appData.path, extensionEngine())
+  val anipoex =
+    Anipoex(
+      tokenStore("session"),
+      tokenStore("github"),
+      saved,
+      Env.ANILIST_CLIENT_ID_WEB,
+      appData.path,
+      extensionEngine(),
+      "Windows PC",
+      DeviceKind.Computer,
+    )
   val signIn = LoopbackSignIn()
   val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
 

@@ -31,6 +31,11 @@ import com.anipoex.shared.sources.NewsReader
 import com.anipoex.shared.sources.SourceSettings
 import com.anipoex.shared.sources.SourceStore
 import com.anipoex.shared.sources.Sources
+import com.anipoex.shared.sync.DeviceKind
+import com.anipoex.shared.sync.GistSync
+import com.anipoex.shared.sync.Stamps
+import com.anipoex.shared.sync.Sync
+import com.anipoex.shared.sync.http
 import com.anipoex.shared.tracking.ListStatus
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.MainScope
@@ -41,7 +46,17 @@ import okio.Path.Companion.toPath
 const val APP_NAME = "Anipoex Next"
 
 /** One per process: Apollo refuses two clients on one file. [folder] is the app's own. */
-class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String, engine: Engine) {
+class Anipoex(
+  store: TokenStore,
+  gitHubStore: TokenStore,
+  saved: Saved,
+  clientId: String,
+  folder: String,
+  engine: Engine,
+  /** What the user's other devices call this one. */
+  deviceName: String,
+  deviceKind: DeviceKind,
+) {
   private val scope = MainScope()
   private val aniList = AniList(cacheFile(folder))
 
@@ -90,6 +105,11 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
     )
 
   val listOptions = SavedListOptions(saved, settings)
+
+  private val synced = sourceStore.tables + settings.table
+  private val stamps = Stamps(Files(folder.toPath() / "sync"), synced, scope)
+  val sync: Sync =
+    GistSync(http(), Env.GITHUB_CLIENT_ID, gitHubStore, saved, settings, synced, stamps, deviceName, deviceKind, scope)
   val panes = SavedPanes(saved)
 
   init {

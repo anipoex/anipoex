@@ -19,9 +19,10 @@ final class AppModel {
     // Of this app alone: outside the sandbox every Mac app shares the parent.
     let folder = URL.applicationSupportDirectory.appending(path: Bundle.main.bundleIdentifier!)
     let anipoex = Anipoex(
-      store: KeychainTokenStore("anilist_access_token"), saved: SavedDefaults(),
+      store: KeychainTokenStore("anilist_access_token"), gitHubStore: KeychainTokenStore("github_access_token"),
+      saved: SavedDefaults(),
       clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE, folder: folder.path(percentEncoded: false),
-      engine: AppEngine())
+      engine: AppEngine(), deviceName: deviceName, deviceKind: deviceKind)
     session = SessionModel(session: anipoex.session)
     library = LibraryModel(library: anipoex.library, scan: anipoex.libraryScan, options: anipoex.listOptions)
     detail = DetailModel(details: anipoex.details)
@@ -37,3 +38,12 @@ final class AppModel {
 
   func refresh() async { if inExtensions { await extensions.refresh() } else { await library.refresh() } }
 }
+
+#if os(macOS)
+  private let deviceName = "Mac"
+  private let deviceKind = DeviceKind.computer
+#else
+  /// "iPhone" or "iPad": the name the user gave it takes an entitlement.
+  @MainActor private var deviceName: String { UIDevice.current.name }
+  @MainActor private var deviceKind: DeviceKind { UIDevice.current.userInterfaceIdiom == .pad ? .tablet : .phone }
+#endif

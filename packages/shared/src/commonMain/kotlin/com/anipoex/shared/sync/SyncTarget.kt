@@ -7,7 +7,7 @@ internal interface SyncTarget {
   /** Null when it is gone. */
   suspend fun read(name: String): String?
 
-  /** Each whole, and all in one go when it can. */
+  /** Each whole, and all in one go when it can. Nothing when there are none. */
   suspend fun write(files: Map<String, String>)
 
   suspend fun remove(names: List<String>)

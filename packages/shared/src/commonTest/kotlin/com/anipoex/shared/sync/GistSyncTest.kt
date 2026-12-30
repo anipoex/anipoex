@@ -1,0 +1,430 @@
+package com.anipoex.shared.sync
+
+import com.anipoex.shared.Settings
+import com.anipoex.shared.library.MemoryStore
+import com.anipoex.shared.section
+import com.anipoex.shared.sources.Files
+import com.anipoex.shared.sources.SourceMatch
+import com.anipoex.shared.sources.SourceStore
+import com.anipoex.shared.tracking.Notes
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import okio.SYSTEM
+
+private const val START = 1_800_000_000_000
+
+/** When a device syncs, and what it says, on a pretend GitHub. */
+class GistSyncTest {
+  private val web = FakeGitHub()
+  private val folder = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sync-${Random.nextLong()}"
+
+  private inner class Device(
+    private val test: TestScope,
+    val name: String = "Phone",
+    val saved: Notes = Notes(),
+    val tokens: MemoryStore = MemoryStore(null),
+  ) {
+    private val worker = StandardTestDispatcher(test.testScheduler)
+    val settings = Settings(saved)
+    val store = SourceStore(saved, Files(folder / name, worker = worker), test.backgroundScope)
+    private val tables = store.tables + settings.table
+    private val clock = { START + test.currentTime }
+    private val stamps = Stamps(Files(folder / name / "sync", worker = worker), tables, test.backgroundScope, clock)
+    val sync =
+      test.backgroundScope.let {
+        GistSync(web, "client", tokens, saved, settings, tables, stamps, name, DeviceKind.Phone, it, clock)
+      }
+    val said = mutableListOf<String>()
+
+    init {
+      test.backgroundScope.launch { sync.said.collect(said::add) }
+      test.runCurrent()
+    }
+
+    val state
+      get() = sync.state.value
+
+    suspend fun connected() = apply { sync.connect().join(); test.settle() }
+
+    fun relaunched() = Device(test, name, saved, tokens)
+  }
+
+  private fun TestScope.settle() = runCurrent()
+
+  private val writes
+    get() = web.asked.count { it.method == "PATCH" }
+
+  private val reads
+    get() = web.asked.count { it.method == "GET" && "/gists/" in it.url }
+
+  private fun file(device: Device, table: String = "chapter-offsets") =
+    web.sync.files.entries.find { (file, text) -> table in file && "\"${device.name}\"" in text }?.value.orEmpty()
+
+  @AfterTest fun clean() = FileSystem.SYSTEM.deleteRecursively(folder, mustExist = false)
+
+  @Test
+  fun aCodeTypedOnGitHubConnects() = runTest {
+    val phone = Device(this)
+    web.polls += "authorization_pending"
+    val job = phone.sync.connect()
+    settle()
+    assertEquals(Connecting("ABCD-1234", "https://github.com/login/device"), phone.state.connecting)
+    job.join()
+    settle()
+    assertNull(phone.state.connecting)
+    assertEquals(
+      SyncAccount("reader", "https://example.org/a.png", "https://gist.github.com/reader/made-0"),
+      phone.state.account,
+    )
+    assertEquals(web.token, phone.tokens.token)
+    assertEquals(listOf("Sync is on"), phone.said)
+    assertNotNull(phone.state.lastSync)
+    assertEquals(listOf("Phone"), phone.state.devices.map { it.title })
+    assertFalse(web.token in "${phone.saved.read("github-account")}${phone.saved.read("sync-state")}")
+  }
+
+  @Test
+  fun aRefusedCodeSaysWhyAndCanBeAskedAgain() = runTest {
+    val phone = Device(this)
+    web.polls += "access_denied"
+    phone.sync.connect().join()
+    assertEquals("Access was denied on GitHub", phone.state.connecting?.problem)
+    assertNull(phone.state.account)
+    phone.connected()
+    assertNotNull(phone.state.account)
+  }
+
+  @Test
+  fun closingTheSheetStopsWaiting() = runTest {
+    val phone = Device(this)
+    repeat(3) { web.polls += "authorization_pending" }
+    phone.sync.connect()
+    settle()
+    phone.sync.cancelConnect()
+    web.asked.clear()
+    delay(1.minutes)
+    assertNull(phone.state.connecting)
+    assertEquals(emptyList(), web.calls)
+  }
+
+  @Test
+  fun anotherCodeTakesThePlaceOfTheLast() = runTest {
+    val phone = Device(this)
+    web.polls += "authorization_pending"
+    val first = phone.sync.connect()
+    settle()
+    phone.sync.connect().join()
+    settle()
+    assertTrue(first.isCancelled)
+    assertEquals(listOf("Sync is on"), phone.said)
+  }
+
+  @Test
+  fun theFirstMergeSaysWhatItBrought() = runTest {
+    val mac = Device(this, "Mac").connected()
+    mac.store.keepOffset(1, "a", 3)
+    mac.sync.now().join()
+    val phone = Device(this).connected()
+    assertEquals(listOf("Merged with 1 device · 1 change"), phone.said)
+    assertEquals(mapOf("a" to 3), phone.store.state.value.offsets(1))
+    phone.sync.now().join()
+    assertEquals(1, phone.said.size)
+    assertEquals(listOf("Phone" to true, "Mac" to false), phone.state.devices.map { it.title to it.current })
+  }
+
+  @Test
+  fun anOpenedAppSyncsAndRemembersTheLastTime() = runTest {
+    val phone = Device(this).connected()
+    val last = phone.state.lastSync
+    delay(1.seconds)
+    web.answer = offline
+    val again = phone.relaunched()
+    assertEquals(last, again.state.lastSync)
+    assertEquals(listOf("Phone"), again.state.devices.map { it.title })
+    web.answer = { null }
+    val third = phone.relaunched()
+    settle()
+    assertTrue(third.state.lastSync!! > last!!)
+    assertEquals(emptyList(), third.said)
+  }
+
+  @Test
+  fun aBurstOfChangesIsOneSyncAMinuteAtMost() = runTest {
+    val phone = Device(this).connected()
+    delay(2.minutes)
+    web.asked.clear()
+    repeat(50) { phone.store.keepOffset(it, "a", 3); delay(1.seconds) }
+    assertEquals(1, writes, "3 s after the first")
+    delay(20.seconds)
+    assertEquals(2, writes)
+    assertContains(file(phone), "49/a")
+    delay(3.minutes)
+    assertEquals(2, writes)
+  }
+
+  @Test
+  fun leavingTheAppSendsWhatWaits() = runTest {
+    val phone = Device(this).connected()
+    web.asked.clear()
+    phone.sync.left()
+    settle()
+    assertEquals(emptyList(), web.calls, "nothing waits")
+    phone.store.keepOffset(1, "a", 3)
+    settle()
+    phone.sync.left()
+    settle()
+    assertContains(file(phone), "1/a")
+  }
+
+  @Test
+  fun anOpenAppLooksForChangesAsOftenAsChosen() = runTest {
+    val phone = Device(this).connected()
+    web.asked.clear()
+    delay(5.minutes + 1.seconds)
+    assertEquals(1, reads)
+    phone.sync.every(1)
+    delay(3.minutes + 1.seconds)
+    assertEquals(4, reads)
+    phone.sync.every(0)
+    web.asked.clear()
+    delay(1.days)
+    assertEquals(0, reads)
+    assertEquals(0, phone.relaunched().state.minutes)
+  }
+
+  @Test
+  fun anAppBehindDoesntLookAndSyncsWhenItComesBack() = runTest {
+    val phone = Device(this).connected()
+    phone.sync.left()
+    web.asked.clear()
+    delay(1.days)
+    assertEquals(0, reads)
+    phone.sync.cameBack()
+    settle()
+    assertEquals(1, reads)
+  }
+
+  @Test
+  fun twoSyncsNeverOverlap() = runTest {
+    val phone = Device(this).connected()
+    val gate = CompletableDeferred<Unit>()
+    web.asked.clear()
+    web.answer = { gate.await(); null }
+    val first = phone.sync.now()
+    settle()
+    assertTrue(phone.state.busy)
+    val more = List(3) { phone.sync.now() }
+    settle()
+    assertEquals(1, reads)
+    gate.complete(Unit)
+    first.join()
+    more.forEach { it.join() }
+    assertEquals(2, reads)
+    assertFalse(phone.state.busy)
+  }
+
+  @Test
+  fun offlineIsNoFailureAndCatchesUpSoon() = runTest {
+    val phone = Device(this).connected()
+    val last = phone.state.lastSync
+    delay(1.minutes)
+    web.answer = offline
+    phone.store.keepOffset(1, "a", 3)
+    phone.store.keepOffset(2, "a", 3)
+    phone.settings.patch("theme", section("""{"mode":"dark"}"""))
+    phone.store.keepMatch(1, SourceMatch("a", auto = true).toJson())
+    settle()
+    phone.store.keepMatch(1, null)
+    phone.store.keepMatch(2, SourceMatch("a", auto = true).toJson())
+    delay(5.seconds)
+    assertNull(phone.state.problem)
+    assertEquals(last, phone.state.lastSync)
+    assertEquals("Waiting for connection · 1 setting · 2 chapter offsets", phone.state.status())
+    phone.store.keepOffset(3, "a", 3)
+    settle()
+    assertEquals("1 setting · 3 chapter offsets", phone.state.waiting)
+    web.answer = { null }
+    delay(1.minutes)
+    assertContains(file(phone), "1/a")
+    assertEquals("Synced just now", phone.state.status(START + currentTime))
+  }
+
+  @Test
+  fun aConnectionThatReturnsIsNoticedInAMinute() = runTest {
+    val phone = Device(this).connected()
+    val last = phone.state.lastSync!!
+    web.answer = offline
+    phone.sync.now().join()
+    web.answer = { null }
+    delay(1.minutes + 1.seconds)
+    assertTrue(phone.state.lastSync!! > last)
+  }
+
+  @Test
+  fun connectingAgainDoesntWaitForAnOldLimit() = runTest {
+    val phone = Device(this).connected()
+    web.answer = { HttpAnswer(429, mapOf("retry-after" to "600"), "") }
+    phone.sync.now().join()
+    web.answer = { null }
+    phone.sync.disconnect().join()
+    phone.connected()
+    assertNotNull(phone.state.lastSync)
+  }
+
+  @Test
+  fun anotherGistIsAFirstMerge() = runTest {
+    val phone = Device(this).connected()
+    web.gists.clear()
+    web.gist("other", "anipoex-manifest.json" to "{}")
+    phone.connected()
+    assertEquals(listOf("Sync is on", "Sync is on"), phone.said)
+    assertEquals("https://gist.github.com/reader/other", phone.state.account?.gistUrl)
+  }
+
+  @Test
+  fun aLimitWaitsUntilItsTime() = runTest {
+    val phone = Device(this).connected()
+    web.answer = { HttpAnswer(429, mapOf("retry-after" to "600"), "") }
+    phone.sync.now().join()
+    assertEquals("GitHub asked to wait; it tries again later", phone.state.problem)
+    web.asked.clear()
+    phone.sync.now().join()
+    phone.sync.cameBack()
+    delay(8.minutes)
+    assertEquals(emptyList(), web.calls)
+    web.answer = { null }
+    delay(5.minutes)
+    assertNull(phone.state.problem)
+  }
+
+  @Test
+  fun aRevokedAccessAsksToReconnectAndGoesOn() = runTest {
+    val phone = Device(this).connected()
+    phone.store.keepOffset(1, "a", 3)
+    phone.tokens.token = "old"
+    val again = phone.relaunched()
+    settle()
+    assertTrue(again.state.revoked)
+    assertEquals("GitHub access was revoked", again.state.status())
+    again.connected()
+    assertFalse(again.state.revoked)
+    assertContains(file(again), "1/a")
+    assertEquals(emptyList(), again.said, "it isn't the first merge")
+  }
+
+  @Test
+  fun aLostSignInAsksToReconnect() = runTest {
+    val phone = Device(this).connected()
+    phone.tokens.token = null
+    val again = phone.relaunched()
+    settle()
+    assertTrue(again.state.revoked)
+    assertEquals("reader", again.state.account?.login)
+  }
+
+  @Test
+  fun disconnectingTakesItsFilesOnceTheOthersHaveThem() = runTest {
+    val phone = Device(this).connected()
+    val mac = Device(this, "Mac").connected()
+    phone.store.keepOffset(1, "a", 3)
+    phone.sync.now().join()
+    mac.sync.now().join()
+    phone.sync.disconnect().join()
+    settle()
+    assertEquals("Disconnected from the gist · this device's files are off it", phone.said.last())
+    assertEquals("", file(phone))
+    assertNull(phone.tokens.token)
+    assertEquals(SyncState(), phone.state)
+    assertEquals(SyncState(), phone.relaunched().state)
+    assertEquals(mapOf("a" to 3), phone.store.state.value.offsets(1))
+    web.asked.clear()
+    phone.store.keepOffset(2, "a", 3)
+    phone.sync.now().join()
+    delay(10.minutes)
+    assertFalse(web.asked.any { it.method == "PATCH" })
+  }
+
+  @Test
+  fun disconnectingKeepsWhatNoOtherDeviceHas() = runTest {
+    val phone = Device(this).connected()
+    Device(this, "Mac").connected()
+    phone.store.keepOffset(1, "a", 3)
+    phone.sync.disconnect().join()
+    settle()
+    assertContains(phone.said.last(), "stay until the other devices sync its last changes")
+    assertContains(file(phone), "1/a")
+  }
+
+  @Test
+  fun disconnectingOfflineSaysTheFilesStay() = runTest {
+    val phone = Device(this).connected()
+    web.answer = offline
+    phone.sync.disconnect().join()
+    settle()
+    assertContains(phone.said.last(), "couldn't be removed")
+    assertNull(phone.state.account)
+  }
+
+  @Test
+  fun aDisconnectMidSyncKeepsNoAccount() = runTest {
+    val phone = Device(this).connected()
+    val gate = CompletableDeferred<Unit>()
+    web.gists.clear()
+    web.answer = { gate.await(); null }
+    phone.sync.now()
+    settle()
+    val left = phone.sync.disconnect()
+    gate.complete(Unit)
+    left.join()
+    settle()
+    assertNull(phone.state.account)
+    assertNull(phone.relaunched().state.account)
+  }
+
+  @Test
+  fun forgettingADeviceLosesNothing() = runTest {
+    val old = Device(this, "Old").connected()
+    old.store.keepOffset(1, "a", 3)
+    old.sync.now().join()
+    val phone = Device(this).connected()
+    phone.sync.forget(phone.state.devices.single { !it.current }).join()
+    settle()
+    assertEquals("Forgot Old", phone.said.last())
+    assertEquals(listOf("Phone"), phone.state.devices.map { it.title })
+    assertEquals("", file(old))
+    assertContains(file(phone), "1/a")
+    old.sync.now().join()
+    phone.sync.now().join()
+    web.answer = offline
+    phone.sync.forget(phone.state.devices.single { !it.current }).join()
+    settle()
+    assertEquals("Old stays until this device has synced its last changes. Try again later.", phone.said.last())
+    assertEquals(2, phone.state.devices.size)
+  }
+
+  @Test
+  fun theDevicesSayWhenTheyChanged() {
+    val old = SyncedDevice("1", "Old", null, false, lastChange = START, older = true)
+    assertEquals("On an older version · Changed 5 minutes ago", old.detail(START + 5.minutes.inWholeMilliseconds))
+    assertNull(SyncedDevice("1", "New", null, false, lastChange = 0, older = false).detail(START))
+  }
+}

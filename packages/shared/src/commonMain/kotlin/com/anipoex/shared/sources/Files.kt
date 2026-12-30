@@ -2,6 +2,7 @@ package com.anipoex.shared.sources
 
 import com.anipoex.shared.extensions.Chapter
 import com.anipoex.shared.extensions.SourceManga
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -19,7 +20,11 @@ import okio.SYSTEM
 @Serializable internal class StoredChapters(val manga: SourceManga, val chapters: List<Chapter>)
 
 /** What is too large for `Saved`. */
-internal class Files(private val folder: Path, private val disk: FileSystem = FileSystem.SYSTEM) {
+internal class Files(
+  private val folder: Path,
+  private val disk: FileSystem = FileSystem.SYSTEM,
+  val worker: CoroutineDispatcher = Dispatchers.Default,
+) {
   private val json = Json { ignoreUnknownKeys = true }
   private val writing = Mutex()
 
@@ -32,7 +37,7 @@ internal class Files(private val folder: Path, private val disk: FileSystem = Fi
 
   suspend fun drop(manga: Int, source: String) {
     val path = chaptersPath(manga, source) ?: return
-    withContext(Dispatchers.Default) {
+    withContext(worker) {
       writing.withLock {
         try {
           disk.delete(path)
@@ -43,7 +48,7 @@ internal class Files(private val folder: Path, private val disk: FileSystem = Fi
 
   /** Without the entries this version can't read; null when the file is there and can't be opened. */
   suspend inline fun <reified T> table(name: String): Map<String, T>? =
-    withContext(Dispatchers.Default) {
+    withContext(worker) {
       val path = folder / "$name.json"
       try {
         val entries = valid { json.decodeFromString<Map<String, JsonElement>>(disk.read(path) { readUtf8() }) }
@@ -70,7 +75,7 @@ internal class Files(private val folder: Path, private val disk: FileSystem = Fi
     if (NAME.matches(source)) folder / "chapters" / "$manga-$source.json" else null
 
   private suspend inline fun <reified T> read(path: Path): T? =
-    withContext(Dispatchers.Default) {
+    withContext(worker) {
       try {
         valid { json.decodeFromString<T>(disk.read(path) { readUtf8() }) }
       } catch (_: IOException) {
@@ -80,7 +85,7 @@ internal class Files(private val folder: Path, private val disk: FileSystem = Fi
 
   /** Moved into place whole: a stop halfway leaves the last one. */
   private suspend fun write(path: Path, text: () -> String) =
-    withContext(Dispatchers.Default) {
+    withContext(worker) {
       writing.withLock {
         try {
           val half = folder / "half.json"

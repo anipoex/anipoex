@@ -34,10 +34,7 @@ class StampsTest : SourcesSetup() {
     stamps.catchUp()
   }
 
-  private suspend fun stamp(table: String, key: String): Stamp? {
-    stamps.catchUp()
-    return stamps.of(table)[key]
-  }
+  private suspend fun stamp(name: String, key: String) = stamps.now(table(name)).stamps[key]
 
   private suspend fun pull(name: String, key: String, json: String?, at: Long) =
     take(table(name), mapOf(key to SyncRecord(json?.let(::section), at, at.takeIf { json == null })))
@@ -80,19 +77,19 @@ class StampsTest : SourcesSetup() {
     now = 20
     val again = Stamps(files, kept.tables, backgroundScope) { now }
     again.catchUp()
-    assertEquals(Stamp(7), again.of("pins")["1/a"])
+    assertEquals(Stamp(7), again.now(table("pins")).stamps["1/a"])
   }
 
   @Test
   fun aSettingIsDatedByItself() = runTest {
     val settings = Settings(notes)
     stamps = Stamps(Files(folder / "sync"), listOf(settings.table), backgroundScope) { now }
-    stamps.catchUp()
+    stamps.now(settings.table)
     settle()
     now = 7
     settings.patch("sources", section("""{"autoPick":false}"""))
     until { FileSystem.SYSTEM.exists(folder / "sync" / "settings.json") }
-    assertEquals(mapOf("sources" to Stamp(7)), stamps.of("settings"))
+    assertEquals(mapOf("sources" to Stamp(7)), stamps.now(settings.table).stamps)
   }
 
   /** By then every device has seen it. */
@@ -104,7 +101,7 @@ class StampsTest : SourcesSetup() {
     now = 91.days.inWholeMilliseconds
     val again = Stamps(Files(folder / "sync"), kept.tables, backgroundScope) { now }
     again.catchUp()
-    assertEquals(setOf("1/b"), again.of("pins").keys)
+    assertEquals(setOf("1/b"), again.now(table("pins")).stamps.keys)
   }
 
   @Test

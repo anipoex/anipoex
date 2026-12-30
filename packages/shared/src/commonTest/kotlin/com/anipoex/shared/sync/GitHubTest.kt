@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -18,7 +19,8 @@ class GitHubTest {
   private var gist: String? = null
   private var now = 1_000L
 
-  private fun target(id: String? = gist) = GistTarget(GitHub(web) { now }, web.token, id) { gist = it }
+  private fun target(id: String? = gist) =
+    GistTarget(GitHub(web) { now }, web.token, id, Dispatchers.Unconfined) { gist = it }
 
   private suspend fun problem(answer: HttpAnswer): SyncProblem {
     web.gist("g", MANIFEST to "{}")
