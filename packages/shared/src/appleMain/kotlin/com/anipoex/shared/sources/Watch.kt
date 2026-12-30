@@ -16,6 +16,10 @@ fun Sources.watchSwitched(onSwitch: (Switched) -> Unit) {
   MainScope().launch { switched.collect(onSwitch) }
 }
 
+fun SourceSettings.watch(onChange: (SourceOptions) -> Unit) {
+  MainScope().launch { state.collect(onChange) }
+}
+
 /** Swift 6 can't wait for a `Job` from the main actor. */
 fun Sources.refresh(onDone: () -> Unit) {
   MainScope().launch {

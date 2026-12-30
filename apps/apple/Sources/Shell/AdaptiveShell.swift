@@ -23,7 +23,7 @@ struct AdaptiveShell: View {
           switch tab {
           case .home: Text("Home").pageTitle("Home")
           case .extensions: ExtensionsPage(model: app.extensions)
-          case .settings: SettingsPage(model: app.session, library: app.library).pageTitle("Settings")
+          case .settings: SettingsPage(model: app.session, library: app.library, sources: app.sourceSettings).pageTitle("Settings")
           case .list(let key): manga(key, landscape: landscape, compact: compact)
           }
         }
@@ -38,7 +38,7 @@ struct AdaptiveShell: View {
           }
           .badge(Int(app.extensions.state.updates))
           Tab("Settings", systemImage: "gearshape", value: Place.settings) {
-            SettingsPage(model: app.session, library: app.library)
+            SettingsPage(model: app.session, library: app.library, sources: app.sourceSettings)
           }
         }
         .tabViewStyle(.sidebarAdaptable)

@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsPage: View {
   let model: SessionModel
   let library: LibraryModel
+  let sources: SourceSettingsModel
 
   var body: some View {
     Form {
@@ -32,6 +33,7 @@ struct SettingsPage: View {
           }
         }
       }
+      SourceSettingsSections(model: sources)
     }
     .formStyle(.grouped)
   }

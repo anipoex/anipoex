@@ -16,7 +16,9 @@ struct MangaCard: View {
       Cover(url: manga.cover, color: manga.color, height: width * 1.5)
         .frame(width: width, height: width * 1.5)
         .overlay(alignment: .topLeading) { StatusMark(publication: manga.publication).padding(8) }
-        .overlay(alignment: .topTrailing) { if let picked { PickMark(picked: picked).padding(8) } }
+        .overlay(alignment: .topTrailing) {
+          Group { if let picked { PickMark(picked: picked) } else { NewsMark(manga: manga) } }.padding(8)
+        }
         .overlay(alignment: .bottom) {
           if title == .split { progress.padding(8) } else if title == .over { over }
         }
@@ -135,6 +137,31 @@ extension Publication {
   }
 }
 
+/// The chapters to read, with a dot when only another source has more.
+struct NewsMark: View {
+  let manga: MangaItem
+
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    if manga.scanning {
+      ProgressView().controlSize(.small).padding(4).background(.background.opacity(0.9), in: .circle)
+    } else if let unread = manga.unread?.intValue {
+      let good = Tone.good.fill(dark: scheme == .dark) ?? .green
+      HStack(spacing: 3) {
+        Text(String(unread)).font(.app(.caption, .semibold))
+        if manga.ahead { Circle().fill(good).frame(width: 6, height: 6) }
+      }
+      .foregroundStyle(unread == 0 ? Color.primary : scheme == .dark ? .black : .white)
+      .padding(.horizontal, 7)
+      .padding(.vertical, 2)
+      .background(unread == 0 ? AnyShapeStyle(.background) : AnyShapeStyle(good), in: .capsule)
+      // Holds it on a cover of any color, and on a plain row.
+      .overlay { Capsule().strokeBorder(.primary.opacity(0.25), lineWidth: 1) }
+    }
+  }
+}
+
 struct PickMark: View {
   let picked: Bool
 
@@ -162,6 +189,8 @@ struct MangaRow: View {
         Text(manga.title).font(.app(.body, .semibold)).lineLimit(2)
         Text(about).font(.app(.callout)).foregroundStyle(.secondary).lineLimit(1)
       }
+      Spacer(minLength: 0)
+      NewsMark(manga: manga)
     }
     .accessibilityElement()
     .accessibilityLabel(manga.spoken)

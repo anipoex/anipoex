@@ -52,7 +52,12 @@ struct Cover: View {
       }
       .clipped()
       .task(id: key) {
-        guard let url, decoded.object(forKey: key as NSString) == nil else { return }
+        guard let url, image == nil else { return }
+        // Another view with the same picture got it first.
+        if let kept = decoded.object(forKey: key as NSString) {
+          loaded = (key, kept)
+          return
+        }
         guard let image = await load(url, pixels: pixels) else {
           if !Task.isCancelled { failed = key }
           return

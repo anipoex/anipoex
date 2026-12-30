@@ -102,7 +102,7 @@ struct RowMenu<Actions: View>: View {
 
   var body: some View {
     Menu {
-      actions
+      actions.labelStyle(.titleAndIcon)
     } label: {
       Label(title, systemImage: "ellipsis").labelStyle(.iconOnly)
         #if os(iOS)
