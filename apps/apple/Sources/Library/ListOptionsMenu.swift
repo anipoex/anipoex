@@ -147,16 +147,23 @@ private struct FilterChoices: View {
 }
 
 /// On iOS the system's own draws its value in the system's font.
-private struct MenuPicker<Value: Hashable, Choices: View>: View {
+struct MenuPicker<Value: Hashable, Choices: View>: View {
   let title: String
-  let symbol: String
+  var symbol: String?
+  var note: String?
   let value: String
   let selection: Binding<Value>
   @ViewBuilder let choices: Choices
 
   var body: some View {
     #if os(macOS)
-      Picker(title, systemImage: symbol, selection: selection) { choices }.pickerStyle(.menu)
+      Picker(selection: selection) {
+        choices
+      } label: {
+        if let symbol { Label(title, systemImage: symbol) } else { Text(title) }
+        if let note { Text(note).font(.app(.footnote)) }
+      }
+      .pickerStyle(.menu)
     #else
       Menu {
         Picker(title, selection: selection) { choices }.pickerStyle(.inline).labelsHidden()
@@ -168,11 +175,16 @@ private struct MenuPicker<Value: Hashable, Choices: View>: View {
           }
           .foregroundStyle(.tint)
         } label: {
-          Label {
+          if let symbol {
+            Label {
+              Text(title).foregroundStyle(Color.primary)
+            } icon: {
+              Image(systemName: symbol)
+            }
+          } else {
             Text(title).foregroundStyle(Color.primary)
-          } icon: {
-            Image(systemName: symbol)
           }
+          if let note { Text(note).font(.app(.footnote)).foregroundStyle(Color.secondary) }
         }
         .contentShape(.rect)
       }

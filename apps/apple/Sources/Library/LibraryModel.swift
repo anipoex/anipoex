@@ -5,9 +5,14 @@ import Shared
 @MainActor @Observable
 final class LibraryModel: Searchable {
   @ObservationIgnored let library: any Library
+  @ObservationIgnored let scan: any LibraryScan
   @ObservationIgnored private let saved: SavedListOptions
   private(set) var state: LibraryState
   private(set) var options: ListOptions
+  /// Of the scan that runs, if any.
+  private(set) var scanning: ScanProgress?
+  /// What the last scan did, until it is read.
+  var scanned: Said?
 
   /// Where there is no sidebar to choose it from.
   var list = "CURRENT" { didSet { selection = .none } }
@@ -15,7 +20,7 @@ final class LibraryModel: Searchable {
   var search = ""
   var query = ""
   var genres: [String: String] = [:]
-  /// A change AniList turned down, to tell the user.
+  /// A change AniList turned down or a scan that couldn't start, to tell the user.
   var problem: String?
   /// Whether the tracking sheet is open, which says `problem` itself: no alert opens over it.
   var editing = false
@@ -30,13 +35,17 @@ final class LibraryModel: Searchable {
   /// The first manga on screen of each list, for the view that shows it next.
   @ObservationIgnored var tops: [String: Int] = [:]
 
-  init(library: any Library, options: SavedListOptions) {
+  init(library: any Library, scan: any LibraryScan, options: SavedListOptions) {
     self.library = library
+    self.scan = scan
     saved = options
     state = library.state.value as! LibraryState
     self.options = options.state.value as! ListOptions
     WatchKt.watch(library) { [weak self] in self?.show($0) }
     WatchKt.watchProblems(library) { [weak self] in self?.problem = $0 }
+    WatchKt.watch(scan) { [weak self] in self?.scanning = $0 }
+    WatchKt.watchSaid(scan) { [weak self] in self?.scanned = $0 }
+    WatchKt.watchProblems(scan) { [weak self] in self?.problem = $0 }
     options.watch { [weak self] in self?.options = $0 }
   }
 

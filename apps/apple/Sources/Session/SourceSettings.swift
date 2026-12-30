@@ -26,6 +26,15 @@ struct SourceSettingsSections: View {
         // Already dimmed on iOS: `.secondary` would dim it twice.
         Text(options.autoPickNote).font(.app(.footnote)).foregroundStyle(Color.secondary)
       }
+      MenuPicker(
+        title: "Skip slow sources", note: options.slowSkipNote,
+        value: SourceSettingsKt.slowSkipLabel(seconds: options.slowSkip),
+        selection: Binding(get: { options.slowSkip }, set: { model.settings.setSlowSkip(seconds: $0) })
+      ) {
+        ForEach(SourceSettingsKt.slowSkips.map(\.int32Value), id: \.self) {
+          Text(SourceSettingsKt.slowSkipLabel(seconds: $0)).tag($0)
+        }
+      }
     }
     Section {
       let languages = options.languages

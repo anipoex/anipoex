@@ -58,6 +58,8 @@ struct CardMenu: View {
     if !actions.selection.active {
       Group {
         Section { Button("Select", systemImage: "checkmark.circle") { actions.toggle(manga.id) } }
+        Section(manga.title) { ScanButtons { actions.model.scan.scan(manga: manga.id, everything: $0) } }
+          .disabled(manga.scanning)
         Section {
           ShareLink(item: url)
           Button("Open on AniList", systemImage: "arrow.up.right") { openURL(url) }
@@ -105,6 +107,8 @@ struct CardMenu: View {
         Group {
           StatusMenu(model: model, picked: picked)
           ListsMenu(model: model, picked: picked)
+          Section { ScanButtons { model.scan.start(everything: $0, manga: model.selection.picked) } }
+            .disabled(picked.count == 0)
           Section {
             Button("Remove from list", systemImage: "trash", role: .destructive) {
               asking = SelectionKt.leavingLibrary(count: picked.count)
@@ -131,6 +135,12 @@ struct CardMenu: View {
       ToolbarItemGroup {
         StatusMenu(model: model, picked: picked)
         ListsMenu(model: model, picked: picked)
+        Menu("Scan", systemImage: "sparkle.magnifyingglass") {
+          ScanButtons { model.scan.start(everything: $0, manga: model.selection.picked) }.labelStyle(.titleAndIcon)
+        }
+        .menuIndicator(.hidden)
+        .disabled(picked.count == 0)
+        .help("Scan")
         RemoveButton(model: model, count: picked.count)
       }
       ToolbarItem { SelectMenu(title: "Select more", model: model, shown: shown) }

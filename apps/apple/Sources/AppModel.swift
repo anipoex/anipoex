@@ -23,7 +23,7 @@ final class AppModel {
       clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE, folder: folder.path(percentEncoded: false),
       engine: AppEngine())
     session = SessionModel(session: anipoex.session)
-    library = LibraryModel(library: anipoex.library, options: anipoex.listOptions)
+    library = LibraryModel(library: anipoex.library, scan: anipoex.libraryScan, options: anipoex.listOptions)
     detail = DetailModel(details: anipoex.details)
     community = CommunityModel(reviews: anipoex.reviews, threads: anipoex.threads, openThread: anipoex.openThread)
     sources = SourcesModel(sources: anipoex.sources)

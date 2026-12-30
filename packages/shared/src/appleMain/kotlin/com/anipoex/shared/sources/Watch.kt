@@ -16,6 +16,18 @@ fun Sources.watchSwitched(onSwitch: (Said) -> Unit) {
   MainScope().launch { switched.collect(onSwitch) }
 }
 
+fun LibraryScan.watch(onChange: (ScanProgress?) -> Unit) {
+  MainScope().launch { state.collect(onChange) }
+}
+
+fun LibraryScan.watchSaid(onSaid: (Said) -> Unit) {
+  MainScope().launch { said.collect(onSaid) }
+}
+
+fun LibraryScan.watchProblems(onProblem: (String) -> Unit) {
+  MainScope().launch { problems.collect(onProblem) }
+}
+
 fun SourceSettings.watch(onChange: (SourceOptions) -> Unit) {
   MainScope().launch { state.collect(onChange) }
 }

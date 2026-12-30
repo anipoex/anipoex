@@ -9,6 +9,10 @@ struct LibraryPane: View {
   let onChange: (Panes) -> Void
 
   var body: some View {
+    page.modifier(UndoBar(said: Bindable(model).scanned) { model.scan.undo() })
+  }
+
+  @ViewBuilder private var page: some View {
     let state = model.state
     if let list = state.lists.first(where: { $0.key == list }) ?? state.lists.first {
       MangaListPage(model: model, list: list, panes: panes, onChange: onChange)
@@ -84,17 +88,14 @@ private struct MangaListPage: View {
             ToolbarItem { ListMenu(model: model) }
             ToolbarItem { OptionsButton(model: model, list: list.key) }
             if !selecting {
-              ToolbarItem {
-                Button("Select", systemImage: "checkmark.circle") {
-                  model.selection = Selection.none.started(manga: nil)
-                }
-              }
+              ToolbarItem { more }
             }
           }
         #else
           if panes.x > 0, !selecting {
             ToolbarItem { FilterMenu(model: model, list: list.key) }
             ToolbarItem { SortMenu(model: model) }
+            ToolbarItem { more }
           }
         #endif
         if panes.fits, !selecting { ToolbarItem { LayoutMenu(panes: panes, model: model, onChange: onChange) } }
@@ -125,6 +126,10 @@ private struct MangaListPage: View {
         ask()
         model.selection = model.selection.kept(listed: model.library.ids(list: list.key))
       }
+  }
+
+  private var more: some View {
+    MoreMenu(model: model, reading: list.key == ListStatus.reading.key, scanning: model.scanning)
   }
 
   private func ask() {

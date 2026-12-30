@@ -32,7 +32,7 @@ struct UndoBar: ViewModifier {
           .task(id: said) {
             let way = said.undo.map { ". \($0) is at the end of the page." } ?? ""
             AccessibilityNotification.Announcement(said.text + way).post()
-            guard (try? await Task.sleep(for: .seconds(spoken ? 15 : 5))) != nil else { return }
+            guard (try? await Task.sleep(for: .seconds(spoken ? 15 : 10))) != nil else { return }
             self.said = nil
           }
         }
