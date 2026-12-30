@@ -277,6 +277,15 @@ class ScanTest : SourcesSetup() {
   }
 
   @Test
+  fun oneTakenBackInIsSearchedAgain() = runTest {
+    val sources = opened("a")
+    sources.scan().join()
+    sources.exclude("a", Reason.Numbers).join()
+    sources.include("a").join()
+    assertEquals(2, asked("search a"))
+  }
+
+  @Test
   fun resettingForgetsWhatWasDecidedByHand() = runTest {
     val sources = opened()
     sources.exclude("a", Reason.Other).join()

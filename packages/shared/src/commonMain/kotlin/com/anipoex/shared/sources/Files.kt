@@ -30,6 +30,17 @@ internal class Files(private val folder: Path, private val disk: FileSystem = Fi
     chaptersPath(manga, source)?.let { write(it) { json.encodeToString(value) } }
   }
 
+  suspend fun drop(manga: Int, source: String) {
+    val path = chaptersPath(manga, source) ?: return
+    withContext(Dispatchers.Default) {
+      writing.withLock {
+        try {
+          disk.delete(path)
+        } catch (_: IOException) {}
+      }
+    }
+  }
+
   /** Without the entries this version can't read. */
   suspend inline fun <reified T> table(name: String): Map<String, T> {
     val entries = read<Map<String, JsonElement>>(folder / "$name.json").orEmpty()

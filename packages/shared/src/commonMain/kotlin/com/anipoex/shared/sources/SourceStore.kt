@@ -97,6 +97,8 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     mutableState.update {
       it.copy(excluded = it.excluded + ("$manga" to after.excluded), pins = it.pins + ("$manga" to after.pins))
     }
+    // Its page may be the wrong one: back in, it is searched again.
+    after.excluded.keys.filter { after.excludes(it) && !before.excludes(it) }.forEach { files.drop(manga, it) }
   }
 
   /** For good: the first time stays. */
