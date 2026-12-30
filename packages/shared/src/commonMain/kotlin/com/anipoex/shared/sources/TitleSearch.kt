@@ -54,6 +54,16 @@ data class Rail(
   val loadingMore: Boolean = false,
 )
 
+/** With results first; then those searching, those without any, and those that don't search. */
+internal val Rail?.place
+  get() =
+    when {
+      this == null -> 3
+      loading -> 1
+      failed || empty -> 2
+      else -> 0
+    }
+
 /** A source's answer, page by page. */
 internal data class Results(
   val mangas: List<SourceManga> = emptyList(),

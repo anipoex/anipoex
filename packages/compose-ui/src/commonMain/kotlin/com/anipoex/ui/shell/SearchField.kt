@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
@@ -38,7 +40,7 @@ import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.search
 import org.jetbrains.compose.resources.painterResource
 
-/** A page's search, with its [actions] beside it until something is typed there. */
+/** A page's search, with its [actions] beside it until something is typed there. Leaving it puts [rest] back. */
 @Composable
 internal fun SearchField(
   field: TextFieldState,
@@ -46,12 +48,13 @@ internal fun SearchField(
   tinted: Boolean,
   request: FocusRequester,
   onSearch: (String) -> Unit = {},
+  rest: String = "",
   actions: @Composable RowScope.() -> Unit,
 ) {
   val interaction = remember { MutableInteractionSource() }
   val focused by interaction.collectIsFocusedAsState()
   Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-    Field(field, placeholder, tinted, request, interaction, focused, onSearch, Modifier.weight(1f))
+    Field(field, placeholder, tinted, request, interaction, focused, onSearch, rest, Modifier.weight(1f))
     AnimatedVisibility(!focused) { Row(content = actions) }
   }
 }
@@ -66,11 +69,12 @@ private fun Field(
   interaction: MutableInteractionSource,
   focused: Boolean,
   onSearch: (String) -> Unit,
+  rest: String,
   modifier: Modifier,
 ) {
   val focus = LocalFocusManager.current
   fun close() {
-    field.clearText()
+    field.setTextAndPlaceCursorAtEnd(rest)
     focus.clearFocus()
   }
   NavigationBackHandler(
@@ -101,7 +105,10 @@ private fun Field(
       placeholder = { Text(placeholder, maxLines = 1) },
       leadingIcon = {
         if (focused) {
-          IconButton(::close) { Icon(painterResource(Res.drawable.arrow_back), "Close search") }
+          // A mouse's press would focus it, and gone with the field's focus it misses the click.
+          IconButton(::close, Modifier.focusProperties { canFocus = false }) {
+            Icon(painterResource(Res.drawable.arrow_back), "Close search")
+          }
         } else {
           Icon(painterResource(Res.drawable.search), null)
         }

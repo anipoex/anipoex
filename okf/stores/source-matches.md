@@ -49,6 +49,8 @@ Deselecting it stores `{ deselected: true }`: no source is chosen, opening the d
 the user picks a source or a scan does as it would with none chosen; it syncs like a pick by hand. Survives sign-out (it is not cleared) and [syncs](sync-meta.md) when picked by hand; a scan's pick stays on its device.
 
 The native apps keep the same record under the same key, and leave alone the entries they can't read.
+They say one thing at a time: when the scan after a match by hand also changes the source, that message
+takes the place of the one with *Unmatch*, unless the manga had no source, where *Unmatch* undoes both.
 Their scans pick as above, and say so only while that manga is open. Changing source from the detail's menu says "Switched to <source>" for a few
 seconds, with *Undo*.
 

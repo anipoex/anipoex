@@ -10,6 +10,7 @@ struct SourcesSheet: View {
   @State private var title = ""
   #if os(iOS)
     @State private var detent = PresentationDetent.medium
+    @FocusState private var typing: Bool
   #endif
   @State private var failure: Failure?
   /// Waiting for the reason to leave it out.
@@ -57,8 +58,14 @@ struct SourcesSheet: View {
           text: state.title == nil ? $search : $title, placement: .navigationBarDrawer(displayMode: .always),
           prompt: state.title == nil ? "Search sources" : "Title to search"
         )
+        .searchFocused($typing)
         .autocorrectionDisabled()
         .onSubmit(of: .search, submit)
+        // Cancel empties it, and until it has closed it ignores the title put back.
+        .task(id: title.isEmpty && !typing) {
+          await Task.yield()
+          if title.isEmpty, !typing, let text = state.title?.text { title = text }
+        }
       #endif
       // An iPhone cuts the count off beside a search's three buttons.
       .sheetTitle(state.title == nil ? "Sources (\(count))" : "Sources")

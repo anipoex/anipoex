@@ -257,7 +257,7 @@ private fun TitleField(title: TitleQuery, sources: Sources) {
   var open by remember { mutableStateOf(false) }
   Row(verticalAlignment = Alignment.CenterVertically) {
     Box(Modifier.weight(1f)) {
-      SearchField(field, "Title to search", true, remember { FocusRequester() }, sources::searchTitle) {}
+      SearchField(field, "Title to search", true, remember { FocusRequester() }, sources::searchTitle, title.text) {}
     }
     Box {
       Action(Res.drawable.swap_horiz, "AniList titles") { open = true }

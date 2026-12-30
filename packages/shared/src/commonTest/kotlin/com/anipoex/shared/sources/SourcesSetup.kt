@@ -131,8 +131,10 @@ abstract class SourcesSetup {
   internal suspend fun Sources.shows(vararg numbers: Int) =
     wait { now -> !now.loading && !now.refreshing && now.chapters.map { it.number.toInt() } == numbers.toList() }
 
-  /** For what no state says; the files are written on real threads. */
-  internal suspend fun until(done: () -> Boolean) = withContext(Dispatchers.Default) { while (!done()) delay(5) }
+  /** For what no state says; files are written on real threads. It looks from the test's own, which fills the lists. */
+  internal suspend fun until(done: () -> Boolean) {
+    while (!done()) withContext(Dispatchers.Default) { delay(5) }
+  }
 
   internal fun SourcesState.rail(source: String) =
     sources.find { it.source.id == source }?.rail ?: excluded.find { it.source.id == source }?.rail

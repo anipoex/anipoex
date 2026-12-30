@@ -174,7 +174,7 @@ internal class EngineSources(
           unmatched = probes[it.id]?.run { !matched && !errored } == true,
           rail = searching?.rail(it.id, manual[it.id]),
         )
-      }
+      }.sortedBy { it.rail.place }
     val excluded =
       out
         .map {
@@ -183,7 +183,7 @@ internal class EngineSources(
           val rail = searching?.rail(it.id, manual[it.id])
           ExcludedRow(it, reason, judged.byHand(it.id), error, website(it), it.id in scan.sources, rail)
         }
-        .sortedWith(compareBy({ it.reason.place }, { it.source.name.lowercase() }))
+        .sortedWith(compareBy({ it.rail.place }, { it.reason.place }, { it.source.name.lowercase() }))
     val switches =
       match?.let { switches(everySource, it.sourceId, reached(now, kept, it, read), judged, probes, read) }.orEmpty()
     val title = searching?.takeIf { it.results.isNotEmpty() }?.let { TitleQuery(it.title, titles(manga).each) }
@@ -286,14 +286,19 @@ internal class EngineSources(
 
   override fun rescan(source: String): Job = run(setOf(source))
 
-  /** [quiet] doesn't say which source it chose. */
-  private fun run(only: Set<String>?, manga: MangaDetail? = known.value.manga, quiet: Boolean = false): Job {
+  /** [undo] is that of a change just said: a first source for the manga joins it instead of taking its place. */
+  private fun run(only: Set<String>?, manga: MangaDetail? = known.value.manga, undo: (() -> Unit)? = null): Job {
     if (manga == null) return nothing()
     return scope.launch {
       val scan = scan(manga.id, manga.titles, only)
       if (scan.end == ScanEnd.Offline) mutableProblems.tryEmit(OFFLINE)
-      if (scan.said == null || quiet || known.value.manga?.id != manga.id) return@launch
-      undoing = { scan.pick?.let(::undo) }
+      if (scan.said == null || known.value.manga?.id != manga.id) return@launch
+      val pick = { scan.pick?.let(::undo) }
+      if (undo != null && scan.pick?.match == null) {
+        undoing = { pick(); undo() }
+        return@launch
+      }
+      undoing = { pick() }
       mutableSwitched.tryEmit(scan.said)
     }
   }
@@ -438,13 +443,13 @@ internal class EngineSources(
     return scope.launch {
       take(manga.id, source, ManualMatch(page))
       val followed = follow(manga.id)
+      val unmatch: () -> Unit = { scope.launch { followed.forEach { forget(manga.id, it) } } }
       if (followed.isNotEmpty()) {
-        undoing = { scope.launch { followed.forEach { forget(manga.id, it) } } }
+        undoing = unmatch
         val more = "Matched ${followed.size} more source${if (followed.size == 1) "" else "s"} by title"
         mutableSwitched.tryEmit(Said(more, "Unmatch"))
       }
-      // Its choice would take the place of this undo.
-      run(followed + source, manga, quiet = followed.isNotEmpty()).join()
+      run(followed + source, manga, unmatch.takeIf { followed.isNotEmpty() }).join()
     }
   }
 
@@ -479,12 +484,13 @@ internal class EngineSources(
   private suspend fun follow(manga: Int, only: String? = null): Set<String> {
     val kept = store.state.value
     val judged = kept.judged(manga)
-    val results = search.state.value?.takeIf { it.manga == manga }?.results.orEmpty()
+    val searching = search.state.value?.takeIf { it.manga == manga } ?: return emptySet()
     val all = titles(manga).all
     val pages =
-      results
+      searching.results
         .filterKeys {
-          val matched = it in kept.manual(manga) || kept.probes(manga)[it]?.matched == true
+          // One whose last read failed still has its page.
+          val matched = it in kept.manual(manga) || it in searching.matched || kept.probes(manga)[it]?.matched == true
           val unwanted = judged.excludes(it) && judged.byHand(it)
           (only == null || it == only) && !matched && !unwanted && it !in running(manga)
         }
@@ -559,7 +565,8 @@ internal class EngineSources(
       }
       val read = reader.chapters(source.id, at)
       // Kept, they would bring back a page the user has just changed.
-      if (manual(manga, source.id) != manual) return@launch
+      val now = manual(manga, source.id)
+      if (now != manual && now?.url != at.url) return@launch
       read
         .onSuccess { chapters ->
           val answer = StoredChapters(at.copy(thumbnailUrl = kept?.manga?.thumbnailUrl), chapters)

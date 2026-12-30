@@ -358,8 +358,10 @@ class LibraryPaneTest {
     waitForIdle()
     onNodeWithContentDescription("List options").assertDoesNotExist()
     assertTrue(field.getBoundsInRoot().width > before + 80.dp)
+    field.performTextInput("zzz")
     onNodeWithContentDescription("Close search").performClick()
     waitForIdle()
+    onNodeWithText("zzz").assertDoesNotExist()
     onNodeWithContentDescription("List options").assertIsDisplayed()
   }
 

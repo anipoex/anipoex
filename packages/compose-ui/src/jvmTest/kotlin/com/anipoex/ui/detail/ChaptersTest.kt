@@ -347,6 +347,18 @@ class ChaptersTest {
   }
 
   @Test
+  fun leavingTheFieldPutsTheSearchedTitleBack() = app {
+    tap("Source")
+    sources.search()
+    waitForIdle()
+    val field = onNode(hasSetTextAction())
+    field.performClick()
+    field.performTextReplacement("Un")
+    onNodeWithContentDescription("Close search").performClick()
+    field.assertTextContains("One")
+  }
+
+  @Test
   fun aResultBecomesTheMatchAndTheMatchIsRemoved() = app {
     tap("Source")
     sources.search()

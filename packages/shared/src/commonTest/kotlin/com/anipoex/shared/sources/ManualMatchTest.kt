@@ -137,6 +137,61 @@ class ManualMatchTest : SourcesSetup() {
   }
 
   @Test
+  fun aFollowerThatTakesTheReadingSourceSaysSoAndCanBeUndone() = runTest {
+    val sources = opened("abc")
+    answers["search c"] = { found("One") }
+    sources.scan().join()
+    sources.wait { it.chosen?.id == "c" && it.chapters.isNotEmpty() }
+    answers["chapters b"] = { chapters(5, 4, 3, 2, 1) }
+    sources.searchTitles(listOf("a", "b"))
+    sources.wait { now -> "ab".all { now.rail("$it")?.loading == false } }
+    val said = mutableListOf<String>()
+    backgroundScope.async { sources.switched.collect { said += it.text } }
+    testScheduler.runCurrent()
+    sources.match("a", "/m/Uno").join()
+    until { said.size == 2 }
+    assertEquals(listOf("Matched 1 more source by title", "Now reading from Source b · +5"), said)
+    assertEquals("b", kept.state.value.match(1)?.sourceId)
+    sources.undo()
+    assertEquals("/m/One", sources.wait { it.chosen?.id == "c" }.let { kept.state.value.match(1)?.manga?.url })
+  }
+
+  @Test
+  fun aSourceThatFailedKeepsThePageItHad() = runTest {
+    val sources = opened()
+    answers["search b"] = { found("One", "Uno") }
+    sources.choose("b")
+    sources.shows(3, 2, 1)
+    answers["chapters b"] = { error("HTTP 500") }
+    sources.refresh().join()
+    assertEquals(false, probe("b")?.matched)
+    sources.searchTitles(listOf("a", "b"))
+    sources.wait { now -> "ab".all { now.rail("$it")?.loading == false } }
+    sources.match("a", "/m/Uno").join()
+    assertNull(manual("b"))
+    assertEquals("/m/One", files.chapters(1, "b")?.manga?.url)
+  }
+
+  @Test
+  fun choosingThePageThatIsLoadingKeepsItsChapters() = runTest {
+    val sources = opened()
+    answers["search a"] = { found("One") }
+    val late = CompletableDeferred<Unit>()
+    answers["chapters a"] = { late.await(); chapters(2, 1) }
+    sources.choose("a")
+    sources.wait { it.loading }
+    until { pages.isNotEmpty() }
+    sources.searchTitles(listOf("a"))
+    sources.wait { it.rail("a")?.loading == false }
+    val scan = sources.match("a", "/m/One")
+    sources.wait { it.busy }
+    sources.stop("a")
+    scan.join()
+    late.complete(Unit)
+    sources.shows(2, 1)
+  }
+
+  @Test
   fun unmatchLeavesThemWithoutAMatchAndNeverTakesThemAgain() = runTest {
     val sources = opened()
     sources.searchTitles(listOf("a", "b"))
@@ -147,6 +202,7 @@ class ManualMatchTest : SourcesSetup() {
     until { manual("b") == null && probe("b")?.matched == false }
     assertNull(files.chapters(1, "b"))
     assertEquals("Uno", manual("a")?.title)
+    assertNull(sources.state.value.chosen, "the scan's choice goes with it")
     sources.searchTitles(listOf("b"))
     sources.wait { it.rail("b")?.loading == false }
     settle()

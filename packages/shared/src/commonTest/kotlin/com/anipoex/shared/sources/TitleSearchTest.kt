@@ -206,6 +206,25 @@ class TitleSearchTest : SourcesSetup() {
   }
 
   @Test
+  fun sourcesWithResultsComeFirst() = runTest {
+    installed.value = "abcde".map { extension("$it") }
+    val go = CompletableDeferred<Unit>()
+    answers["search b"] = { error("HTTP 500") }
+    answers["search c"] = { go.await(); found("Two") }
+    answers["search d"] = { found() }
+    answers["search e"] = { found("Two") }
+    val sources = opened()
+    fun SourcesState.order() = this.sources.joinToString("") { it.source.id }
+    sources.wait { it.order() == "abcde" }
+    sources.searchTitles(listOf("b", "c", "d", "e"))
+    sources.wait { it.order() == "ecbda" }
+    go.complete(Unit)
+    sources.wait { it.order() == "cebda" }
+    sources.stopTitles()
+    sources.wait { it.order() == "abcde" }
+  }
+
+  @Test
   fun theTitlesToSearchAreEachOnce() = runTest {
     val sources = opened("One: The Long Way", "one the long way", "Uno")
     sources.searchTitles(listOf("a"))
