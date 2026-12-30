@@ -1,8 +1,9 @@
+import Shared
 import SwiftUI
 
 /// Says what changed over the page for a while, with a way back.
 struct UndoBar: ViewModifier {
-  @Binding var said: String?
+  @Binding var said: Switched?
   let undo: () -> Void
 
   @Environment(\.accessibilityVoiceOverEnabled) private var spoken
@@ -12,12 +13,12 @@ struct UndoBar: ViewModifier {
       ZStack {
         if let said {
           HStack(spacing: 16) {
-            Text(said).font(.app(.callout)).lineLimit(2)
+            Text(said.text).font(.app(.callout)).lineLimit(2)
             Button {
               undo()
               self.said = nil
             } label: {
-              Text("Undo").font(.app(.callout, .bold)).padding(.vertical, 12).contentShape(.rect)
+              Text(said.undo).font(.app(.callout, .bold)).padding(.vertical, 12).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .foregroundStyle(.tint)
@@ -27,7 +28,7 @@ struct UndoBar: ViewModifier {
           .padding(16)
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: said) {
-            AccessibilityNotification.Announcement("\(said). Undo is at the end of the page.").post()
+            AccessibilityNotification.Announcement("\(said.text). \(said.undo) is at the end of the page.").post()
             guard (try? await Task.sleep(for: .seconds(spoken ? 15 : 5))) != nil else { return }
             self.said = nil
           }

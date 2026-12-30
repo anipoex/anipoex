@@ -121,7 +121,8 @@ internal fun Problems(
   LaunchedEffect(sources) {
     // The next change takes the place of the last one, whose undo is gone.
     sources?.switched?.collectLatest {
-      if (snackbars.showSnackbar(it, "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) sources.undo()
+      val answer = snackbars.showSnackbar(it.text, it.undo, duration = SnackbarDuration.Short)
+      if (answer == SnackbarResult.ActionPerformed) sources.undo()
     }
   }
   LaunchedEffect(library, openThread, others) {

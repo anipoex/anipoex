@@ -81,6 +81,9 @@ class Extensions(private val engine: Engine) {
   internal suspend fun search(sourceId: String, query: String): List<SourceManga> =
     call("search", "sourceId" to sourceId, "query" to query, "page" to 1).list("mangas")
 
+  /** The hosts that answered with a Cloudflare check since the engine started. */
+  internal suspend fun challengedHosts(): List<String> = json.decodeFromJsonElement(call("challengedHosts"))
+
   /** The manga's page on the source's site; null when the source can't tell. */
   internal suspend fun webUrl(sourceId: String, mangaUrl: String): String? =
     call("mangaWebUrl", "sourceId" to sourceId, "mangaUrl" to mangaUrl).jsonPrimitive.contentOrNull

@@ -11,7 +11,7 @@ struct SourcesSheet: View {
 
   var body: some View {
     let state = model.state
-    let shown = state.find(name: search)
+    let shown = state.find(name: search).sources
     NavigationStack {
       VStack(spacing: 0) {
         #if os(macOS)

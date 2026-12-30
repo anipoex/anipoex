@@ -105,7 +105,7 @@ class ProbeTest {
   @Test
   fun onlyAnotherSourceAWholeChapterFurtherIsAhead() {
     fun ahead(own: Double, other: Double, read: Int) =
-      switches(listOf(SOURCE, SOURCE.copy(id = "2")), "12", own.toInt(), mapOf("2" to probe(other)), read)
+      switches(listOf(SOURCE, SOURCE.copy(id = "2")), "12", own.toInt(), Judged(), mapOf("2" to probe(other)), read)
         .single()
         .ahead
     assertEquals(3, ahead(10.0, 13.0, 5))
@@ -118,8 +118,8 @@ class ProbeTest {
     val sources = List(9) { SOURCE.copy(id = "$it") }
     val failed = probe(90.0).copy(errored = true, matched = false)
     val probes = (0..7).associate { "$it" to probe(it + 1.0) } + ("7" to failed)
-    assertEquals(listOf("6", "5", "4", "3", "2"), switches(sources, "0", 1, probes, 0).map { it.source.id })
-    assertNull(switches(sources, "0", 1, emptyMap(), 0).firstOrNull())
+    assertEquals(listOf("6", "5", "4", "3", "2"), switches(sources, "0", 1, Judged(), probes, 0).map { it.source.id })
+    assertNull(switches(sources, "0", 1, Judged(), emptyMap(), 0).firstOrNull())
   }
 }
 

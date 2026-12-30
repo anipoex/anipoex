@@ -46,6 +46,7 @@ class AndroidEngine(app: Application) : Engine {
       "popular" -> engine.popular(text("sourceId"), number("page"))
       "search" -> engine.search(text("sourceId"), text("query"), number("page"))
       "mangaWebUrl" -> engine.mangaWebUrl(text("sourceId"), text("mangaUrl"))
+      "challengedHosts" -> engine.challengedHosts
       "chapters" ->
         engine.chapters(text("sourceId"), text("mangaUrl"), text("title"), optional("memo"))
       "pages" -> engine.pages(text("sourceId"), text("chapterUrl"), optional("memo"))

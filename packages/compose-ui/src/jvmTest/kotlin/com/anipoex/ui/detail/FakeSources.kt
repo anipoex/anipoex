@@ -2,6 +2,7 @@ package com.anipoex.ui.detail
 
 import com.anipoex.shared.sources.ChapterRow
 import com.anipoex.shared.sources.Notice
+import com.anipoex.shared.sources.Reason
 import com.anipoex.shared.sources.Remedy
 import com.anipoex.shared.sources.SourceItem
 import com.anipoex.shared.sources.SourceRow
@@ -9,6 +10,7 @@ import com.anipoex.shared.sources.SourceStatus
 import com.anipoex.shared.sources.SourceSwitch
 import com.anipoex.shared.sources.Sources
 import com.anipoex.shared.sources.SourcesState
+import com.anipoex.shared.sources.Switched
 import com.anipoex.shared.sources.Tone
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,7 +25,7 @@ internal class FakeSources : Sources {
   val asked = mutableListOf<String>()
   override val state = MutableStateFlow(shown(null))
   override val problems = MutableSharedFlow<String>()
-  override val switched = MutableSharedFlow<String>(extraBufferCapacity = 1)
+  override val switched = MutableSharedFlow<Switched>(extraBufferCapacity = 1)
 
   private fun shown(chosen: String?) =
     SourcesState(
@@ -48,7 +50,7 @@ internal class FakeSources : Sources {
 
   override fun switchTo(source: String) {
     choose(source)
-    switched.tryEmit("Switched to Source $source")
+    switched.tryEmit(Switched("Switched to Source $source", "Undo"))
   }
 
   override fun undo() {
@@ -60,10 +62,28 @@ internal class FakeSources : Sources {
     state.value = shown(null)
   }
 
-  override fun refresh(): Job {
-    asked += "refresh"
+  private fun ask(what: String): Job {
+    asked += what
     return Job().apply { complete() }
   }
+
+  override fun refresh() = ask("refresh")
+
+  override fun scan() = ask("scan")
+
+  override fun rescan(source: String) = ask("rescan $source")
+
+  override fun stop(source: String) {
+    asked += "stop $source"
+  }
+
+  override fun exclude(source: String, reason: Reason) = ask("exclude $source $reason")
+
+  override fun include(source: String) = ask("include $source")
+
+  override fun retryExcluded() = ask("retry")
+
+  override fun resetExcluded() = ask("reset")
 
   override fun loadIcons() = Unit
 

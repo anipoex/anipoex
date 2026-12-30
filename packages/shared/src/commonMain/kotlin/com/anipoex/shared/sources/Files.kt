@@ -8,6 +8,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
 import okio.FileSystem
 import okio.IOException
 import okio.Path
@@ -16,13 +18,8 @@ import okio.SYSTEM
 /** A source's page for a manga and its own chapters there, as it lists them. */
 @Serializable internal class StoredChapters(val manga: SourceManga, val chapters: List<Chapter>)
 
-internal typealias Probes = Map<String, Map<String, Probe>>
-
-/**
- * What is too large for `Saved`. All of it can be read again from the sources,
- * so a file that can't be read or written is only a slower next time.
- */
-internal class Files(private val folder: Path) {
+/** What is too large for `Saved`. A file that can't be read is an empty one. */
+internal class Files(private val folder: Path, private val disk: FileSystem = FileSystem.SYSTEM) {
   private val json = Json { ignoreUnknownKeys = true }
   private val writing = Mutex()
 
@@ -33,10 +30,23 @@ internal class Files(private val folder: Path) {
     chaptersPath(manga, source)?.let { write(it) { json.encodeToString(value) } }
   }
 
-  suspend fun probes(): Probes = read<Probes>(folder / PROBES).orEmpty()
+  /** Without the entries this version can't read. */
+  suspend inline fun <reified T> table(name: String): Map<String, T> {
+    val entries = read<Map<String, JsonElement>>(folder / "$name.json").orEmpty()
+    return withContext(Dispatchers.Default) {
+      entries.mapNotNull { (key, value) -> decoded<T>(value)?.let { key to it } }.toMap()
+    }
+  }
 
-  /** [now] is asked for last, so the newest is what stays. */
-  suspend fun keepProbes(now: () -> Probes) = write(folder / PROBES) { json.encodeToString(now()) }
+  suspend inline fun <reified T> keepTable(name: String, table: Map<String, T>) =
+    write(folder / "$name.json") { json.encodeToString(table) }
+
+  private inline fun <reified T> decoded(value: JsonElement): T? =
+    try {
+      json.decodeFromJsonElement<T>(value)
+    } catch (_: IllegalArgumentException) {
+      null
+    }
 
   /** Null for an id that can't be a file's name. */
   private fun chaptersPath(manga: Int, source: String): Path? =
@@ -45,7 +55,7 @@ internal class Files(private val folder: Path) {
   private suspend inline fun <reified T> read(path: Path): T? =
     withContext(Dispatchers.Default) {
       try {
-        json.decodeFromString<T>(FileSystem.SYSTEM.read(path) { readUtf8() })
+        json.decodeFromString<T>(disk.read(path) { readUtf8() })
       } catch (_: IOException) {
         null
       } catch (_: IllegalArgumentException) {
@@ -59,15 +69,14 @@ internal class Files(private val folder: Path) {
       writing.withLock {
         try {
           val half = folder / "half.json"
-          path.parent?.let { FileSystem.SYSTEM.createDirectories(it) }
-          FileSystem.SYSTEM.write(half) { writeUtf8(text()) }
-          FileSystem.SYSTEM.atomicMove(half, path)
+          path.parent?.let { disk.createDirectories(it) }
+          disk.write(half) { writeUtf8(text()) }
+          disk.atomicMove(half, path)
         } catch (_: IOException) {}
       }
     }
 
   private companion object {
-    const val PROBES = "source-probes.json"
     val NAME = Regex("[A-Za-z0-9_-]{1,100}")
   }
 }

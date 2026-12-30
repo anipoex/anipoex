@@ -12,7 +12,7 @@ fun Sources.watchProblems(onProblem: (String) -> Unit) {
   MainScope().launch { problems.collect(onProblem) }
 }
 
-fun Sources.watchSwitched(onSwitch: (String) -> Unit) {
+fun Sources.watchSwitched(onSwitch: (Switched) -> Unit) {
   MainScope().launch { switched.collect(onSwitch) }
 }
 

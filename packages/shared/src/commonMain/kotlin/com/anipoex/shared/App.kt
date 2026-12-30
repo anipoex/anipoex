@@ -24,9 +24,10 @@ import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.TokenStore
 import com.anipoex.shared.sources.EngineSources
 import com.anipoex.shared.sources.Files
+import com.anipoex.shared.sources.SourceSettings
+import com.anipoex.shared.sources.SourceStore
 import com.anipoex.shared.sources.Sources
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import okio.Path.Companion.toPath
 
@@ -51,15 +52,20 @@ class Anipoex(store: TokenStore, saved: Saved, clientId: String, folder: String,
   private val extensions = Extensions(engine)
   private val installed = EngineCatalog(extensions, RepoReader(secureHttp()), saved, scope)
   val catalog: Catalog = installed
+  val sourceSettings = SourceSettings(saved, installed.installed, scope)
+  private val sourceFiles = Files(folder.toPath() / "sources")
   val sources: Sources =
     EngineSources(
       extensions,
       installed.installed,
-      Files(folder.toPath() / "sources"),
-      saved,
+      SourceStore(saved, sourceFiles, scope),
+      sourceFiles,
+      sourceSettings.state,
       opened = details.state.map { it.manga },
-      progress = combine(details.state, library.state) { page, _ -> page.manga?.let { lists.tracking(it.id) }?.progress ?: 0 },
+      progressOf = { lists.tracking(it)?.progress ?: 0 },
+      progressed = library.state,
       scope,
+      ::online,
       installed::readIcons,
     )
 

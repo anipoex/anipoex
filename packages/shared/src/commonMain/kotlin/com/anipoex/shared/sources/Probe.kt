@@ -77,7 +77,7 @@ internal fun Probe.reach(read: Int) = reach(latest, gaps.orEmpty(), read)
 
 internal fun reach(numbers: List<Double>, read: Int) = reach(latestOf(numbers), chapterGaps(numbers), read)
 
-private fun Probe.unread(read: Int) = (reach(read) - read).coerceAtLeast(0)
+internal fun Probe.unread(read: Int) = (reach(read) - read).coerceAtLeast(0)
 
 internal fun Probe.farBehind(read: Int) = read > 0 && read - latest >= FAR_BEHIND
 
@@ -99,8 +99,7 @@ internal fun bestFirst(probes: Map<String, Probe>, ranking: Ranking): Comparator
   val (read, challenged, languages) = ranking
   fun reach(source: SourceItem) = probes[source.id]?.reach(read) ?: -1
   fun newest(source: SourceItem) = probes[source.id]?.let { floor(it.latest).toInt() } ?: -1
-  return compareByDescending<SourceItem> { probes[it.id]?.matched == true }
-    .thenByDescending(::reach)
+  return compareByDescending(::reach)
     .thenBy { reach(it) < newest(it) }
     .thenByDescending(::newest)
     .thenBy { it.id in challenged }
@@ -117,7 +116,7 @@ data class SourceStatus(val label: String, val tone: Tone, val chapter: String? 
 }
 
 /** Derived from the progress, so reading a chapter changes it without a new read. */
-internal fun sourceStatus(probe: Probe?, read: Int, now: Long): SourceStatus {
+internal fun sourceStatus(probe: Probe?, read: Int, now: Long, suspicious: Boolean = false): SourceStatus {
   if (probe == null) return SourceStatus("not scanned", Tone.Neutral)
   val age = age(now - probe.updatedAt)
   if (probe.errored) return SourceStatus("error", Tone.Bad, age = age)
@@ -128,12 +127,14 @@ internal fun sourceStatus(probe: Probe?, read: Int, now: Long): SourceStatus {
   val unread = probe.unread(read)
   val tone =
     when {
+      suspicious -> Tone.Warning
       outdated -> Tone.Info
       behind > 0 -> Tone.Warning
       unread > 0 -> Tone.Good
       else -> Tone.Neutral
     }
-  return SourceStatus(if (behind > 0) "-$behind" else "+$unread", tone, "c.${numberText(probe.latest)}", age)
+  val chapter = "c.${numberText(probe.latest)}" + if (suspicious) "?" else ""
+  return SourceStatus(if (behind > 0) "-$behind" else "+$unread", tone, chapter, age)
 }
 
 private fun age(millis: Long): String {
@@ -156,7 +157,7 @@ private fun String.inWords(): String {
     val (count, unit) = it.destructured
     return "$count ${UNITS[unit]}${if (count == "1") "" else "s"} ago"
   }
-  if (startsWith("c.")) return "chapter ${drop(2)}"
+  if (startsWith("c.")) return "chapter " + drop(2).replace("?", ", numbers in doubt")
   return if (this == "now") "just now" else this
 }
 
@@ -179,14 +180,13 @@ internal fun switches(
   sources: List<SourceItem>,
   chosen: String,
   own: Int?,
+  judged: Judged,
   probes: Map<String, Probe>,
   read: Int,
 ): List<SourceSwitch> =
-  sources
-    .mapNotNull { source ->
-      val probe = probes[source.id]?.takeIf { it.matched && !it.errored && source.id != chosen }
-      probe?.let { source to it }
-    }
+  readable(sources, judged, probes)
+    .filter { it.id != chosen }
+    .map { it to probes.getValue(it.id) }
     .sortedWith(compareByDescending<Pair<SourceItem, Probe>> { it.second.reach(read) }.thenByDescending { it.second.latest })
     .take(MAX_SWITCHES)
     .map { (source, probe) ->

@@ -1,120 +1,22 @@
 package com.anipoex.shared.sources
 
-import com.anipoex.shared.detail.MangaDetail
-import com.anipoex.shared.detail.TitleRow
-import com.anipoex.shared.extensions.Engine
-import com.anipoex.shared.extensions.Extensions
-import com.anipoex.shared.extensions.InstalledExtension
 import com.anipoex.shared.extensions.Source
-import com.anipoex.shared.tracking.Notes
-import kotlin.random.Random
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okio.FileSystem
-import okio.IOException
-import okio.Path
 import okio.SYSTEM
 
-private fun detail(id: Int, vararg titles: String) =
-  MangaDetail(
-    id, titles.first(), null, null, null, null, null, null, null, null,
-    titles.map { TitleRow(if (it == titles.first()) "Romaji" else "Also known as", it) }, emptyList(), null, null,
-  )
-
-private fun chapters(vararg numbers: Int) =
-  numbers.joinToString(prefix = """{"chapters":[""", postfix = "]}") {
-    """{"url":"/c/$it","name":"Chapter $it","number":$it.0,"scanlator":null,"dateUpload":0,"memo":null}"""
-  }
-
-private fun found(vararg titles: String) =
-  titles.joinToString(prefix = """{"mangas":[""", postfix = """],"hasNextPage":false}""") {
-    """{"url":"/m/$it","title":"$it","thumbnailUrl":null,"memo":"{\"k\":1}"}"""
-  }
-
-class SourcesTest {
-  private val notes = Notes()
-  private val folder: Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sources-${Random.nextLong()}"
-  private val opened = MutableStateFlow<MangaDetail?>(null)
-  private val progress = MutableStateFlow(0)
-  private val installed = MutableStateFlow(listOf(extension("a"), extension("b")))
-  private val asked = mutableListOf<String>()
-  private val said = mutableListOf<String>()
-
-  /** By "search a" or "chapters a"; one that throws is the source's failure. */
-  private val answers = mutableMapOf<String, suspend () -> String>()
-
-  private fun extension(id: String, home: String? = "https://$id.example.org") =
-    InstalledExtension("pkg.$id", "Source $id", "1", "k", null, listOf(Source(id, "Source $id", "en", home)))
-
-  /** A file can still be on its way when a test ends. */
-  @AfterTest
-  fun clean() = runTest {
-    until {
-      try {
-        FileSystem.SYSTEM.deleteRecursively(folder)
-        true
-      } catch (_: IOException) {
-        false
-      }
-    }
-  }
-
-  private fun TestScope.open(searchTime: Duration = 1.minutes): EngineSources {
-    val scope = backgroundScope + Job(backgroundScope.coroutineContext[Job])
-    val engine =
-      object : Engine {
-        override fun call(method: String, args: String, reply: (String) -> Unit) {
-          val sent = Json.parseToJsonElement(args).jsonObject
-          val name = "$method ${sent.getValue("sourceId").jsonPrimitive.content}"
-          asked += name
-          scope.async {
-            val answer = answers[name] ?: { if (method == "search") found("One") else chapters(3, 2, 1) }
-            reply(
-              try {
-                """{"result":${answer()}}"""
-              } catch (failure: IllegalStateException) {
-                """{"error":"${failure.message}"}"""
-              }
-            )
-          }
-        }
-      }
-    val sources =
-      EngineSources(Extensions(engine), installed, Files(folder), notes, opened, progress, scope, {}, "en", { 1 }, searchTime)
-    scope.async { sources.problems.collect(said::add) }
-    return sources
-  }
-
-  private suspend fun Sources.wait(what: (SourcesState) -> Boolean) = state.first(what)
-
-  private suspend fun Sources.shows(vararg numbers: Int) =
-    wait { now -> !now.loading && !now.refreshing && now.chapters.map { it.number.toInt() } == numbers.toList() }
-
-  /** For what no state says; the files are written on real threads. */
-  private suspend fun until(done: () -> Boolean) = withContext(Dispatchers.Default) { while (!done()) delay(5) }
-
-  private fun stored() = notes.read("source-matches")
-
+class SourcesTest : SourcesSetup() {
   @Test
   fun aSourceIsFoundByTitleAndItsChaptersShown() = runTest {
     val sources = open()

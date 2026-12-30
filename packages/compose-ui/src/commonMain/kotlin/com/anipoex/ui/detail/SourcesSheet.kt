@@ -79,7 +79,7 @@ internal fun SourcesSheet(sources: Sources, onDismiss: () -> Unit) {
 
   AdaptiveSheet(onDismiss) { close ->
     SheetTitle("Sources (${state.sources.size})", state.reading) { Action(Res.drawable.close, "Close", close) }
-    val shown = state.find(search.text.toString())
+    val shown = state.find(search.text.toString()).sources
     if (state.sources.isNotEmpty())
       Box(Modifier.padding(horizontal = GUTTER - 8.dp)) { SearchField(search, "Search sources", true, focus) {} }
     if (shown.isEmpty()) {
