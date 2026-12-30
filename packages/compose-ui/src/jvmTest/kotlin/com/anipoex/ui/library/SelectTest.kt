@@ -43,6 +43,7 @@ import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.session.Viewer
+import com.anipoex.shared.sources.Said
 import com.anipoex.ui.Problems
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.community.FakeOpenThread
@@ -57,6 +58,7 @@ import kotlinx.coroutines.runBlocking
 class SelectTest {
   private var panes by mutableStateOf(Panes(412, compact = true))
 
+  private val scan = FakeScan()
   private val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
   private val system = DirectNavigationEventInput()
   private val owner =
@@ -66,12 +68,12 @@ class SelectTest {
 
   private fun app(count: Int = 12, check: ComposeUiTest.(FakeLibrary) -> Unit) = runComposeUiTest {
     val library = FakeLibrary(count)
-    val model = LibraryModel(library, SavedListOptions(NoMemory()), shortcuts) {}
+    val model = LibraryModel(library, SavedListOptions(NoMemory()), scan, shortcuts) {}
     setContent {
       Box(Modifier.requiredSize(panes.width.dp, 800.dp)) {
         CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
           LibraryPane(model, SessionState.SignedIn(Viewer(7, "Reader", null)), panes) { panes = it }
-          Problems(library, FakeOpenThread(), selecting = model.selection.active)
+          Problems(library, FakeOpenThread(), selecting = model.selection.active, scan = scan)
         }
       }
     }
@@ -296,5 +298,34 @@ class SelectTest {
     mainClock.advanceTimeBy(700)
     settle()
     assertTrue(onNodeWithText("Couldn't refresh your library").getBoundsInRoot().bottom < toolbar)
+  }
+
+  @Test
+  fun aSelectionIsScanned() = app {
+    select(2)
+    card(3).performClick()
+    press("Scan")
+    tap("Scan for new chapters")
+    press("Scan")
+    tap("Rescan everything")
+    assertEquals(listOf("start [2, 3]", "start [2, 3] again"), scan.asked)
+  }
+
+  @Test
+  fun aCardScansOnlyItsManga() = app {
+    card(2).performTouchInput { longClick() }
+    waitForIdle()
+    onNodeWithText("Manga 2").assertIsDisplayed()
+    tap("Scan for new chapters")
+    assertEquals(listOf("scan 2"), scan.asked)
+  }
+
+  @Test
+  fun theSummaryOffersToUndoItsPicks() = app {
+    scan.said.tryEmit(Said("No new chapters · 2 sources picked", "Undo picks"))
+    waitForIdle()
+    onNodeWithText("No new chapters · 2 sources picked").assertIsDisplayed()
+    tap("Undo picks")
+    assertEquals(listOf("undo"), scan.asked)
   }
 }

@@ -18,8 +18,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
+import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Selection
 import com.anipoex.shared.library.mangaUrl
+import com.anipoex.shared.sources.LibraryScan
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.content_copy
 import com.anipoex.ui.resources.open_in_new
@@ -27,6 +29,7 @@ import com.anipoex.ui.resources.select_check_box
 import com.anipoex.ui.resources.share
 import com.anipoex.ui.shell.ActionMenu
 import com.anipoex.ui.shell.Choice
+import com.anipoex.ui.shell.Titled
 import com.anipoex.ui.shell.open
 import com.anipoex.ui.shell.rememberShare
 
@@ -34,6 +37,7 @@ import com.anipoex.ui.shell.rememberShare
 internal class CardActions(
   val selection: Selection,
   val shown: List<Int>,
+  val scan: LibraryScan,
   val onSelect: (Selection) -> Unit,
   val onOpen: (Int) -> Unit,
 ) {
@@ -50,7 +54,7 @@ internal class CardActions(
 /** A card or a row with its menu: a long press or a right click opens it. */
 @Composable
 internal fun Actionable(
-  manga: Int,
+  manga: MangaItem,
   actions: CardActions,
   modifier: Modifier,
   content: @Composable (onMenu: (() -> Unit)?) -> Unit,
@@ -60,12 +64,12 @@ internal fun Actionable(
   Box(
     modifier.mouse(
       onMenu = { onMenu?.invoke() },
-      onToggle = { actions.toggle(manga) },
-      onRange = { actions.run { onSelect(selection.through(shown, manga)) } },
+      onToggle = { actions.toggle(manga.id) },
+      onRange = { actions.run { onSelect(selection.through(shown, manga.id)) } },
     )
   ) {
     content(onMenu)
-    if (menu) CardMenu(manga, { actions.onSelect(Selection().started(manga)) }) { menu = false }
+    if (menu) CardMenu(manga, actions) { menu = false }
   }
 }
 
@@ -96,16 +100,19 @@ private fun Modifier.mouse(onMenu: () -> Unit, onToggle: () -> Unit, onRange: ()
 }
 
 @Composable
-private fun CardMenu(manga: Int, onSelect: () -> Unit, onClose: () -> Unit) {
+private fun CardMenu(manga: MangaItem, actions: CardActions, onClose: () -> Unit) {
   val links = LocalUriHandler.current
   // Its replacement has no way to hold a text on every system.
   @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
   val share = rememberShare()
-  val url = mangaUrl(manga)
+  val url = mangaUrl(manga.id)
   ActionMenu(
     true,
     onClose,
-    listOf(Choice("Select", Res.drawable.select_check_box, pick = onSelect)),
+    listOf(
+      Choice("Select", Res.drawable.select_check_box) { actions.onSelect(Selection().started(manga.id)) }
+    ),
+    Titled(manga.title, scanChoices(!manga.scanning) { actions.scan.scan(manga.id, everything = it) }),
     listOf(
       if (share != null) Choice("Share", Res.drawable.share) { share(url) }
       else Choice("Copy link", Res.drawable.content_copy) { clipboard.setText(AnnotatedString(url)) },

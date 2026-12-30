@@ -79,9 +79,10 @@ import com.anipoex.shared.library.MangaList
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.library.Selection
 import com.anipoex.shared.session.SessionState
+import com.anipoex.shared.sources.LibraryScan
+import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.resources.Res
-import com.anipoex.ui.resources.edit_note
 import com.anipoex.ui.resources.filter_list
 import com.anipoex.ui.resources.search
 import com.anipoex.ui.shell.Action
@@ -115,6 +116,7 @@ private const val TABS_FROM = 690
 internal class LibraryModel(
   val library: Library,
   val options: SavedListOptions,
+  val scan: LibraryScan,
   val shortcuts: Flow<Shortcut>,
   val openSignIn: () -> Unit,
 ) {
@@ -266,7 +268,12 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
                   else MaterialTheme.colorScheme.onSurfaceVariant,
               )
             }
-            if (!inMenu) Action(Res.drawable.edit_note, "Manage lists") { managing = true }
+            MoreMenu(
+              model.scan,
+              reading = list == ListStatus.Reading.key,
+              onSelect = { model.selection = Selection(active = true) },
+              onManage = { managing = true }.takeUnless { inMenu },
+            )
             if (panes.fits) LayoutMenu(panes, options, model.options::set, onChange)
           }
           if (!inMenu) ListTabs(state.lists, pager, !selecting)
@@ -299,6 +306,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
     if (selecting)
       SelectToolbar(
         model.library,
+        model.scan,
         model.selection.picked,
         state.revision,
         { managing = true },

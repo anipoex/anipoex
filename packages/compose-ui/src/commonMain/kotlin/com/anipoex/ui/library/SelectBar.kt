@@ -33,6 +33,7 @@ import com.anipoex.shared.library.Held
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.Selection
 import com.anipoex.shared.library.leavingLibrary
+import com.anipoex.shared.sources.LibraryScan
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.today
 import com.anipoex.ui.resources.Res
@@ -46,6 +47,7 @@ import com.anipoex.ui.resources.flip
 import com.anipoex.ui.resources.list
 import com.anipoex.ui.resources.remove
 import com.anipoex.ui.resources.select_all
+import com.anipoex.ui.resources.travel_explore
 import com.anipoex.ui.shell.Action
 import com.anipoex.ui.shell.ActionGroup
 import com.anipoex.ui.shell.Ask
@@ -75,7 +77,14 @@ internal fun manageLists(open: () -> Unit) = Choice("Manage lists…", Res.drawa
 /** What can be done to the picked manga. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SelectToolbar(library: Library, manga: Set<Int>, revision: Int, onManage: () -> Unit, modifier: Modifier) {
+internal fun SelectToolbar(
+  library: Library,
+  scan: LibraryScan,
+  manga: Set<Int>,
+  revision: Int,
+  onManage: () -> Unit,
+  modifier: Modifier,
+) {
   // The revision, so that a change to them shows in the menus.
   val picked = remember(manga, revision) { library.picked(manga) }
   val some = picked.count > 0
@@ -121,6 +130,9 @@ internal fun SelectToolbar(library: Library, manga: Set<Int>, revision: Int, onM
           }
         }
       ActionGroup(listOf(manageLists(onManage)), close, if (lists.isEmpty()) 0 else 1, if (lists.isEmpty()) 1 else 2)
+    }
+    Menu(Res.drawable.travel_explore, "Scan", some) { close ->
+      ActionGroup(scanChoices { scan.start(everything = it, manga) }, close)
     }
     IconButton({ removing = true }, enabled = some) { Icon(painterResource(Res.drawable.delete), "Remove from list") }
   }

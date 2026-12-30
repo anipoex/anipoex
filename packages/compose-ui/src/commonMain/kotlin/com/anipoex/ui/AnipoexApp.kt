@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.community.OpenThread
 import com.anipoex.shared.library.Library
+import com.anipoex.shared.sources.LibraryScan
 import com.anipoex.shared.sources.Sources
 import com.anipoex.ui.detail.DetailModel
 import com.anipoex.ui.detail.DetailPane
@@ -70,14 +71,14 @@ fun AnipoexApp(
 ) {
   val tabs = remember { MutableSharedFlow<Shortcut>(extraBufferCapacity = 1) }
   val asked = remember(shortcuts) { merge(shortcuts, tabs) }
-  val library = remember(anipoex) { LibraryModel(anipoex.library, anipoex.listOptions, asked, openSignIn) }
+  val library = remember(anipoex) { anipoex.run { LibraryModel(this.library, listOptions, libraryScan, asked, openSignIn) } }
   val detail = remember(anipoex) {
     anipoex.run { DetailModel(this.library, details, reviews, threads, openThread, sources) }
   }
   val extensions = remember(anipoex) { ExtensionsModel(anipoex.catalog, asked) }
   val updates by remember(anipoex) { anipoex.catalog.state.map { it.updates } }.collectAsState(0)
   LaunchedEffect(anipoex) { anipoex.catalog.check() }
-  val others = remember(anipoex) { merge(anipoex.catalog.problems, anipoex.sources.problems) }
+  val others = remember(anipoex) { anipoex.run { merge(catalog.problems, sources.problems, libraryScan.problems) } }
   ForgetPages(library)
   LifecycleResumeEffect(anipoex) {
     anipoex.library.opened()
@@ -103,7 +104,15 @@ fun AnipoexApp(
         extensions = { ExtensionsPage(extensions) },
         settings = { SettingsPage(anipoex.session, anipoex.library, anipoex.sourceSettings, openSignIn) },
       )
-      Problems(anipoex.library, anipoex.openThread, others, library.selection.active, anipoex.sources, detail.messages)
+      Problems(
+        anipoex.library,
+        anipoex.openThread,
+        others,
+        library.selection.active,
+        anipoex.sources,
+        anipoex.libraryScan,
+        detail.messages,
+      )
     }
   }
 }
@@ -116,14 +125,20 @@ internal fun Problems(
   others: Flow<String> = emptyFlow(),
   selecting: Boolean = false,
   sources: Sources? = null,
+  scan: LibraryScan? = null,
   messages: Messages = remember { Messages() },
 ) {
   val snackbars = messages.snackbars
-  LaunchedEffect(sources) {
+  LaunchedEffect(sources, scan) {
+    val changes =
+      listOfNotNull(
+        sources?.run { switched.map { it to ::undo } },
+        scan?.run { said.map { it to ::undo } },
+      )
     // The next change takes the place of the last one, whose undo is gone.
-    sources?.switched?.collectLatest {
-      val answer = snackbars.showSnackbar(it.text, it.undo, duration = SnackbarDuration.Long)
-      if (answer == SnackbarResult.ActionPerformed) sources.undo()
+    changes.merge().collectLatest { (said, undo) ->
+      val answer = snackbars.showSnackbar(said.text, said.undo, duration = SnackbarDuration.Long)
+      if (answer == SnackbarResult.ActionPerformed) undo()
     }
   }
   LaunchedEffect(library, openThread, others) {

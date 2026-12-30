@@ -93,7 +93,7 @@ internal fun MangaGrid(
     item("header", { GridItemSpan(maxLineSpan) }, "header") { header() }
     itemsIndexed(manga, { _, it -> it.id }, contentType = { _, _ -> "manga" }) { index, it ->
       Box(Modifier.animateItem(placementSpec = move).onFocusChanged { if (it.hasFocus) focused = index }) {
-        Actionable(it.id, actions, Modifier) { onMenu ->
+        Actionable(it, actions, Modifier) { onMenu ->
           MangaCard(it, title, marked(it.id), actions.picked(it.id), onMenu) { actions.tap(it.id) }
         }
       }
@@ -124,7 +124,7 @@ internal fun MangaRows(
     item("header", "header") { header() }
     itemsIndexed(manga, { _, it -> it.id }, { _, _ -> "manga" }) { index, it ->
       val picked = actions.picked(it.id)
-      Actionable(it.id, actions, Modifier.animateItem(placementSpec = move)) { onMenu ->
+      Actionable(it, actions, Modifier.animateItem(placementSpec = move)) { onMenu ->
         SegmentedListItem(
           selected = picked ?: (marked(it.id) == true),
           onClick = { actions.tap(it.id) },

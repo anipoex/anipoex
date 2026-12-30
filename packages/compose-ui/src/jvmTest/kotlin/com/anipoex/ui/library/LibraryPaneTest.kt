@@ -60,6 +60,7 @@ import com.anipoex.shared.session.Viewer
 import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.TrackingForm
+import com.anipoex.shared.sources.ScanProgress
 import com.anipoex.ui.Shortcut
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -171,13 +172,14 @@ internal class NoMemory : Saved {
 @OptIn(ExperimentalTestApi::class)
 class LibraryPaneTest {
   private val options = SavedListOptions(NoMemory())
+  private val scan = FakeScan()
   private val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
   private var panes by mutableStateOf(Panes(412, compact = true))
   private var session by mutableStateOf<SessionState>(SessionState.SignedIn(Viewer(7, "Reader", null)))
 
   private fun app(library: FakeLibrary = FakeLibrary(2_000), check: ComposeUiTest.(FakeLibrary) -> Unit) =
     runComposeUiTest {
-      val model = LibraryModel(library, options, shortcuts) {}
+      val model = LibraryModel(library, options, scan, shortcuts) {}
       setContent {
         Box(Modifier.requiredSize(panes.width.dp, 800.dp)) { LibraryPane(model, session, panes) { panes = it } }
       }
@@ -283,7 +285,7 @@ class LibraryPaneTest {
   @Test
   fun anotherAccountStartsAfresh() = runComposeUiTest {
     val library = FakeLibrary(30)
-    val model = LibraryModel(library, options, shortcuts) {}
+    val model = LibraryModel(library, options, scan, shortcuts) {}
     var away by mutableStateOf(false)
     setContent {
       val kept = rememberSaveableStateHolder()
@@ -386,7 +388,7 @@ class LibraryPaneTest {
   @Test
   fun signingOutForgetsThePages() = runComposeUiTest {
     val library = FakeLibrary(3)
-    val model = LibraryModel(library, options, shortcuts) {}
+    val model = LibraryModel(library, options, scan, shortcuts) {}
     model.pages["CURRENT"] = MangaPage(emptyList(), emptyList(), library.manga)
     setContent { ForgetPages(model) }
     waitForIdle()
@@ -489,5 +491,33 @@ class LibraryPaneTest {
     }
     settle()
     assertTrue(before == header(), "the header changed, or the refresh hangs over the list")
+  }
+
+  @Test
+  fun onlyReadingOffersTheScan() = app(FakeLibrary(3)) {
+    onNodeWithContentDescription("More").performClick()
+    waitForIdle()
+    onNodeWithText("Scan for new chapters").performClick()
+    waitForIdle()
+    assertEquals(listOf("start Reading"), scan.asked)
+    onNodeWithContentDescription("Planning", substring = true).performClick()
+    settle()
+    onNodeWithContentDescription("More").performClick()
+    waitForIdle()
+    onNodeWithText("Manage lists…").assertIsDisplayed()
+    onNodeWithText("Scan for new chapters").assertDoesNotExist()
+  }
+
+  @Test
+  fun aRunningScanSaysHowFarAndCanBeStopped() = app(FakeLibrary(3)) {
+    scan.state.value = ScanProgress(12, 40)
+    waitForIdle()
+    onNodeWithContentDescription("More, scanning").performClick()
+    waitForIdle()
+    onNodeWithText("Scanning 12 of 40").assertIsDisplayed()
+    onNodeWithText("Rescan everything").assertDoesNotExist()
+    onNodeWithText("Stop scan").performClick()
+    waitForIdle()
+    assertEquals(listOf("stop"), scan.asked)
   }
 }

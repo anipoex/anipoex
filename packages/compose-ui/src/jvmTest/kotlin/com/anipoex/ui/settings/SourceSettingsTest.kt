@@ -20,7 +20,7 @@ class SourceSettingsTest {
 
   private fun page(vararg languages: Language, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
     setContent {
-      LazyColumn { sourceSettings(SourceOptions(true, languages.toList()), asked::add) { code, to -> asked += code to to } }
+      LazyColumn { sourceSettings(SourceOptions(true, languages.toList()), asked::add, asked::add) { code, to -> asked += code to to } }
     }
     check()
   }
@@ -41,5 +41,13 @@ class SourceSettingsTest {
     onNodeWithText("Move to top").performClick()
     waitForIdle()
     assertEquals(listOf<Any>("fr" to 1, "fr" to 0), asked)
+  }
+
+  @Test
+  fun slowSourcesCanBeSkippedSooner() = page {
+    onNodeWithText("Skip slow sources").performClick()
+    onNodeWithText("30 s").performClick()
+    waitForIdle()
+    assertEquals(listOf<Any>(30), asked)
   }
 }

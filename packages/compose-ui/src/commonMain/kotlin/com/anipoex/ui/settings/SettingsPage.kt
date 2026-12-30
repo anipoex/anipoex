@@ -45,7 +45,7 @@ internal fun SettingsPage(session: Session, library: Library, sources: SourceSet
         WaitingNote(it, library, Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp))
       }
     }
-    sourceSettings(options, sources::setAutoPick, sources::move)
+    sourceSettings(options, sources::setAutoPick, sources::setSlowSkip, sources::move)
   }
 }
 

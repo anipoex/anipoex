@@ -40,7 +40,7 @@ class ManageListsTest {
 
   private fun app(vararg names: String, check: ComposeUiTest.(FakeLibrary) -> Unit) = runComposeUiTest {
     val library = FakeLibrary(12, names.toList())
-    model = LibraryModel(library, SavedListOptions(NoMemory()), emptyFlow()) {}
+    model = LibraryModel(library, SavedListOptions(NoMemory()), FakeScan(), emptyFlow()) {}
     setContent {
       Box(Modifier.requiredSize(panes.width.dp, 800.dp)) {
         LibraryPane(model, SessionState.SignedIn(Viewer(7, "Reader", null)), panes) { panes = it }
@@ -56,7 +56,10 @@ class ManageListsTest {
     waitForIdle()
   }
 
-  private fun ComposeUiTest.manage() = press("Manage lists")
+  private fun ComposeUiTest.manage() {
+    press("More")
+    tap("Manage lists…")
+  }
 
   private fun ComposeUiTest.press(label: String) {
     onNodeWithContentDescription(label).performClick()
