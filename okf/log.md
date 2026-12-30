@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-30
+
+* **The native apps scan a manga's sources**: from its source sheet, three at once, with the same probes, exclusions, automatic pick and ranking as before; the library shows and filters by new chapters, and Settings orders the languages. The scan of the Reading list, season offsets and the search by hand come later. Updated [Source](concepts/source.md), [Source exclusion](concepts/source-exclusion.md), [Unread chapters](metrics/unread-chapters.md), [Chosen source](stores/source-matches.md), [Source probes](stores/source-probes.md), [Source chapters](stores/source-chapters.md), [Source exclusions](stores/source-exclusions.md), [Source pins](stores/source-pins.md), [Challenged sources](stores/source-challenged.md) and [Settings](stores/settings.md).
+
 ## 2026-12-29
 
 * **The native apps read a manga from a source**: the detail has a button to choose it and lists its chapters, with the same matching, order and numbering as before. Scans, exclusions and the search by hand come later. Updated [Source](concepts/source.md), [Chosen source](stores/source-matches.md), [Source chapters](stores/source-chapters.md) and [Source probes](stores/source-probes.md).

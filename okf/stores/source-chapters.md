@@ -27,7 +27,7 @@ Survives sign-out and doesn't sync.
 
 Meaning: [chapter](../concepts/chapter.md).
 
-The native apps keep one JSON file per manga and source. An entry they can't read or write is asked
+The native apps keep one JSON file per manga and source, deleted when the source becomes excluded. An entry they can't read or write is asked
 for again. They also ask again, with the kept list on screen, when the source's last
 [probe](../concepts/source-probe.md) counted a later chapter than that list has.
 

@@ -17,6 +17,10 @@ It is the same layout as the plugin's `exclusions` map and its gist file
 Records of an uninstalled source stay and apply again if it's reinstalled. Survives
 sign-out and [syncs](sync-meta.md), except an exclusion for errors, which stays on its device.
 
+The native apps keep the same records in one JSON file. An entry they can't read is skipped, and
+is gone from the file at the next write. A file that can't be opened is left as it is until the
+next launch.
+
 Meaning: [source exclusion](../concepts/source-exclusion.md).
 
 `key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so

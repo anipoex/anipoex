@@ -11,6 +11,9 @@ Key `source-pins`: `{ [key]: { [sourceId]: { updatedAt, deletedAt? } } }`. A liv
 means the user chose to exclude or include that source by hand, so a scan never excludes it
 by itself. Mirrors the plugin's `pins` map and its gist file `seanime-msu-pins.json`. Survives sign-out and [syncs](sync-meta.md).
 
+The native apps keep the same records in one JSON file, read as the
+[exclusions](source-exclusions.md) are.
+
 Meaning: [source exclusion](../concepts/source-exclusion.md).
 
 `key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so

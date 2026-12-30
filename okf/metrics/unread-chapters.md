@@ -34,6 +34,9 @@ last chapter of its stored list. With no source chosen, it is the newest readabl
 sync shows it before the manga is opened. A manga whose source the user deselected has none. Home's [continue reading](../concepts/continue-reading.md)
 shows the same number as the badge.
 
+The native apps count the same, without season offsets, and show it on the library's cards and rows,
+in the *Unread* filter and in the sort by unread. They have no continue reading yet.
+
 ## Another source ahead
 
 With a source chosen, another source is ahead when it has new chapters only it holds: its

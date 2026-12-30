@@ -67,3 +67,5 @@ The records are the same, so sync still works both ways.
 * A fetch error only auto-excludes on its second consecutive scan.
 * An auto-exclusion older than 7 days is probed again on *Scan all*, and dropped if the
   source recovered or re-dated if not. Manual ones never expire.
+
+The native apps follow all of this but manual matches, which they don't have yet.

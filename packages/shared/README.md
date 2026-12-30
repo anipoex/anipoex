@@ -25,7 +25,7 @@ Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt
 | `layout` | How the library and the open manga share the window, and what dragging the divider does. |
 | `tracking` | The rules of the tracking form, such as the last chapter marking it Completed. Also the changes still waiting to be sent. |
 | `anilist` | The only place that talks to AniList. Keeps its answers in a local database. |
-| `sources` | Where a manga is read from: finds it in the source you choose, numbers its chapters and keeps them, and says which source is ahead. |
+| `sources` | Where a manga is read from: finds it in one source or scans them all, numbers the chapters and keeps them. From that come which source is ahead, which are left out, the one picked for you and the new chapters your library shows. |
 | `extensions` | The repositories you trust, what they list and what is installed, with the changes on their way. Also asks the extension engine for sources, manga, chapters and pages: each app hands over its own engine, as each system runs it its own way. |
 
 What a list entry, a status or a tracking rule *means* is in [okf/](../../okf/index.md).
