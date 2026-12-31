@@ -53,6 +53,8 @@ struct ActivityPage: View {
                 // One left open in the library would come up over this manga.
                 app.reader.close()
                 app.settings.manga = $0
+              } openSync: {
+                app.settings.path.append(.page(.sync))
               }
             }
           } header: {

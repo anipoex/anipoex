@@ -67,14 +67,16 @@ internal data class ReadingRun(
   val progress
     get() = ScanProgress(done, done + queue.size)
 
-  /** Last, unless it already waits for that [source]. */
-  fun again(manga: Int, source: String, id: Int): ReadingRun {
-    val waiting = queue.find { !it.running && it.manga == manga }
-    return when {
-      waiting == null -> copy(queue = queue + QueuedManga(id, manga, setOf(source)))
-      waiting.only == null -> this
-      else -> copy(queue = queue.map { if (it == waiting) it.copy(only = waiting.only + source) else it })
+  /** The manga these [sources] were left out of: last, but those that already wait. */
+  fun again(sources: Set<String>, id: () -> Int): ReadingRun {
+    val left = LinkedHashMap<Int, Set<String>>()
+    for (source in sources) for (manga in skipped[source]?.manga.orEmpty()) left[manga] = left[manga].orEmpty() + source
+    val waiting = queue.map { item ->
+      val more = (if (item.running) null else left.remove(item.manga)) ?: return@map item
+      if (item.only == null) item else item.copy(only = item.only + more)
     }
+    val last = left.map { (manga, only) -> QueuedManga(id(), manga, only) }
+    return copy(queue = waiting + last, skipped = skipped - sources)
   }
 }
 
@@ -196,13 +198,9 @@ internal class EngineLibraryScan(
   /** Reads it again, or all of them, with no time limit, for the manga it was left out of. */
   fun retrySkipped(source: String? = null) {
     if (stopped) return
-    for ((id, missed) in mutableRun.value?.skipped.orEmpty()) {
-      if (source != null && source != id) continue
-      limits?.slow?.remove(id)
-      change { run ->
-        missed.manga.fold(run.copy(skipped = run.skipped - id)) { all, manga -> all.again(manga, id, ++lastId) }
-      }
-    }
+    val again = mutableRun.value?.skipped.orEmpty().keys.filterTo(HashSet()) { source == null || it == source }
+    again.forEach { limits?.slow?.remove(it) }
+    change { it.again(again) { ++lastId } }
   }
 
   private fun Tally.add(manga: Int, scan: EngineSources.Scanned) {

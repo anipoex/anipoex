@@ -209,7 +209,7 @@ class ActivityTest {
         .copy(scans = mapOf(1 to scan), run = run, reading = true, waiting = listOf(Waiting(1, "One", false)), offline = true)
     assertEquals(StatusKind.Offline, everything.show().status?.kind)
     val online = everything.copy(offline = false)
-    assertEquals("Sending 1 change", online.show().status?.line)
+    assertEquals("Sending 1 change", online.show().status?.title)
     val sent = online.copy(waiting = listOf(Waiting(1, "One", true)))
     assertEquals(StatusKind.Paused, sent.show().status?.kind)
     val reading = sent.copy(queue = QueueState()).show().status!!
@@ -219,6 +219,18 @@ class ActivityTest {
     assertEquals("Started just now", reading.copy(since = Clock.System.now().toEpochMilliseconds()).started)
     assertEquals(listOf("With new chapters" to 1, "Sources skipped" to 1, "Left" to 3), reading.figures.map { it.label to it.count })
     assertEquals("1 scan running", Underway(scans = mapOf(1 to scan)).show().status?.title)
+  }
+
+  @Test
+  fun aDownloadOfAMangaOnNoListKeepsItsCover() {
+    val downloads = queued(chapter(1, manga = 6).copy(cover = "own"), chapter(1).copy(cover = "old")).show()
+    assertEquals(listOf("own", "cover 5"), downloads.rows(ActivitySection.Downloads).map { it.cover })
+  }
+
+  @Test
+  fun onlyTheSyncsOpenTheirPage() {
+    val now = Underway(run = run, sync = SyncState(account = account, busy = true)).show()
+    assertEquals(listOf(false, false, false, true), now.groups.flatMap { it.rows }.map { it.isSync })
   }
 
   @Test

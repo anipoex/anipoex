@@ -57,6 +57,8 @@ import com.anipoex.ui.resources.maple_mono_semibold
 import com.anipoex.ui.search.HomePage
 import com.anipoex.ui.search.SearchModel
 import com.anipoex.ui.settings.SettingsPane
+import com.anipoex.ui.settings.SettingsPlace
+import com.anipoex.ui.settings.SettingsPlaceSaver
 import com.anipoex.ui.shell.AdaptiveShell
 import com.anipoex.ui.shell.Destination
 import com.anipoex.ui.shell.MangaOver
@@ -88,12 +90,12 @@ fun AnipoexApp(
   val tabs = remember { MutableSharedFlow<Shortcut>(extraBufferCapacity = 1) }
   val asked = remember(shortcuts) { merge(shortcuts, tabs) }
   var destination by rememberSaveable { mutableStateOf(Destination.Manga) }
-  var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+  var place by rememberSaveable(stateSaver = SettingsPlaceSaver) { mutableStateOf(SettingsPlace()) }
   val library = remember(anipoex) {
     anipoex.run {
       val openActivity = {
         activity.filter(ActivityFilter.Scans)
-        page = SettingsPage.Activity
+        place = SettingsPlace(listOf(SettingsPage.Activity))
         destination = Destination.Settings
       }
       LibraryModel(this.library, listOptions, libraryScan, downloads, asked, openActivity, openSignIn)
@@ -174,11 +176,12 @@ fun AnipoexApp(
             }
           },
           extensions = { ExtensionsPage(extensions) },
-          settings = { compact, manga, onOpen ->
-            SettingsPane(anipoex, asked, openSignIn, page, { page = it }, manga, onOpen) {
-              MangaOver(it, compact, onOpen) { panes, open, onChange -> DetailPane(detail, panes, open, onChange) }
+          settings = { compact ->
+            SettingsPane(anipoex, asked, openSignIn, place, { place = it }) { manga, onOpen ->
+              MangaOver(manga, compact, onOpen) { panes, open, onChange -> DetailPane(detail, panes, open, onChange) }
             }
           },
+          fromSettings = place.manga,
         )
       }
       Problems(

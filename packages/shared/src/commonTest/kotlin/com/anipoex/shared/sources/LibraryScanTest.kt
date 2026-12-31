@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -373,13 +374,13 @@ class LibraryScanTest : SourcesSetup() {
   @Test
   fun aSlowSourceIsReadAgainForTheMangaItMissed() = runTest {
     reading = (1..6).toList()
-    slowAfter = 300.milliseconds
+    slowAfter = 600.milliseconds
     val scan = scanOf("ab")
     val slow = CompletableDeferred<Unit>()
     var first = true
     answers["chapters b"] = { if (first) { first = false; slow.await() }; chapters(2, 1) }
     // Keeps the run going past the time limit of the slow one.
-    answers["chapters a"] = { settle(200.milliseconds); chapters(1) }
+    answers["chapters a"] = { settle(300.milliseconds); chapters(1) }
     scan.start()
     until { scan.run.value?.skipped?.get("b")?.manga.orEmpty().size >= 3 }
     assertEquals("Source b", scan.run.value?.skipped?.get("b")?.name)
@@ -395,6 +396,30 @@ class LibraryScanTest : SourcesSetup() {
     assertEquals("6 with new chapters", ended.single().text.substringBefore(" · "))
     assertTrue("Skipped slow" !in ended.single().text)
     for (manga in 1..6) assertEquals(true, probe(manga, "b")?.matched, "$manga")
+  }
+
+  @Test
+  fun whatIsAskedForAgainJoinsTheQueueOnce() {
+    var id = 10
+    val run =
+      ReadingRun(
+        startedAt = 0,
+        queue = listOf(QueuedManga(1, 1, running = true), QueuedManga(2, 2), QueuedManga(3, 3, setOf("a"))),
+        skipped = listOf("b", "c", "d").associateWith { Skipped(it, setOf(1, 2, 3, 4)) },
+      )
+    val again = run.again(setOf("b", "c")) { id++ }
+    assertEquals(
+      listOf(
+        QueuedManga(1, 1, running = true),
+        // It waits for every source already.
+        QueuedManga(2, 2),
+        QueuedManga(3, 3, setOf("a", "b", "c")),
+        QueuedManga(10, 1, setOf("b", "c")),
+        QueuedManga(11, 4, setOf("b", "c")),
+      ),
+      again.queue,
+    )
+    assertEquals(setOf("d"), again.skipped.keys)
   }
 
   /** Asked for with nothing left in the queue, by a source as slow as before and better than the one chosen. */
@@ -420,21 +445,18 @@ class LibraryScanTest : SourcesSetup() {
   fun marksSayHowEachSourceEnded() = runTest {
     reading = listOf(1)
     slowAfter = 300.milliseconds
-    val gate = CompletableDeferred<Unit>()
-    val scan = scanOf("abcdef")
+    val scan = scanOf("abcd")
     answers["search b"] = { found("Other") }
     answers["search c"] = { error("HTTP 500") }
     answers["search d"] = { CompletableDeferred<String>().await() }
-    answers["search e"] = { gate.await(); found("M1") }
-    answers["search f"] = { gate.await(); found("M1") }
+    // The last mark goes with the scan: looking now and then would miss it.
+    val seen = mutableListOf<Map<String, SourceMark>>()
+    backgroundScope.launch(Dispatchers.Unconfined) { kept.scans.collect { now -> now[1]?.let { seen += it.marks } } }
     scan.start()
-    until { kept.scans.value[1]?.marks?.get("d")?.step == SourceStep.Skipped }
-    val marks = kept.scans.value.getValue(1).marks
-    assertEquals(SourceMark("Source a", SourceStep.Found, 3), marks["a"])
-    assertEquals(SourceStep.NoMatch, marks["b"]?.step)
-    assertEquals(SourceStep.Error, marks["c"]?.step)
-    gate.complete(Unit)
     until { ended.size == 1 }
+    val marks = seen.last()
+    assertEquals(SourceMark("Source a", SourceStep.Found, 3), marks["a"])
+    assertEquals(listOf(SourceStep.NoMatch, SourceStep.Error, SourceStep.Skipped), "bcd".map { marks["$it"]?.step })
     assertNull(kept.scans.value[1])
   }
 

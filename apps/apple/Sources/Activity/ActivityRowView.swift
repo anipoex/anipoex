@@ -6,6 +6,7 @@ struct ActivityRowView: View {
   let row: ActivityRow
   let activity: any ActivityMonitor
   let open: (Int32) -> Void
+  let openSync: () -> Void
 
   var body: some View {
     HStack(spacing: 12) {
@@ -19,6 +20,15 @@ struct ActivityRowView: View {
         }
         .buttonStyle(.plain)
         .accessibilityValue(row.open.map { $0.boolValue ? "Expanded" : "Collapsed" } ?? "")
+      } else if row.isSync {
+        Button(action: openSync) {
+          HStack {
+            content
+            Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(.tertiary).accessibilityHidden(true)
+          }
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
       } else {
         content
         #if os(iOS)

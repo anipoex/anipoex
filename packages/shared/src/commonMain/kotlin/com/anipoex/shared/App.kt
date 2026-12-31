@@ -67,7 +67,10 @@ import com.anipoex.shared.tracking.ListStatus
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
 
@@ -184,9 +187,10 @@ class Anipoex(
 
   private val downloadQueue = DownloadQueue(extensions, shelf, sourceFiles, saved, scope)
 
-  /** One that is open can be on no list. */
-  private fun titleOf(manga: Int) =
-    lists.work(manga)?.title ?: details.state.value.manga?.takeIf { it.id == manga }?.title
+  /** Those opened since the start: they can be on no list. */
+  private val opened = MutableStateFlow(emptyMap<Int, Named>())
+
+  private fun named(manga: Int) = lists.work(manga)?.let { Named(it.title, it.cover) } ?: opened.value[manga]
 
   private val stored =
     EngineDownloads(
@@ -199,7 +203,7 @@ class Anipoex(
       installed.installed,
       engineSources.state,
       details.state,
-      ::titleOf,
+      titleOf = { named(it)?.title },
       progressOf = { lists.tracking(it)?.progress ?: 0 },
       scope,
     )
@@ -233,7 +237,7 @@ class Anipoex(
   val activity: ActivityMonitor =
     EngineActivity(
       scans, engineSources, sourceStore.scans, downloadQueue, library.state, sync.state,
-      named = { Named(titleOf(it), lists.work(it)?.cover) },
+      ::named,
       retry = { lists.retry(it) }, lists::discard, stored::act, scope,
     )
   val settingsIndex = SettingsIndex(activity, homeLayout, sync, sourceSettings, downloads, scope)
@@ -241,6 +245,11 @@ class Anipoex(
 
   init {
     scope.launch { news.changes.collect { lists.newsChanged() } }
+    scope.launch {
+      details.state.mapNotNull { it.manga }.collect { manga ->
+        opened.update { it + (manga.id to Named(manga.title, manga.cover)) }
+      }
+    }
     scope.launch {
       shelf.counts.collect {
         lists.newsChanged()

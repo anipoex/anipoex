@@ -167,6 +167,9 @@ internal class AniListLibrary(
   /** Being sent for the first time, with the user watching. */
   private val watched = mutableSetOf<Int>()
 
+  /** Whose first send is out: on their way, so nothing calls them waiting yet. */
+  private val sending = mutableSetOf<Int>()
+
   /** One conversation at a time, so an old answer never covers a newer change. */
   private val turn = Mutex()
 
@@ -194,6 +197,7 @@ internal class AniListLibrary(
     collection = null
     added.clear()
     watched.clear()
+    sending.clear()
     pending.open(viewer)
     show { LibraryState(loading = signedIn, revision = it.revision) }
     if (!signedIn) return
@@ -371,7 +375,10 @@ internal class AniListLibrary(
     val token = session.token ?: return null
     // Unknown lists would look like an entry deleted elsewhere.
     if (collection == null) return null
-    if (watching && pending[manga] == null) watched += manga
+    if (pending[manga] == null) {
+      sending += manga
+      if (watching) watched += manga
+    }
     edit()
     show()
     return account.launch {
@@ -450,7 +457,7 @@ internal class AniListLibrary(
     var moved = false
     // Until a deletion is settled, what goes out may be undone by its repair.
     val settled = pending.relisting == null || turn.withLock { pending.relisting == null || pull(token) }
-    if (!settled) return watched.clear()
+    if (!settled) return unsent()
     for (id in manga) moved = (turn.withLock { send(token, id) } ?: return) || moved
     // An entry came or went: the lists on the device need a new answer.
     if (moved) turn.withLock { pull(token) }
@@ -478,13 +485,20 @@ internal class AniListLibrary(
           if (pending[id] != null) return send(token, id)
         } else pending.refuse(id)
     } catch (error: ApolloException) {
-      watched.clear()
+      unsent()
       later(error.wait())
       return null
     }
     watched -= id
+    if (pending[id] == null) sending -= id
     show()
     return moved
+  }
+
+  private fun unsent() {
+    watched.clear()
+    sending.clear()
+    show()
   }
 
   private suspend fun send(token: String, manga: Int, change: Pending): Boolean {
@@ -528,7 +542,7 @@ internal class AniListLibrary(
           scale = lists?.scale,
           names = lists?.names.orEmpty(),
           waiting =
-            pending.all.map { (manga, change) ->
+            pending.all.filter { (manga, change) -> change.refused || manga !in sending }.map { (manga, change) ->
               val before = kept(manga)
               val title = (before?.work ?: added[manga])?.title.orEmpty()
               Waiting(manga, title, change.refused, change.says(before?.form, lists?.scale))

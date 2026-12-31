@@ -40,6 +40,8 @@ internal data class QueuedChapter(
   val done: Double = 0.0,
   /** Why it failed. */
   val problem: String? = null,
+  /** Of a manga that can be on no list. */
+  val cover: String? = null,
 ) {
   val shelf
     get() = shelfKey(manga, source)

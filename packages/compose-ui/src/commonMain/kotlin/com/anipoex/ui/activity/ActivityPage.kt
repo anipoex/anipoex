@@ -55,6 +55,7 @@ internal fun ActivityPage(
   activity: ActivityMonitor,
   onScan: () -> Unit,
   onOpen: (manga: Int) -> Unit,
+  onSync: () -> Unit,
   onBack: () -> Unit,
 ) {
   val state by activity.state.collectAsState()
@@ -82,7 +83,7 @@ internal fun ActivityPage(
   ) {
     item("filters") { Filters(state, activity::filter) }
     state.status?.let { item("status") { Status(it, activity, Modifier.animateItem()) } }
-    state.groups.forEach { group(it, activity, onOpen) }
+    state.groups.forEach { group(it, activity, onOpen, onSync) }
     if (state.empty == ActivityEmpty.Filter)
       item("empty") {
         val place = Modifier.fillMaxWidth().padding(top = 48.dp)
@@ -146,12 +147,17 @@ private fun Status(status: ActivityStatus, activity: ActivityMonitor, modifier: 
 internal fun Bar(progress: Double) =
   LinearProgressIndicator({ progress.toFloat() }, Modifier.fillMaxWidth(), drawStopIndicator = {})
 
-private fun LazyListScope.group(group: ActivityGroup, activity: ActivityMonitor, onOpen: (Int) -> Unit) {
+private fun LazyListScope.group(
+  group: ActivityGroup,
+  activity: ActivityMonitor,
+  onOpen: (Int) -> Unit,
+  onSync: () -> Unit,
+) {
   item("title/${group.section}", "title") { Title(group, activity, Modifier.animateItem()) }
   itemsIndexed(group.rows, { _, it -> it.id }, { _, it -> if (it.child) "child" else "row" }) { index, it ->
     val shape = segment(index, group.rows.size)
     val place = Modifier.animateItem().padding(bottom = ListItemDefaults.SegmentedGap)
-    if (it.child) Child(it, activity, shape, place) else Parent(it, activity, shape, onOpen, place)
+    if (it.child) Child(it, activity, shape, place) else Parent(it, activity, shape, onOpen, onSync, place)
   }
 }
 

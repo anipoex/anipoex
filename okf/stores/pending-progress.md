@@ -101,7 +101,8 @@ put back: dropping a change is enough.
   is sent later asks for the library first, so an entry deleted elsewhere drops its edits.
 - **Refused** on its first try: said and dropped. One that had already waited stays:
   Activity lists it, and there and on the manga's page it has Retry and Discard. The number on
-  Settings is how many changes wait, refused or not, plus one while the gist sync has something to send.
+  Settings is how many changes wait, refused or not, plus one while the gist sync has something to
+  send. As above, a save just made counts only once its first send fails; a batch counts from the start.
 - **Batches**: select mode writes all its manga at once, with the
   [tracking rules](../concepts/tracking-rules.md) already applied, and sends them one by
   one. A refused one stays and waits in Activity, even on its first try.

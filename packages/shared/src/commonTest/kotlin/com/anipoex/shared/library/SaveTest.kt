@@ -95,7 +95,7 @@ class SaveTest {
 
     val job = app.edit { copy(status = ListStatus.Paused) }!!
     assertEquals(mapOf("Reading" to 1, "Paused" to 1), app.counts())
-    assertEquals(listOf(Waiting(1, "Manga 1", false, "Paused")), app.library.state.value.waiting)
+    assertTrue(app.library.state.value.waiting.isEmpty(), "on its way, not waiting")
 
     answer.complete(saved(entry(1, "PAUSED")))
     job.join()
@@ -147,6 +147,25 @@ class SaveTest {
     reopened.library.state.first { it.lists.isNotEmpty() && it.waiting.isEmpty() }
     assertEquals(before + 1, times(SAVE))
     assertEquals("6", sent()["progress"])
+  }
+
+  @Test
+  fun aSaveWaitsOnceItsFirstSendFails() = test {
+    val app = open().apply { settled() }
+    val answer = CompletableDeferred<HttpResponse>()
+    save = { answer.await() }
+    val first = app.edit { copy(status = ListStatus.Paused) }!!
+    val second = app.edit { copy(progress = 9) }!!
+    assertEquals(emptyList(), app.refused(), "written over one on its way")
+
+    save = { offline() }
+    answer.complete(HttpResponse.Builder(500).build())
+    first.join()
+    assertEquals(listOf(Waiting(1, "Manga 1", false, "Paused · Chapter 5 → 9")), app.library.state.value.waiting)
+    second.join()
+    // Edited again, it still waits.
+    app.edit { copy(progress = 10) }
+    assertEquals(listOf(false), app.refused())
   }
 
   @Test

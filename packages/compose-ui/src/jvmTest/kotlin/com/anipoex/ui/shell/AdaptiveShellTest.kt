@@ -147,7 +147,8 @@ class AdaptiveShellTest {
           { _, manga, _ -> Text("Manga $manga") },
           { _, _, _ -> },
           {},
-          { _, _, _ -> },
+          {},
+          fromSettings = null,
         )
       }
     }

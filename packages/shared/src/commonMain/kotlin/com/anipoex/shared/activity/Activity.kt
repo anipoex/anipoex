@@ -78,13 +78,13 @@ internal class EngineActivity(
 
   private val underway =
     combine(
-      combine(scans, scan.run, scan.state, ::Triple),
+      combine(scans, scan.run, scan.state.map { it != null }.distinctUntilChanged(), ::Triple),
       combine(queue.state, queue.progress, ::Pair),
       library.map { it.waiting }.distinctUntilChanged(),
       sync,
       offline,
     ) { (scans, run, reading), (queue, progress), waiting, sync, offline ->
-      Underway(scans, run, reading != null, queue, progress, waiting, sync, offline)
+      Underway(scans, run, reading, queue, progress, waiting, sync, offline)
     }
 
   private val filter = MutableStateFlow(ActivityFilter.All)

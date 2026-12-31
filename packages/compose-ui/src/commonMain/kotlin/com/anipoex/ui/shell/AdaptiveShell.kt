@@ -109,7 +109,9 @@ internal fun AdaptiveShell(
   /** Its own open manga is apart from the library's. */
   home: @Composable (compact: Boolean, manga: Int?, onOpen: (Int?) -> Unit) -> Unit,
   extensions: @Composable () -> Unit,
-  settings: @Composable (compact: Boolean, manga: Int?, onOpen: (Int?) -> Unit) -> Unit,
+  settings: @Composable (compact: Boolean) -> Unit,
+  /** The manga open over Settings, which has more than one way in. */
+  fromSettings: Int?,
 ) {
   val select = { next: Destination -> if (next == destination) onAgain() else onDestination(next) }
 
@@ -138,7 +140,6 @@ internal fun AdaptiveShell(
     val away = animateFloatAsState(if (selecting) 1f else 0f, MaterialTheme.motionScheme.defaultEffectsSpec())
     val bar = remember(offset) { BarSpace { (offset.heightOffset - offset.heightOffsetLimit) * (1 - away.value) } }
     var found by rememberSaveable { mutableStateOf<Int?>(null) }
-    var fromSettings by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(destination, chosen.manga, found, fromSettings, selecting, exploring) {
       if (!selecting) animate(offset.heightOffset, 0f) { value, _ -> offset.heightOffset = value }
     }
@@ -176,7 +177,7 @@ internal fun AdaptiveShell(
                     detail(panes, manga, onChange)
                   }
                 Destination.Extensions -> Panel(!compact) { extensions() }
-                Destination.Settings -> Panel(!compact) { settings(compact, fromSettings) { fromSettings = it } }
+                Destination.Settings -> Panel(!compact) { settings(compact) }
                 Destination.Home -> Panel(!compact) { home(compact, found) { found = it } }
               }
             }

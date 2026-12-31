@@ -32,40 +32,40 @@ import com.anipoex.ui.home.homeLayoutRows
 import com.anipoex.ui.library.GUTTER
 import kotlinx.coroutines.flow.Flow
 
-/** The index, the [page] opened from it and, over them, the [manga] opened from Activity. */
+/** The index and what is open over it. */
 @Composable
 internal fun SettingsPane(
   anipoex: Anipoex,
   shortcuts: Flow<Shortcut>,
   openSignIn: () -> Unit,
-  page: SettingsPage?,
-  onPage: (SettingsPage?) -> Unit,
-  manga: Int?,
-  onOpen: (Int?) -> Unit,
-  detail: @Composable (manga: Int) -> Unit,
+  place: SettingsPlace,
+  onPlace: (SettingsPlace) -> Unit,
+  detail: @Composable (manga: Int, onOpen: (Int?) -> Unit) -> Unit,
 ) {
   val session by anipoex.session.state.collectAsState()
   val list = rememberLazyListState()
-  LaunchedEffect(session is SessionState.SignedOut) { if (session is SessionState.SignedOut) onOpen(null) }
-  val back = { if (manga != null) onOpen(null) else onPage(null) }
-  val root = manga == null && page == null
-  val leave by rememberUpdatedState(back.takeUnless { root })
+  val open = { manga: Int? -> onPlace(place.copy(manga = manga)) }
+  val push = { page: SettingsPage -> onPlace(place.copy(pages = place.pages + page)) }
+  LaunchedEffect(session is SessionState.SignedOut) { if (session is SessionState.SignedOut) open(null) }
+  val back = { onPlace(place.back()) }
+  val leave by rememberUpdatedState(back.takeUnless { place.isIndex })
   LaunchedEffect(shortcuts) {
     shortcuts.collect { if (it == Shortcut.Tab) leave?.invoke() ?: list.animateScrollToItem(0) }
   }
   val event = rememberNavigationEventState(NavigationEventInfo.None)
-  NavigationBackHandler(event, isBackEnabled = !root, onBackCompleted = back)
+  NavigationBackHandler(event, isBackEnabled = !place.isIndex, onBackCompleted = back)
   // The page under another comes back as it was.
   val kept = rememberSaveableStateHolder()
-  if (manga != null) detail(manga)
+  val page = place.pages.lastOrNull()
+  if (place.manga != null) detail(place.manga, open)
   else if (page == null) {
     val values by anipoex.settingsIndex.values.collectAsState()
     val badge by anipoex.activity.badge.collectAsState()
     SettingsIndexPage(session, values, badge, list) {
       if (it == SettingsPage.Activity) anipoex.activity.filter(ActivityFilter.All)
-      onPage(it)
+      push(it)
     }
-  } else kept.SaveableStateProvider(page) { Page(page, anipoex, openSignIn, onPage, onOpen) }
+  } else kept.SaveableStateProvider(page) { Page(page, anipoex, openSignIn, push, open, back) }
 }
 
 @Composable
@@ -73,16 +73,17 @@ private fun Page(
   page: SettingsPage,
   anipoex: Anipoex,
   openSignIn: () -> Unit,
-  onPage: (SettingsPage?) -> Unit,
+  onPage: (SettingsPage) -> Unit,
   onOpen: (manga: Int) -> Unit,
+  onBack: () -> Unit,
 ) {
-  val onBack = { onPage(null) }
   when (page) {
     SettingsPage.Account -> {
       val session by anipoex.session.state.collectAsState()
       PageFrame(page.title, onBack) { item("account") { Account(session, openSignIn, anipoex.session::signOut) } }
     }
-    SettingsPage.Activity -> ActivityPage(anipoex.activity, { anipoex.libraryScan.start() }, onOpen, onBack)
+    SettingsPage.Activity ->
+      ActivityPage(anipoex.activity, { anipoex.libraryScan.start() }, onOpen, { onPage(SettingsPage.Sync) }, onBack)
     SettingsPage.Home -> {
       val saved = anipoex.homeLayout
       val layout by saved.state.collectAsState()

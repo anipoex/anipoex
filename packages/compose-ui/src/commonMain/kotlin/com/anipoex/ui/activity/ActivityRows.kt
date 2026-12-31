@@ -1,6 +1,7 @@
 package com.anipoex.ui.activity
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,6 +104,7 @@ internal fun Parent(
   activity: ActivityMonitor,
   shape: Shape,
   onOpen: (manga: Int) -> Unit,
+  onSync: () -> Unit,
   modifier: Modifier,
 ) {
   val manga = row.manga
@@ -110,7 +112,7 @@ internal fun Parent(
   if (manga == null) {
     ListItem(
       headlineContent = { Text(row.title) },
-      modifier.clip(shape),
+      modifier.clip(shape).then(if (row.isSync) Modifier.clickable(role = Role.Button, onClick = onSync) else Modifier),
       supportingContent = { Line(row) },
       trailingContent = { Menu(row, activity) },
       colors = rowColors(),

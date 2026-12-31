@@ -80,7 +80,13 @@ data class ActivityRow(
   val marks: List<SourceStep> = emptyList(),
   val problem: Boolean = false,
   val actions: List<ActivityAction> = emptyList(),
-)
+) {
+  /** A tap opens the Sync page. */
+  val isSync
+    get() = id.startsWith(SYNC)
+}
+
+private const val SYNC = "sync/"
 
 data class ActivityGroup(
   val section: ActivitySection,
@@ -187,7 +193,7 @@ internal data class Underway(
       ActivityRow(
           "downloads/$shelf", first.title,
           "${first.sourceName} · ${chapters(items.size)}" + if (failed > 0) " · $failed failed" else "",
-          first.manga, cover(first.manga), items.sumOf { progress[it.key] ?: it.done } / items.size,
+          first.manga, cover(first.manga) ?: first.cover, items.sumOf { progress[it.key] ?: it.done } / items.size,
           actions = listOf(ActivityAction.CancelManga, ActivityAction.CancelAll),
         )
         .with { items.map { it.row(movable = it.step == DownloadStep.Queued && it.key !in firsts) } }
@@ -294,9 +300,9 @@ internal data class Underway(
   private fun syncs() =
     listOfNotNull(
       if (sync.account != null && (sync.busy || sync.waiting.isNotEmpty()))
-        ActivityRow("sync/gist", "GitHub gist", sync.status())
+        ActivityRow("${SYNC}gist", "GitHub gist", sync.status())
       else null,
-      sync.folder?.takeIf { it.busy }?.let { ActivityRow("sync/folder", "Sync folder", it.status()) },
+      sync.folder?.takeIf { it.busy }?.let { ActivityRow("${SYNC}folder", "Sync folder", it.status()) },
     )
 
   private fun status(): ActivityStatus? =
@@ -306,7 +312,10 @@ internal data class Underway(
           StatusKind.Offline, "You're offline", "Scans, downloads and changes wait until you're back online."
         )
       sending > 0 ->
-        ActivityStatus(StatusKind.Sending, "Back online", "Sending $sending change${if (sending == 1) "" else "s"}")
+        ActivityStatus(
+          StatusKind.Sending, "Sending $sending change${if (sending == 1) "" else "s"}",
+          "With no answer from AniList, they are tried again."
+        )
       queue.paused && downloading > 0 ->
         ActivityStatus(StatusKind.Paused, "Downloads paused", "Paused by you", ActivityAction.ResumeAll)
       reading -> {

@@ -342,7 +342,10 @@ internal class EngineDownloads(
   }
 
   private fun ChapterRow.queued(manga: Int, title: String, source: String, name: String) =
-    QueuedChapter(manga, title, source, name, Chapter(id, this.title, number, scanlator, memo = memo))
+    QueuedChapter(
+      manga, title, source, name, Chapter(id, this.title, number, scanlator, memo = memo),
+      cover = details.value.manga?.takeIf { it.id == manga }?.cover,
+    )
 
   override fun download(manga: Set<Int>, pick: DownloadPick): Job =
     scope.launch {

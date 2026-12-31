@@ -39,7 +39,9 @@ class ActivityPageTest {
 
   private fun page(state: ActivityState, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
     activity.state.value = state
-    setContent { ActivityPage(activity, { opened += "scan" }, { opened += it }) { opened += "back" } }
+    setContent {
+      ActivityPage(activity, { opened += "scan" }, { opened += it }, { opened += "sync" }) { opened += "back" }
+    }
     waitForIdle()
     check()
   }
@@ -80,6 +82,19 @@ class ActivityPageTest {
       tap("Clear")
       assertEquals(listOf<Any>(2), opened)
       assertEquals(listOf("ScanNext next/4", "Clear"), activity.asked)
+    }
+
+  @Test
+  fun aSyncOpensItsPageAndASlowSourceNothing() =
+    page(
+      groups(
+        ActivityGroup(ActivitySection.Skipped, "Skipped", listOf(ActivityRow("skipped/a", "Source A", "In 2 manga"))),
+        ActivityGroup(ActivitySection.Sync, "Sync", listOf(ActivityRow("sync/gist", "GitHub gist", "Syncing…"))),
+      )
+    ) {
+      tap("Source A")
+      tap("GitHub gist")
+      assertEquals(listOf<Any>("sync"), opened)
     }
 
   @Test
