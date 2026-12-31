@@ -42,8 +42,8 @@ sign-out and [syncs](sync-meta.md), except a probe that failed, which stays on i
 The native apps keep them in one JSON file with every manga's, so a scan writes it about every 17
 seconds and once more as it ends: an app killed midway loses at most that. They scan one manga from
 its source sheet or its card, 3 sources at once, and all of Reading or a selection with the rules
-above. They have no Activity yet, so nothing retries a skipped source or reorders the queue, and on
-a phone or tablet nothing keeps the scan running once the app is in the background. When a source fails and the device has no connection, the scan stops there, says so once and
+above. Their Activity retries a skipped source, reorders the queue and stops a manga or one of its sources.
+On a phone or tablet nothing keeps the scan running once the app is in the background. When a source fails and the device has no connection, the scan stops there, says so once and
 writes nothing for that source.
 
 `key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so

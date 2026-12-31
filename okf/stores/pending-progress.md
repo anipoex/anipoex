@@ -100,10 +100,11 @@ put back: dropping a change is enough.
   AniList asks for, and also goes out when the app opens or comes back to the front. What
   is sent later asks for the library first, so an entry deleted elsewhere drops its edits.
 - **Refused** on its first try: said and dropped. One that had already waited stays:
-  Settings lists it, and the manga's page has Retry and Discard.
+  Activity lists it, and there and on the manga's page it has Retry and Discard. The number on
+  Settings is how many changes wait, refused or not, plus one while the gist sync has something to send.
 - **Batches**: select mode writes all its manga at once, with the
   [tracking rules](../concepts/tracking-rules.md) already applied, and sends them one by
-  one. A refused one stays and waits in Settings, even on its first try.
+  one. A refused one stays and waits in Activity, even on its first try.
 - **Custom lists**: a rename or delete on its way is kept apart, under
   `relisting.<AniList user id>`, with the lists of each manga a delete moves. Once AniList's
   names say it happened, the waiting changes speak of the lists as they are now, and those
