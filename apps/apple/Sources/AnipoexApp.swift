@@ -21,6 +21,9 @@ struct AnipoexApp: App {
           .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             opened()
           }
+          .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            app.front(false)
+          }
       }
       .defaultSize(width: 1180, height: 760)
       .commands {
@@ -36,6 +39,7 @@ struct AnipoexApp: App {
         .onChange(of: phase) {
           if phase == .active { opened() }
           if phase == .background {
+            app.front(false)
             // First, so that what it keeps is sent too.
             app.reader.reader.left()
             app.sync.left()
@@ -46,6 +50,8 @@ struct AnipoexApp: App {
 
   /// Back in front: the library asks again when its last answer is old.
   private func opened() {
+    app.front(true)
+    app.notices.opened()
     _ = app.library.library.opened_()
     if app.page == .home { app.home.home.opened() }
     app.downloads.downloads.opened()

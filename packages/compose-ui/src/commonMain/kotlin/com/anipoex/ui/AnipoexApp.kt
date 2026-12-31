@@ -31,6 +31,7 @@ import com.anipoex.shared.activity.ActivityFilter
 import com.anipoex.shared.activity.unsent
 import com.anipoex.shared.community.OpenThread
 import com.anipoex.shared.library.Library
+import com.anipoex.shared.notices.Opening
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.settings.SettingsPage
 import com.anipoex.shared.sources.LibraryScan
@@ -93,14 +94,17 @@ fun AnipoexApp(
   val asked = remember(shortcuts) { merge(shortcuts, tabs) }
   var destination by rememberSaveable { mutableStateOf(Destination.Manga) }
   var place by rememberSaveable(stateSaver = SettingsPlaceSaver) { mutableStateOf(SettingsPlace()) }
+  var found by rememberSaveable { mutableStateOf<Int?>(null) }
+  val openActivity = { filter: ActivityFilter ->
+    anipoex.activity.filter(filter)
+    place = SettingsPlace(listOf(SettingsPage.Activity))
+    destination = Destination.Settings
+  }
   val library = remember(anipoex) {
     anipoex.run {
-      val openActivity = {
-        activity.filter(ActivityFilter.Scans)
-        place = SettingsPlace(listOf(SettingsPage.Activity))
-        destination = Destination.Settings
-      }
-      LibraryModel(this.library, listOptions, libraryScan, downloads, asked, openActivity, openSignIn)
+      LibraryModel(
+        this.library, listOptions, libraryScan, downloads, asked, { openActivity(ActivityFilter.Scans) }, openSignIn,
+      )
     }
   }
   val search = remember(anipoex) {
@@ -138,11 +142,26 @@ fun AnipoexApp(
     }
   val session by anipoex.session.state.collectAsState()
   ForgetPages(library)
+  val opening by anipoex.notices.opening.collectAsState()
+  LaunchedEffect(opening) {
+    val asks = opening ?: return@LaunchedEffect
+    anipoex.reader.close()
+    when (asks) {
+      is Opening.Manga -> {
+        found = asks.id
+        destination = Destination.Home
+      }
+      is Opening.Activity -> openActivity(asks.filter)
+    }
+    anipoex.notices.taken()
+  }
   LifecycleResumeEffect(anipoex) {
+    anipoex.front(true)
+    anipoex.notices.opened()
     anipoex.library.opened()
     anipoex.downloads.opened()
     anipoex.sync.cameBack()
-    onPauseOrDispose {}
+    onPauseOrDispose { anipoex.front(false) }
   }
   LifecycleStartEffect(anipoex) {
     onStopOrDispose {
@@ -179,8 +198,8 @@ fun AnipoexApp(
             detail = { panes, manga, onChange ->
               DetailPane(detail, panes, manga, onChange)
             },
-            home = { compact, manga, onOpen ->
-              HomePage(search, home, session, compact, manga, onOpen) { panes, open, onChange ->
+            home = { compact ->
+              HomePage(search, home, session, compact, found, { found = it }) { panes, open, onChange ->
                 DetailPane(detail, panes, open, onChange)
               }
             },
@@ -191,6 +210,7 @@ fun AnipoexApp(
               }
             },
             fromSettings = place.manga,
+            fromHome = found,
           )
         }
         Problems(

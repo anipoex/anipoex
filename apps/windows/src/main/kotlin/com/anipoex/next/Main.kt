@@ -1,5 +1,6 @@
 package com.anipoex.next
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.anipoex.shared.APP_NAME
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.Env
@@ -41,6 +43,8 @@ fun main() {
   // Java keeps an address for 30 seconds: without a connection it would look like there is one.
   Security.setProperty("networkaddress.cache.ttl", "0")
   val saved = SavedFile(File(appData, "options.properties"))
+  val pressed = MutableSharedFlow<String>(extraBufferCapacity = 1)
+  val tray = TrayNotices(pressed::tryEmit)
   val anipoex =
     Anipoex(
       tokenStore("session"),
@@ -54,6 +58,7 @@ fun main() {
       DeviceKind.Computer,
       // Only the packaged app has one.
       System.getProperty("jpackage.app-version") ?: "dev",
+      tray,
     )
   val signIn = LoopbackSignIn()
   val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
@@ -78,6 +83,17 @@ fun main() {
       onPreviewKeyEvent = { event -> event.shortcut?.let(shortcuts::tryEmit) ?: false },
     ) {
       window.minimumSize = Dimension(360, 480)
+      LaunchedEffect(Unit) {
+        pressed.collect {
+          state.isMinimized = false
+          window.toFront()
+          anipoex.notices.open(it)
+        }
+      }
+      LifecycleResumeEffect(Unit) {
+        tray.gone()
+        onPauseOrDispose {}
+      }
       AnipoexApp(anipoex, openSignIn = { signIn.start(anipoex.session) }, shortcuts = shortcuts)
     }
   }

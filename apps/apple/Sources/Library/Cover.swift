@@ -1,5 +1,6 @@
 import ImageIO
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Decoded covers, since `AsyncImage` keeps none and flashed on every scroll.
 @MainActor private let decoded: NSCache<NSString, CGImage> = {
@@ -70,6 +71,15 @@ struct Cover: View {
       }
       .onDisappear { loaded = nil }
   }
+}
+
+/// A copy of its own for the system, which takes the file away.
+func coverFile(_ url: String) async -> URL? {
+  guard let url = URL(string: url), let (data, response) = try? await covers.data(from: url),
+    let type = response.mimeType.flatMap({ UTType(mimeType: $0) })?.preferredFilenameExtension
+  else { return nil }
+  let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).\(type)")
+  return (try? data.write(to: file)) == nil ? nil : file
 }
 
 /// Decoded here rather than on the first draw, off the main thread.

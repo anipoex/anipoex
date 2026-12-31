@@ -73,12 +73,11 @@ struct AdaptiveShell: View {
       panes = panes?.closed()
     }
     .onChange(of: app.library.state.lists.map(\.key), follow)
+    .onChange(of: app.opened != nil, initial: true, open)
     .onChange(of: app.library.followsScan) {
       guard app.library.followsScan else { return }
       app.library.followsScan = false
-      app.settings.path = []
-      app.settings.showActivity(.scans)
-      go(.settings)
+      showActivity(.scans)
     }
     .onChange(of: app.library.searching) { if app.library.searching { showLibrary() } }
     .onChange(of: app.library.query) { if !app.library.query.isEmpty { showLibrary() } }
@@ -235,6 +234,25 @@ struct AdaptiveShell: View {
       }
     }
   #endif
+
+  /// What a notification asked for, over whatever is open.
+  private func open() {
+    guard let opened = app.opened else { return }
+    app.opened = nil
+    app.reader.close()
+    if let manga = opened as? OpeningManga {
+      app.search.manga = manga.id
+      go(.home)
+    } else if let activity = opened as? OpeningActivity {
+      showActivity(activity.filter)
+    }
+  }
+
+  private func showActivity(_ filter: ActivityFilter) {
+    app.settings.path = []
+    app.settings.showActivity(filter)
+    go(.settings)
+  }
 
   /// The page first: what the one that leaves still writes is told apart by it.
   private func go(_ next: Place) {

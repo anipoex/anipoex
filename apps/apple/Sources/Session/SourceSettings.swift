@@ -6,16 +6,20 @@ import SwiftUI
 final class SourceSettingsModel {
   @ObservationIgnored let settings: SourceSettings
   @ObservationIgnored let dns: ExtensionDns
+  @ObservationIgnored let notices: Notices
+  private(set) var notified: NoticeOptions?
   private(set) var options: SourceOptions
   /// Nil until the engine says.
   private(set) var resolver: Dns?
   var said: Said?
 
-  init(settings: SourceSettings, dns: ExtensionDns) {
+  init(settings: SourceSettings, dns: ExtensionDns, notices: Notices) {
     self.settings = settings
     self.dns = dns
+    self.notices = notices
     options = settings.state.value as! SourceOptions
     settings.watch { [weak self] in self?.options = $0 }
+    notices.watch { [weak self] in self?.notified = $0 }
     dns.watch { [weak self] in self?.resolver = $0 }
     dns.watchProblems { [weak self] in self?.said = Said(text: $0, undo: nil) }
   }
@@ -27,6 +31,7 @@ struct SourceSettingsSections: View {
 
   var body: some View {
     let options = model.options
+    if let notified = model.notified { NoticeRows(notices: model.notices, options: notified) }
     Section {
       Toggle(isOn: Binding(get: { options.autoPick }, set: { model.settings.setAutoPick(on: $0) })) {
         Text("Auto-pick a source")

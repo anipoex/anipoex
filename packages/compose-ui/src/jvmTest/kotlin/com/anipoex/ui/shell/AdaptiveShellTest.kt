@@ -145,10 +145,11 @@ class AdaptiveShellTest {
             LazyColumn(Modifier.fillMaxSize().testTag("page")) { items(rows) { Text("Row $it", Modifier.height(40.dp)) } }
           },
           { _, manga, _ -> Text("Manga $manga") },
-          { _, _, _ -> },
+          {},
           {},
           {},
           fromSettings = null,
+          fromHome = null,
         )
       }
     }

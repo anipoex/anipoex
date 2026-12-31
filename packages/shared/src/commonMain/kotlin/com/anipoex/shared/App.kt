@@ -41,6 +41,8 @@ import com.anipoex.shared.layout.SavedPanes
 import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.SavedListOptions
+import com.anipoex.shared.notices.Notices
+import com.anipoex.shared.notices.Notifier
 import com.anipoex.shared.reader.EngineReader
 import com.anipoex.shared.reader.Positions
 import com.anipoex.shared.reader.Reader
@@ -75,6 +77,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
@@ -99,6 +103,7 @@ class Anipoex(
   deviceName: String,
   deviceKind: DeviceKind,
   val version: String,
+  notifier: Notifier,
 ) {
   private val scope = MainScope()
   private val aniList = AniList(cacheFile(folder))
@@ -152,7 +157,27 @@ class Anipoex(
   val threads: Threads = forum
   val openThread: OpenThread = AniListOpenThread(aniList, session, forum, scope)
 
-  private val engineSources =
+  /** On screen, once the system says so: it can start behind the others. */
+  private val inFront = MutableStateFlow(false)
+
+  fun front(inFront: Boolean) {
+    this.inFront.value = inFront
+  }
+
+  private val sequelMarks = SequelMarks(saved)
+
+  private suspend fun newOf(manga: Int, since: Int) = engineSources.newOf(manga, since)
+
+  private suspend fun sequelsOf(manga: List<Int>, ask: Boolean) = sourceSequels.news(manga, ask)
+
+  /** Those opened since the start: they can be on no list. */
+  private val opened = MutableStateFlow(emptyMap<Int, Named>())
+
+  private fun named(manga: Int) = lists.work(manga)?.let { Named(it.title, it.cover) } ?: opened.value[manga]
+
+  val notices = Notices(notifier, saved, inFront, ::named, ::newOf, ::sequelsOf, sequelMarks::told)
+
+  private val engineSources: EngineSources =
     EngineSources(
       extensions,
       installed.installed,
@@ -165,6 +190,7 @@ class Anipoex(
       scope,
       ::online,
       installed::readIcons,
+      news = notices,
     )
   val sources: Sources = engineSources
   private val scans =
@@ -174,6 +200,7 @@ class Anipoex(
       titles = { lists.work(it)?.titleRows().orEmpty() },
       slowAfter = { sourceSettings.state.value.slowSkip.takeIf { it > 0 }?.seconds },
       scope,
+      notices,
     )
   val libraryScan: LibraryScan = scans
 
@@ -188,8 +215,7 @@ class Anipoex(
       sourceFiles,
       positions,
     )
-  private val sequelMarks = SequelMarks(saved)
-  private val sourceSequels =
+  private val sourceSequels: SourceSequels =
     SourceSequels(aniList, session, lists, sourceStore, sequelMarks, details.state, scope)
   val sequels: Sequels = sourceSequels
   val homeLayout = SavedHomeLayout(settings)
@@ -202,11 +228,6 @@ class Anipoex(
     )
 
   private val downloadQueue = DownloadQueue(extensions, shelf, sourceFiles, saved, scope)
-
-  /** Those opened since the start: they can be on no list. */
-  private val opened = MutableStateFlow(emptyMap<Int, Named>())
-
-  private fun named(manga: Int) = lists.work(manga)?.let { Named(it.title, it.cover) } ?: opened.value[manga]
 
   private val stored =
     EngineDownloads(
@@ -265,6 +286,11 @@ class Anipoex(
       details.state.mapNotNull { it.manga }.collect { manga ->
         opened.update { it + (manga.id to Named(manga.title, manga.cover)) }
       }
+    }
+    scope.launch {
+      combine(details.state, inFront) { page, seen -> page.manga?.id?.takeIf { seen } }
+        .distinctUntilChanged()
+        .collect { if (it != null) notices.clear(it) }
     }
     scope.launch {
       shelf.counts.collect {

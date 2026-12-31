@@ -106,12 +106,13 @@ internal fun AdaptiveShell(
   onAgain: () -> Unit,
   library: @Composable (Panes, onChange: (Panes) -> Unit) -> Unit,
   detail: @Composable (Panes, manga: Int?, onChange: (Panes) -> Unit) -> Unit,
-  /** Its own open manga is apart from the library's. */
-  home: @Composable (compact: Boolean, manga: Int?, onOpen: (Int?) -> Unit) -> Unit,
+  home: @Composable (compact: Boolean) -> Unit,
   extensions: @Composable () -> Unit,
   settings: @Composable (compact: Boolean) -> Unit,
   /** The manga open over Settings, which has more than one way in. */
   fromSettings: Int?,
+  /** The one open over Home, apart from the library's. */
+  fromHome: Int?,
 ) {
   val select = { next: Destination -> if (next == destination) onAgain() else onDestination(next) }
 
@@ -139,8 +140,7 @@ internal fun AdaptiveShell(
     val offset = scroll.state
     val away = animateFloatAsState(if (selecting) 1f else 0f, MaterialTheme.motionScheme.defaultEffectsSpec())
     val bar = remember(offset) { BarSpace { (offset.heightOffset - offset.heightOffsetLimit) * (1 - away.value) } }
-    var found by rememberSaveable { mutableStateOf<Int?>(null) }
-    LaunchedEffect(destination, chosen.manga, found, fromSettings, selecting, exploring) {
+    LaunchedEffect(destination, chosen.manga, fromHome, fromSettings, selecting, exploring) {
       if (!selecting) animate(offset.heightOffset, 0f) { value, _ -> offset.heightOffset = value }
     }
 
@@ -178,7 +178,7 @@ internal fun AdaptiveShell(
                   }
                 Destination.Extensions -> Panel(!compact) { extensions() }
                 Destination.Settings -> Panel(!compact) { settings(compact) }
-                Destination.Home -> Panel(!compact) { home(compact, found) { found = it } }
+                Destination.Home -> Panel(!compact) { home(compact) }
               }
             }
           }

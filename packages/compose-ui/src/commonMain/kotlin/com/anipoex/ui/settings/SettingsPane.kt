@@ -113,8 +113,10 @@ private fun Page(
       val sources = anipoex.sourceSettings
       val options by sources.state.collectAsState()
       val dns by anipoex.dns.state.collectAsState()
+      val notices by anipoex.notices.state.collectAsState()
       LaunchedEffect(anipoex) { anipoex.dns.opened() }
       PageFrame(page.title, onBack) {
+        notices?.let { noticeSettings(it, anipoex.notices::setOn, anipoex.notices::openSettings) }
         sourceSettings(options, dns, sources::setAutoPick, sources::setSlowSkip, anipoex.dns::set, sources::move)
       }
     }

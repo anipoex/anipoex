@@ -11,6 +11,7 @@ import com.anipoex.shared.sync.DocumentFolders
 
 class App : Application() {
   val folders by lazy { DocumentFolders(this) }
+  val notifications by lazy { Notifications(this) }
 
   // Outlives the activity, which can be recreated while the browser is in front.
   val anipoex by lazy {
@@ -26,6 +27,7 @@ class App : Application() {
       Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL,
       if (resources.configuration.smallestScreenWidthDp < 600) DeviceKind.Phone else DeviceKind.Tablet,
       packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
+      notifications,
     )
   }
 }

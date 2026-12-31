@@ -1,5 +1,6 @@
 package com.anipoex.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
@@ -11,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import com.anipoex.shared.extensions.DNS_NOTE
 import com.anipoex.shared.extensions.Dns
+import com.anipoex.shared.notices.NoticeOptions
 import com.anipoex.shared.sources.SourceOptions
 import com.anipoex.shared.sources.slowSkipLabel
 import com.anipoex.shared.sources.slowSkips
@@ -18,8 +20,31 @@ import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.dns
 import com.anipoex.ui.resources.hourglass
 import com.anipoex.ui.resources.manage_search
+import com.anipoex.ui.resources.notifications
+import com.anipoex.ui.resources.open_in_new
 import com.anipoex.ui.shell.MoveMenu
 import org.jetbrains.compose.resources.painterResource
+
+internal fun LazyListScope.noticeSettings(notices: NoticeOptions, onOn: (Boolean) -> Unit, onOpen: () -> Unit) {
+  item("notices") {
+    ListItem(
+      headlineContent = { Text(notices.title) },
+      Modifier.toggleable(notices.on, role = Role.Switch, onValueChange = onOn),
+      supportingContent = { Text(notices.note) },
+      leadingContent = { Icon(painterResource(Res.drawable.notifications), null) },
+      trailingContent = { Switch(notices.on, null) },
+    )
+  }
+  if (notices.on && notices.blocked) {
+    item("notices-blocked") {
+      ListItem(
+        headlineContent = { Text("Open settings") },
+        Modifier.clickable(role = Role.Button, onClick = onOpen),
+        leadingContent = { Icon(painterResource(Res.drawable.open_in_new), null) },
+      )
+    }
+  }
+}
 
 /** How a manga gets its source by itself. */
 internal fun LazyListScope.sourceSettings(

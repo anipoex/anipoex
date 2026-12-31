@@ -1,6 +1,9 @@
 package com.anipoex.ui.settings
 
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import com.anipoex.shared.extensions.Dns
 import com.anipoex.shared.extensions.Language
+import com.anipoex.shared.notices.NoticeOptions
 import com.anipoex.shared.sources.SourceOptions
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,6 +40,20 @@ class SourceSettingsTest {
     onNodeWithText("Auto-pick a source").assertIsOn().performClick()
     onNodeWithText("Install an extension in one language to order them here.").assertExists()
     assertEquals(listOf<Any>(false), asked)
+  }
+
+  @Test
+  fun blockedNoticesLeadToTheSystemsSettings() = runComposeUiTest {
+    var options by mutableStateOf(NoticeOptions(on = true))
+    setContent { LazyColumn { noticeSettings(options, asked::add) { asked += "settings" } } }
+    onNodeWithText("Open settings").assertDoesNotExist()
+    options = options.copy(blocked = true)
+    onNodeWithText("Notifications are off in system settings").assertExists()
+    onNodeWithText("Open settings").performClick()
+    onNodeWithText("New chapter notifications").assertIsOn().performClick()
+    options = options.copy(on = false)
+    onNodeWithText("Open settings").assertDoesNotExist()
+    assertEquals(listOf<Any>("settings", false), asked)
   }
 
   @Test
