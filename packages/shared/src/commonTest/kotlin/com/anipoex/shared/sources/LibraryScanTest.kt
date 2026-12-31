@@ -28,6 +28,18 @@ class LibraryScanTest : SourcesSetup() {
   private var signedIn = true
   private val ended = mutableListOf<Said>()
   private lateinit var sources: EngineSources
+  private val tellings = mutableListOf<Triple<Map<Int, Int>, List<Int>, String?>>()
+  private var begun = 0
+  override val told: ScanNews =
+    object : ScanNews {
+      override fun begins() {
+        begun++
+      }
+
+      override suspend fun tell(grown: Map<Int, Int>, scanned: List<Int>, text: String?) {
+        tellings += Triple(grown, scanned.sorted(), text)
+      }
+    }
 
   /** Every source has every manga, called M1, M2… */
   private fun TestScope.scanOf(ids: String): EngineLibraryScan {
@@ -36,7 +48,7 @@ class LibraryScanTest : SourcesSetup() {
     now = 30 * DAY
     sources = open()
     fun titles(manga: Int) = if (signedIn) listOf(TitleRow("Romaji", "M$manga")) else emptyList()
-    val scan = EngineLibraryScan(sources, { reading }, ::titles, { slowAfter }, backgroundScope) { now }
+    val scan = EngineLibraryScan(sources, { reading }, ::titles, { slowAfter }, backgroundScope, told) { now }
     backgroundScope.async { scan.said.collect(ended::add) }
     backgroundScope.async { scan.problems.collect(said::add) }
     // What is said before anybody listens is lost.
@@ -484,5 +496,31 @@ class LibraryScanTest : SourcesSetup() {
     val again = SourceSettings(Settings(notes), installed, CoroutineScope(Dispatchers.Unconfined), "en").state.value
     assertEquals(0, again.slowSkip)
     assertEquals(listOf("Off", "30 s", "1 min", "2 min"), slowSkips.map(::slowSkipLabel))
+  }
+
+  @Test
+  fun aRunTellsOnceWhereTheNewsOfEachMangaStarts() = runTest {
+    val scan = scanOf("a")
+    val first = scan.run()
+    assertEquals(Triple(emptyMap<Int, Int>(), listOf(1, 2, 3), first), tellings.single() as Any)
+    assertEquals(1, begun)
+    answers["chapters a"] = { chapters(5, 4, 3, 2, 1) }
+    val second = scan.run(everything = true)
+    assertEquals(Triple(mapOf(1 to 3, 2 to 3, 3 to 3), listOf(1, 2, 3), second), tellings.last() as Any)
+  }
+
+  @Test
+  fun aMangasOwnScanTellsWithoutAnEndingAndOneSourcesNothing() = runTest {
+    val scan = scanOf("a")
+    scan.scan(2)
+    until { tellings.isNotEmpty() }
+    assertEquals(Triple(emptyMap<Int, Int>(), listOf(2), null), tellings.single() as Any)
+    opened.value = detail(2, "M2")
+    sources.wait { it.sources.isNotEmpty() }
+    sources.rescan("a").join()
+    sources.scan().join()
+    until { tellings.size == 2 }
+    settle()
+    assertEquals(2 to 2, tellings.size to begun)
   }
 }

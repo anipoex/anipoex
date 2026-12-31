@@ -146,6 +146,7 @@ class SequelsTest : SourcesSetup() {
     val details: Details,
     val store: SourceStore,
     val sequels: SourceSequels,
+    val marks: SequelMarks,
   ) {
     suspend fun suggested(what: (List<SeasonCard>) -> Boolean) = sequels.suggested.mapNotNull { it }.first(what)
   }
@@ -158,7 +159,7 @@ class SequelsTest : SourcesSetup() {
     val store = SourceStore(notes, files, backgroundScope)
     val details = AniListDetails(client, session, library, store::keepSeason, backgroundScope)
     val sequels = SourceSequels(client, session, library, store, marks, details.state, backgroundScope)
-    return App(library, details, store, sequels)
+    return App(library, details, store, sequels, marks)
   }
 
   private suspend fun App.reaches(manga: Int, latest: Int, beyond: Int? = null, matched: Boolean = true) =
@@ -318,5 +319,45 @@ class SequelsTest : SourcesSetup() {
     marks.hide(3)
     assertEquals(emptySet(), marks.write(emptyMap(), mapOf("3/hiddenAt" to null)))
     assertEquals(9L, marks.decode(marks.encode(9)))
+  }
+
+  @Test
+  fun aSequelIsToldOnceAndItsChaptersAreNotTheMangas() = test {
+    related[1] = sequel(2)
+    val app = app()
+    app.reaches(1, 40, beyond = 43)
+    val news = app.sequels.news(listOf(1), ask = true)
+    val notice = news.notices.single()
+    assertEquals(
+      listOf<Any?>(2, "Romaji 2", "2.jpg", "New season of Manga 1 · 3 chapters"),
+      listOf(notice.sequel, notice.title, notice.cover, notice.body),
+    )
+    assertEquals(mapOf(1 to 40), news.ends)
+    app.marks.told(2)
+    val again = app.sequels.news(listOf(1), ask = true)
+    assertEquals(emptyList(), again.notices)
+    assertEquals(mapOf(1 to 40), again.ends)
+    assertTrue("2/noticedAt" in app.marks.read())
+    assertEquals(emptyMap(), app.sequels.news(listOf(5), ask = true).ends)
+  }
+
+  @Test
+  fun offScreenNothingIsAskedForASequel() = test {
+    related[1] = sequel(2)
+    val app = app()
+    app.reaches(1, 40, beyond = 43)
+    assertEquals(emptyMap(), app.sequels.news(listOf(1), ask = false).ends)
+    assertEquals(emptyList(), questions.value)
+    assertEquals(mapOf(1 to 40), app.sequels.news(listOf(1), ask = true).ends)
+  }
+
+  @Test
+  fun aScanAsksForThreeAtMost() = test {
+    lists = { library(group("Completed", false, *Array(5) { finished(it + 1) })) }
+    for (id in 1..5) related[id] = sequel(id + 10)
+    val app = app()
+    for (id in 1..5) app.reaches(id, 40, beyond = 43)
+    assertEquals(setOf(1, 2, 3), app.sequels.news((1..5).toList(), ask = true).ends.keys)
+    assertEquals((1..5).toSet(), app.sequels.news((1..5).toList(), ask = true).ends.keys)
   }
 }

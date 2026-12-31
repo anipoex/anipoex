@@ -11,7 +11,12 @@ import kotlinx.serialization.Serializable
 /** What a scan leaves: where its news [since] starts, null with none, and what is [seen] from then on. */
 internal class Growth(val since: Int?, val seen: Seen?)
 
-private fun Kept.furthest(sources: List<String>, read: Int, manga: Int, probes: Map<String, Probe>): Seen? {
+internal fun Kept.furthest(
+  sources: List<String>,
+  read: Int,
+  manga: Int,
+  probes: Map<String, Probe> = probes(manga),
+): Seen? {
   val counted = counted(probes, season(manga), offsets(manga))
   return readable(sources, judged(manga), counted)
     .map { Seen(counted.getValue(it).reach(read), it) }
@@ -22,7 +27,7 @@ private fun Kept.furthest(sources: List<String>, read: Int, manga: Int, probes: 
 /** As each source answers, so that a rescan started meanwhile doesn't tell the same. */
 internal fun Kept.raised(manga: Int, sources: List<String>, read: Int): Seen? {
   val seen = seen["$manga"]
-  return furthest(sources, read, manga, probes(manga))?.takeIf { it.reach > (seen?.reach ?: 0) } ?: seen
+  return furthest(sources, read, manga)?.takeIf { it.reach > (seen?.reach ?: 0) } ?: seen
 }
 
 /** Of a scan of [sources] that began with [before]. */

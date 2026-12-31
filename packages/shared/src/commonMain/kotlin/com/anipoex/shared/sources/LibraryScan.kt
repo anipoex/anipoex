@@ -88,6 +88,7 @@ internal class EngineLibraryScan(
   /** Null never leaves a source out. */
   private val slowAfter: () -> Duration?,
   private val scope: CoroutineScope,
+  private val news: ScanNews? = null,
   private val clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : LibraryScan {
   private val mutableState = MutableStateFlow<ScanProgress?>(null)
@@ -116,6 +117,7 @@ internal class EngineLibraryScan(
     if (all.isEmpty()) return tell("No manga in Reading")
     stopped = false
     mutableState.value = ScanProgress(0, all.size)
+    news?.begins()
     scope.launch {
       try {
         run(all.associateWith { sources.lastRead(it) }.toList().sortedBy { it.second }.map { it.first }, everything)
@@ -177,7 +179,9 @@ internal class EngineLibraryScan(
       }
     }
     picks = tally.picks
-    mutableSaid.tryEmit(Said(tally.text(run.slow.values), "Undo picks".takeIf { picks.isNotEmpty() }))
+    val text = tally.text(run.slow.values)
+    mutableSaid.tryEmit(Said(text, "Undo picks".takeIf { picks.isNotEmpty() }))
+    news?.tell(tally.grown, manga, text)
   }
 
   private fun missed(manga: Int, source: SourceItem) = change {
@@ -210,6 +214,8 @@ internal class EngineLibraryScan(
       stop()
     }
     scan.pick?.let { picks += it }
+    // Read again for a slow source, its news still starts where it did.
+    scan.grew?.let { grown[manga] = minOf(it, grown[manga] ?: it) }
     change { it.copy(withNew = if (sources.hasNew(manga)) it.withNew + manga else it.withNew - manga) }
   }
 
@@ -217,6 +223,7 @@ internal class EngineLibraryScan(
     var started = 0
     var recent = 0
     val picks = mutableListOf<Before>()
+    val grown = mutableMapOf<Int, Int>()
 
     fun text(slow: Collection<String>): String {
       val withNew = run.value?.withNew.orEmpty().size
@@ -236,7 +243,7 @@ internal class EngineLibraryScan(
     if (sources.noSources) return tell("No sources installed")
     val called = titles(manga).ifEmpty { return }
     scope.launch {
-      val scan = sources.scan(manga, called, run = Run(everything, slowAfter = null))
+      val scan = sources.scanAll(manga, called, Run(everything, slowAfter = null))
       when (scan.end) {
         ScanEnd.Recent -> tell("Checked recently")
         ScanEnd.Offline -> tell(OFFLINE)

@@ -129,7 +129,7 @@ abstract class SourcesSetup {
     val sources =
       EngineSources(
         Extensions(engine), installed, kept, files, settings.state, opened,
-        { progress.value }, progress, scope, { online }, {}, "en", { now }, searchTime, chaptersTime,
+        { progress.value }, progress, scope, { online }, {}, "en", { now }, searchTime, chaptersTime, told,
       )
     scope.async { sources.problems.collect(said::add) }
     return sources
@@ -141,6 +141,8 @@ abstract class SourcesSetup {
       "challengedHosts" -> "[]"
       else -> chapters(3, 2, 1)
     }
+
+  internal open val told: ScanNews? = null
 
   internal suspend fun Sources.wait(what: (SourcesState) -> Boolean) = state.first(what)
 

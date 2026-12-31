@@ -33,11 +33,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.withContext
 
 /** How many sequels on a page is followed. It also ends a loop in the relations. */
 private const val DEPTH = 3
 
-/** What Home may ask AniList for in each run, of the manga whose page was never opened. */
+/** What Home in each run, or a scan, may ask AniList for: the manga whose page was never opened. */
 private const val ASKS = 3
 
 /** What AniList says follows a manga. */
@@ -162,6 +163,12 @@ private fun Kept.reach(manga: Int): Int {
     .maxOfOrNull { it.beyond ?: floor(it.latest).toInt() } ?: 0
 }
 
+/** A sequel the sources have that nobody told the user of. */
+internal class SequelNotice(val sequel: Int, val title: String, val cover: String?, val body: String)
+
+/** Of the manga a scan read. [ends] has the last chapter of those with a sequel: what is past it isn't theirs. */
+internal class SequelNews(val notices: List<SequelNotice>, val ends: Map<Int, Int>)
+
 /** Finds what follows a finished manga whose sources go on past its last chapter. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SourceSequels(
@@ -243,10 +250,7 @@ internal class SourceSequels(
 
   private suspend fun List<Past>.suggest(): List<SeasonCard> =
     mapNotNull { past ->
-        val season =
-          follow(past, aniList::knownPrequels).find {
-            it.count > 0 && library.tracking(it.work.id) == null && !marks.isHidden(it.work.id)
-          } ?: return@mapNotNull null
+        val season = follow(past, aniList::knownPrequels).find(::isOffered) ?: return@mapNotNull null
         val spoken = "${season.work.title}, new season after ${past.title}, ${chapters(season.count)}"
         val none = CardStats(null, null, null, false, null)
         val item =
@@ -254,6 +258,27 @@ internal class SourceSequels(
         SeasonCard(item, past.manga, past.title)
       }
       .distinctBy { it.manga.id }
+
+  private fun isOffered(season: NextSeason) =
+    season.count > 0 && library.tracking(season.work.id) == null && !marks.isHidden(season.work.id)
+
+  /** Of the [scanned] manga; it may [ask] AniList for a few it doesn't know. */
+  suspend fun news(scanned: List<Int>, ask: Boolean): SequelNews =
+    withContext(Dispatchers.Default) {
+      var left = if (ask) ASKS else 0
+      val notices = mutableListOf<SequelNotice>()
+      val ends = mutableMapOf<Int, Int>()
+      val read = scanned.toSet()
+      for (past in past().filter { it.manga in read }) {
+        val seasons = follow(past) { aniList.knownPrequels(it) ?: if (left-- > 0) ask(it) else null }
+        if (seasons.isEmpty()) continue
+        ends[past.manga] = past.end
+        val next = seasons.find(::isOffered)?.takeIf { !marks.wasTold(it.work.id) } ?: continue
+        val body = "New season of ${past.title} · ${chapters(next.count)}"
+        notices += SequelNotice(next.work.id, next.work.title.orEmpty(), next.work.cover, body)
+      }
+      SequelNews(notices.distinctBy { it.sequel }, ends)
+    }
 
   private suspend fun follow(past: Past, relations: suspend (Int) -> MangaPrequels?): List<NextSeason> =
     nextSeasons(relations(past.manga)?.sequel(past.start), past.end, past.last) {

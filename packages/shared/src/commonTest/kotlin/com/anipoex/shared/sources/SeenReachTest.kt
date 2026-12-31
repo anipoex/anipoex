@@ -34,11 +34,11 @@ class SeenReachTest : SourcesSetup() {
     answers["chapters $source"] = { error("HTTP 500") }
   }
 
-  private suspend fun probe(source: String, latest: Int, offset: Int? = 0, gaps: List<Int>? = null, unsure: Boolean? = null) =
+  private suspend fun probe(source: String, latest: Int, offset: Int? = 0, unsure: Boolean? = null) =
     kept.record(
       1, source,
       Probe(
-        source, "Source $source", latest.toDouble(), latest, matched = latest > 0, errored = false, gaps = gaps,
+        source, "Source $source", latest.toDouble(), latest, matched = latest > 0, errored = false,
         offset = offset, unsure = unsure, updatedAt = 1,
       ),
     )
@@ -197,6 +197,25 @@ class SeenReachTest : SourcesSetup() {
     kept.saw(1, Seen(8, "a"))
     has("a", 10)
     assertEquals(8, news())
+  }
+
+  @Test
+  fun theNewChaptersAreCountedInOrderAndDatedByTheNewest() = runTest {
+    reading("ab")
+    fun dated(vararg each: Pair<Int, Int>) =
+      each.joinToString(prefix = """{"chapters":[""", postfix = "]}") { (number, date) ->
+        """{"url":"/c/$number","name":"Chapter $number","number":$number.0,"scanlator":null,
+          "dateUpload":$date,"memo":null}"""
+      }
+    has("a", 4)
+    // The 7 is past a missing one, and the 3 was there before.
+    answers["chapters b"] = { dated(7 to 900, 5 to 200, 4 to 300, 3 to 800, 2 to 1, 1 to 1) }
+    news()
+    val range = sources.newOf(1, since = 3)!!
+    assertEquals(listOf<Any>(4, 5, 300L), listOf(range.from, range.to, range.uploadedAt))
+    assertNull(sources.newOf(1, since = 5))
+    progress.value = 0
+    assertNull(sources.newOf(1, since = 0))
   }
 
   @Test

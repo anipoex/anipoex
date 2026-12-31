@@ -78,6 +78,7 @@ internal class EngineSources(
   searchTime: Duration = 30.seconds,
   // Some sources build the list slowly, for up to two minutes.
   chaptersTime: Duration = 3.minutes,
+  private val news: ScanNews? = null,
 ) : Sources {
   private val mutableProblems = MutableSharedFlow<String>(extraBufferCapacity = 4)
   override val problems: Flow<String> = mutableProblems
@@ -314,7 +315,7 @@ internal class EngineSources(
   private fun run(only: Set<String>?, manga: MangaDetail? = known.value.manga, undo: (() -> Unit)? = null): Job {
     if (manga == null) return nothing()
     return scope.launch {
-      val scan = scan(manga.id, manga.titles, only)
+      val scan = if (only == null) scanAll(manga.id, manga.titles) else scan(manga.id, manga.titles, only)
       if (scan.end == ScanEnd.Offline) mutableProblems.tryEmit(OFFLINE)
       if (scan.said == null || known.value.manga?.id != manga.id) return@launch
       val pick = { scan.pick?.let(::undo) }
@@ -335,6 +336,15 @@ internal class EngineSources(
     /** The chapter after which its news starts; null with none. */
     val grew: Int? = null,
   )
+
+  /** Every source of one manga, which may be news by itself. */
+  internal suspend fun scanAll(manga: Int, rows: List<TitleRow>, run: Run? = null): Scanned {
+    news?.begins()
+    val scan = scan(manga, rows, run = run)
+    // Not waited for: it can ask AniList, and the scan is over.
+    scope.launch { news?.tell(scan.grew?.let { mapOf(manga to it) }.orEmpty(), listOf(manga), null) }
+    return scan
+  }
 
   /** Reads the manga's sources and may choose the best, whichever page is open. */
   internal suspend fun scan(
@@ -360,7 +370,8 @@ internal class EngineSources(
     val (source, match) = pick(manga, titles) ?: return Scanned(end, grew = growth.since)
     val unread = store.state.value.probes(manga)[source.id]?.unread(progressOf(manga)) ?: 0
     val more = if (unread > 0) " · +$unread" else ""
-    return Scanned(end, Before(manga, last, match), Said("Now reading from ${source.name}$more", "Undo pick"), growth.since)
+    val said = Said("Now reading from ${source.name}$more", "Undo pick")
+    return Scanned(end, Before(manga, last, match), said, growth.since)
   }
 
   internal fun stop(manga: Int) = scanner.stop(manga)
@@ -383,6 +394,21 @@ internal class EngineSources(
     val kept = store.state.value
     val probes = kept.counted(manga)
     return readable(offered(manga), kept.judged(manga), probes).any { probes.getValue(it).unread(progressOf(manga)) > 0 }
+  }
+
+  /** What the furthest source has past [since]; null for a manga not begun, all of which would be new. */
+  internal suspend fun newOf(manga: Int, since: Int): NewRange? {
+    val kept = store.state.value
+    val read = progressOf(manga)
+    val top = kept.furthest(offered(manga), read, manga)
+    val from = maxOf(since, read) + 1
+    if (read == 0 || top == null || top.reach < from) return null
+    val stored = files.chapters(manga, top.source)
+    val listed = stored?.let { files.listed(kept, manga, top.source, it.manga.url, clock()) }.orEmpty()
+    // A half chapter of the last one counts.
+    val fresh = listed.filter { it.number >= from && it.number < top.reach + 1 }.mapTo(HashSet()) { it.id }
+    val uploads = stored?.chapters.orEmpty().filter { it.url in fresh }.map { it.dateUpload }
+    return NewRange(from, top.reach, uploads.maxOrNull() ?: 0)
   }
 
   override fun stop(source: String) {

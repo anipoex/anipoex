@@ -13,18 +13,24 @@ import kotlinx.serialization.json.longOrNull
 
 private const val KEY = "sequel-marks"
 private const val HIDDEN = "hiddenAt"
+private const val TOLD = "noticedAt"
 
-/**
- * When the user hid each sequel, by `manga/hiddenAt` as it syncs. The Expo app
- * keeps there when a notice announced it too, which stays as it is.
- */
+/** When the user hid each sequel, and when a notice told of it, by `manga/hiddenAt` as it syncs. */
 internal class SequelMarks(private val saved: Saved) : SyncTable<Long> {
   override val name = KEY
   override val changes = MutableStateFlow(stored())
 
   fun isHidden(sequel: Int) = "$sequel/$HIDDEN" in changes.value
 
-  fun hide(sequel: Int) = put { it + ("$sequel/$HIDDEN" to Clock.System.now().toEpochMilliseconds()) }
+  /** On any device. */
+  fun wasTold(sequel: Int) = "$sequel/$TOLD" in changes.value
+
+  fun hide(sequel: Int) = mark(sequel, HIDDEN)
+
+  fun told(sequel: Int) = mark(sequel, TOLD)
+
+  private fun mark(sequel: Int, what: String) =
+    put { it + ("$sequel/$what" to Clock.System.now().toEpochMilliseconds()) }
 
   fun show(sequels: List<Int>) = put { it - sequels.map { id -> "$id/$HIDDEN" }.toSet() }
 
