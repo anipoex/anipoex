@@ -528,7 +528,7 @@ private fun SourceName(source: SourceItem, spoken: String) =
   )
 
 /** Taken before the row sees it, or it would be chosen too. */
-private fun Modifier.onRightClick(open: () -> Unit) =
+internal fun Modifier.onRightClick(open: () -> Unit) =
   pointerInput(Unit) {
     awaitEachGesture {
       val event = awaitPointerEvent(PointerEventPass.Initial)

@@ -24,6 +24,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -72,6 +73,8 @@ import com.anipoex.shared.detail.TitleRow
 import com.anipoex.shared.layout.PanePreset
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.Library
+import com.anipoex.shared.reader.Reader
+import com.anipoex.shared.reader.Resume
 import com.anipoex.shared.sources.SeasonPart
 import com.anipoex.shared.sources.Sources
 import com.anipoex.ui.community.FiguresSheet
@@ -88,9 +91,11 @@ import com.anipoex.ui.resources.arrow_back
 import com.anipoex.ui.resources.calendar_today
 import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.content_copy
+import com.anipoex.ui.resources.extension
 import com.anipoex.ui.resources.language
 import com.anipoex.ui.resources.open_in_full
 import com.anipoex.ui.resources.person
+import com.anipoex.ui.resources.play_arrow
 import com.anipoex.ui.resources.sell
 import com.anipoex.ui.resources.translate
 import com.anipoex.ui.shell.Action
@@ -113,6 +118,7 @@ internal class DetailModel(
   val threads: Threads,
   val openThread: OpenThread,
   val sources: Sources,
+  val reader: Reader,
 ) {
   val messages = Messages()
 }
@@ -176,6 +182,7 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   val reviews by model.reviews.state.collectAsState()
   val threads by model.threads.state.collectAsState()
   val sources by model.sources.state.collectAsState()
+  val resume by model.reader.resume.collectAsState()
   if (tab == Tab.Discussions) LaunchedEffect(manga.id) { model.threads.open(manga.id) }
 
   // Out of the layouts below: a rotation or a resize must not close them.
@@ -219,6 +226,8 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
           sources,
           manga.total,
           model.sources,
+          model.reader,
+          resume,
           seasons,
           { seasons = if (it in seasons) seasons - it else seasons + it },
           { counting = it },
@@ -256,6 +265,8 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
       else Int.MAX_VALUE
     scrolled - bar.state.heightOffset
   }
+  // The last row can be scrolled clear of the button.
+  val below = if (resume == null) GUTTER else FAB_ROOM
   Column(Modifier.nestedScroll(bar.nestedScrollConnection)) {
     MediumFlexibleTopAppBar(
       { BarTitle(manga.title) { bar.state.collapsedFraction } },
@@ -271,7 +282,7 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
         Column(Modifier.weight(1f)) {
           switch(Modifier.padding(top = GUTTER, bottom = under))
           refreshable {
-            LazyColumn(Modifier.fillMaxSize(), aside[tab.ordinal], PaddingValues(bottom = GUTTER), verticalArrangement = gap) {
+            LazyColumn(Modifier.fillMaxSize(), aside[tab.ordinal], PaddingValues(bottom = below), verticalArrangement = gap) {
               list()
               item("end", "end") { ListEnd(0.dp) }
             }
@@ -280,7 +291,7 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
       }
     else
       refreshable {
-        LazyColumn(Modifier.fillMaxSize(), whole, PaddingValues(GUTTER), verticalArrangement = gap) {
+        LazyColumn(Modifier.fillMaxSize(), whole, PaddingValues(GUTTER, GUTTER, GUTTER, below), verticalArrangement = gap) {
           item("facts", "facts") { facts() }
           item("switch", "switch") { switch(Modifier.padding(top = 24.dp, bottom = under)) }
           list()
@@ -288,6 +299,35 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
         }
       }
   }
+  resume?.let {
+    Box(Modifier.fillMaxSize(), Alignment.BottomEnd) {
+      val list = if (wide) aside[tab.ordinal] else whole
+      ResumeButton(it, !list.canScrollBackward) {
+        it.chapter?.let { chapter -> model.reader.open(chapter.id) } ?: run { choosing = true }
+      }
+    }
+  }
+}
+
+private val FAB_ROOM = 88.dp
+
+/** Folds once the page moves, as Material's do. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ResumeButton(resume: Resume, atTop: Boolean, onClick: () -> Unit) {
+  val icon = if (resume.chapter == null) Res.drawable.extension else Res.drawable.play_arrow
+  ExtendedFloatingActionButton(
+    text = {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(resume.label)
+        resume.badge?.let { Pill(it) }
+      }
+    },
+    icon = { Icon(painterResource(icon), null) },
+    onClick = onClick,
+    modifier = Modifier.padding(GUTTER).semantics { contentDescription = resume.spoken },
+    expanded = atTop,
+  )
 }
 
 private val HERO = 360.dp

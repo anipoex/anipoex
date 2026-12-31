@@ -38,6 +38,7 @@ import com.anipoex.ui.library.ForgetPages
 import com.anipoex.ui.library.LibraryModel
 import com.anipoex.ui.library.LibraryPane
 import com.anipoex.ui.library.SELECT_TOOLBAR
+import com.anipoex.ui.reader.ReaderLayer
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.maple_mono_bold
 import com.anipoex.ui.resources.maple_mono_medium
@@ -74,40 +75,50 @@ fun AnipoexApp(
   val asked = remember(shortcuts) { merge(shortcuts, tabs) }
   val library = remember(anipoex) { anipoex.run { LibraryModel(this.library, listOptions, libraryScan, asked, openSignIn) } }
   val detail = remember(anipoex) {
-    anipoex.run { DetailModel(this.library, details, reviews, threads, openThread, sources) }
+    anipoex.run { DetailModel(this.library, details, reviews, threads, openThread, sources, reader) }
   }
   val extensions = remember(anipoex) { ExtensionsModel(anipoex.catalog, asked) }
   val updates by remember(anipoex) { anipoex.catalog.state.map { it.updates } }.collectAsState(0)
   LaunchedEffect(anipoex) { anipoex.catalog.check() }
   val others =
-    remember(anipoex) { anipoex.run { merge(catalog.problems, sources.problems, libraryScan.problems, sync.said) } }
+    remember(anipoex) {
+      anipoex.run { merge(catalog.problems, sources.problems, libraryScan.problems, sync.said, reader.said) }
+    }
   ForgetPages(library)
   LifecycleResumeEffect(anipoex) {
     anipoex.library.opened()
     anipoex.sync.cameBack()
     onPauseOrDispose {}
   }
-  LifecycleStartEffect(anipoex) { onStopOrDispose { anipoex.sync.left() } }
+  LifecycleStartEffect(anipoex) {
+    onStopOrDispose {
+      // First, so that what it keeps is sent too.
+      anipoex.reader.left()
+      anipoex.sync.left()
+    }
+  }
   MaterialExpressiveTheme(
     if (isSystemInDarkTheme()) darkColorScheme() else expressiveLightColorScheme(),
     typography = Typography(appFont()),
   ) {
     Surface(Modifier.fillMaxSize()) {
-      AdaptiveShell(
-        anipoex.panes,
-        updates,
-        library.selection.active,
-        onAgain = { tabs.tryEmit(Shortcut.Tab) },
-        library = { panes, onChange ->
-          val session by anipoex.session.state.collectAsState()
-          LibraryPane(library, session, panes, onChange)
-        },
-        detail = { panes, manga, onChange ->
-          DetailPane(detail, panes, manga, onChange)
-        },
-        extensions = { ExtensionsPage(extensions) },
-        settings = { anipoex.run { SettingsPage(session, this.library, sourceSettings, sync, openSignIn) } },
-      )
+      ReaderLayer(anipoex.reader) {
+        AdaptiveShell(
+          anipoex.panes,
+          updates,
+          library.selection.active,
+          onAgain = { tabs.tryEmit(Shortcut.Tab) },
+          library = { panes, onChange ->
+            val session by anipoex.session.state.collectAsState()
+            LibraryPane(library, session, panes, onChange)
+          },
+          detail = { panes, manga, onChange ->
+            DetailPane(detail, panes, manga, onChange)
+          },
+          extensions = { ExtensionsPage(extensions) },
+          settings = { anipoex.run { SettingsPage(session, this.library, sourceSettings, sync, openSignIn) } },
+        )
+      }
       Problems(
         anipoex.library,
         anipoex.openThread,

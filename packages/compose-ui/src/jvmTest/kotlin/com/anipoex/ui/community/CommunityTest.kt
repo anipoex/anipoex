@@ -37,6 +37,7 @@ import com.anipoex.ui.detail.DetailPane
 import com.anipoex.ui.detail.OneManga
 import com.anipoex.ui.detail.OnePage
 import kotlin.math.abs
+import com.anipoex.ui.reader.FakeReader
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -55,7 +56,7 @@ class CommunityTest {
 
   private fun app(width: Int = 412, community: Community? = null, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
     val page = MangaDetail(1, "Name", null, null, null, null, null, null, null, null, emptyList(), emptyList(), null, 40, community)
-    val model = DetailModel(OneManga(null), OnePage(page), reviews, threads, FakeOpenThread(), FakeSources())
+    val model = DetailModel(OneManga(null), OnePage(page), reviews, threads, FakeOpenThread(), FakeSources(), FakeReader())
     val handler =
       object : UriHandler {
         override fun openUri(uri: String) {

@@ -47,6 +47,8 @@ import com.anipoex.ui.Problems
 import com.anipoex.ui.community.FakeOpenThread
 import com.anipoex.ui.community.FakeReviews
 import com.anipoex.ui.community.FakeThreads
+import com.anipoex.shared.reader.Resume
+import com.anipoex.ui.reader.FakeReader
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -55,12 +57,13 @@ import kotlin.test.assertTrue
 class ChaptersTest {
   private val sources = FakeSources()
   private val details = OnePage()
+  private val reader = FakeReader()
   private val links = mutableListOf<String>()
 
   private fun app(width: Int = 412, check: ComposeUiTest.() -> Unit) = runSkikoComposeUiTest(Size(width.toFloat(), 1600f)) {
     val library = OneManga(null)
     val thread = FakeOpenThread()
-    val model = DetailModel(library, details, FakeReviews(), FakeThreads(), thread, sources)
+    val model = DetailModel(library, details, FakeReviews(), FakeThreads(), thread, sources, reader)
     val handler =
       object : UriHandler {
         override fun openUri(uri: String) {
@@ -533,5 +536,60 @@ class ChaptersTest {
     onNodeWithText("Automatic:", substring = true).assertIsDisplayed()
     tap("OK")
     assertEquals(listOf("offset A null"), sources.asked)
+  }
+
+  private fun resume(label: String = "Continue", chapter: Int? = 2, page: String? = null) {
+    val row = chapter?.let { at -> sources.state.value.chapters.find { it.id == "/$at" } }
+    reader.resume.value =
+      Resume(label, "$label, chapter $chapter", chapter?.let { "c.$it" }, row, row?.id.takeIf { page != null }, page)
+  }
+
+  @Test
+  fun continueOpensItsChapter() {
+    sources.switchTo("A")
+    resume()
+    app {
+      onNodeWithText("c.2", useUnmergedTree = true).assertIsDisplayed()
+      onNodeWithContentDescription("Continue, chapter 2").performClick()
+    }
+    assertEquals(listOf("open /2"), reader.asked)
+  }
+
+  @Test
+  fun withoutASourceTheButtonChoosesOne() {
+    resume("Pick a source", null)
+    app {
+      onNodeWithContentDescription("Pick a source, chapter null").performClick()
+      waitForIdle()
+      onNodeWithText("Sources (2)").assertExists()
+    }
+    assertEquals(emptyList(), reader.asked)
+  }
+
+  @Test
+  fun aRowOpensAndTheNextOneSaysSo() {
+    sources.switchTo("A")
+    resume()
+    app {
+      onNode(hasText("Next") and hasText("Chapter 2")).assertExists()
+      onNodeWithText("Chapter 3").performClick()
+    }
+    assertEquals(listOf("open /3"), reader.asked)
+  }
+
+  @Test
+  fun theRowBeingReadSaysItsPageAndCanForgetIt() {
+    sources.switchTo("A")
+    resume(page = "Page 8 of 40")
+    app {
+      onNodeWithText("Sep 2, 2025 · Page 8 of 40").performTouchInput { longClick() }
+      waitForIdle()
+      onNodeWithText("Clear page progress").performClick()
+      waitForIdle()
+      onNodeWithText("Chapter 3").performTouchInput { longClick() }
+      waitForIdle()
+      onNodeWithText("Clear page progress").assertDoesNotExist()
+    }
+    assertEquals("clearPage", reader.asked.first())
   }
 }

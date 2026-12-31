@@ -46,6 +46,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.anipoex.shared.reader.Reader
+import com.anipoex.shared.reader.Resume
 import com.anipoex.shared.sources.ChapterRow
 import com.anipoex.shared.sources.Notice
 import com.anipoex.shared.sources.Remedy
@@ -58,12 +60,14 @@ import com.anipoex.shared.sources.isRead
 import com.anipoex.ui.library.GUTTER
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_drop_down
+import com.anipoex.ui.resources.cancel
 import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.extension
 import com.anipoex.ui.resources.keyboard_arrow_down
 import com.anipoex.ui.resources.language
 import com.anipoex.ui.resources.replay
 import com.anipoex.ui.shell.ActionGroup
+import com.anipoex.ui.shell.ActionMenu
 import com.anipoex.ui.shell.Choice
 import com.anipoex.ui.shell.Message
 import com.anipoex.ui.shell.open
@@ -75,6 +79,8 @@ internal fun LazyListScope.chapters(
   state: SourcesState,
   total: Int?,
   sources: Sources,
+  reader: Reader,
+  resume: Resume?,
   seasons: Set<SeasonPart>,
   onSeason: (SeasonPart) -> Unit,
   onOffset: (String) -> Unit,
@@ -94,15 +100,15 @@ internal fun LazyListScope.chapters(
     }
   }
   if (state.next.isNotEmpty()) {
-    season("Next season", SeasonPart.Next, state.next, SeasonPart.Next in seasons, onSeason)
+    season("Next season", SeasonPart.Next, state.next, SeasonPart.Next in seasons, reader, onSeason)
     item("chapters-apart", "apart") { Spacer(Modifier.height(APART)) }
   }
   itemsIndexed(state.chapters, { _, it -> "chapter-${it.id}" }, { _, _ -> "chapter" }) { index, it ->
-    Chapter(it, isRead(state.progress, it.number), index, state.chapters.size)
+    Chapter(it, isRead(state.progress, it.number), index, state.chapters.size, reader, resume)
   }
   if (state.earlier.isNotEmpty()) {
     if (state.chapters.isNotEmpty()) item("chapters-before", "apart") { Spacer(Modifier.height(APART)) }
-    season("Earlier seasons", SeasonPart.Earlier, state.earlier, SeasonPart.Earlier in seasons, onSeason)
+    season("Earlier seasons", SeasonPart.Earlier, state.earlier, SeasonPart.Earlier in seasons, reader, onSeason)
   }
   state.notice?.let { item("chapters-notice", "notice") { Said(it, state, sources, onChoose) } }
   if (state.loading) item("chapters-loading", "loading") { Loading() }
@@ -117,6 +123,7 @@ private fun LazyListScope.season(
   part: SeasonPart,
   chapters: List<ChapterRow>,
   open: Boolean,
+  reader: Reader,
   onToggle: (SeasonPart) -> Unit,
 ) {
   val count = if (open) chapters.size + 1 else 1
@@ -142,7 +149,7 @@ private fun LazyListScope.season(
   }
   if (open)
     itemsIndexed(chapters, { _, it -> "chapter-${it.id}" }, { _, _ -> "chapter" }) { index, it ->
-      Chapter(it, read = part == SeasonPart.Earlier, index + 1, count)
+      Chapter(it, read = part == SeasonPart.Earlier, index + 1, count, reader)
     }
 }
 
@@ -170,21 +177,42 @@ private fun LazyItemScope.Loading() {
   Box(Modifier.fillParentMaxHeight().fillMaxWidth().padding(GUTTER), Alignment.TopCenter) { LoadingIndicator() }
 }
 
+/** A tap opens it; the one with a page kept has a menu to forget it. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LazyItemScope.Chapter(chapter: ChapterRow, read: Boolean, index: Int, count: Int) {
+private fun LazyItemScope.Chapter(
+  chapter: ChapterRow,
+  read: Boolean,
+  index: Int,
+  count: Int,
+  reader: Reader,
+  resume: Resume? = null,
+) {
   val dim = if (read) Modifier.alpha(0.64f) else Modifier
-  SegmentedListItem(
-    ListItemDefaults.segmentedShapes(index, count),
-    Modifier.animateItem().semantics(mergeDescendants = true) {},
-    // An empty slot still takes a line and lifts the title off centre.
-    supportingContent = if (chapter.date.isEmpty()) null else ({ Text(chapter.date, dim) }),
-    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-  ) {
-    Row(dim, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-      if (read) Icon(painterResource(Res.drawable.check), "Read", Modifier.size(16.dp), MaterialTheme.colorScheme.primary)
-      Text(chapter.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+  val page = resume?.page?.takeIf { resume.reading == chapter.id }
+  val about = listOfNotNull(chapter.date.ifEmpty { null }, page).joinToString(" · ")
+  var menu by remember { mutableStateOf(false) }
+  val onMenu = { menu = true }.takeIf { page != null }
+  Box(Modifier.animateItem().then(if (onMenu == null) Modifier else Modifier.onRightClick(onMenu))) {
+    SegmentedListItem(
+      onClick = { reader.open(chapter.id) },
+      shapes = ListItemDefaults.segmentedShapes(index, count),
+      modifier = Modifier.semantics { role = Role.Button },
+      onLongClick = onMenu,
+      onLongClickLabel = "Show actions".takeIf { onMenu != null },
+      // An empty slot still takes a line and lifts the title off centre.
+      supportingContent = if (about.isEmpty()) null else ({ Text(about, dim) }),
+      trailingContent = if (resume?.chapter?.id == chapter.id) ({ Pill("Next", Tone.Good) }) else null,
+      colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+      Row(dim, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        val tint = MaterialTheme.colorScheme.primary
+        if (read) Icon(painterResource(Res.drawable.check), "Read", Modifier.size(16.dp), tint)
+        Text(chapter.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      }
     }
+    val clear = Choice("Clear page progress", Res.drawable.cancel) { reader.clearPage() }
+    ActionMenu(menu, { menu = false }, listOf(clear))
   }
 }
 

@@ -60,6 +60,8 @@ fun main() {
     Window(
       onCloseRequest = {
         open = false
+        // First, so that what it keeps is sent too.
+        anipoex.reader.left()
         scope.launch {
           withTimeoutOrNull(5.seconds) { anipoex.sync.left().join() }
           exitApplication()
