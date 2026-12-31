@@ -3,12 +3,32 @@ import SwiftUI
 
 struct SyncSettingsSections: View {
   let model: SyncModel
+  let chooseFolder: @MainActor () -> Void
 
   var body: some View {
     let state = model.state
     Section {
       if let account = state.account {
         GitHubRow(account: account, state: state, sync: model.sync)
+      } else {
+        LabeledContent {
+          Button(app: "Connect") { _ = model.sync.connect() }
+        } label: {
+          Text("GitHub")
+          Text("Not connected").font(.app(.footnote))
+        }
+      }
+      if let folder = state.folder {
+        FolderRow(folder: folder, sync: model.sync, choose: chooseFolder)
+      } else {
+        LabeledContent {
+          Button(app: "Choose", action: chooseFolder)
+        } label: {
+          Text("Folder")
+          Text("iCloud Drive, OneDrive or any synced folder").font(.app(.footnote))
+        }
+      }
+      if state.connected {
         MenuPicker(
           title: "Check for changes", note: SyncKt.SYNC_MINUTES_NOTE,
           value: SyncKt.syncMinutesLabel(minutes: state.minutes),
@@ -17,13 +37,6 @@ struct SyncSettingsSections: View {
           ForEach(SyncKt.syncMinutes.map(\.int32Value), id: \.self) {
             Text(SyncKt.syncMinutesLabel(minutes: $0)).tag($0)
           }
-        }
-      } else {
-        LabeledContent {
-          Button(app: "Connect") { _ = model.sync.connect() }
-        } label: {
-          Text("GitHub")
-          Text("Not connected").font(.app(.footnote))
         }
       }
     } header: {
@@ -74,42 +87,87 @@ private struct GitHubRow: View {
   let account: SyncAccount
   let state: SyncState
   let sync: any Sync
+
+  var body: some View {
+    SyncRow(
+      title: account.login, status: state.status(), failed: state.problem != nil, busy: state.busy,
+      leaving: SyncKt.disconnecting(), leave: { _ = sync.disconnect() }
+    ) {
+      Avatar(name: account.login, url: account.avatarUrl)
+    } extra: {
+      if state.revoked && !state.busy {
+        Button(app: "Reconnect") { _ = sync.connect() }.buttonStyle(.borderless)
+      }
+    } actions: { ask in
+      Button("Sync now", systemImage: "arrow.clockwise") { _ = sync.now() }.disabled(state.busy)
+      if let gist = account.gistUrl.flatMap(URL.init(string:)) {
+        Link(destination: gist) { Label("Open gist on GitHub", systemImage: "arrow.up.right.square") }
+      }
+      Button("Disconnect", systemImage: "icloud.slash", role: .destructive, action: ask)
+    }
+  }
+}
+
+private struct FolderRow: View {
+  let folder: SyncFolder
+  let sync: any Sync
+  let choose: @MainActor () -> Void
+
+  var body: some View {
+    SyncRow(
+      title: folder.name, status: folder.status(), failed: folder.problem != nil, busy: folder.busy,
+      leaving: SyncKt.stoppingFolder(), leave: { _ = sync.stopFolder() }
+    ) {
+      // As wide as the avatar above it, so the names line up.
+      Image(systemName: "folder").foregroundStyle(.secondary).frame(width: 40).accessibilityHidden(true)
+    } extra: {
+    } actions: { ask in
+      Button("Sync now", systemImage: "arrow.clockwise") { _ = sync.now() }.disabled(folder.busy)
+      Button("Change folder", systemImage: "folder", action: choose)
+      Button("Stop syncing", systemImage: "icloud.slash", role: .destructive, action: ask)
+    }
+  }
+}
+
+/// What it syncs through, how that goes and its menu, also in a long press.
+private struct SyncRow<Lead: View, Extra: View, Actions: View>: View {
+  let title: String
+  let status: String
+  let failed: Bool
+  let busy: Bool
+  let leaving: Confirm
+  let leave: () -> Void
+  @ViewBuilder let lead: Lead
+  @ViewBuilder let extra: Extra
+  @ViewBuilder let actions: (_ askToLeave: @escaping () -> Void) -> Actions
   @State private var asking: Confirm?
 
   var body: some View {
     HStack(spacing: 12) {
-      Avatar(name: account.login, url: account.avatarUrl)
+      lead
       VStack(alignment: .leading, spacing: 8) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(account.login)
-          Text(state.status()).font(.app(.footnote))
-            .foregroundStyle(state.busy || state.problem == nil ? Color.secondary : .red)
+          Text(title)
+          Text(status).font(.app(.footnote))
+            .foregroundStyle(busy || !failed ? Color.secondary : .red)
             .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
         // Beside it, an iPhone leaves the problem a few letters a line.
-        if state.revoked && !state.busy {
-          Button(app: "Reconnect") { _ = sync.connect() }.buttonStyle(.borderless)
-        }
+        extra
       }
       Spacer(minLength: 0)
-      if state.busy {
+      if busy {
         ProgressView().controlSize(.small).accessibilityLabel("Syncing")
       }
-      RowMenu(title: "Actions for \(account.login)") { actions }
+      RowMenu(title: "Actions for \(title)") { menu }
     }
     .contentShape(.rect)
-    .contextMenu { actions.labelStyle(.titleAndIcon) }
-    .ask($asking) { _ = sync.disconnect() }
+    .contextMenu { menu.labelStyle(.titleAndIcon) }
+    .ask($asking, onConfirm: leave)
   }
 
-  @ViewBuilder private var actions: some View {
-    Button("Sync now", systemImage: "arrow.clockwise") { _ = sync.now() }.disabled(state.busy)
-    if let gist = account.gistUrl.flatMap(URL.init(string:)) {
-      Link(destination: gist) { Label("Open gist on GitHub", systemImage: "arrow.up.right.square") }
-    }
-    Button("Disconnect", systemImage: "icloud.slash", role: .destructive) { asking = SyncKt.disconnecting() }
-  }
+  private var menu: some View { actions { asking = leaving } }
 }
 
 private struct DeviceRow: View {

@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import Shared
 
@@ -16,6 +17,14 @@ final class SyncModel {
     state = sync.state.value as! SyncState
     WatchKt.watch(sync) { [weak self] in self?.state = $0 }
     WatchKt.watchSaid(sync) { [weak self] in self?.said = Said(text: $0, undo: nil) }
+  }
+
+  func use(_ folder: Result<URL, any Error>) {
+    do {
+      _ = sync.useFolder(picked: try BookmarkedFolders.shared.location(url: folder.get()))
+    } catch {
+      said = Said(text: SyncKt.SYNC_FOLDER_FAILED, undo: nil)
+    }
   }
 
   #if os(iOS)

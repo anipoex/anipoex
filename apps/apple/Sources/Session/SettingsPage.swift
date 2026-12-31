@@ -7,6 +7,7 @@ struct SettingsPage: View {
   let library: LibraryModel
   let sources: SourceSettingsModel
   let sync: SyncModel
+  @State private var choosing = false
 
   var body: some View {
     Form {
@@ -34,10 +35,11 @@ struct SettingsPage: View {
           }
         }
       }
-      SyncSettingsSections(model: sync)
+      SyncSettingsSections(model: sync) { choosing = true }
       SourceSettingsSections(model: sources)
     }
     .formStyle(.grouped)
+    .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder], onCompletion: sync.use)
   }
 }
 
