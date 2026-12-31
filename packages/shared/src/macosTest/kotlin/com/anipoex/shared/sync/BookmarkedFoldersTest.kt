@@ -11,6 +11,7 @@ import okio.FileSystem
 import okio.SYSTEM
 import platform.Foundation.NSURL
 
+/** Only on the Mac: Gradle leaves the simulator off, and there no file is coordinated. */
 class BookmarkedFoldersTest {
   private val name = "anipoex-pins.aaaa.json"
   private val disk = FileSystem.SYSTEM
