@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-31
+
+* **The native apps search AniList's catalog**: from Home, with the same filters, sorts, recent searches and community figures on the cards as before. *For you* and Home's sections come later. Updated [MangaSearch](operations/manga-search.md), [Search history](stores/search-history.md), [Community stats](concepts/community-stats.md) and [SaveMangaTracking](operations/save-manga-tracking.md).
+
 ## 2026-12-30
 
 * **The native apps have a reader**: it keeps the page of each manga, saves the progress at the end of a chapter with Undo, and goes on to the next one, with the same rules as before. What was read offline only ever raises the progress on AniList. Home's *Continue reading* and downloads come later. Updated [Reading positions](stores/reading-positions.md), [Reader pages](stores/reader-pages.md), [Chapter](concepts/chapter.md), [Continue reading](concepts/continue-reading.md), [Pending entries](stores/pending-progress.md) and [Season offsets](stores/season-offsets.md).

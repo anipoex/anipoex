@@ -66,7 +66,7 @@ review on AniList. The first 3 come with the detail; the rest load 10 at a time 
 
 ## In the native apps
 
-The detail's cover opens the same figures and shares, in a popover on Apple's systems and a
-sheet on the others, and no cover card shows them yet. Under the facts, or beside them in a
-wide window, the switch has Discussions and Reviews and opens on Reviews, until those apps
-list chapters. The tab isn't part of an address.
+The search's cards show the same figures in the same places, with a rising line for most
+popular; short of room, the rank loses its glyph before it gives way. The detail's cover
+opens the same figures and shares, in a popover on Apple's systems and a sheet on the others.
+Its switch has the same three lists, Chapters first, and the tab isn't part of an address.

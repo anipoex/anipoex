@@ -17,3 +17,6 @@ Key `search-history`: a list of strings, newest first. Default empty.
 - **Suggested** while typing on Home: the entries that contain the draft, ignoring case;
   none for an empty draft. *Clear* empties the list.
 - Stays on the device; never sent to AniList.
+
+The native apps keep the same list under the same key. *Clear recent searches* is their
+*Clear* on Apple's systems.

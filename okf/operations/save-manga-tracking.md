@@ -52,5 +52,7 @@ with these differences:
 - A refusal is said inside the sheet while it is open.
 - Select mode sends one save per manga, one after another. Refusals are said once at the
   end, with how many, and wait in Settings.
+- *Add to Planning* is in the menu of the search's cards, which stay where they are. Undo does
+  nothing once the entry has changed again.
 - An entry created or deleted makes the app ask for the
   [library](manga-list.md) again.
