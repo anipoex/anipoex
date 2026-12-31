@@ -27,7 +27,7 @@ final class AppModel {
       store: KeychainTokenStore("anilist_access_token"), gitHubStore: KeychainTokenStore("github_access_token"),
       saved: SavedDefaults(),
       clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE, folder: folder.path(percentEncoded: false),
-      engine: AppEngine(), deviceName: deviceName, deviceKind: deviceKind)
+      engine: AppEngine(), folders: BookmarkedFolders.shared, deviceName: deviceName, deviceKind: deviceKind)
     session = SessionModel(session: anipoex.session)
     library = LibraryModel(library: anipoex.library, scan: anipoex.libraryScan, options: anipoex.listOptions)
     detail = DetailModel(details: anipoex.details)

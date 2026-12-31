@@ -13,9 +13,12 @@ const val SYNC_NOTE = "Settings, sources and scans sync across your devices."
 /** Over [SyncState.moments]. */
 const val SYNC_HELP = "When it syncs"
 
+/** Before one is chosen. */
+const val SYNC_FOLDER_NOTE = "iCloud Drive, OneDrive or any synced folder"
+
 const val SYNC_MINUTES_NOTE = "How often an open app looks for changes"
 
-/** Between looks at the gist while the app is open; 0 is never. */
+/** Between looks for changes while the app is open; 0 is never. */
 val syncMinutes = listOf(0, 1, 5, 15)
 
 fun syncMinutesLabel(minutes: Int) = if (minutes == 0) "Off" else "$minutes min"
@@ -26,6 +29,16 @@ fun disconnecting() =
     "This device stops syncing, and its files leave the gist once the other devices have its changes. " +
       "Its data stays here.",
     confirm = "Disconnect",
+    cancel = "Cancel",
+    destructive = true,
+  )
+
+fun stoppingFolder() =
+  Confirm(
+    "Stop syncing through this folder?",
+    "This device stops reading and writing it, and its files leave once the other devices have its changes. " +
+      "Its data stays here.",
+    confirm = "Stop",
     cancel = "Cancel",
     destructive = true,
   )
@@ -45,7 +58,7 @@ data class SyncAccount(val login: String, val avatarUrl: String?, val gistUrl: S
 /** While the user types [code] at [address]; null until GitHub gives it. */
 data class Connecting(val code: String? = null, val address: String? = null, val problem: String? = null)
 
-/** One that syncs with the same gist. */
+/** One that syncs through the same gist or folder. */
 data class SyncedDevice(
   val id: String,
   val title: String,
@@ -64,6 +77,19 @@ data class SyncedDevice(
     ).joinToString(" · ").ifEmpty { null }
 }
 
+/** The folder the user chose, by its own [name]. */
+data class SyncFolder(
+  val name: String,
+  val busy: Boolean = false,
+  val problem: String? = null,
+  internal val lastSync: Long? = null,
+) {
+  fun status(): String = status(nowMs())
+
+  internal fun status(now: Long) = status(busy, problem, "", lastSync, now)
+}
+
+/** Of the gist, but for its [folder], which works with or without one. */
 data class SyncState(
   /** Null while it isn't connected. */
   val account: SyncAccount? = null,
@@ -79,7 +105,14 @@ data class SyncState(
   val devices: List<SyncedDevice> = emptyList(),
   val connecting: Connecting? = null,
   internal val lastSync: Long? = null,
+  val folder: SyncFolder? = null,
+  /** A computer notices by itself what another device leaves in the folder. */
+  internal val watches: Boolean = false,
 ) {
+  /** Through anything. */
+  val connected
+    get() = account != null || folder != null
+
   fun status(): String = status(nowMs())
 
   val moments: String
@@ -89,24 +122,30 @@ data class SyncState(
           "When the app opens or comes back",
           "A few seconds after a change",
           "When the connection comes back",
+          "When a file in the folder changes".takeIf { watches && folder != null },
           "Every $minutes min while it's open".takeIf { minutes > 0 },
         )
       return all.joinToString("\n") { "• $it" } +
-        "\n\nEach device writes its own files to the gist, and for each item the newest change wins. " +
+        "\n\nEach device writes its own files to the gist or folder, and for each item the newest change wins. " +
         "A change made offline goes out on the next sync."
     }
 
-  internal fun status(now: Long): String =
-    when {
-      busy -> "Syncing…"
-      problem != null -> problem
-      waiting.isNotEmpty() -> "Waiting for connection · $waiting"
-      lastSync != null -> "Synced ${ago(lastSync, now)}"
-      else -> "Not synced yet"
-    }
+  internal fun status(now: Long) = status(busy, problem, waiting, lastSync, now)
 }
 
-/** What this user chose, the same on every device, through a gist of theirs. Call it from the main thread. */
+private fun status(busy: Boolean, problem: String?, waiting: String, lastSync: Long?, now: Long): String =
+  when {
+    busy -> "Syncing…"
+    problem != null -> problem
+    waiting.isNotEmpty() -> "Waiting for connection · $waiting"
+    lastSync != null -> "Synced ${ago(lastSync, now)}"
+    else -> "Not synced yet"
+  }
+
+/**
+ * What this user chose, the same on every device, through a gist of theirs, a
+ * folder another app keeps in sync, or both. Call it from the main thread.
+ */
 interface Sync {
   val state: StateFlow<SyncState>
 
@@ -120,6 +159,12 @@ interface Sync {
 
   /** What is here stays. */
   fun disconnect(): Job
+
+  /** One the user picked, as this system saves it. What it had goes on in the last one, if any. */
+  fun useFolder(location: String): Job
+
+  /** What is here stays. */
+  fun stopFolder(): Job
 
   /** After the one running, if any. */
   fun now(): Job

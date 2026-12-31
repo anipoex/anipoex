@@ -55,6 +55,10 @@ class SyncSettingsTest {
 
       override fun disconnect() = ask("disconnect")
 
+      override fun useFolder(location: String) = ask("use $location")
+
+      override fun stopFolder() = ask("stop folder")
+
       override fun now() = ask("now")
 
       override fun every(minutes: Int) {

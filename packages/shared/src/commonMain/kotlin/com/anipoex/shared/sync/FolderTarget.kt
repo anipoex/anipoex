@@ -22,8 +22,11 @@ internal class FolderTarget(private val folder: SharedFolder, private val worker
     return versions.keys.toList()
   }
 
-  /** The other devices' files, to notice when one changes. */
-  suspend fun others(device: String) = files().filterKeys { !it.endsWith(".$device.json") }
+  /** Whether another device's file changed since the last list. */
+  suspend fun hasNews(device: String): Boolean {
+    fun Map<String, String?>.others() = filterKeys { !it.endsWith(".$device.json") }
+    return files().others() != versions.others()
+  }
 
   private suspend fun files() =
     attempt("The folder can't be opened. Choose it again.") {

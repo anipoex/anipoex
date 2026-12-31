@@ -21,6 +21,7 @@ import com.anipoex.shared.Anipoex
 import com.anipoex.shared.Env
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.sync.DeviceKind
+import com.anipoex.shared.sync.PathFolders
 import com.anipoex.ui.AnipoexApp
 import com.anipoex.ui.Shortcut
 import java.awt.Desktop
@@ -45,6 +46,7 @@ fun main() {
       Env.ANILIST_CLIENT_ID_WEB,
       appData.path,
       extensionEngine(),
+      PathFolders,
       "Windows PC",
       DeviceKind.Computer,
     )

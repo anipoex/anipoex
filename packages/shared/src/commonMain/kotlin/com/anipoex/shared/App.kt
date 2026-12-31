@@ -32,9 +32,10 @@ import com.anipoex.shared.sources.SourceSettings
 import com.anipoex.shared.sources.SourceStore
 import com.anipoex.shared.sources.Sources
 import com.anipoex.shared.sync.DeviceKind
-import com.anipoex.shared.sync.GistSync
+import com.anipoex.shared.sync.Folders
 import com.anipoex.shared.sync.Stamps
 import com.anipoex.shared.sync.Sync
+import com.anipoex.shared.sync.TargetsSync
 import com.anipoex.shared.sync.http
 import com.anipoex.shared.tracking.ListStatus
 import kotlin.time.Duration.Companion.seconds
@@ -53,6 +54,7 @@ class Anipoex(
   clientId: String,
   folder: String,
   engine: Engine,
+  folders: Folders,
   /** What the user's other devices call this one. */
   deviceName: String,
   deviceKind: DeviceKind,
@@ -109,7 +111,7 @@ class Anipoex(
   private val synced = sourceStore.tables + settings.table + installed.wanted
   private val stamps = Stamps(Files(folder.toPath() / "sync"), synced, scope)
   val sync: Sync =
-    GistSync(
+    TargetsSync(
       http(),
       Env.GITHUB_CLIENT_ID,
       gitHubStore,
@@ -117,6 +119,7 @@ class Anipoex(
       settings,
       synced,
       stamps,
+      folders,
       deviceName,
       deviceKind,
       scope,

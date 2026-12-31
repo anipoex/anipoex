@@ -28,6 +28,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -49,11 +50,21 @@ private val GAP = 1.minutes
 /** There is no news of a connection that returns: it is tried again. */
 private val OFFLINE_RETRY = 1.minutes
 
-@Serializable private class Last(val lastSync: Long? = null, val devices: List<SyncDevice> = emptyList())
+private const val FAILED = "The sync failed"
+
+/** How soon a computer notices another device's file. */
+private val LOOK = 5.seconds
+
+@Serializable
+private class Last(
+  val lastSync: Long? = null,
+  val devices: List<SyncDevice> = emptyList(),
+  val folderSync: Long? = null,
+)
 
 private val json = Json { ignoreUnknownKeys = true }
 
-internal class GistSync(
+internal class TargetsSync(
   http: Http,
   clientId: String,
   private val tokens: TokenStore,
@@ -61,6 +72,7 @@ internal class GistSync(
   private val settings: Settings,
   tables: List<SyncTable<*>>,
   private val stamps: Stamps,
+  private val folders: Folders,
   name: String,
   kind: DeviceKind,
   private val scope: CoroutineScope,
@@ -73,13 +85,20 @@ internal class GistSync(
   private val me = ThisDevice(deviceId(), name, kind)
   private val tables = SyncTables(tables, stamps, me, clock)
 
-  private val mutableState = MutableStateFlow(SyncState(minutes = chosenMinutes()))
+  private val mutableState =
+    MutableStateFlow(SyncState(minutes = chosenMinutes(), watches = kind == DeviceKind.Computer))
   override val state: StateFlow<SyncState> = mutableState
   private val mutableSaid = MutableSharedFlow<String>(extraBufferCapacity = 4)
   override val said: Flow<String> = mutableSaid
 
   private var account: GitHubAccount? = read(ACCOUNT)
-  private var target: GistTarget? = null
+  private var gist: GistTarget? = null
+  private val folder = MutableStateFlow<FolderTarget?>(null)
+  private val targets
+    get() = listOfNotNull(gist, folder.value)
+
+  /** As its files say; the state has how they are shown. */
+  private var devices = emptyList<SyncDevice>()
 
   /** Both write the same stores and files. */
   private val turn = Mutex()
@@ -90,29 +109,33 @@ internal class GistSync(
   private var lastRun = 0L
   private var pausedUntil = 0L
 
-  /** How many of the changes here the gist has. */
+  /** How many of the changes here every target has. */
   private var sent = 0
 
   init {
+    val last = read<Last>(STATE) ?: Last()
+    devices = last.devices
     account?.let { known ->
-      val last = read<Last>(STATE) ?: Last()
-      mutableState.update { it.copy(account = known.shown(), lastSync = last.lastSync, devices = last.devices.shown()) }
+      mutableState.update { it.copy(account = known.shown(), lastSync = last.lastSync) }
       val token = tokens.read()
       if (token == null) failed(SyncProblem(SyncProblem.Kind.Auth, "This device lost the GitHub sign-in"))
-      else target = target(token, known.gistId)
+      else gist = target(token, known.gistId)
+    }
+    chosenFolder()?.let { open(it, last.folderSync) }
+    if (state.value.connected) {
+      mutableState.update { it.copy(devices = devices.shown()) }
       now()
     }
     scope.launch { stamps.changes.collect { changed() } }
     scope.launch { stamps.changes.collect { if (offline.value) count() } }
     scope.launch {
-      state.map { it.lastSync }.distinctUntilChanged().filterNotNull().collect {
-        landed().forEach(mutableSaid::tryEmit)
-      }
+      state.map { listOfNotNull(it.lastSync, it.folder?.lastSync).maxOrNull() }.distinctUntilChanged().filterNotNull()
+        .collect { landed().forEach(mutableSaid::tryEmit) }
     }
     scope.launch {
       combine(state, inFront, offline) { state, front, offline ->
         val every = if (offline) OFFLINE_RETRY else state.minutes.minutes
-        every.takeIf { front && state.account != null && it.isPositive() }
+        every.takeIf { front && state.connected && it.isPositive() }
       }.distinctUntilChanged().collectLatest { every ->
         while (every != null) {
           delay(every)
@@ -120,12 +143,29 @@ internal class GistSync(
         }
       }
     }
+    if (kind == DeviceKind.Computer) scope.launch {
+      combine(folder, inFront) { folder, front -> folder.takeIf { front } }.collectLatest { folder ->
+        while (folder != null) {
+          delay(LOOK)
+          if (turn.withLock { folder.hasNews() }) now().join()
+        }
+      }
+    }
   }
+
+  /** One that can't be opened says so in the next sync. */
+  private suspend fun FolderTarget.hasNews() =
+    try {
+      hasNews(me.id)
+    } catch (_: SyncProblem) {
+      false
+    }
 
   /** What changes during the wait goes along; what changes in a sync is one more. */
   private suspend fun changed() {
-    if (target == null || stamps.changes.value == sent) return
-    delay(maxOf(PAUSE, (lastRun - clock()).milliseconds + GAP))
+    if (targets.isEmpty() || stamps.changes.value == sent) return
+    // Only GitHub has a limit.
+    delay(if (gist == null) PAUSE else maxOf(PAUSE, (lastRun - clock()).milliseconds + GAP))
     if (stamps.changes.value != sent) now().join()
   }
 
@@ -146,35 +186,68 @@ internal class GistSync(
         }
         .also { waiting = it }
 
-  /** Whether it landed. */
-  private suspend fun sync(): Boolean {
-    val target = target ?: return false
-    if (clock() < pausedUntil) return false
+  /** Those where it landed. One after the other: both write the same stores. */
+  private suspend fun sync(): Set<SyncTarget> {
     lastRun = clock()
+    val changes = stamps.catchUp()
+    val outcomes = buildMap {
+      gist?.let { gist -> syncGist(gist)?.let { put(gist, it) } }
+      folder.value?.let { folder -> syncFolder(folder)?.let { put(folder, it) } }
+    }
+    val all = outcomes.size == targets.size
+    if (all) sent = changes
+    if (outcomes.isNotEmpty()) {
+      // One that failed keeps those last seen, or they would leave the list.
+      val seen = outcomes.values.flatMap { it.devices } + if (all) emptyList() else devices
+      keep(seen.groupBy { it.id }.values.map { same -> same.maxBy { it.lastChange } })
+    }
+    return outcomes.keys
+  }
+
+  private suspend fun syncGist(gist: SyncTarget): Outcome? {
+    if (clock() < pausedUntil) return null
     mutableState.update { it.copy(busy = true) }
-    try {
-      val changes = stamps.catchUp()
-      val first = state.value.lastSync == null
-      val outcome = tables.sync(target, first)
-      sent = changes
+    return try {
+      val outcome = merge(gist, first = state.value.lastSync == null)
       offline.value = false
-      keep(Last(clock(), outcome.devices))
-      mutableState.update { it.copy(problem = null, revoked = false, waiting = "") }
-      if (first) {
-        val others = outcome.devices.count { it.id != me.id }
-        val merged = "Merged with ${plural(others, "device")} · ${plural(outcome.pulled, "change")}"
-        mutableSaid.tryEmit(if (others > 0) merged else "Sync is on")
-      }
-      return true
+      mutableState.update { it.copy(lastSync = clock(), problem = null, revoked = false, waiting = "") }
+      outcome
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (problem: Exception) {
       failed(problem)
       if (offline.value) count()
-      return false
+      null
     } finally {
       mutableState.update { it.copy(busy = false) }
     }
+  }
+
+  private suspend fun syncFolder(target: SyncTarget): Outcome? {
+    fun show(change: SyncFolder.() -> SyncFolder) = mutableState.update { it.copy(folder = it.folder?.change()) }
+    show { copy(busy = true) }
+    return try {
+      val outcome = merge(target, first = state.value.folder?.lastSync == null)
+      show { copy(lastSync = clock(), problem = null) }
+      outcome
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (problem: Exception) {
+      show { copy(problem = problem.message ?: FAILED) }
+      null
+    } finally {
+      show { copy(busy = false) }
+    }
+  }
+
+  private suspend fun merge(target: SyncTarget, first: Boolean): Outcome {
+    val outcome = tables.sync(target, first)
+    if (first) {
+      val others = outcome.devices.count { it.id != me.id }
+      val merged = "Merged with ${plural(others, "device")} · ${plural(outcome.pulled, "change")}"
+      mutableSaid.tryEmit(if (others > 0) merged else "Sync is on")
+    }
+    return outcome
   }
 
   private fun failed(problem: Exception) {
@@ -183,7 +256,7 @@ internal class GistSync(
     offline.value = known?.kind == SyncProblem.Kind.Offline
     mutableState.update {
       it.copy(
-        problem = if (offline.value) null else problem.message ?: "The sync failed",
+        problem = if (offline.value) null else problem.message ?: FAILED,
         revoked = known?.kind == SyncProblem.Kind.Auth,
       )
     }
@@ -211,9 +284,9 @@ internal class GistSync(
     if (!tokens.write(token)) {
       throw SyncProblem(SyncProblem.Kind.Other, "This device couldn't save the GitHub sign-in")
     }
-    if (found.gistId != account?.gistId) keep(Last())
+    if (found.gistId != account?.gistId) mutableState.update { it.copy(lastSync = null) }
     keep(found)
-    target = target(token, found.gistId)
+    gist = target(token, found.gistId)
     pausedUntil = 0
     mutableState.update { it.copy(connecting = null, problem = null, revoked = false) }
     now()
@@ -227,25 +300,63 @@ internal class GistSync(
   override fun disconnect(): Job =
     scope.launch {
       turn.withLock {
-        val landed = sync()
-        val files =
-          when (if (landed) retired(me.id) else null) {
-            true -> "are off it"
-            false -> "stay until the other devices sync its last changes"
-            null -> "couldn't be removed"
-          }
-        target = null
+        val files = leave(gist)
+        gist = null
         account = null
+        offline.value = false
         saved.write(ACCOUNT, "")
         val deleted = tokens.write(null)
-        mutableState.update { SyncState(minutes = it.minutes) }
+        mutableState.update { SyncState(minutes = it.minutes, folder = it.folder, watches = it.watches) }
+        keep(if (folder.value == null) emptyList() else devices)
         mutableSaid.tryEmit("Disconnected from the gist · this device's files $files")
         if (!deleted) mutableSaid.tryEmit("This device couldn't delete the saved GitHub sign-in")
       }
     }
 
+  override fun useFolder(location: String): Job =
+    scope.launch {
+      turn.withLock {
+        val last = chosenFolder()
+        choose(JsonPrimitive(location))
+        open(location, null)
+        if (last != null) folders.close(last, next = location)
+      }
+      now().join()
+    }
+
+  override fun stopFolder(): Job =
+    scope.launch {
+      turn.withLock {
+        val location = chosenFolder() ?: return@launch
+        val files = leave(folder.value)
+        folder.value = null
+        choose(JsonNull)
+        folders.close(location)
+        mutableState.update { it.copy(folder = null) }
+        keep(if (gist == null) emptyList() else devices)
+        mutableSaid.tryEmit("Stopped syncing through the folder · this device's files $files")
+      }
+    }
+
+  private fun open(location: String, lastSync: Long?) {
+    folder.value = FolderTarget(folders.open(location), stamps.worker)
+    mutableState.update { it.copy(folder = SyncFolder(folders.name(location), lastSync = lastSync)) }
+  }
+
+  private fun chosenFolder() = settings.section(DEVICE)["folder"]?.jsonPrimitive?.contentOrNull
+
+  private fun choose(folder: JsonPrimitive) = settings.patch(DEVICE, JsonObject(mapOf("folder" to folder)))
+
+  /** What becomes of this device's files there, to say. */
+  private suspend fun leave(target: SyncTarget?): String =
+    when (if (target in sync()) retired(me.id, target) else null) {
+      true -> "are off it"
+      false -> "stay until the other devices sync its last changes"
+      null -> "couldn't be removed"
+    }
+
   /** Null when it couldn't be known. */
-  private suspend fun retired(device: String): Boolean? =
+  private suspend fun retired(device: String, target: SyncTarget?): Boolean? =
     try {
       target?.let { tables.retire(device, it) }
     } catch (_: SyncProblem) {
@@ -255,9 +366,9 @@ internal class GistSync(
   override fun forget(device: SyncedDevice): Job =
     scope.launch {
       turn.withLock {
-        if (sync() && retired(device.id) == true) {
-          val last = read<Last>(STATE) ?: Last()
-          keep(Last(last.lastSync, last.devices.filter { it.id != device.id }))
+        val landed = sync()
+        if (targets.isNotEmpty() && targets.all { it in landed && retired(device.id, it) == true }) {
+          keep(devices.filter { it.id != device.id })
           mutableSaid.tryEmit("Forgot ${device.title}")
         } else {
           mutableSaid.tryEmit("${device.title} stays until this device has synced its last changes. Try again later.")
@@ -293,9 +404,11 @@ internal class GistSync(
     mutableState.update { it.copy(account = account.shown()) }
   }
 
-  private fun keep(last: Last) {
+  private fun keep(devices: List<SyncDevice>) {
+    this.devices = devices
+    mutableState.update { it.copy(devices = devices.shown()) }
+    val last = state.value.let { Last(it.lastSync, devices, it.folder?.lastSync) }
     saved.write(STATE, json.encodeToString(last))
-    mutableState.update { it.copy(lastSync = last.lastSync, devices = last.devices.shown()) }
   }
 
   private inline fun <reified T> read(key: String): T? =

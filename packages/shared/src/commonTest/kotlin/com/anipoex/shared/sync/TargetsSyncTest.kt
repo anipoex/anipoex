@@ -36,10 +36,27 @@ import okio.SYSTEM
 
 private const val START = 1_800_000_000_000
 
-/** When a device syncs, and what it says, on a pretend GitHub. */
-class GistSyncTest {
+/** When a device syncs, and what it says, on a pretend GitHub and pretend folders. */
+class TargetsSyncTest {
   private val web = FakeGitHub()
   private val folder = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sync-${Random.nextLong()}"
+
+  private val cloud =
+    object : Folders {
+      val all = mutableMapOf<String, FakeFolder>()
+      val closed = mutableListOf<String>()
+
+      override fun open(location: String) = all.getOrPut(location) { FakeFolder() }
+
+      override fun name(location: String) = "The $location"
+
+      override fun close(location: String, next: String?) {
+        if (location != next) closed += location
+      }
+    }
+
+  private val shared
+    get() = cloud.open("Cloud")
 
   private inner class Device(
     private val test: TestScope,
@@ -47,6 +64,7 @@ class GistSyncTest {
     val saved: Notes = Notes(),
     val tokens: MemoryStore = MemoryStore(null),
     val landed: suspend () -> List<String> = { emptyList() },
+    val kind: DeviceKind = DeviceKind.Phone,
   ) {
     private val worker = StandardTestDispatcher(test.testScheduler)
     val settings = Settings(saved)
@@ -56,7 +74,7 @@ class GistSyncTest {
     private val stamps = Stamps(Files(folder / name / "sync", worker = worker), tables, test.backgroundScope, clock)
     val sync =
       test.backgroundScope.let {
-        GistSync(web, "client", tokens, saved, settings, tables, stamps, name, DeviceKind.Phone, it, landed, clock)
+        TargetsSync(web, "client", tokens, saved, settings, tables, stamps, cloud, name, kind, it, landed, clock)
       }
     val said = mutableListOf<String>()
 
@@ -70,7 +88,9 @@ class GistSyncTest {
 
     suspend fun connected() = apply { sync.connect().join(); test.settle() }
 
-    fun relaunched() = Device(test, name, saved, tokens)
+    suspend fun inFolder(location: String = "Cloud") = apply { sync.useFolder(location).join(); test.settle() }
+
+    fun relaunched() = Device(test, name, saved, tokens, kind = kind)
   }
 
   private fun TestScope.settle() = runCurrent()
@@ -532,5 +552,247 @@ class GistSyncTest {
     val old = SyncedDevice("1", "Old", null, false, lastChange = START, older = true)
     assertEquals("On an older version · Changed 5 minutes ago", old.detail(START + 5.minutes.inWholeMilliseconds))
     assertNull(SyncedDevice("1", "New", null, false, lastChange = 0, older = false).detail(START))
+  }
+
+  private fun inCloud(device: Device, table: String = "chapter-offsets") =
+    shared.files.entries.find { (file, text) -> table in file && "\"${device.name}\"" in text }?.value.orEmpty()
+
+  @Test
+  fun aFolderAloneSyncsWithoutAnAccount() = runTest {
+    val mac = Device(this, "Mac").inFolder()
+    assertEquals(listOf("Sync is on"), mac.said)
+    mac.store.keepOffset(1, "a", 3)
+    delay(5.seconds)
+    val phone = Device(this).inFolder()
+    assertEquals(mapOf("a" to 3), phone.store.state.value.offsets(1))
+    assertEquals(listOf("Merged with 1 device · 1 change"), phone.said)
+    assertEquals("The Cloud", phone.state.folder?.name)
+    assertEquals("Synced just now", phone.state.folder?.status(START + currentTime))
+    assertTrue(phone.state.connected)
+    assertNull(phone.state.lastSync)
+    assertEquals(listOf("Phone", "Mac"), phone.state.devices.map { it.title })
+    assertEquals(emptyList(), web.calls)
+  }
+
+  @Test
+  fun whatAFolderBringsIsFinishedToo() = runTest {
+    var times = 0
+    val phone = Device(this, landed = { times++; emptyList() }).inFolder()
+    assertEquals(1, times)
+    delay(1.seconds)
+    phone.sync.now().join()
+    settle()
+    assertEquals(2, times)
+  }
+
+  @Test
+  fun anOpenedAppGoesOnWithItsFolder() = runTest {
+    val phone = Device(this).inFolder()
+    val last = phone.state.folder?.lastSync
+    delay(1.seconds)
+    shared.failures = 1
+    val again = phone.relaunched()
+    assertEquals(last, again.state.folder?.lastSync)
+    assertEquals(listOf("Phone"), again.state.devices.map { it.title })
+    assertEquals("The folder can't be opened. Choose it again.", again.state.folder?.problem)
+    again.sync.now().join()
+    assertNull(again.state.folder?.problem)
+    assertEquals(emptyList(), again.said, "it isn't the first merge")
+  }
+
+  @Test
+  fun aFolderHasNoMinuteBetweenWrites() = runTest {
+    val phone = Device(this).inFolder()
+    repeat(3) {
+      phone.store.keepOffset(it, "a", 3)
+      delay(6.seconds)
+      assertContains(inCloud(phone), "$it/a")
+    }
+  }
+
+  @Test
+  fun whatOneBringsReachesTheOther() = runTest {
+    val mac = Device(this, "Mac").inFolder()
+    val pc = Device(this, "PC").connected()
+    val phone = Device(this).inFolder().connected()
+    mac.store.keepOffset(1, "a", 3)
+    mac.sync.now().join()
+    pc.store.keepOffset(2, "a", 3)
+    pc.sync.now().join()
+    repeat(2) { phone.sync.now().join() }
+    mac.sync.now().join()
+    pc.sync.now().join()
+    for (device in listOf(mac, pc, phone))
+      assertEquals(setOf("1", "2"), device.store.state.value.offsets.keys, device.name)
+    assertEquals(setOf("Phone", "Mac", "PC"), phone.state.devices.map { it.title }.toSet())
+  }
+
+  @Test
+  fun aGistThatWaitsDoesntStopTheFolder() = runTest {
+    val phone = Device(this).inFolder().connected()
+    delay(1.seconds)
+    web.answer = offline
+    phone.store.keepOffset(1, "a", 3)
+    phone.sync.now().join()
+    assertContains(inCloud(phone), "1/a")
+    assertEquals("Waiting for connection · 1 chapter offset", phone.state.status())
+    assertNull(phone.state.folder?.problem)
+    web.answer = { null }
+    delay(1.minutes + 1.seconds)
+    assertContains(file(phone), "1/a")
+  }
+
+  @Test
+  fun aFolderThatFailsDoesntStopTheGist() = runTest {
+    Device(this, "Mac").inFolder().sync.every(0)
+    val phone = Device(this).inFolder().connected()
+    phone.store.keepOffset(1, "a", 3)
+    shared.failures = 1
+    phone.sync.now().join()
+    assertContains(file(phone), "1/a")
+    assertNull(phone.state.problem)
+    assertNotNull(phone.state.folder?.problem)
+    assertEquals(listOf("Phone", "Mac"), phone.state.devices.map { it.title }, "those last seen stay")
+    phone.sync.left().join()
+    assertContains(inCloud(phone), "1/a", message = "it still waits")
+  }
+
+  @Test
+  fun stoppingTheFolderGoesOnWithTheGist() = runTest {
+    val mac = Device(this, "Mac").inFolder()
+    val pc = Device(this, "PC").connected()
+    val phone = Device(this).inFolder().connected()
+    phone.store.keepOffset(1, "a", 3)
+    phone.sync.now().join()
+    for (other in listOf(mac, pc)) other.sync.now().join()
+    phone.sync.stopFolder().join()
+    settle()
+    assertEquals("Stopped syncing through the folder · this device's files are off it", phone.said.last())
+    assertEquals("", inCloud(phone))
+    assertContains(file(phone), "1/a")
+    assertNull(phone.state.folder)
+    assertNotNull(phone.state.account)
+    assertEquals(listOf("Cloud"), cloud.closed)
+    assertContains(phone.state.devices.map { it.title }, "PC")
+    phone.sync.now().join()
+    assertEquals(setOf("Phone", "PC"), phone.state.devices.map { it.title }.toSet())
+    mac.sync.left()
+    settle()
+    shared.asked.clear()
+    val again = phone.relaunched()
+    again.store.keepOffset(2, "a", 3)
+    delay(10.minutes)
+    assertEquals(emptyList(), shared.asked)
+  }
+
+  @Test
+  fun disconnectingGoesOnWithTheFolder() = runTest {
+    val phone = Device(this).inFolder().connected()
+    phone.sync.disconnect().join()
+    assertNull(phone.state.account)
+    assertEquals("The Cloud", phone.state.folder?.name)
+    phone.store.keepOffset(1, "a", 3)
+    delay(5.seconds)
+    assertContains(inCloud(phone), "1/a")
+    phone.sync.stopFolder().join()
+    assertEquals(SyncState(), phone.state)
+    assertEquals(SyncState(), phone.relaunched().state)
+  }
+
+  @Test
+  fun stoppingKeepsWhatNoOtherDeviceHas() = runTest {
+    Device(this, "Mac").inFolder()
+    val phone = Device(this).inFolder()
+    phone.store.keepOffset(1, "a", 3)
+    phone.sync.stopFolder().join()
+    settle()
+    assertContains(phone.said.last(), "stay until the other devices sync its last changes")
+    assertContains(inCloud(phone), "1/a")
+  }
+
+  @Test
+  fun anotherFolderIsAFirstMerge() = runTest {
+    val phone = Device(this).inFolder()
+    phone.store.keepOffset(1, "a", 3)
+    phone.sync.now().join()
+    phone.inFolder("Other")
+    assertEquals(listOf("Sync is on", "Sync is on"), phone.said)
+    assertEquals("The Other", phone.state.folder?.name)
+    assertTrue(cloud.open("Other").files.values.any { "1/a" in it })
+    assertContains(inCloud(phone), "1/a", message = "the last one keeps what it had")
+    assertEquals(listOf("Cloud"), cloud.closed)
+  }
+
+  @Test
+  fun forgettingADeviceTakesItOffBoth() = runTest {
+    val mac = Device(this, "Mac").inFolder().connected()
+    mac.store.keepOffset(1, "a", 3)
+    mac.sync.now().join()
+    val phone = Device(this).inFolder().connected()
+    phone.sync.forget(phone.state.devices.single { it.title == "Mac" }).join()
+    settle()
+    assertEquals("Forgot Mac", phone.said.last())
+    assertEquals("", inCloud(mac))
+    assertEquals("", file(mac))
+    assertEquals(listOf("Phone"), phone.state.devices.map { it.title })
+  }
+
+  @Test
+  fun aDeviceOffOnlyOneIsntForgotten() = runTest {
+    Device(this, "Mac").inFolder().connected()
+    val phone = Device(this).inFolder().connected()
+    shared.failures = 1
+    phone.sync.forget(phone.state.devices.single { it.title == "Mac" }).join()
+    settle()
+    assertContains(phone.said.last(), "Mac stays until")
+    assertEquals(2, phone.state.devices.size)
+  }
+
+  @Test
+  fun aComputerNoticesAnotherDevicesFile() = runTest {
+    val mac = Device(this, "Mac", kind = DeviceKind.Computer).inFolder()
+    assertContains(mac.state.moments, "When a file in the folder changes")
+    mac.sync.every(0)
+    val phone = Device(this).inFolder()
+    assertFalse("folder changes" in phone.state.moments)
+    phone.sync.every(0)
+    phone.store.keepOffset(1, "a", 3)
+    phone.sync.now().join()
+    delay(6.seconds)
+    assertEquals(mapOf("a" to 3), mac.store.state.value.offsets(1))
+    mac.store.keepOffset(2, "a", 3)
+    delay(20.seconds)
+    assertEquals(setOf("1"), phone.store.state.value.offsets.keys, "a phone waits for its next sync")
+  }
+
+  @Test
+  fun computersOnOneFolderComeToRest() = runTest {
+    val devices = listOf("Mac", "PC").map { Device(this, it, kind = DeviceKind.Computer).inFolder() }
+    devices.forEach { it.sync.every(0) }
+    devices[0].store.keepOffset(1, "a", 3)
+    delay(1.minutes)
+    assertEquals(mapOf("a" to 3), devices[1].store.state.value.offsets(1))
+    val before = devices.map { it.state.folder?.lastSync }
+    delay(1.days / 24)
+    assertEquals(before, devices.map { it.state.folder?.lastSync })
+    devices.forEach { it.sync.left() }
+    settle()
+    shared.asked.clear()
+    delay(1.days / 24)
+    assertEquals(emptyList(), shared.asked, "nor look while behind")
+  }
+
+  @Test
+  fun theFirstSyncWithAFolderJoinsTheRepositoriesToo() = runTest {
+    val repos = { names: String -> names.map { """{"baseUrl":"https://example.org/$it","name":"$it"}""" } }
+    val mac = Device(this, "Mac").inFolder()
+    mac.settings.patch("extensions", section("""{"repos":${repos("ab")}}"""))
+    mac.sync.now().join()
+    delay(1.days)
+    val phone = Device(this)
+    phone.settings.patch("extensions", section("""{"repos":${repos("b")}}"""))
+    settle()
+    phone.inFolder()
+    assertEquals(section("""{"repos":${repos("ba")}}"""), phone.settings.section("extensions"))
   }
 }

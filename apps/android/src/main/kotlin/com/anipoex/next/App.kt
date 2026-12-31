@@ -7,8 +7,11 @@ import anipoex.android.AndroidEngine
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.Env
 import com.anipoex.shared.sync.DeviceKind
+import com.anipoex.shared.sync.DocumentFolders
 
 class App : Application() {
+  val folders by lazy { DocumentFolders(this) }
+
   // Outlives the activity, which can be recreated while the browser is in front.
   val anipoex by lazy {
     Anipoex(
@@ -18,6 +21,7 @@ class App : Application() {
       Env.ANILIST_CLIENT_ID_NATIVE,
       filesDir.path,
       AndroidEngine(this),
+      folders,
       // As the user named it, not its model code.
       Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL,
       if (resources.configuration.smallestScreenWidthDp < 600) DeviceKind.Phone else DeviceKind.Tablet,

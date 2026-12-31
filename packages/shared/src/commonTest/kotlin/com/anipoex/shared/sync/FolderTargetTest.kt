@@ -6,7 +6,9 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -127,7 +129,16 @@ class FolderTargetTest {
   fun onlyOtherDevicesFilesAreNews() = runTest {
     folder.put(a, "1")
     folder.put(b, "1")
-    assertEquals(setOf(b), target().others("aaaa").keys)
+    val target = target()
+    target.list()
+    assertFalse(target.hasNews("aaaa"))
+    folder.put(a, "2")
+    assertFalse(target.hasNews("aaaa"))
+    folder.put(b, "2")
+    assertTrue(target.hasNews("aaaa"))
+    target.list()
+    folder.remove(b)
+    assertTrue(target.hasNews("aaaa"))
   }
 
   @Test
