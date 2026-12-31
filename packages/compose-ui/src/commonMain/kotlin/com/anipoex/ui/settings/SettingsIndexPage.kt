@@ -116,8 +116,9 @@ internal fun SettingsIndexPage(
           style = MaterialTheme.typography.titleSmall,
         )
       }
-      itemsIndexed(group.pages, { _, it -> it }) { index, it ->
-        Row(it, index, group.pages.size, it.title, values[it]?.ifEmpty { null } ?: it.note)
+      val pages = group.pages(session is SessionState.SignedIn)
+      itemsIndexed(pages, { _, it -> it }) { index, it ->
+        Row(it, index, pages.size, it.title, values[it]?.ifEmpty { null } ?: it.note)
       }
     }
   }

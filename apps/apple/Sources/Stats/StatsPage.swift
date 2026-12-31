@@ -21,6 +21,9 @@ struct StatsPage: View {
   let onOpen: @MainActor (Int32) -> Void
   @State private var narrow = false
   @Environment(\.dynamicTypeSize) private var letters
+  #if os(iOS)
+    @Environment(\.scenePhase) private var phase
+  #endif
 
   var body: some View {
     let state = model.state
@@ -32,6 +35,13 @@ struct StatsPage: View {
           Text(state.stats?.range ?? " ").font(.app(.subheadline)).foregroundStyle(.secondary)
           Segments(name: "Period", labels: Period.entries.map(\.name), picked: period)
         }
+        if let notice = state.notice {
+          HStack {
+            Text(notice).font(.app(.subheadline)).foregroundStyle(.secondary)
+            Spacer()
+            Button(app: "Try again", font: .app(.subheadline)) { model.stats.retry_() }
+          }
+        }
         if let stats = state.stats {
           StatsFigures(all: stats.kpis, compact: compact)
           Chapters(stats: stats, period: state.period, compact: compact)
@@ -40,6 +50,7 @@ struct StatsPage: View {
         }
         Genres(genres: state.genres, failed: state.failed, compact: compact) { model.stats.retry_() }
         if let recent = state.recent, !recent.isEmpty { Recent(rows: recent, compact: compact, onOpen: onOpen) }
+        if state.listFailed { Missing(failed: true, title: "Couldn't load your list") { model.stats.retry_() } }
         if let page = state.page.flatMap(URL.init(string:)) {
           Link(destination: page) {
             Label("Full stats on AniList", systemImage: "arrow.up.right").font(.app(.body)).foregroundStyle(.tint)
@@ -54,6 +65,14 @@ struct StatsPage: View {
     .onGeometryChange(for: Bool.self, of: { $0.size.width < 340 }) { narrow = $0 }
     .modifier(WhileShown(start: model.look))
     .onAppear { model.stats.opened() }
+    // Back in front it may be another day.
+    #if os(macOS)
+      .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+        model.stats.opened()
+      }
+    #else
+      .onChange(of: phase) { if phase == .active { model.stats.opened() } }
+    #endif
   }
 
   private var period: Binding<Int?> {
@@ -186,7 +205,8 @@ struct Tinted: View {
   let color: Color
 
   var body: some View {
-    Text(text).font(.app(.caption, .semibold)).foregroundStyle(color).fixedSize()
+    // Over its own wash, the plain color falls to 2:1; this much ink leaves 5:1.
+    Text(text).font(.app(.caption, .semibold)).foregroundStyle(color.mix(with: .primary, by: 0.35)).fixedSize()
       .padding(.horizontal, 7)
       .padding(.vertical, 2)
       .background(color.opacity(0.16), in: .rect(cornerRadius: 8))

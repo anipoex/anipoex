@@ -12,6 +12,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.anipoex.shared.stats.StatsState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,6 +72,46 @@ class StatsPageTest {
     onNodeWithText("Full stats on AniList").performClick()
     onNodeWithContentDescription("Back").performClick()
     assertEquals(listOf<Any>(2, "https://example.org/stats", "back"), asked)
+  }
+
+  @Test
+  fun oldFiguresAreSaidToBeOld() {
+    val stats = FakeStats()
+    page(stats) {
+      onNodeWithText("Couldn't update your stats").assertDoesNotExist()
+      stats.state.value = stats.state.value.copy(failed = true)
+      onNodeWithText("Couldn't update your stats").assertExists()
+      onNodeWithText("Try again").performClick()
+      assertEquals(listOf("opened", "retry"), stats.asked)
+    }
+  }
+
+  @Test
+  fun aLibraryThatFailedOffersToTryAgain() {
+    val stats = FakeStats()
+    stats.state.value = stats.state.value.copy(recent = null, listFailed = true)
+    page(stats) {
+      scrollTo("list")
+      onNodeWithText("Couldn't load your list").assertExists()
+      onNodeWithText("Try again").performClick()
+      assertEquals(listOf("opened", "retry"), stats.asked)
+    }
+  }
+
+  @Test
+  fun backInFrontItLooksAgain() {
+    val stats = FakeStats()
+    val owner = object : LifecycleOwner {
+      override val lifecycle = LifecycleRegistry(this).apply { currentState = Lifecycle.State.RESUMED }
+    }
+    runComposeUiTest(StandardTestDispatcher()) {
+      setContent { CompositionLocalProvider(LocalLifecycleOwner provides owner) { StatsPage(stats, {}) {} } }
+      waitForIdle()
+      runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.STARTED }
+      runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+      waitForIdle()
+      assertEquals(listOf("opened", "opened"), stats.asked)
+    }
   }
 
   @Test

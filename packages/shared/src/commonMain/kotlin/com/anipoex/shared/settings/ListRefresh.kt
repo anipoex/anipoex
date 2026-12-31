@@ -48,9 +48,12 @@ class ListRefresh internal constructor(private val settings: Settings, private v
 
   internal fun done(at: Instant) = saved.write(AT, at.toEpochMilliseconds().toString())
 
+  /** What the device has is known to be wrong, so it is due whatever the user chose. */
+  internal fun outdated() = saved.write(AT, "")
+
   internal fun due(now: Instant): Boolean {
-    if (!state.value.onOpen) return false
     val at = saved.read(AT)?.toLongOrNull()?.let(Instant::fromEpochMilliseconds) ?: return true
+    if (!state.value.onOpen) return false
     // A clock set back makes it negative.
     return (now - at).absoluteValue > state.value.minutes.minutes
   }

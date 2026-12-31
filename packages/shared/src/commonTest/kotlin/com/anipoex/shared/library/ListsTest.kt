@@ -68,6 +68,25 @@ class ListsTest {
   }
 
   @Test
+  fun aRenameItCouldntAskAfterStaysRenamed() =
+    staysWithoutAnswer(listOf("A", "B", "New")) { renameList("C", "New") }
+
+  @Test
+  fun aNewListItCouldntAskAfterStays() = staysWithoutAnswer(listOf("A", "B", "C", "New")) { createList("New") }
+
+  private fun staysWithoutAnswer(names: List<String>, change: suspend Library.() -> String?) = test {
+    val app = open()
+    account.instead = { operation, _ ->
+      if (operation == "Library" && "New" in account.names) offline() else null
+    }
+    assertNull(app.library.change())
+    app.library.state.first { it.failed }
+    app.close()
+    account.instead = { _, _ -> null }
+    open().library.state.first { it.names == names }
+  }
+
+  @Test
   fun closingTheAppHalfwayFinishesTheRepair() = test {
     val app = open()
     val second = CompletableDeferred<Unit>()

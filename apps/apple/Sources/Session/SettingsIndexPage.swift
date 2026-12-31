@@ -11,7 +11,7 @@ struct SettingsIndexPage: View {
       Section { account }
       ForEach(SettingsGroup.entries, id: \.title) { group in
         Section(group.title) {
-          ForEach(group.pages, id: \.title) { page in
+          ForEach(group.pages(signedIn: session.signedIn), id: \.title) { page in
             let value = model.values[page] ?? ""
             row(page, title: page.title, line: value.isEmpty ? page.note : value) { Tile(page: page) }
               .badge(page == .activity ? badge : nil)

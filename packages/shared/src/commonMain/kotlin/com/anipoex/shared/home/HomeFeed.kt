@@ -219,7 +219,7 @@ internal class HomeFeed(
   private suspend fun fetch(id: SectionId, token: String): Answer =
     when (id) {
       SectionId.Genres -> Answer.Names(aniList.genres(token))
-      SectionId.Reading -> Answer.Log(readings.refresh(token, DAYS))
+      SectionId.Reading -> Answer.Log(readings.refresh(token, checkNotNull(session.viewer).id, DAYS))
       SectionId.Following,
       SectionId.Global -> Answer.Done(aniList.activity(token, following = id == SectionId.Following))
       else -> {

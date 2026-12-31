@@ -25,7 +25,6 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,15 +34,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.anipoex.shared.sources.Tone
 import com.anipoex.shared.stats.GenreShare
 import com.anipoex.shared.stats.Period
@@ -66,7 +68,10 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 internal fun StatsPage(stats: Stats, onOpen: (manga: Int) -> Unit, onBack: () -> Unit) {
   val state by stats.state.collectAsState()
-  LaunchedEffect(stats) { stats.opened() }
+  LifecycleResumeEffect(stats) {
+    stats.opened()
+    onPauseOrDispose {}
+  }
   PageFrame("Stats", onBack, GUTTER) { stats(state, stats, onOpen) }
 }
 
@@ -86,6 +91,7 @@ private fun LazyListScope.stats(state: StatsState, stats: Stats, onOpen: (manga:
     )
     Choices(Period.entries, state.period, { it.name }, onChange = stats::show)
   }
+  state.notice?.let { item("notice") { Notice(it, stats::retry) } }
   if (figures == null) item("reading") { Missing(state.failed, "Couldn't load your reading", stats::retry) }
   else {
     item("figures") { Figures(figures.kpis, Modifier.padding(top = 16.dp)) }
@@ -93,16 +99,29 @@ private fun LazyListScope.stats(state: StatsState, stats: Stats, onOpen: (manga:
   }
   item("genres") { Genres(state.genres, state.failed, stats::retry) }
   val recent = state.recent.orEmpty()
-  if (recent.isNotEmpty()) item("recent") {
+  if (recent.isNotEmpty() || state.listFailed) item("recent") {
     Text(
       "Recently updated",
       Modifier.padding(4.dp, 24.dp, 4.dp, 8.dp).semantics { heading() },
       style = MaterialTheme.typography.titleMedium,
     )
   }
+  if (state.listFailed) item("list") { Missing(true, "Couldn't load your list", stats::retry) }
   itemsIndexed(recent, { _, it -> "manga-${it.manga}" }) { index, it -> Recent(it, index, recent.size) { onOpen(it.manga) } }
   state.page?.let { item("anilist") { FullStats(it) } }
 }
+
+@Composable
+private fun Notice(text: String, onRetry: () -> Unit) =
+  Row(Modifier.padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(
+      text,
+      Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      style = MaterialTheme.typography.bodyMedium,
+    )
+    TextButton(onRetry) { Text("Try again") }
+  }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

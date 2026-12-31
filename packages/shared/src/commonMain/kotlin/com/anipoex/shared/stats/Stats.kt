@@ -70,9 +70,15 @@ data class StatsState(
   val genres: List<GenreShare>? = null,
   val recent: List<RecentRow>? = null,
   val failed: Boolean = false,
+  /** The library behind [recent] couldn't load, and nothing of it is known. */
+  val listFailed: Boolean = false,
   /** The viewer's own statistics on AniList, whose names are only letters and digits. */
   val page: String? = null,
-)
+) {
+  /** Said above old figures, which look like today's. What is missing says it by itself. */
+  val notice: String?
+    get() = if (failed && stats != null && genres != null) "Couldn't update your stats" else null
+}
 
 /** Call it from the main thread. */
 interface Stats {
@@ -191,20 +197,25 @@ internal class AniListStats(
           asked.genres?.shares(),
           recent(lists, now),
           asked.failed,
-          session.viewer?.name?.let { "https://anilist.co/user/$it/stats/manga/overview" },
+          lists.unknown,
+          page = session.viewer?.name?.let { "https://anilist.co/user/$it/stats/manga/overview" },
         )
       }
       .flowOn(Dispatchers.Default)
       .stateIn(scope, SharingStarted.WhileSubscribed(), StatsState())
 
   override val label: StateFlow<String> =
-    combine(asked, moment) { asked, now ->
-        asked.log?.run { streak(reads, now.epochSeconds, from).label }.orEmpty()
+    combine(asked, moment) { asked, _ ->
+        // Not [moment]: Settings shows it without opening the page.
+        asked.log?.run { streak(reads, now().epochSeconds, from).label }.orEmpty()
       }
       .stateIn(scope, SharingStarted.WhileSubscribed(), "")
 
   private fun recent(lists: LibraryState, now: Instant): List<RecentRow>? =
-    if (lists.loading) null else library.entries(*ListStatus.entries.toTypedArray()).recent(now)
+    if (lists.loading || lists.unknown) null else library.entries(*ListStatus.entries.toTypedArray()).recent(now)
+
+  private val LibraryState.unknown
+    get() = failed && lists.isEmpty()
 
   override fun show(period: Period) {
     this.period.value = period
@@ -215,7 +226,10 @@ internal class AniListStats(
     ask()
   }
 
-  override fun retry() = ask()
+  override fun retry() {
+    if (library.state.value.unknown) library.refresh()
+    ask()
+  }
 
   private fun ask() {
     // While AniList's own wait lasts too.
@@ -241,7 +255,7 @@ internal class AniListStats(
     }
     try {
       session.ask { token ->
-        readings.refresh(token, STATS_DAYS + 1)
+        readings.refresh(token, viewer, STATS_DAYS + 1)
         genres(token, viewer)
       }
     } catch (error: ApolloException) {

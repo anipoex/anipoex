@@ -170,7 +170,7 @@ class HomeTest {
     val library = AniListLibrary(client, session, Notes(), inside)
     val details = AniListDetails(client, session, library, { _, _ -> }, inside)
     val readNext = ReadNext(client, library, details.state, inside)
-    val readings = Readings(client, session, saved) { now }
+    val readings = Readings(client, saved) { now }
     val home =
       AniListHome(
         client, session, readings, library, layouts, continues, readNext,
@@ -416,7 +416,7 @@ class HomeTest {
     assertEquals("1 day", app.settled().the<HomeSection.Reading>(SectionId.Reading).card.streak)
     now += 11.minutes
     answers = { if (it == SectionId.Reading) reads(0, 1, 2) else usual(it) }
-    app.readings.refresh("abc", STATS_DAYS)
+    app.readings.refresh("abc", 7, STATS_DAYS)
     app.home.state.first { state -> state.sections.any { it is HomeSection.Reading && it.card.streak == "3 days" } }
   }
 

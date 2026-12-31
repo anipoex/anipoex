@@ -35,6 +35,7 @@ class SettingsIndexTest {
   @Test
   fun signedOutItSaysWhy() = index(SessionState.SignedOut("Your session ended")) {
     onNodeWithText("Your session ended").assertExists()
+    onNodeWithText("Stats").assertDoesNotExist()
     onNodeWithText("AniList").performClick()
     assertEquals(listOf(SettingsPage.Account), opened)
   }

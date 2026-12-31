@@ -193,7 +193,7 @@ class Anipoex(
     SourceSequels(aniList, session, lists, sourceStore, sequelMarks, details.state, scope)
   val sequels: Sequels = sourceSequels
   val homeLayout = SavedHomeLayout(settings)
-  private val readings = Readings(aniList, session, saved, Clock.System::now)
+  private val readings = Readings(aniList, saved, Clock.System::now)
   val stats: Stats = AniListStats(aniList, session, lists, readings, saved, scope)
   val home: Home =
     AniListHome(

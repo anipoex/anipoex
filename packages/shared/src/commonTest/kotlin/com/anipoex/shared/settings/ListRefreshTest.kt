@@ -48,9 +48,13 @@ class ListRefreshTest {
   }
 
   @Test
-  fun offItIsNeverDue() {
+  fun offItIsDueOnlyWhenWrong() {
     refresh.setOnOpen(false)
-    assertFalse(refresh.due(start))
+    refresh.done(start)
+    assertFalse(refresh.due(start + 60.minutes))
+    // Unless what the device has is known to be wrong.
+    refresh.outdated()
+    assertTrue(refresh.due(start))
   }
 
   @Test

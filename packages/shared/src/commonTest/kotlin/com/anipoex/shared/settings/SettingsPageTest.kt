@@ -48,9 +48,12 @@ class SettingsPageTest {
 
   @Test
   fun thePagesAreInTheirGroups() {
+    fun groups(signedIn: Boolean) =
+      SettingsGroup.entries.map { group -> "${group.title}: ${group.pages(signedIn).joinToString { it.title }}" }
     assertEquals(
       listOf("Status: Activity, Stats", "General: Appearance, Home, Sync, About", "Sources: Sources, Downloads"),
-      SettingsGroup.entries.map { group -> "${group.title}: ${group.pages.joinToString { it.title }}" },
+      groups(signedIn = true),
     )
+    assertEquals("Status: Activity", groups(signedIn = false).first())
   }
 }

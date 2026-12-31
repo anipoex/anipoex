@@ -2,7 +2,6 @@ package com.anipoex.shared.home
 
 import com.anipoex.shared.Saved
 import com.anipoex.shared.anilist.AniList
-import com.anipoex.shared.session.Session
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -18,7 +17,6 @@ private val FRESH = 10.minutes
 /** The reads Home's card and Stats share, on this device only. */
 internal class Readings(
   private val aniList: AniList,
-  private val session: Session,
   private val saved: Saved,
   private val now: () -> Instant,
 ) {
@@ -32,10 +30,12 @@ internal class Readings(
 
   fun of(viewer: Int?): ReadingLog? = state.value?.takeIf { it.user == viewer }
 
-  /** As AniList fails, it throws. Asked again soon, only the [days] still missing are. */
-  suspend fun refresh(token: String, days: Int): ReadingLog =
+  /**
+   * As AniList fails, it throws. Asked again soon, only the [days] still missing are.
+   * [viewer] is the caller's: the session can end while this waits its turn.
+   */
+  suspend fun refresh(token: String, viewer: Int, days: Int): ReadingLog =
     turn.withLock {
-      val viewer = checkNotNull(session.viewer).id
       val now = now()
       val known = of(viewer)
       // Below zero the clock was set back.

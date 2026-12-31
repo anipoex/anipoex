@@ -31,9 +31,11 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
@@ -53,14 +55,18 @@ class StatsTest {
   /** Days ago. */
   private var reads = listOf(0, 1, 2, 20)
   private var genres: () -> HttpResponse = { read() }
-  private var activities: (since: Int, until: Int) -> HttpResponse = ::logged
+  private var activities: suspend (since: Int, until: Int) -> HttpResponse = ::logged
+  private var lists: () -> HttpResponse = {
+    library(
+      group("Reading", false, entry(1, progress = 12, updated = ago(1.hours)), entry(2, updated = 5)),
+      group("Completed", false, entry(3, "COMPLETED", updated = ago(3.days))),
+    )
+  }
   private val aniList =
     FakeAniList {
       when (it) {
         "Viewer" -> viewer()
-        "Library" ->
-          library(group("Reading", false, entry(1, progress = 12, updated = ago(1.hours)), entry(2, updated = 5)),
-            group("Completed", false, entry(3, "COMPLETED", updated = ago(3.days))))
+        "Library" -> lists()
         else -> error(it)
       }
     }
@@ -106,7 +112,7 @@ class StatsTest {
     val client = AniList(Device(), aniList)
     val session = Session(MemoryStore("abc"), "5", client, backgroundScope)
     val library = AniListLibrary(client, session, Notes(), backgroundScope)
-    val readings = Readings(client, session, saved) { now }
+    val readings = Readings(client, saved) { now }
     val stats = AniListStats(client, session, library, readings, saved, backgroundScope) { now }
     // As a page that shows them does.
     backgroundScope.launch { stats.state.collect {} }
@@ -159,19 +165,19 @@ class StatsTest {
   fun homeAndStatsShareWhatTheyAsk() = test {
     val app = open()
     app.session.state.first { app.session.viewer != null }
-    app.readings.refresh("abc", DAYS)
+    app.readings.refresh("abc", 7, DAYS)
     app.stats.opened()
     app.whole()
     val asked = times("ReadingActivity")
     // Within ten minutes nothing is asked again, by one or the other.
-    app.readings.refresh("abc", DAYS)
+    app.readings.refresh("abc", 7, DAYS)
     now += 9.minutes
     app.stats.opened()
     app.stats.state.first { !it.failed }
-    app.readings.refresh("abc", DAYS)
+    app.readings.refresh("abc", 7, DAYS)
     assertEquals(asked, times("ReadingActivity"))
     now += 2.minutes
-    app.readings.refresh("abc", DAYS)
+    app.readings.refresh("abc", 7, DAYS)
     assertTrue(times("ReadingActivity") > asked)
   }
 
@@ -182,7 +188,7 @@ class StatsTest {
     reads = (0..70 step 2).toList()
     val app = open()
     app.session.state.first { app.session.viewer != null }
-    app.readings.refresh("abc", DAYS)
+    app.readings.refresh("abc", 7, DAYS)
     app.stats.show(Period.Month)
     app.stats.opened()
     val month = app.stats.state.first { it.period == Period.Month && it.stats != null }.stats
@@ -222,10 +228,75 @@ class StatsTest {
     val state = app.stats.state.first { it.failed && it.recent != null }
     assertEquals("6", state.stats?.kpis?.first()?.value)
     assertEquals(2, state.genres?.size)
+    assertEquals("Couldn't update your stats", state.notice)
     activities = ::logged
     reads = listOf(0, 1, 2, 3, 20)
     app.stats.retry()
-    app.stats.state.first { !it.failed && it.stats?.kpis?.first()?.value == "8" }
+    val fresh = app.stats.state.first { !it.failed && it.stats?.kpis?.first()?.value == "8" }
+    assertNull(fresh.notice)
+  }
+
+  @Test
+  fun whatIsMissingSaysItByItself() = test {
+    activities = { _, _ -> offline() }
+    val app = open()
+    app.stats.opened()
+    assertNull(app.stats.state.first { it.failed && it.recent != null }.notice)
+  }
+
+  @Test
+  fun aLimitIsWaitedOut() = test {
+    activities = { _, _ -> json(429, "{}").newBuilder().addHeader("Retry-After", "30").build() }
+    val app = open()
+    app.stats.opened()
+    app.stats.state.first { it.failed }
+    activities = ::logged
+    // Nobody asks again but Stats itself.
+    app.whole()
+  }
+
+  /** Settings shows it without opening the page. */
+  @Test
+  fun theStreakFollowsTheDay() = test {
+    val app = open()
+    app.stats.opened()
+    app.whole()
+    assertEquals("3 days", app.stats.label.first { it.isNotEmpty() })
+    now += 3.days
+    assertEquals("0 days", app.stats.label.first { it != "3 days" })
+  }
+
+  @Test
+  fun aLibraryThatFailsSaysSo() = test {
+    val lists = lists
+    this@StatsTest.lists = { offline() }
+    val app = open()
+    app.stats.opened()
+    assertNull(app.stats.state.first { it.listFailed }.recent)
+    this@StatsTest.lists = lists
+    app.stats.retry()
+    assertEquals(3, app.stats.state.first { it.recent != null }.recent?.size)
+  }
+
+  /** Home is asking as Stats opens, and the session ends before its turn. */
+  @Test
+  fun signingOutWhileItWaitsIsHarmless() = test {
+    val app = open()
+    app.session.state.first { app.session.viewer != null }
+    val asked = CompletableDeferred<Unit>()
+    val answer = CompletableDeferred<HttpResponse>()
+    activities = { _, _ ->
+      asked.complete(Unit)
+      answer.await()
+    }
+    val home = backgroundScope.launch { app.readings.refresh("abc", 7, DAYS) }
+    asked.await()
+    app.stats.opened()
+    runCurrent()
+    app.session.signOut()
+    activities = ::logged
+    home.cancel()
+    app.readings.state.first { it != null }
   }
 
   @Test

@@ -1,5 +1,6 @@
 package com.anipoex.shared.library
 
+import com.anipoex.shared.Settings
 import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.anilist.Device
 import com.anipoex.shared.anilist.FakeAniList
@@ -9,6 +10,7 @@ import com.anipoex.shared.anilist.offline
 import com.anipoex.shared.anilist.refused
 import com.anipoex.shared.anilist.viewer
 import com.anipoex.shared.session.Session
+import com.anipoex.shared.settings.ListRefresh
 import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.Notes
@@ -310,6 +312,19 @@ class SaveTest {
     val reopened = open()
     reopened.settled()
     assertEquals(mapOf("Reading" to 1), reopened.counts(), "nor does it come back offline")
+  }
+
+  /** The device's copy still has it, so the next start can't trust that copy. */
+  @Test
+  fun aRemovalItCouldntAskAfterStaysRemoved() = test {
+    ListRefresh(Settings(notes), notes).setOnOpen(false)
+    val app = open().apply { settled() }
+    lists = { offline() }
+    app.library.remove(1)!!.join()
+
+    lists = { library(group("Reading", false, entry(2))) }
+    val again = open()
+    again.library.state.first { again.counts() == mapOf("Reading" to 1) }
   }
 
   @Test

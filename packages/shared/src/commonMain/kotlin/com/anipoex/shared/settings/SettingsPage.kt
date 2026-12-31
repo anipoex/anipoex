@@ -22,8 +22,8 @@ enum class SettingsGroup(val title: String) {
   General("General"),
   Sources("Sources");
 
-  val pages
-    get() = SettingsPage.entries.filter { it.group == this }
+  fun pages(signedIn: Boolean) =
+    SettingsPage.entries.filter { it.group == this && (signedIn || it != SettingsPage.Stats) }
 }
 
 /** The account's is opened by the index's first row, in no group. */

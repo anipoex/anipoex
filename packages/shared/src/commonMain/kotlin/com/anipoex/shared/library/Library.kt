@@ -307,6 +307,7 @@ internal class AniListLibrary(
     listNameError(name, lists.names)?.let { return it }
     val names = lists.account + name
     if (!setLists(token, names)) return NOT_CREATED
+    refresh.outdated()
     collection = Collection(lists.entries, names, lists.scale)
     show()
     // It can already hold manga: the ones a deleted list left at its position.
@@ -326,6 +327,7 @@ internal class AniListLibrary(
     val names = change.over(lists.account)
     pending.relisting = change
     if (setLists(token, names)) {
+      refresh.outdated()
       collection = Collection(lists.entries.map { it.relisted(change) }, names, lists.scale)
       pending.relisted()
       show()
@@ -467,6 +469,7 @@ internal class AniListLibrary(
     var moved = false
     try {
       moved = send(token, id, change)
+      if (moved) refresh.outdated()
       // Changed again meanwhile: the new change is waiting its turn.
       if (pending[id] === change) pending.drop(id)
     } catch (_: TokenRefused) {
