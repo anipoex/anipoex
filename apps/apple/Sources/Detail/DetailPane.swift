@@ -27,6 +27,8 @@ struct DetailPane: View {
           panes: panes, nameOut: $nameOut
         )
         .id(page.id)
+      } else if panes.manga != nil, open == nil, lists.failed {
+        LibraryFailed(model: library)
       } else if nothing {
         EmptyPage(title: "Choose a manga", message: "Its details open here.") {}
       } else if detail.state.failed {
@@ -37,6 +39,8 @@ struct DetailPane: View {
     }
     .modifier(PushedTitle(title: panes.fits ? nil : nameOut ? page?.title ?? "" : ""))
     .onChange(of: open, initial: true) { if let open { detail.open(open) } }
+    // Another tab can have opened its own meanwhile.
+    .onAppear { if let open { detail.open(open) } }
   }
 }
 

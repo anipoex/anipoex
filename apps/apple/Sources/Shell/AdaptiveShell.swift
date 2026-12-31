@@ -26,7 +26,7 @@ struct AdaptiveShell: View {
           sidebar.navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
         } detail: {
           switch tab {
-          case .home: Text("Home").pageTitle("Home")
+          case .home: HomePage(app: app, active: true)
           case .extensions: ExtensionsPage(model: app.extensions)
           case .settings:
             SettingsPage(model: app.session, library: app.library, sources: app.sourceSettings, sync: app.sync)
@@ -36,7 +36,7 @@ struct AdaptiveShell: View {
         }
       #else
         TabView(selection: Binding(get: { tab }, set: choose)) {
-          Tab("Home", systemImage: "house", value: Place.home) { Text("Home") }
+          Tab("Home", systemImage: "house", value: Place.home) { HomePage(app: app, active: tab == .home) }
           Tab("Manga", systemImage: "book", value: Place.list("CURRENT")) {
             manga(app.library.list, landscape: landscape, compact: compact)
           }
@@ -57,7 +57,10 @@ struct AdaptiveShell: View {
       app.panes.write(panes: panes)
     }
     .onAppear { panes = panes ?? app.panes.read() }
-    .onChange(of: tab) { app.inExtensions = tab == .extensions }
+    .onChange(of: tab) { before, tab in
+      // Each has its own open manga, and the reader goes over the one it was opened from.
+      if tab == .home || before == .home { app.reader.reader.close() }
+    }
     .onChange(of: app.library.state.lists.map(\.key), follow)
     .onChange(of: app.library.searching) { if app.library.searching { showLibrary() } }
     .onChange(of: app.library.query) { if !app.library.query.isEmpty { showLibrary() } }
@@ -84,6 +87,9 @@ struct AdaptiveShell: View {
       SourcesSheet(model: app.sources)
     }
     .offsetSheet(app.sources, when: !sources.choosing)
+    .sheet(
+      isPresented: Binding(get: { app.search.draft != nil }, set: { if !$0 { app.search.filter() } })
+    ) { FiltersSheet(model: app.search) }
     .sheet(isPresented: $library.managing) { ManageListsSheet(model: app.library) }
     .sheet(isPresented: $extensions.managing) { ReposSheet(model: app.extensions) }
     .sheet(
@@ -170,21 +176,28 @@ struct AdaptiveShell: View {
 
     private func choose(_ next: Place) {
       if next != tab { app.library.selection = .none }
-      tab = next
+      go(next)
       if case .list = next { showLibrary() }
     }
   #else
     /// The open tab, tapped again, brings its page's sheet.
     private func choose(_ next: Place) {
-      guard next == tab else { return tab = next }
+      guard next == tab else { return go(next) }
       switch next {
       // Over a manga, an iPhone goes back to the list by itself.
       case .list: app.library.choosing = !covered && !app.library.state.lists.isEmpty
       case .extensions: app.extensions.managing = true
+      case .home: app.search.path = []
       default: break
       }
     }
   #endif
+
+  /// The page first: what the one that leaves still writes is told apart by it.
+  private func go(_ next: Place) {
+    app.page = next == .home ? .home : next == .extensions ? .extensions : .manga
+    tab = next
+  }
 
   private func manga(_ list: String, landscape: Bool, compact: Bool) -> some View {
     GeometryReader { page in
@@ -192,7 +205,8 @@ struct AdaptiveShell: View {
         panes
         ?? Panes(width: 0, compact: false, manga: nil, shown: landscape ? .both : .library, library: nil)
       MangaPanes(
-        app: app, list: list, panes: chosen.resized(width: Int32(page.size.width), compact: compact),
+        app: app, list: list, active: tab != .home,
+        panes: chosen.resized(width: Int32(page.size.width), compact: compact),
         onChange: { panes = $0 }
       )
       .onChange(of: page.size.width) { panes = panes?.resized(width: Int32(page.size.width), compact: compact) }

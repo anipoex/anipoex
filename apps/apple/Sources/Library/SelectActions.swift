@@ -6,6 +6,8 @@ import SwiftUI
   let model: LibraryModel
   let shown: [MangaItem]
   let onOpen: (Int32, _ full: Bool) -> Void
+  /// Found in AniList's catalog, where nothing is selected nor scanned.
+  let catalog: Bool
   let selection: Selection
   /// Read once, as each read from Kotlin copies them all. Nil while nothing is being selected.
   let picked: Set<Int32>?
@@ -14,8 +16,18 @@ import SwiftUI
     self.model = model
     self.shown = shown
     self.onOpen = onOpen
+    catalog = false
     selection = model.selection
     picked = selection.active ? Set(selection.picked.map(\.int32Value)) : nil
+  }
+
+  init(model: LibraryModel, onOpenFound: @escaping (Int32) -> Void) {
+    self.model = model
+    shown = []
+    onOpen = { manga, _ in onOpenFound(manga) }
+    catalog = true
+    selection = .none
+    picked = nil
   }
 
   func tap(_ manga: Int32, full: Bool = false) {
@@ -23,17 +35,24 @@ import SwiftUI
   }
 
   func toggle(_ manga: Int32) {
+    if catalog { return onOpen(manga, false) }
     model.selection =
       selection.active ? selection.toggled(manga: manga) : selection.started(manga: KotlinInt(int: manga))
   }
 
-  func range(to manga: Int32) { model.selection = selection.through(shown: shown.ids, manga: manga) }
+  func range(to manga: Int32) {
+    if catalog { return onOpen(manga, false) }
+    model.selection = selection.through(shown: shown.ids, manga: manga)
+  }
 
   func pick(_ manga: Set<Int32>) {
     model.selection = Selection(active: true, picked: Set(manga.map { KotlinInt(int: $0) }), last: nil)
   }
 
-  func all() { model.selection = (selection.active ? selection : selection.started(manga: nil)).all(shown: shown.ids) }
+  func all() {
+    if catalog { return }
+    model.selection = (selection.active ? selection : selection.started(manga: nil)).all(shown: shown.ids)
+  }
 }
 
 extension [MangaItem] {
@@ -57,9 +76,16 @@ struct CardMenu: View {
     let url = URL(string: MangaItemKt.mangaUrl(manga: manga.id))!
     if !actions.selection.active {
       Group {
-        Section { Button("Select", systemImage: "checkmark.circle") { actions.toggle(manga.id) } }
-        Section(manga.title) { ScanButtons { actions.model.scan.scan(manga: manga.id, everything: $0) } }
-          .disabled(manga.scanning)
+        if actions.catalog {
+          // Until the lists load it could be in one, and adding it would lose its status.
+          if !actions.model.state.lists.isEmpty, actions.model.tracking(manga.id) == nil {
+            Button("Add to Planning", systemImage: "plus", action: add)
+          }
+        } else {
+          Section { Button("Select", systemImage: "checkmark.circle") { actions.toggle(manga.id) } }
+          Section(manga.title) { ScanButtons { actions.model.scan.scan(manga: manga.id, everything: $0) } }
+            .disabled(manga.scanning)
+        }
         Section {
           ShareLink(item: url)
           Button("Open on AniList", systemImage: "arrow.up.right") { openURL(url) }
@@ -67,6 +93,12 @@ struct CardMenu: View {
       }
       .labelStyle(.titleAndIcon)
     }
+  }
+
+  private func add() {
+    let planned = TrackingForm.empty.doCopy(
+      status: .planning, progress: 0, score: 0, startedAt: nil, completedAt: nil, repeat: 0, lists: [])
+    _ = actions.model.library.save(manga: manga.id, before: .empty, after: planned)
   }
 }
 

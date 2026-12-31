@@ -18,8 +18,11 @@ final class AppModel {
   let sync: SyncModel
   let panes: SavedPanes
   let extensions: ExtensionsModel
+  let search: SearchModel
   /// Which page ⌘F and ⌘R are for.
-  var inExtensions = false
+  var page = Page.manga
+
+  enum Page { case home, manga, extensions }
 
   init() {
     // Of this app alone: outside the sandbox every Mac app shares the parent.
@@ -39,12 +42,26 @@ final class AppModel {
     sync = SyncModel(sync: anipoex.sync)
     panes = anipoex.panes
     extensions = ExtensionsModel(catalog: anipoex.catalog)
+    search = SearchModel(search: anipoex.search)
     _ = extensions.catalog.check()
   }
 
-  func find() { if inExtensions { extensions.find() } else { library.find() } }
+  func find() {
+    switch page {
+    case .home: search.find()
+    case .manga: library.find()
+    case .extensions: extensions.find()
+    }
+  }
 
-  func refresh() async { if inExtensions { await extensions.refresh() } else { await library.refresh() } }
+  func refresh() async {
+    switch page {
+    // What was found stays as it is until it is asked for again.
+    case .home: break
+    case .manga: await library.refresh()
+    case .extensions: await extensions.refresh()
+    }
+  }
 }
 
 #if os(macOS)

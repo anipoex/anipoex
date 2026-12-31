@@ -13,6 +13,8 @@ final class SessionModel {
     session.watch { [weak self] in self?.show($0) }
   }
 
+  var signedIn: Bool { !(state is SessionStateSignedOut) }
+
   /// Why there is no session, when the user should know.
   var problem: String? { (state as? SessionStateSignedOut)?.problem }
 

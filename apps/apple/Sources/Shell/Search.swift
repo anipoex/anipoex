@@ -14,23 +14,16 @@ struct Search<Model: Searchable>: ViewModifier {
   @Bindable var model: Model
   let prompt: String
   @FocusState private var focused: Bool
-  #if os(iOS)
-    @Environment(\.verticalSizeClass) private var height
-    @Environment(\.horizontalSizeClass) private var width
-  #endif
+  private var placement = PageSearchPlacement()
 
-  /// On an iPhone held upright it stays under the large title.
-  private var placement: SearchFieldPlacement {
-    #if os(iOS)
-      height == .regular && width == .compact ? .navigationBarDrawer(displayMode: .always) : .automatic
-    #else
-      .toolbar
-    #endif
+  init(model: Model, prompt: String) {
+    self.model = model
+    self.prompt = prompt
   }
 
   func body(content: Content) -> some View {
     content
-      .searchable(text: $model.search, placement: placement, prompt: prompt)
+      .searchable(text: $model.search, placement: placement.value, prompt: prompt)
       .searchFocused($focused)
       // Not in `onAppear`, where the Mac ignores it.
       .task(id: model.searching) {
@@ -43,5 +36,21 @@ struct Search<Model: Searchable>: ViewModifier {
         guard model.query != model.search, (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
         model.query = model.search
       }
+  }
+}
+
+/// On an iPhone held upright the field stays under the title.
+struct PageSearchPlacement: DynamicProperty {
+  #if os(iOS)
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(\.horizontalSizeClass) private var width
+  #endif
+
+  @MainActor var value: SearchFieldPlacement {
+    #if os(iOS)
+      height == .regular && width == .compact ? .navigationBarDrawer(displayMode: .always) : .automatic
+    #else
+      .toolbar
+    #endif
   }
 }

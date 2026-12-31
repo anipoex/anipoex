@@ -4,6 +4,8 @@ import SwiftUI
 struct MangaPanes: View {
   let app: AppModel
   let list: String
+  /// Whether its tab is the open one.
+  let active: Bool
   let panes: Panes
   let onChange: (Panes) -> Void
 
@@ -28,14 +30,14 @@ struct MangaPanes: View {
     // The system's own stack brings the swipe back when only one pane fits.
     NavigationStack {
       Group {
-        if panes.fits { sideBySide.opensReader(app.reader, when: panes.fits) } else { library(onChange) }
+        if panes.fits { sideBySide.opensReader(app.reader, when: active && panes.fits) } else { library(onChange) }
       }
       .pageTitle(title)
       #if os(iOS)
         .toolbarTitleDisplayMode(panes.fits ? .inlineLarge : height == .regular ? .large : .inline)
       #endif
       .navigationDestination(item: pushed) { _ in
-        detail(onChange).opensReader(app.reader, when: !panes.fits)
+        detail(onChange).opensReader(app.reader, when: active && !panes.fits)
       }
     }
   }

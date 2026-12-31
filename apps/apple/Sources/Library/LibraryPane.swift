@@ -21,13 +21,21 @@ struct LibraryPane: View {
     } else if state.loading {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     } else if state.failed {
-      EmptyPage(title: "Couldn't load your library", message: "Check your connection and try again.") {
-        Button(app: "Retry", font: .app(.subheadline)) { Task { await model.refresh() } }
-      }
+      LibraryFailed(model: model)
     } else {
       EmptyPage(title: "Your library lives in AniList", message: session.problem ?? "Sign in to see your lists.") {
         SignInButton(model: session, font: .app(.subheadline))
       }
+    }
+  }
+}
+
+struct LibraryFailed: View {
+  let model: LibraryModel
+
+  var body: some View {
+    EmptyPage(title: "Couldn't load your library", message: "Check your connection and try again.") {
+      Button(app: "Retry", font: .app(.subheadline)) { Task { await model.refresh() } }
     }
   }
 }

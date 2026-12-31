@@ -1,7 +1,17 @@
+import Shared
+import SwiftUI
+
+/// For a grid that loads as it goes: what was read, and how to ask for more.
+struct Paging {
+  let found: Paged<MangaItem>
+  let more: (_ tapped: Bool) -> Void
+}
+
+/// From these columns on, a cover is short of room for its marks.
+let dense = 4
+
 #if os(macOS)
   import AppKit
-  import Shared
-  import SwiftUI
 
   private let gap: CGFloat = 8
 
@@ -19,6 +29,7 @@
     let top: () -> Int
     let onTop: (Int) -> Void
     let actions: CardActions
+    var paging: Paging?
 
     func makeCoordinator() -> GridSource { GridSource(self) }
 
@@ -54,6 +65,10 @@
 
     init(_ grid: MangaGrid) { self.grid = grid }
 
+    var columns: Int {
+      grid.asRows ? 1 : Int(grid.options.columns(width: Int32(grid.width), density: grid.options.density))
+    }
+
     private var layout: GridLayout? { view?.collectionViewLayout as? GridLayout }
 
     func attach(_ view: GridView, start: Int) {
@@ -76,7 +91,6 @@
       grid = next
       guard let view, let layout else { return }
       view.enclosingScrollView?.contentInsets.top = next.bar
-      let columns = next.asRows ? 1 : Int(next.options.columns(width: Int32(next.width), density: next.options.density))
       if layout.columns != columns || layout.title != next.options.title || layout.asRows != next.asRows {
         let top = layout.firstVisible
         layout.columns = columns
@@ -140,9 +154,8 @@
     /// Back to where the list was, once the grid is tall enough to get there.
     func arrived() {
       guard let start, let view, let layout, layout.ready else { return }
-      let y = layout.offset(of: min(start, grid.manga.count - 1))
-      guard view.frame.height > y else { return }
-      view.scroll(NSPoint(x: 0, y: y))
+      guard view.frame.height >= layout.collectionViewContentSize.height else { return }
+      view.scroll(NSPoint(x: 0, y: layout.offset(of: min(start, grid.manga.count - 1))))
       self.start = nil
     }
 
@@ -171,6 +184,18 @@
 
     @objc private func scrolled() {
       if start == nil, let layout, layout.ready { grid.onTop(layout.firstVisible) }
+      reachedEnd()
+    }
+
+    /// Asks for the next page when the last row shows.
+    func reachedEnd() {
+      guard let paging = grid.paging, let view, let layout, layout.ready else { return }
+      let found = paging.found
+      if found.loading || found.failed || found.paused || found.ended { return }
+      // Until the last page is laid out, its end isn't the grid's.
+      guard view.numberOfItems(inSection: 0) == found.items.count else { return }
+      let end = layout.collectionViewContentSize.height - layout.itemSize.height
+      if view.visibleRect.maxY > end { paging.more(false) }
     }
 
     func collectionView(_ view: NSCollectionView, numberOfItemsInSection section: Int) -> Int {
@@ -193,6 +218,7 @@
       if let grid = collectionViewLayout as? GridLayout, grid.stale { grid.invalidateLayout() }
       super.layout()
       source?.arrived()
+      source?.reachedEnd()
     }
 
     /// A click marks the card already: the ring is for who moves with the keys.
@@ -330,6 +356,7 @@
       host?.rootView = Card(
         manga: manga, title: grid.asRows ? nil : grid.options.title, marked: grid.open == Int(manga.id),
         focused: focused,
+        dense: source.columns >= dense,
         actions: grid.actions)
     }
 
@@ -339,6 +366,7 @@
       var title: TitlePosition? = .split
       var marked = false
       var focused = false
+      var dense = false
       var actions: CardActions?
 
       var body: some View {
@@ -347,7 +375,8 @@
           Group {
             if let title {
               GeometryReader { cell in
-                MangaCard(manga: manga, title: title, width: cell.size.width, marked: marked, picked: picked)
+                MangaCard(
+                  manga: manga, title: title, width: cell.size.width, marked: marked, picked: picked, dense: dense)
               }
             } else {
               row(manga, picked)

@@ -10,12 +10,20 @@ struct MangaCard: View {
   let marked: Bool
   /// Nil while nothing is being selected.
   let picked: Bool?
+  /// The score goes without its "%".
+  var dense = false
 
   var body: some View {
     VStack(spacing: 6) {
       Cover(url: manga.cover, color: manga.color, height: width * 1.5)
         .frame(width: width, height: width * 1.5)
-        .overlay(alignment: .topLeading) { StatusMark(publication: manga.publication).padding(8) }
+        .overlay(alignment: .topLeading) {
+          if let stats = manga.stats {
+            Standing(stats: stats, dense: dense).padding(8)
+          } else {
+            StatusMark(publication: manga.publication).padding(8)
+          }
+        }
         .overlay(alignment: .topTrailing) {
           Group { if let picked { PickMark(picked: picked) } else { NewsMark(manga: manga) } }.padding(8)
         }
@@ -46,13 +54,25 @@ struct MangaCard: View {
     .accessibilityLabel(manga.spoken)
   }
 
-  private var progress: some View {
-    Text(manga.progress)
-      .font(.app(.caption, .medium))
-      .lineLimit(1)
-      .padding(.horizontal, 7)
-      .padding(.vertical, 2)
-      .background(.background.opacity(0.9), in: .capsule)
+  /// How far the user read or, in the catalog, how many readers have it.
+  @ViewBuilder private var progress: some View {
+    if let stats = manga.stats {
+      if let members = stats.members { caption(members, symbol: "person.2.fill") }
+    } else {
+      caption(manga.progress)
+    }
+  }
+
+  private func caption(_ text: String, symbol: String? = nil) -> some View {
+    HStack(spacing: 3) {
+      if let symbol { Image(systemName: symbol).imageScale(.small) }
+      Text(text)
+    }
+    .font(.app(.caption, .medium))
+    .lineLimit(1)
+    .padding(.horizontal, 7)
+    .padding(.vertical, 2)
+    .background(.background.opacity(0.9), in: .capsule)
   }
 
   private var over: some View {
@@ -98,6 +118,67 @@ private struct GlassCover: ViewModifier {
       colors: [.white.opacity(0.8), .white.opacity(0.1), .white.opacity(0.45)], startPoint: .topLeading,
       endPoint: .bottomTrailing)
   #endif
+}
+
+/// The rank and the score, in the top corners. Short of room, the rank loses its symbol, then goes.
+private struct Standing: View {
+  let stats: CardStats
+  let dense: Bool
+
+  var body: some View {
+    let score = stats.score.map { dense ? $0.replacing("%", with: "") : $0 } ?? "–"
+    ViewThatFits(in: .horizontal) {
+      if let rank = stats.rank {
+        corners(score) { mark(rank, symbol: stats.rated ? "trophy.fill" : "chart.line.uptrend.xyaxis") }
+        corners(score) { mark(rank) }
+      }
+      corners(score) {}
+    }
+  }
+
+  private func corners(_ score: String, @ViewBuilder rank: () -> some View) -> some View {
+    HStack(spacing: 0) {
+      rank()
+      Spacer(minLength: 4)
+      mark(score, symbol: "star.fill", tone: stats.band?.tone ?? .neutral)
+    }
+  }
+
+  private func mark(_ text: String, symbol: String? = nil, tone: Tone = .neutral) -> some View {
+    HStack(spacing: 2) {
+      if let symbol { Image(systemName: symbol).imageScale(.small) }
+      Text(text)
+    }
+    .lineLimit(1)
+    .modifier(CornerMark(tone: tone))
+  }
+}
+
+extension Band {
+  fileprivate var tone: Tone {
+    switch self {
+    case .good: .good
+    case .fair: .warning
+    default: .bad
+    }
+  }
+}
+
+/// Holds on a cover of any color, and on a plain row.
+private struct CornerMark: ViewModifier {
+  let tone: Tone
+  @Environment(\.colorScheme) private var scheme
+
+  func body(content: Content) -> some View {
+    let fill = tone.fill(dark: scheme == .dark)
+    content
+      .font(.app(.caption, .semibold))
+      .foregroundStyle(fill == nil ? Color.primary : scheme == .dark && tone != .bad ? .black : .white)
+      .padding(.horizontal, 7)
+      .padding(.vertical, 2)
+      .background(fill.map(AnyShapeStyle.init) ?? AnyShapeStyle(.background), in: .capsule)
+      .overlay { Capsule().strokeBorder(.primary.opacity(0.25), lineWidth: 1) }
+  }
 }
 
 /// Most of a list is still releasing: only the exceptions get a mark.
@@ -149,15 +230,10 @@ struct NewsMark: View {
     } else if let unread = manga.unread?.intValue {
       let good = Tone.good.fill(dark: scheme == .dark) ?? .green
       HStack(spacing: 3) {
-        Text(String(unread)).font(.app(.caption, .semibold))
+        Text(String(unread))
         if manga.ahead { Circle().fill(good).frame(width: 6, height: 6) }
       }
-      .foregroundStyle(unread == 0 ? Color.primary : scheme == .dark ? .black : .white)
-      .padding(.horizontal, 7)
-      .padding(.vertical, 2)
-      .background(unread == 0 ? AnyShapeStyle(.background) : AnyShapeStyle(good), in: .capsule)
-      // Holds it on a cover of any color, and on a plain row.
-      .overlay { Capsule().strokeBorder(.primary.opacity(0.25), lineWidth: 1) }
+      .modifier(CornerMark(tone: unread == 0 ? .neutral : .good))
     }
   }
 }
