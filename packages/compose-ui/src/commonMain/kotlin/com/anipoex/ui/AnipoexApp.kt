@@ -17,7 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -26,9 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.anipoex.shared.Anipoex
+import com.anipoex.shared.activity.ActivityFilter
 import com.anipoex.shared.community.OpenThread
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.session.SessionState
+import com.anipoex.shared.settings.SettingsPage
 import com.anipoex.shared.sources.LibraryScan
 import com.anipoex.shared.sources.Said
 import com.anipoex.shared.sources.Sources
@@ -50,8 +55,11 @@ import com.anipoex.ui.resources.maple_mono_regular
 import com.anipoex.ui.resources.maple_mono_semibold
 import com.anipoex.ui.search.HomePage
 import com.anipoex.ui.search.SearchModel
-import com.anipoex.ui.settings.SettingsPage
+import com.anipoex.ui.settings.SettingsPane
+import com.anipoex.ui.settings.unsent
 import com.anipoex.ui.shell.AdaptiveShell
+import com.anipoex.ui.shell.Destination
+import com.anipoex.ui.shell.MangaOver
 import com.anipoex.ui.shell.Messages
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -79,8 +87,17 @@ fun AnipoexApp(
 ) {
   val tabs = remember { MutableSharedFlow<Shortcut>(extraBufferCapacity = 1) }
   val asked = remember(shortcuts) { merge(shortcuts, tabs) }
+  var destination by rememberSaveable { mutableStateOf(Destination.Manga) }
+  var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
   val library = remember(anipoex) {
-    anipoex.run { LibraryModel(this.library, listOptions, libraryScan, downloads, asked, openSignIn) }
+    anipoex.run {
+      val openActivity = {
+        activity.filter(ActivityFilter.Scans)
+        page = SettingsPage.Activity
+        destination = Destination.Settings
+      }
+      LibraryModel(this.library, listOptions, libraryScan, downloads, asked, openActivity, openSignIn)
+    }
   }
   val search = remember(anipoex) {
     anipoex.run { SearchModel(this.search, this.library, listOptions, asked, openSignIn) }
@@ -104,6 +121,7 @@ fun AnipoexApp(
   val home = remember(anipoex) { anipoex.run { HomeModel(this.home, homeLayout, sequels, reader) } }
   val extensions = remember(anipoex) { ExtensionsModel(anipoex.catalog, asked) }
   val updates by remember(anipoex) { anipoex.catalog.state.map { it.updates } }.collectAsState(0)
+  val unsent by anipoex.activity.badge.collectAsState()
   LaunchedEffect(anipoex) { anipoex.catalog.check() }
   val others =
     remember(anipoex) {
@@ -134,7 +152,15 @@ fun AnipoexApp(
       ReaderLayer(anipoex.reader) {
         AdaptiveShell(
           anipoex.panes,
-          updates,
+          destination,
+          { destination = it },
+          {
+            when (it) {
+              Destination.Extensions -> updates to if (updates == 1) "1 update" else "$updates updates"
+              Destination.Settings -> unsent to unsent(unsent)
+              else -> null
+            }?.takeIf { (count) -> count > 0 }
+          },
           library.selection.active,
           signedIn = session !is SessionState.SignedOut,
           onAgain = { tabs.tryEmit(Shortcut.Tab) },
@@ -148,9 +174,9 @@ fun AnipoexApp(
             }
           },
           extensions = { ExtensionsPage(extensions) },
-          settings = {
-            anipoex.run {
-              SettingsPage(this.session, this.library, sourceSettings, sync, downloads, homeLayout, openSignIn)
+          settings = { compact, manga, onOpen ->
+            SettingsPane(anipoex, asked, openSignIn, page, { page = it }, manga, onOpen) {
+              MangaOver(it, compact, onOpen) { panes, open, onChange -> DetailPane(detail, panes, open, onChange) }
             }
           },
         )

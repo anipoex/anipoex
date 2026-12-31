@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.anipoex.shared.sources.LibraryScan
 import com.anipoex.ui.resources.Res
+import com.anipoex.ui.resources.browse_activity
 import com.anipoex.ui.resources.more_vert
 import com.anipoex.ui.resources.refresh
 import com.anipoex.ui.resources.select_check_box
@@ -30,7 +31,13 @@ internal fun scanChoices(enabled: Boolean = true, scan: (everything: Boolean) ->
 
 /** [onManage] is null where another menu has it. */
 @Composable
-internal fun MoreMenu(scan: LibraryScan, reading: Boolean, onSelect: () -> Unit, onManage: (() -> Unit)?) {
+internal fun MoreMenu(
+  scan: LibraryScan,
+  onActivity: () -> Unit,
+  reading: Boolean,
+  onSelect: () -> Unit,
+  onManage: (() -> Unit)?,
+) {
   val running by scan.state.collectAsState()
   var open by remember { mutableStateOf(false) }
   Box {
@@ -49,7 +56,10 @@ internal fun MoreMenu(scan: LibraryScan, reading: Boolean, onSelect: () -> Unit,
         onManage?.let(::manageLists),
       ),
       running?.let {
-        Titled("Scanning ${it.done} of ${it.total}", listOf(Choice("Stop scan", Res.drawable.stop, pick = scan::stop)))
+        Titled("Scanning ${it.done} of ${it.total}", listOf(
+            Choice("Show activity", Res.drawable.browse_activity, pick = onActivity),
+            Choice("Stop scan", Res.drawable.stop, pick = scan::stop),
+          ))
       } ?: if (reading) Titled("Reading", scanChoices { scan.start(everything = it) }) else emptyList(),
     )
   }

@@ -69,10 +69,10 @@ private fun Card(form: TrackingForm, total: Int?, scale: ScoreScale?, onClick: (
   }
 }
 
-/** A change AniList doesn't have yet, here and in Settings. */
+/** A change AniList doesn't have yet. */
 @Composable
-internal fun WaitingNote(waiting: Waiting, library: Library, modifier: Modifier = Modifier) {
-  Row(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+private fun WaitingNote(waiting: Waiting, library: Library) {
+  Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
     Text(
       if (waiting.refused) "AniList didn't accept this change" else "Waiting to reach AniList",
       Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },

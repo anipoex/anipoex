@@ -2,7 +2,6 @@ package com.anipoex.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -76,12 +75,6 @@ import org.jetbrains.compose.resources.painterResource
 
 internal fun LazyListScope.syncSettings(state: SyncState, sync: Sync, pickFolder: () -> Unit) {
   val account = state.account
-  item("sync") {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Heading("Sync")
-      WhenItSyncs(state, Modifier.padding(top = 16.dp))
-    }
-  }
   item("github") {
     if (account == null) NotConnected { sync.connect() } else GitHub(account, state, sync)
   }
@@ -113,14 +106,13 @@ internal fun Note(text: String) =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WhenItSyncs(state: SyncState, modifier: Modifier) {
+internal fun WhenItSyncs(state: SyncState) {
   val tooltip = rememberTooltipState(isPersistent = true)
   val scope = rememberCoroutineScope()
   TooltipBox(
     TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
     { RichTooltip(title = { Text(SYNC_HELP) }) { Text(state.moments) } },
     tooltip,
-    modifier,
     enableUserInput = false,
   ) {
     Action(Res.drawable.info, SYNC_HELP) { scope.launch { tooltip.show() } }

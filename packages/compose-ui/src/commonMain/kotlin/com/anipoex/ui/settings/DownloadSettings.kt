@@ -22,18 +22,20 @@ import com.anipoex.shared.downloads.QueueLine
 import com.anipoex.shared.downloads.SaveTo
 import com.anipoex.ui.downloads.choices
 import com.anipoex.ui.resources.Res
+import com.anipoex.ui.resources.browse_activity
 import com.anipoex.ui.resources.download
 import com.anipoex.ui.resources.folder
 import com.anipoex.ui.shell.ActionMenu
+import com.anipoex.ui.shell.Choice
 import org.jetbrains.compose.resources.painterResource
 
 internal fun LazyListScope.downloadSettings(
   place: DownloadPlace,
   queue: QueueLine?,
   downloads: Downloads,
+  onActivity: () -> Unit,
   pickFolder: () -> Unit,
 ) {
-  item("downloads") { Heading("Downloads") }
   queue?.let {
     item("downloads-queue") {
       var menu by remember { mutableStateOf(false) }
@@ -42,7 +44,14 @@ internal fun LazyListScope.downloadSettings(
         Modifier.clickable(onClickLabel = "Actions", role = Role.Button) { menu = true },
         supportingContent = { Text(it.text) },
         leadingContent = { Icon(painterResource(Res.drawable.download), null) },
-        trailingContent = { ActionMenu(menu, { menu = false }, downloads.choices(it.actions)) },
+        trailingContent = {
+          ActionMenu(
+            menu,
+            { menu = false },
+            listOf(Choice("Show activity", Res.drawable.browse_activity, pick = onActivity)),
+            downloads.choices(it.actions),
+          )
+        },
       )
     }
   }

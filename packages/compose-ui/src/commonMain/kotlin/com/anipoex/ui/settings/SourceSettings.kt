@@ -25,7 +25,6 @@ internal fun LazyListScope.sourceSettings(
   onSlowSkip: (seconds: Int) -> Unit,
   onMove: (language: String, to: Int) -> Unit,
 ) {
-  item("sources") { Heading("Sources") }
   item("auto-pick") {
     ListItem(
       headlineContent = { Text("Auto-pick a source") },

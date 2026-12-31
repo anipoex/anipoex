@@ -26,7 +26,9 @@ class DownloadSettingsTest {
     setContent {
       val place by downloads.place.collectAsState()
       val queue by downloads.queue.collectAsState()
-      LazyColumn { downloadSettings(place, queue, downloads) { downloads.asked += "pick" } }
+      LazyColumn {
+        downloadSettings(place, queue, downloads, { downloads.asked += "activity" }) { downloads.asked += "pick" }
+      }
       Asking(downloads)
     }
     waitForIdle()
@@ -61,7 +63,9 @@ class DownloadSettingsTest {
     onNodeWithText("Downloading · 3 chapters left").assertExists()
     tap("Queue")
     tap("Pause downloads")
-    assertEquals(listOf("PauseAll"), downloads.asked)
+    tap("Queue")
+    tap("Show activity")
+    assertEquals(listOf("PauseAll", "activity"), downloads.asked)
   }
 
   @Test

@@ -120,6 +120,8 @@ internal class LibraryModel(
   val scan: LibraryScan,
   val downloads: Downloads,
   val shortcuts: Flow<Shortcut>,
+  /** What the scans are doing, on its own page. */
+  val openActivity: () -> Unit = {},
   val openSignIn: () -> Unit,
 ) {
   /** The last result of each list: a page that comes back starts full. */
@@ -275,6 +277,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
             }
             MoreMenu(
               model.scan,
+              model.openActivity,
               reading = list == ListStatus.Reading.key,
               onSelect = { model.selection = Selection(active = true) },
               onManage = { managing = true }.takeUnless { inMenu },

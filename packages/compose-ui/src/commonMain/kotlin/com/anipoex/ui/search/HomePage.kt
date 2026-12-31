@@ -2,7 +2,6 @@ package com.anipoex.ui.search
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -34,7 +33,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.anipoex.shared.layout.Panes
-import com.anipoex.shared.layout.Shown
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.SavedListOptions
@@ -47,6 +45,7 @@ import com.anipoex.shared.sources.Said
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.home.HomeModel
 import com.anipoex.ui.home.HomeSections
+import com.anipoex.ui.shell.MangaOver
 import com.anipoex.ui.shell.Message
 import com.anipoex.ui.shell.SearchField
 import kotlinx.coroutines.flow.Flow
@@ -123,10 +122,7 @@ internal fun HomePage(
         "Sign in" to model.openSignIn,
       )
     manga != null ->
-      BoxWithConstraints {
-        val panes = Panes(maxWidth.value.toInt(), compact, manga, Shown.Detail)
-        detail(panes, manga) { next -> onOpen(next.manga.takeIf { it != manga }) }
-      }
+      MangaOver(manga, compact, onOpen, detail)
     else -> kept.SaveableStateProvider("search") { Search(model, home, list, onOpen) }
   }
 }

@@ -76,7 +76,7 @@ import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-private enum class Destination(val icon: DrawableResource, val selectedIcon: DrawableResource) {
+internal enum class Destination(val icon: DrawableResource, val selectedIcon: DrawableResource) {
   Home(Res.drawable.home, Res.drawable.home_filled),
   Manga(Res.drawable.book_2, Res.drawable.book_2_filled),
   Extensions(Res.drawable.extension, Res.drawable.extension_filled),
@@ -95,7 +95,10 @@ private val PanesSaver =
 @Composable
 internal fun AdaptiveShell(
   savedPanes: SavedPanes,
-  updates: Int,
+  destination: Destination,
+  onDestination: (Destination) -> Unit,
+  /** What each tab has for the user, and how it is read out. */
+  badges: (Destination) -> Pair<Int, String>?,
   /** The library's floating toolbar takes the bar's place. */
   selecting: Boolean,
   signedIn: Boolean,
@@ -106,10 +109,9 @@ internal fun AdaptiveShell(
   /** Its own open manga is apart from the library's. */
   home: @Composable (compact: Boolean, manga: Int?, onOpen: (Int?) -> Unit) -> Unit,
   extensions: @Composable () -> Unit,
-  settings: @Composable () -> Unit,
+  settings: @Composable (compact: Boolean, manga: Int?, onOpen: (Int?) -> Unit) -> Unit,
 ) {
-  var destination by rememberSaveable { mutableStateOf(Destination.Manga) }
-  val select = { next: Destination -> if (next == destination) onAgain() else destination = next }
+  val select = { next: Destination -> if (next == destination) onAgain() else onDestination(next) }
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     val rail = maxWidth >= 600.dp
@@ -136,19 +138,20 @@ internal fun AdaptiveShell(
     val away = animateFloatAsState(if (selecting) 1f else 0f, MaterialTheme.motionScheme.defaultEffectsSpec())
     val bar = remember(offset) { BarSpace { (offset.heightOffset - offset.heightOffsetLimit) * (1 - away.value) } }
     var found by rememberSaveable { mutableStateOf<Int?>(null) }
-    LaunchedEffect(destination, chosen.manga, found, selecting, exploring) {
+    var fromSettings by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(destination, chosen.manga, found, fromSettings, selecting, exploring) {
       if (!selecting) animate(offset.heightOffset, 0f) { value, _ -> offset.heightOffset = value }
     }
 
     // The page keeps its place in the tree, and its state, when the bar becomes a rail.
     Row(if (compact) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
-      if (rail) Rail(destination, updates, select)
+      if (rail) Rail(destination, badges, select)
       Box(Modifier.weight(1f)) {
         // Before the page, which is measured with what the bar leaves it.
         if (!rail)
           Bar(
             destination,
-            updates,
+            badges,
             Modifier.align(Alignment.BottomCenter)
               .focusProperties { canFocus = !selecting }
               .onFocusChanged { if (it.hasFocus) offset.heightOffset = 0f }
@@ -173,7 +176,7 @@ internal fun AdaptiveShell(
                     detail(panes, manga, onChange)
                   }
                 Destination.Extensions -> Panel(!compact) { extensions() }
-                Destination.Settings -> Panel(!compact) { settings() }
+                Destination.Settings -> Panel(!compact) { settings(compact, fromSettings) { fromSettings = it } }
                 Destination.Home -> Panel(!compact) { home(compact, found) { found = it } }
               }
             }
@@ -230,7 +233,7 @@ internal fun Panel(raised: Boolean, last: Boolean = true, content: @Composable (
 }
 
 @Composable
-private fun Rail(current: Destination, updates: Int, onSelect: (Destination) -> Unit) {
+private fun Rail(current: Destination, badges: (Destination) -> Pair<Int, String>?, onSelect: (Destination) -> Unit) {
   WideNavigationRail(
     colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     arrangement = Arrangement.Center,
@@ -239,7 +242,7 @@ private fun Rail(current: Destination, updates: Int, onSelect: (Destination) -> 
       WideNavigationRailItem(
         selected = it == current,
         onClick = { onSelect(it) },
-        icon = { DestinationIcon(it, it == current, if (it == Destination.Extensions) updates else 0) },
+        icon = { DestinationIcon(it, it == current, badges(it)) },
         label = { Text(it.name) },
         railExpanded = false,
       )
@@ -248,13 +251,18 @@ private fun Rail(current: Destination, updates: Int, onSelect: (Destination) -> 
 }
 
 @Composable
-private fun Bar(current: Destination, updates: Int, modifier: Modifier, onSelect: (Destination) -> Unit) {
+private fun Bar(
+  current: Destination,
+  badges: (Destination) -> Pair<Int, String>?,
+  modifier: Modifier,
+  onSelect: (Destination) -> Unit,
+) {
   ShortNavigationBar(modifier) {
     Destination.entries.forEach {
       ShortNavigationBarItem(
         selected = it == current,
         onClick = { onSelect(it) },
-        icon = { DestinationIcon(it, it == current, if (it == Destination.Extensions) updates else 0) },
+        icon = { DestinationIcon(it, it == current, badges(it)) },
         label = { Text(it.name) },
       )
     }
@@ -262,11 +270,10 @@ private fun Bar(current: Destination, updates: Int, modifier: Modifier, onSelect
 }
 
 @Composable
-private fun DestinationIcon(destination: Destination, selected: Boolean, updates: Int) {
+private fun DestinationIcon(destination: Destination, selected: Boolean, badge: Pair<Int, String>?) {
   val icon = if (selected) destination.selectedIcon else destination.icon
   BadgedBox({
-    val spoken = if (updates == 1) "1 update" else "$updates updates"
-    if (updates > 0) Badge(Modifier.semantics { contentDescription = spoken }) { Text("$updates") }
+    badge?.let { (count, spoken) -> Badge(Modifier.semantics { contentDescription = spoken }) { Text("$count") } }
   }) {
     Icon(painterResource(icon), contentDescription = null)
   }

@@ -1,5 +1,6 @@
 package com.anipoex.ui.settings
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -83,7 +84,10 @@ class SyncSettingsTest {
     setContent {
       val now by state.collectAsState()
       CompositionLocalProvider(LocalUriHandler provides links) {
-        LazyColumn { syncSettings(now, sync) { asked += "pick" } }
+        Column {
+          WhenItSyncs(now)
+          LazyColumn { syncSettings(now, sync) { asked += "pick" } }
+        }
         now.connecting?.let { ConnectSheet(it, onRetry = { sync.connect() }, onDismiss = sync::cancelConnect) }
       }
     }

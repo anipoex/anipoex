@@ -3,6 +3,7 @@ package com.anipoex.ui.shell
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -28,6 +29,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.anipoex.shared.layout.DETAIL_MIN
 import com.anipoex.shared.layout.LIBRARY_MIN
 import com.anipoex.shared.layout.Panes
+import com.anipoex.shared.layout.Shown
 
 private val DividerWidth = 24.dp
 
@@ -78,6 +80,20 @@ internal fun MangaPanes(
     if (panes.fits) {
       PaneDivider(panes, onChange, settle, Modifier.offset(x = start).width(DividerWidth).fillMaxHeight())
     }
+  }
+}
+
+/** [manga] alone over a page that isn't the library. */
+@Composable
+internal fun MangaOver(
+  manga: Int,
+  compact: Boolean,
+  onOpen: (Int?) -> Unit,
+  detail: @Composable (Panes, manga: Int, onChange: (Panes) -> Unit) -> Unit,
+) {
+  BoxWithConstraints {
+    val panes = Panes(maxWidth.value.toInt(), compact, manga, Shown.Detail)
+    detail(panes, manga) { next -> onOpen(next.manga.takeIf { it != manga }) }
   }
 }
 

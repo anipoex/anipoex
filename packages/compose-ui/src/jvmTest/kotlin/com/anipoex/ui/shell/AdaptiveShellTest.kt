@@ -21,7 +21,6 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
@@ -39,6 +38,7 @@ class AdaptiveShellTest {
   private var rows by mutableIntStateOf(100)
   private var selecting by mutableStateOf(false)
   private var signedIn by mutableStateOf(true)
+  private var destination by mutableStateOf(Destination.Manga)
   private var open: (Int) -> Unit = {}
 
   @Test fun onlyTheOpenTabTellsItWasPressedAgain() = listOf(412, 1_000).forEach(::pressTabs)
@@ -134,7 +134,9 @@ class AdaptiveShellTest {
       Box(Modifier.requiredSize(width.dp, 700.dp)) {
         AdaptiveShell(
           SavedPanes(NoMemory()),
-          0,
+          destination,
+          { destination = it },
+          { null },
           selecting,
           signedIn,
           { again++ },
@@ -145,7 +147,7 @@ class AdaptiveShellTest {
           { _, manga, _ -> Text("Manga $manga") },
           { _, _, _ -> },
           {},
-          {},
+          { _, _, _ -> },
         )
       }
     }
