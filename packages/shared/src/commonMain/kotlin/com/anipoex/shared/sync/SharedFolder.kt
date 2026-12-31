@@ -25,6 +25,9 @@ interface SharedFolder {
 
 /** How this system keeps and opens the folders the user picks, each by the text it was saved as. */
 interface Folders {
+  /** What to save of one the picker gave. It blocks, and fails when the app can't keep it. */
+  fun keep(picked: String): String = picked
+
   /** Only what it reads later can fail. */
   fun open(location: String): SharedFolder
 

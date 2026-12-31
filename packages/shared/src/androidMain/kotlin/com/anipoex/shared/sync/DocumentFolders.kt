@@ -13,8 +13,8 @@ private const val ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_
 class DocumentFolders(context: Context) : Folders {
   private val files = context.contentResolver
 
-  /** Of the one the user just picked. It asks the app that has the folder: never on the main thread. */
-  fun location(tree: Uri): String {
+  override fun keep(picked: String): String {
+    val tree = Uri.parse(picked)
     files.takePersistableUriPermission(tree, ACCESS)
     return "${files.nameOf(documentOf(tree)) ?: "Folder"}\n$tree"
   }

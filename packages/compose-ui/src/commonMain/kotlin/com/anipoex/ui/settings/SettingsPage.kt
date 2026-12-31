@@ -42,6 +42,7 @@ internal fun SettingsPage(
   val lists by library.state.collectAsState()
   val options by sources.state.collectAsState()
   val synced by sync.state.collectAsState()
+  val pickFolder = rememberFolderPicker { sync.useFolder(it) }
   // Changing many manga offline leaves as many waiting.
   LazyColumn(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).widthIn(max = 640.dp).fillMaxWidth()) {
     item { Account(state, openSignIn, session::signOut) }
@@ -53,7 +54,7 @@ internal fun SettingsPage(
         WaitingNote(it, library, Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp))
       }
     }
-    syncSettings(synced, sync)
+    syncSettings(synced, sync, pickFolder)
     sourceSettings(options, sources::setAutoPick, sources::setSlowSkip, sources::move)
   }
   synced.connecting?.let { ConnectSheet(it, onRetry = { sync.connect() }, onDismiss = sync::cancelConnect) }

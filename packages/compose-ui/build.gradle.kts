@@ -25,6 +25,9 @@ kotlin {
     implementation("io.coil-kt.coil3:coil-compose:3.7.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
   }
+  sourceSets.androidMain.dependencies { implementation("androidx.activity:activity-compose:1.13.0") }
+  // Java's own folder picker isn't the system's.
+  sourceSets.jvmMain.dependencies { implementation("io.github.vinceglb:filekit-dialogs:0.17.1") }
   sourceSets.jvmTest.dependencies {
     implementation(kotlin("test"))
     implementation("org.jetbrains.compose.ui:ui-test:1.13.0")

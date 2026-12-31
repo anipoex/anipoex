@@ -42,10 +42,12 @@ import com.anipoex.shared.sync.SYNC_MINUTES_NOTE
 import com.anipoex.shared.sync.SYNC_NOTE
 import com.anipoex.shared.sync.Sync
 import com.anipoex.shared.sync.SyncAccount
+import com.anipoex.shared.sync.SyncFolder
 import com.anipoex.shared.sync.SyncState
 import com.anipoex.shared.sync.SyncedDevice
 import com.anipoex.shared.sync.disconnecting
 import com.anipoex.shared.sync.forgetting
+import com.anipoex.shared.sync.stoppingFolder
 import com.anipoex.shared.sync.syncMinutes
 import com.anipoex.shared.sync.syncMinutesLabel
 import com.anipoex.ui.community.Avatar
@@ -54,6 +56,7 @@ import com.anipoex.ui.resources.cloud_off
 import com.anipoex.ui.resources.computer
 import com.anipoex.ui.resources.delete
 import com.anipoex.ui.resources.devices
+import com.anipoex.ui.resources.folder
 import com.anipoex.ui.resources.info
 import com.anipoex.ui.resources.language
 import com.anipoex.ui.resources.mobile
@@ -71,7 +74,7 @@ import com.anipoex.ui.shell.open
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
-internal fun LazyListScope.syncSettings(state: SyncState, sync: Sync) {
+internal fun LazyListScope.syncSettings(state: SyncState, sync: Sync, pickFolder: () -> Unit) {
   val account = state.account
   item("sync") {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -82,7 +85,8 @@ internal fun LazyListScope.syncSettings(state: SyncState, sync: Sync) {
   item("github") {
     if (account == null) NotConnected { sync.connect() } else GitHub(account, state, sync)
   }
-  if (account != null) item("sync-minutes") {
+  item("folder") { state.folder?.let { Folder(it, sync, pickFolder) } ?: NoFolder(pickFolder) }
+  if (state.connected) item("sync-minutes") {
     ChoiceRow(
       "Check for changes",
       SYNC_MINUTES_NOTE,
@@ -133,6 +137,52 @@ private fun NotConnected(onConnect: () -> Unit) =
   )
 
 @Composable
+private fun NoFolder(onChoose: () -> Unit) =
+  ListItem(
+    headlineContent = { Text("Folder") },
+    supportingContent = { Text(FOLDER_NOTE) },
+    leadingContent = { Icon(painterResource(Res.drawable.folder), null) },
+    trailingContent = { FilledTonalButton(onChoose) { Text("Choose") } },
+  )
+
+@Composable
+private fun Folder(folder: SyncFolder, sync: Sync, pickFolder: () -> Unit) {
+  var menu by remember { mutableStateOf(false) }
+  var leaving by remember { mutableStateOf(false) }
+  ListItem(
+    headlineContent = { Text(folder.name) },
+    Modifier.clickable(onClickLabel = "Actions", role = Role.Button) { menu = true },
+    supportingContent = { Status(folder.status(), failed = !folder.busy && folder.problem != null) },
+    leadingContent = { Icon(painterResource(Res.drawable.folder), null) },
+    trailingContent = {
+      SyncNow(folder.busy, sync)
+      ActionMenu(
+        menu,
+        { menu = false },
+        listOf(
+          Choice("Sync now", Res.drawable.refresh) { sync.now() },
+          Choice("Change folder", Res.drawable.folder, pick = pickFolder),
+        ),
+        listOf(Choice("Stop syncing", Res.drawable.cloud_off) { leaving = true }),
+      )
+    },
+  )
+  if (leaving)
+    Ask(stoppingFolder(), { leaving = false }) {
+      leaving = false
+      sync.stopFolder()
+    }
+}
+
+@Composable
+private fun Status(text: String, failed: Boolean) =
+  Text(
+    text,
+    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+  )
+
+@Composable
 private fun GitHub(account: SyncAccount, state: SyncState, sync: Sync) {
   var menu by remember { mutableStateOf(false) }
   var leaving by remember { mutableStateOf(false) }
@@ -140,18 +190,11 @@ private fun GitHub(account: SyncAccount, state: SyncState, sync: Sync) {
   ListItem(
     headlineContent = { Text(account.login) },
     Modifier.clickable(onClickLabel = "Actions", role = Role.Button) { menu = true },
-    supportingContent = {
-      Text(
-        state.status(),
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        color =
-          if (state.busy || state.problem == null) MaterialTheme.colorScheme.onSurfaceVariant
-          else MaterialTheme.colorScheme.error,
-      )
-    },
+    supportingContent = { Status(state.status(), failed = !state.busy && state.problem != null) },
     leadingContent = { Avatar(account.login, account.avatarUrl) },
     trailingContent = {
-      SyncNow(state, sync)
+      if (state.revoked && !state.busy) FilledTonalButton({ sync.connect() }) { Text("Reconnect") }
+      else SyncNow(state.busy, sync)
       ActionMenu(
         menu,
         { menu = false },
@@ -172,12 +215,11 @@ private fun GitHub(account: SyncAccount, state: SyncState, sync: Sync) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SyncNow(state: SyncState, sync: Sync) {
-  if (state.busy)
+private fun SyncNow(busy: Boolean, sync: Sync) {
+  if (busy)
     Box(Modifier.size(48.dp), Alignment.Center) {
       LoadingIndicator(Modifier.size(32.dp).semantics { contentDescription = "Syncing" })
     }
-  else if (state.revoked) FilledTonalButton({ sync.connect() }) { Text("Reconnect") }
   else Action(Res.drawable.refresh, "Sync now") { sync.now() }
 }
 

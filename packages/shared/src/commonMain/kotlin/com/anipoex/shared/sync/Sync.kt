@@ -13,9 +13,6 @@ const val SYNC_NOTE = "Settings, sources and scans sync across your devices."
 /** Over [SyncState.moments]. */
 const val SYNC_HELP = "When it syncs"
 
-/** Before one is chosen. */
-const val SYNC_FOLDER_NOTE = "iCloud Drive, OneDrive or any synced folder"
-
 const val SYNC_MINUTES_NOTE = "How often an open app looks for changes"
 
 /** Between looks for changes while the app is open; 0 is never. */
@@ -160,8 +157,8 @@ interface Sync {
   /** What is here stays. */
   fun disconnect(): Job
 
-  /** One the user picked, as this system saves it. What it had goes on in the last one, if any. */
-  fun useFolder(location: String): Job
+  /** One the user picked. The last one, if any, keeps what it has. */
+  fun useFolder(picked: String): Job
 
   /** What is here stays. */
   fun stopFolder(): Job

@@ -17,6 +17,7 @@ import com.anipoex.shared.sync.Connecting
 import com.anipoex.shared.sync.DeviceKind
 import com.anipoex.shared.sync.Sync
 import com.anipoex.shared.sync.SyncAccount
+import com.anipoex.shared.sync.SyncFolder
 import com.anipoex.shared.sync.SyncState
 import com.anipoex.shared.sync.SyncedDevice
 import kotlin.test.Test
@@ -55,7 +56,7 @@ class SyncSettingsTest {
 
       override fun disconnect() = ask("disconnect")
 
-      override fun useFolder(location: String) = ask("use $location")
+      override fun useFolder(picked: String) = ask("use $picked")
 
       override fun stopFolder() = ask("stop folder")
 
@@ -82,7 +83,7 @@ class SyncSettingsTest {
     setContent {
       val now by state.collectAsState()
       CompositionLocalProvider(LocalUriHandler provides links) {
-        LazyColumn { syncSettings(now, sync) }
+        LazyColumn { syncSettings(now, sync) { asked += "pick" } }
         now.connecting?.let { ConnectSheet(it, onRetry = { sync.connect() }, onDismiss = sync::cancelConnect) }
       }
     }
@@ -163,6 +164,31 @@ class SyncSettingsTest {
     onNodeWithText("Forget").performClick()
     waitForIdle()
     assertEquals(listOf("forget Mac"), asked)
+  }
+
+  @Test
+  fun aFolderIsChosen() = page(SyncState()) {
+    onNodeWithText("Folder").assertExists()
+    onNodeWithText("Choose").performClick()
+    assertEquals(listOf("pick"), asked)
+  }
+
+  @Test
+  fun aFolderAloneSyncsChangesAndStopsWhenSure() = page(SyncState(folder = SyncFolder("Cloud"))) {
+    onNodeWithText("Not connected").assertExists()
+    onNodeWithText("Not synced yet").assertExists()
+    onNodeWithText("Check for changes").assertExists()
+    onNodeWithContentDescription("Sync now").performClick()
+    onNodeWithText("Cloud").performClick()
+    onNodeWithText("Change folder").performClick()
+    onNodeWithText("Cloud").performClick()
+    onNodeWithText("Stop syncing").performClick()
+    onNodeWithText("Stop syncing through this folder?").assertExists()
+    onNodeWithText("Stop").performClick()
+    waitForIdle()
+    assertEquals(listOf("now", "pick", "stop folder"), asked)
+    state.value = SyncState(folder = SyncFolder("Cloud", problem = "The folder can't be opened. Choose it again."))
+    onNodeWithText("The folder can't be opened. Choose it again.").assertExists()
   }
 
   @Test

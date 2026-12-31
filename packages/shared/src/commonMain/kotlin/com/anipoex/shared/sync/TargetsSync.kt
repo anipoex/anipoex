@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -313,9 +314,18 @@ internal class TargetsSync(
       }
     }
 
-  override fun useFolder(location: String): Job =
+  override fun useFolder(picked: String): Job =
     scope.launch {
       turn.withLock {
+        val location =
+          try {
+            withContext(stamps.worker) { folders.keep(picked) }
+          } catch (cancelled: CancellationException) {
+            throw cancelled
+          } catch (_: Exception) {
+            mutableSaid.tryEmit("Couldn't use that folder. Choose another one.")
+            return@launch
+          }
         val last = chosenFolder()
         choose(JsonPrimitive(location))
         open(location, null)

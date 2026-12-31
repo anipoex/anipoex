@@ -46,6 +46,8 @@ class TargetsSyncTest {
       val all = mutableMapOf<String, FakeFolder>()
       val closed = mutableListOf<String>()
 
+      override fun keep(picked: String) = picked.also { check(it != "Locked") }
+
       override fun open(location: String) = all.getOrPut(location) { FakeFolder() }
 
       override fun name(location: String) = "The $location"
@@ -721,6 +723,14 @@ class TargetsSyncTest {
     assertTrue(cloud.open("Other").files.values.any { "1/a" in it })
     assertContains(inCloud(phone), "1/a", message = "the last one keeps what it had")
     assertEquals(listOf("Cloud"), cloud.closed)
+  }
+
+  @Test
+  fun aFolderThatCantBeKeptChangesNothing() = runTest {
+    val phone = Device(this).inFolder().inFolder("Locked")
+    assertEquals("Couldn't use that folder. Choose another one.", phone.said.last())
+    assertEquals("The Cloud", phone.state.folder?.name)
+    assertEquals(emptyList(), cloud.closed)
   }
 
   @Test
