@@ -28,7 +28,9 @@ final class AppModel {
   let version: String
   let notices: Notices
   let front: (Bool) -> Void
-  /// What a notification asked for.
+  /// Of the connection, when it goes or comes back.
+  var said: Said?
+  /// What a notification, or a notice in the app, asked for.
   var opened: Opening?
   /// Which page ⌘F and ⌘R are for.
   var page = Page.manga
@@ -70,6 +72,7 @@ final class AppModel {
     front = { anipoex.front(inFront: $0) }
     notifications.open = { [notices] in notices.open(link: $0) }
     notices.watchOpening { [weak self] in self?.opened = $0 }
+    anipoex.connection.watchSaid { [weak self] in self?.said = $0 }
     _ = extensions.catalog.check()
   }
 

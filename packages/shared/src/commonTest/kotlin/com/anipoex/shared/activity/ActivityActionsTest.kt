@@ -1,5 +1,6 @@
 package com.anipoex.shared.activity
 
+import com.anipoex.shared.Connection
 import com.anipoex.shared.detail.TitleRow
 import com.anipoex.shared.downloads.DownloadAction
 import com.anipoex.shared.downloads.DownloadQueue
@@ -48,13 +49,15 @@ class ActivityActionsTest : SourcesSetup() {
     val titles = listOf(TitleRow("Romaji", "One"))
     scan = EngineLibraryScan(sources, { (1..manga).toList() }, { titles }, { null }, backgroundScope)
     val shelf = Shelf({ emptyList() }, Dispatchers.Default)
-    queue = DownloadQueue(Extensions(FakeArchive(backgroundScope)), shelf, files, notes, backgroundScope) { true }
+    val connection = Connection(MutableStateFlow(false), { 0 }, backgroundScope) { looks++; true }
+    queue = DownloadQueue(Extensions(FakeArchive(backgroundScope)), shelf, files, notes, backgroundScope, connection)
     queue.pauseAll()
     activity =
       EngineActivity(
         scan, sources, kept.scans, queue, library, sync, { Named("Manga $it", null) },
         retry = { did += "retry $it" }, discard = { did += "discard $it" }, downloads = { did += "$it" }, backgroundScope,
-      ) { looks++; true }
+        connection.online,
+      )
   }
 
   private fun TestScope.look() = backgroundScope.launch { activity.state.collect {} }

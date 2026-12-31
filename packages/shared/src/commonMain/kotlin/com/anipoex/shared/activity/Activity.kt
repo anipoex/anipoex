@@ -4,28 +4,23 @@ import com.anipoex.shared.community.Confirm
 import com.anipoex.shared.downloads.DownloadAction
 import com.anipoex.shared.downloads.DownloadQueue
 import com.anipoex.shared.library.LibraryState
-import com.anipoex.shared.online
 import com.anipoex.shared.sources.EngineLibraryScan
 import com.anipoex.shared.sources.EngineSources
 import com.anipoex.shared.sources.Scan
 import com.anipoex.shared.sync.SyncState
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-
-/** No system says when the connection goes without a permission or a library. */
-private val BETWEEN_LOOKS = 15.seconds
 
 /** All that runs or waits: scans, downloads, changes and syncs. Call it from the main thread. */
 interface ActivityMonitor {
@@ -65,24 +60,15 @@ internal class EngineActivity(
   /** For what asks first. */
   private val downloads: (DownloadAction) -> Unit,
   scope: CoroutineScope,
-  online: suspend () -> Boolean = ::online,
+  online: Flow<Boolean>,
 ) : ActivityMonitor {
-  private val offline =
-    flow {
-        while (true) {
-          emit(!online())
-          delay(BETWEEN_LOOKS)
-        }
-      }
-      .stateIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), false)
-
   private val underway =
     combine(
       combine(scans, scan.run, scan.state.map { it != null }.distinctUntilChanged(), ::Triple),
       combine(queue.state, queue.progress, ::Pair),
       library.map { it.waiting }.distinctUntilChanged(),
       sync,
-      offline,
+      online.map { !it }.onStart { emit(false) }.distinctUntilChanged(),
     ) { (scans, run, reading), (queue, progress), waiting, sync, offline ->
       Underway(scans, run, reading, queue, progress, waiting, sync, offline)
     }

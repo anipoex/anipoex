@@ -1,5 +1,6 @@
 package com.anipoex.shared.downloads
 
+import com.anipoex.shared.Connection
 import com.anipoex.shared.extensions.Chapter
 import com.anipoex.shared.extensions.Engine
 import com.anipoex.shared.extensions.Extensions
@@ -17,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -111,11 +113,13 @@ class QueueTest {
   private val saved = Notes()
   private var online = true
   private lateinit var engine: FakeArchive
+  private lateinit var connection: Connection
 
   @AfterTest fun clean() = FileSystem.SYSTEM.deleteRecursively(base, mustExist = false)
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 20.seconds) {
     engine = FakeArchive(backgroundScope)
+    connection = Connection(MutableStateFlow(false), { 0 }, backgroundScope) { online }
     body()
   }
 
@@ -123,7 +127,8 @@ class QueueTest {
     val worker = StandardTestDispatcher(testScheduler)
     return DownloadQueue(
       Extensions(engine), Shelf({ listOf(folder) }, worker), Files(base, worker = worker), saved, scope,
-    ) { online }
+      connection,
+    )
   }
 
   private fun chapter(number: Int, source: String = "a", manga: Int = 21) =
@@ -314,6 +319,22 @@ class QueueTest {
     assertEquals(listOf(1, 2), stored())
     assertEquals(1, engine.asked.count { it == "/a/1 001" })
     assertEquals(QueueState(), queue.state.value)
+  }
+
+  @Test
+  fun backOnlineTheyGoOnAtOnce() = test {
+    engine.onPage = { _, _ -> if (!online) error("No connection") }
+    online = false
+    val queue = queue()
+    queue.add(listOf(chapter(1)))
+    settle { queue.state.value.offline }
+    advanceTimeBy(10.seconds)
+    settle()
+    online = true
+    // Whoever looks at it, all know.
+    connection.check()
+    settle { stored().size == 1 }
+    assertEquals(listOf(1), stored())
   }
 
   @Test

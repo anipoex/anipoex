@@ -140,6 +140,14 @@ fun AnipoexApp(
         )
       }
     }
+  val notices =
+    remember(anipoex) {
+      val view = {
+        anipoex.reader.close()
+        openActivity(ActivityFilter.Send)
+      }
+      merge(search.added, anipoex.connection.said.map { it to view })
+    }
   val session by anipoex.session.state.collectAsState()
   ForgetPages(library)
   val opening by anipoex.notices.opening.collectAsState()
@@ -221,7 +229,7 @@ fun AnipoexApp(
           anipoex.sources,
           anipoex.libraryScan,
           detail.messages,
-          search.added,
+          notices,
         )
         Asking(anipoex.downloads)
       }

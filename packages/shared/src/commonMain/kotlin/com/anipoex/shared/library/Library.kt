@@ -523,7 +523,7 @@ internal class AniListLibrary(
     return entry == null
   }
 
-  // shortcut: no network listener, so a new connection waits up to a minute.
+  /** Sooner if the connection comes back: the app opens it again. */
   private fun later(wait: Duration) {
     wake?.cancel()
     wake = account.launch {

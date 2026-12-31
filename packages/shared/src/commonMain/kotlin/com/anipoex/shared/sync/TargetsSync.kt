@@ -464,4 +464,4 @@ internal class TargetsSync(
 
 private const val LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789"
 
-private fun plural(count: Int, word: String) = "$count $word${if (count == 1) "" else "s"}"
+internal fun plural(count: Int, word: String) = "$count $word${if (count == 1) "" else "s"}"

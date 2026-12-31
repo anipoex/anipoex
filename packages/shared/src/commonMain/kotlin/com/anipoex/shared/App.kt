@@ -58,6 +58,7 @@ import com.anipoex.shared.sources.EngineLibraryScan
 import com.anipoex.shared.sources.EngineSources
 import com.anipoex.shared.sources.Files
 import com.anipoex.shared.sources.LibraryScan
+import com.anipoex.shared.sources.OFFLINE
 import com.anipoex.shared.sources.News
 import com.anipoex.shared.sources.NewsReader
 import com.anipoex.shared.sources.SourceSettings
@@ -81,6 +82,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
@@ -164,6 +166,8 @@ class Anipoex(
     this.inFront.value = inFront
   }
 
+  val connection = Connection(inFront, { library.state.value.waiting.count { !it.refused } }, scope)
+
   private val sequelMarks = SequelMarks(saved)
 
   private suspend fun newOf(manga: Int, since: Int) = engineSources.newOf(manga, since)
@@ -188,7 +192,7 @@ class Anipoex(
       progressOf = { lists.tracking(it)?.progress ?: 0 },
       progressed = library.state,
       scope,
-      ::online,
+      connection::check,
       installed::readIcons,
       news = notices,
     )
@@ -227,7 +231,7 @@ class Anipoex(
       saved, scope, onListed,
     )
 
-  private val downloadQueue = DownloadQueue(extensions, shelf, sourceFiles, saved, scope)
+  private val downloadQueue = DownloadQueue(extensions, shelf, sourceFiles, saved, scope, connection)
 
   private val stored =
     EngineDownloads(
@@ -275,7 +279,7 @@ class Anipoex(
     EngineActivity(
       scans, engineSources, sourceStore.scans, downloadQueue, library.state, sync.state,
       ::named,
-      retry = { lists.retry(it) }, lists::discard, stored::act, scope,
+      retry = { lists.retry(it) }, lists::discard, stored::act, scope, connection.online,
     )
   val settingsIndex = SettingsIndex(activity, stats, theme, homeLayout, sync, version, sourceSettings, downloads, scope)
   val panes = SavedPanes(saved)
@@ -291,6 +295,15 @@ class Anipoex(
       combine(details.state, inFront) { page, seen -> page.manga?.id?.takeIf { seen } }
         .distinctUntilChanged()
         .collect { if (it != null) notices.clear(it) }
+    }
+    scope.launch {
+      connection.back.collect {
+        library.opened()
+        sync.now()
+      }
+    }
+    scope.launch {
+      merge(engineSources.problems, scans.problems).collect { if (it == OFFLINE) connection.announced() }
     }
     scope.launch {
       shelf.counts.collect {

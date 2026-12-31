@@ -120,6 +120,10 @@ struct AdaptiveShell: View {
     .modifier(UndoBar(said: $library.scanned, bar: tabBar) { library.scan.undo() })
     .modifier(UndoBar(said: $library.done, bar: tabBar) { library.undo() })
     .modifier(UndoBar(said: $reader.said, bar: reader.open ? 0 : tabBar) {})
+    .modifier(
+      UndoBar(said: Bindable(app).said, bar: reader.open ? 0 : tabBar) {
+        app.opened = OpeningActivity(filter: .send)
+      })
     .ask($downloads.asking) {
       downloads.downloads.answer(yes: false)
     } onConfirm: {

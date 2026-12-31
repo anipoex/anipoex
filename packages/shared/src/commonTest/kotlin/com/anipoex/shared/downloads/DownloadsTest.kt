@@ -1,5 +1,6 @@
 package com.anipoex.shared.downloads
 
+import com.anipoex.shared.Connection
 import com.anipoex.shared.Settings
 import com.anipoex.shared.detail.DetailState
 import com.anipoex.shared.extensions.Chapter
@@ -107,9 +108,10 @@ class DownloadsTest {
     val places = Places(settings, folders, device, backgroundScope, worker, "file:/copy") { shelf.refresh() }
     shelf = Shelf(places::roots, worker)
     val extensions = Extensions(engine)
+    val connection = Connection(MutableStateFlow(false), { 0 }, backgroundScope) { true }
     val downloads =
       EngineDownloads(
-        extensions, shelf, DownloadQueue(extensions, shelf, files, saved, backgroundScope) { true }, places,
+        extensions, shelf, DownloadQueue(extensions, shelf, files, saved, backgroundScope, connection), places,
         store, files,
         MutableStateFlow(
           listOf(InstalledExtension("pkg.a", "Source A", "1", "k", null, listOf(Source("a", "Source A", "en", null)))),

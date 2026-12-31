@@ -1,9 +1,9 @@
 package com.anipoex.shared.downloads
 
+import com.anipoex.shared.Connection
 import com.anipoex.shared.Saved
 import com.anipoex.shared.extensions.Chapter
 import com.anipoex.shared.extensions.Extensions
-import com.anipoex.shared.online
 import com.anipoex.shared.sources.Files
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -13,8 +13,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -22,9 +24,6 @@ import kotlinx.serialization.Serializable
 
 private const val QUEUE = "download-queue"
 private const val PAUSED = "downloads-paused"
-
-/** No system says when the connection is back without a permission or a library. */
-private val BETWEEN_TRIES = 15.seconds
 
 enum class DownloadStep { Queued, Running, Paused, Failed }
 
@@ -79,7 +78,7 @@ internal class DownloadQueue(
   private val files: Files,
   private val saved: Saved,
   private val scope: CoroutineScope,
-  private val online: suspend () -> Boolean = ::online,
+  private val connection: Connection,
 ) {
   private class Staged(val done: Int, val count: Int)
 
@@ -228,7 +227,7 @@ internal class DownloadQueue(
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (failed: Exception) {
-        if (online()) fail(key, failed) else if (isRunning(key)) wait(key)
+        if (connection.check()) fail(key, failed) else if (isRunning(key)) wait(key)
         return
       }
       try {
@@ -300,7 +299,7 @@ internal class DownloadQueue(
     if (waiting?.isActive == true) return
     waiting =
       scope.launch {
-        while (state.value.offline && state.value.items.isNotEmpty() && !online()) delay(BETWEEN_TRIES)
+        combine(connection.online, state) { up, now -> up || !now.offline || now.items.isEmpty() }.first { it }
         mutableState.update { it.copy(offline = false) }
         start()
       }
