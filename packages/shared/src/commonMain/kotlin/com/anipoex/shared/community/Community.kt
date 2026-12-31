@@ -1,7 +1,9 @@
 package com.anipoex.shared.community
 
 import com.anipoex.shared.anilist.graphql.MangaDetailQuery
+import com.anipoex.shared.anilist.graphql.fragment.MangaFigures
 import com.anipoex.shared.anilist.graphql.type.MediaRankType
+import com.anipoex.shared.library.CardStats
 import com.anipoex.shared.tracking.ListStatus
 
 /** AniList's own cut-offs, where its score faces change. */
@@ -47,9 +49,10 @@ data class Community(val figures: List<Figure>, val shares: List<Share>) {
 
 /** Null when AniList knows none of it. */
 internal fun MangaDetailQuery.Media.community(): Community? {
+  val known = mangaFigures
   val figures =
     listOfNotNull(
-      weightedScore?.let {
+      known.weightedScore?.let {
         Figure(
           FigureKind.Score,
           "$it%",
@@ -59,8 +62,8 @@ internal fun MangaDetailQuery.Media.community(): Community? {
           Band.of(it),
         )
       },
-      counted(popularity, FigureKind.Members, "Members", "Have it on an AniList list"),
-      rankings.orEmpty().filterNotNull().filter { it.allTime == true }.best(),
+      counted(known.popularity, FigureKind.Members, "Members", "Have it on an AniList list"),
+      known.best(),
       counted(favourites, FigureKind.Favourites, "Favourites", "Marked it as a favourite"),
     )
   val amounts = stats?.statusDistribution.orEmpty().associate { it?.status to (it?.amount ?: 0) }
@@ -78,9 +81,18 @@ private fun counted(count: Int?, kind: FigureKind, label: String, note: String):
 
 private fun String.lowercaseFirst() = replaceFirstChar { it.lowercase() }
 
-/** Rated before popular on a tie. Past the top 100 a rank doesn't help pick. */
-private fun List<MangaDetailQuery.Ranking>.best(): Figure? {
-  val best = minWithOrNull(compareBy({ it.rank }, { it.type != MediaRankType.RATED }))?.takeIf { it.rank <= 100 } ?: return null
+/** What a cover has room for. */
+internal fun MangaFigures.stats(): CardStats {
+  val rank = best()
+  val members = popularity?.takeIf { it > 0 }?.let(::compactCount)
+  val rated = rank?.kind == FigureKind.TopRated
+  return CardStats(weightedScore?.let { "$it%" }, weightedScore?.let(Band::of), rank?.value, rated, members)
+}
+
+/** Of all time. Rated before popular on a tie; past the top 100 a rank doesn't help pick. */
+private fun MangaFigures.best(): Figure? {
+  val all = rankings.orEmpty().filterNotNull().filter { it.allTime == true && it.rank <= 100 }
+  val best = all.minWithOrNull(compareBy({ it.rank }, { it.type != MediaRankType.RATED })) ?: return null
   val rated = best.type == MediaRankType.RATED
   val label = if (rated) "Top rated" else "Most popular"
   return Figure(
@@ -106,7 +118,7 @@ internal fun compactCount(count: Int): String {
   }
 }
 
-private fun spokenCount(short: String) = short.replace("k", " thousand").replace("M", " million")
+internal fun spokenCount(short: String) = short.replace("k", " thousand").replace("M", " million")
 
 private fun List<Pair<ListStatus, Int>>.shares(): List<Share> {
   val total = sumOf { it.second.toLong() }.toDouble()

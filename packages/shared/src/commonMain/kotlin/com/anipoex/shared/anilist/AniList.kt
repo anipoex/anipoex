@@ -34,16 +34,21 @@ import com.anipoex.shared.community.ThreadSort
 import com.anipoex.shared.community.comment
 import com.anipoex.shared.community.node
 import com.anipoex.shared.community.review
+import com.anipoex.shared.community.stats
 import com.anipoex.shared.community.thread
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.detail.detail
 import com.anipoex.shared.detail.readDates
 import com.anipoex.shared.library.Collection
 import com.anipoex.shared.library.Entry
+import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Work
 import com.anipoex.shared.library.collection
 import com.anipoex.shared.library.entry
+import com.anipoex.shared.library.item
 import com.anipoex.shared.library.work
+import com.anipoex.shared.search.SearchParams
+import com.anipoex.shared.search.query
 import com.anipoex.shared.session.Viewer
 import com.anipoex.shared.tracking.Edits
 import com.anipoex.shared.tracking.FuzzyDay
@@ -114,6 +119,12 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
   /** Asked once: from then on, what the cache has. */
   suspend fun prequels(token: String, manga: Int): MangaPrequels? =
     answer(client.query(PrequelsQuery(manga)).fetchPolicy(FetchPolicy.CacheFirst), token).Media?.mangaPrequels
+
+  suspend fun search(token: String, params: SearchParams, page: Int): Page<MangaItem> {
+    val answer = ask(params.query(page), token).Page
+    val manga = answer?.media.orEmpty().mapNotNull { it?.run { mangaWork.work().item(mangaFigures.stats()) } }
+    return Page(manga, answer?.pageInfo?.hasNextPage == true)
+  }
 
   /** Past the ones that come with the manga. Never kept, like the pages below. */
   suspend fun reviews(token: String, manga: Int, page: Int): Page<Review> {

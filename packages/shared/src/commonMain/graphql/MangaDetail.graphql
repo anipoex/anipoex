@@ -23,14 +23,8 @@ query MangaDetail($id: Int!) {
         }
       }
     }
-    weightedScore
-    popularity
+    ...MangaFigures
     favourites
-    rankings {
-      rank
-      type
-      allTime
-    }
     stats {
       statusDistribution {
         status

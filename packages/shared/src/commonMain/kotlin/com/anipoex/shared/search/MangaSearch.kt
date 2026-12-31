@@ -1,0 +1,97 @@
+package com.anipoex.shared.search
+
+import com.anipoex.shared.Saved
+import com.anipoex.shared.anilist.AniList
+import com.anipoex.shared.community.Pace
+import com.anipoex.shared.community.Paged
+import com.anipoex.shared.community.Pager
+import com.anipoex.shared.library.MangaItem
+import com.anipoex.shared.session.Session
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+data class SearchState(
+  /** Null while no search is open. */
+  val params: SearchParams? = null,
+  val found: Paged<MangaItem> = Paged(),
+)
+
+/** AniList's whole catalog. Typing asks nothing: only these do. Call it from the main thread. */
+interface MangaSearch {
+  val state: StateFlow<SearchState>
+
+  /** What was submitted before, newest first. */
+  val recent: StateFlow<List<String>>
+
+  /** The same search again keeps what it found, unless it found nothing for lack of an answer. */
+  fun open(params: SearchParams)
+
+  /** Another text for the open search, whose filters stay. */
+  fun submit(text: String)
+
+  /** Asks for the next page: when the end shows, or when its button is [tapped]. */
+  fun more(tapped: Boolean = false)
+
+  fun close()
+
+  /** The recent ones that hold the [draft]; none while it is empty. */
+  fun matching(draft: String): List<String>
+
+  fun forget()
+}
+
+internal class AniListSearch(
+  private val aniList: AniList,
+  private val session: Session,
+  saved: Saved,
+  private val scope: CoroutineScope,
+) : MangaSearch {
+  private val mutableState = MutableStateFlow(SearchState())
+  override val state: StateFlow<SearchState> = mutableState
+
+  private val history = History(saved)
+  override val recent = history.state
+
+  private val pace = Pace()
+  private var pages: Pager<MangaItem>? = null
+  private var account: String? = null
+
+  init {
+    scope.launch { session.state.collect { if (session.token != account) close() } }
+  }
+
+  override fun open(params: SearchParams) {
+    val unanswered = state.value.found.run { items.isEmpty() && (failed || paused) }
+    if (params == state.value.params && !unanswered) return
+    pages?.cancel()
+    account = session.token
+    val show = { found: Paged<MangaItem> -> mutableState.value = SearchState(params, found) }
+    pages =
+      Pager(session, scope, pace, id = MangaItem::id, show = show) { token, page ->
+        aniList.search(token, params, page)
+      }
+    // As if tapped: the budget is for scrolling.
+    more(tapped = true)
+  }
+
+  override fun submit(text: String) {
+    history.remember(text)
+    open((state.value.params ?: SearchParams()).copy(text = text.trim()))
+  }
+
+  override fun more(tapped: Boolean) {
+    pages?.more(tapped)
+  }
+
+  override fun close() {
+    pages?.cancel()
+    pages = null
+    mutableState.value = SearchState()
+  }
+
+  override fun matching(draft: String) = history.matching(draft)
+
+  override fun forget() = history.clear()
+}

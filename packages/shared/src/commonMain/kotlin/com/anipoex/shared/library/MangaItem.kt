@@ -1,5 +1,7 @@
 package com.anipoex.shared.library
 
+import com.anipoex.shared.community.Band
+import com.anipoex.shared.community.spokenCount
 import com.anipoex.shared.sources.News
 
 enum class Publication(val label: String) {
@@ -8,6 +10,26 @@ enum class Publication(val label: String) {
   Hiatus("Hiatus"),
   NotYetReleased("Not yet released"),
   Cancelled("Cancelled"),
+}
+
+/** What AniList's readers think of a manga; null for what isn't known. */
+data class CardStats(
+  /** "72%". */
+  val score: String?,
+  val band: Band?,
+  /** "#12" of all time, of the best [rated] or else of the most popular. */
+  val rank: String?,
+  val rated: Boolean,
+  /** The lists that hold it: "338k". */
+  val members: String?,
+) {
+  internal val spoken
+    get() =
+      listOfNotNull(
+        rank?.let { "number ${it.drop(1)} ${if (rated) "top rated" else "most popular"}" },
+        score?.let { "score ${it.dropLast(1)} percent" } ?: "no score",
+        members?.let { "${spokenCount(it)} members" },
+      )
 }
 
 /** What a card or a row shows. */
@@ -30,6 +52,8 @@ data class MangaItem(
   val ahead: Boolean = false,
   /** Its sources are being read. */
   val scanning: Boolean = false,
+  /** In the catalog's cards, which show it instead of what the user read. */
+  val stats: CardStats? = null,
 ) {
   internal fun with(news: News): MangaItem {
     if (news.unread == null && !news.scanning) return this
@@ -66,6 +90,12 @@ internal fun mangaItem(
     spoken = listOfNotNull(title, publication?.label, said).joinToString(", "),
     fraction = known?.let { (read.toFloat() / it).coerceAtMost(1f) },
   )
+}
+
+/** A manga of the catalog, whoever reads it. */
+internal fun Work.item(stats: CardStats): MangaItem {
+  val said = listOfNotNull(title, publication?.label) + stats.spoken
+  return MangaItem(id, title.orEmpty(), cover, color, publication, "", said.joinToString(), null, stats = stats)
 }
 
 /** Its page on AniList. */

@@ -1,0 +1,182 @@
+package com.anipoex.shared.search
+
+import com.anipoex.shared.Memory
+import com.anipoex.shared.anilist.AniList
+import com.anipoex.shared.anilist.Device
+import com.anipoex.shared.anilist.FakeAniList
+import com.anipoex.shared.anilist.json
+import com.anipoex.shared.anilist.offline
+import com.anipoex.shared.anilist.viewer
+import com.anipoex.shared.community.Band
+import com.anipoex.shared.library.CardStats
+import com.anipoex.shared.library.MemoryStore
+import com.anipoex.shared.session.Session
+import com.apollographql.apollo.api.http.HttpResponse
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonPrimitive
+
+private const val FIGURES =
+  """"weightedScore":72,"popularity":338000,"rankings":[{"__typename":"MediaRank","rank":12,"type":"RATED","allTime":true}]"""
+private const val NO_FIGURES =
+  """"weightedScore":null,"popularity":0,"rankings":[{"__typename":"MediaRank","rank":101,"type":"RATED","allTime":true}]"""
+
+private fun media(id: Int, figures: String = FIGURES) =
+  """{"__typename":"Media","id":$id,"title":{"__typename":"MediaTitle","userPreferred":"Manga $id","english":null,"romaji":null,
+  "native":null},"synonyms":[],"coverImage":{"__typename":"MediaCoverImage","large":"$id.jpg","color":"#336699"},"genres":[],
+  "status":"RELEASING","chapters":null,$figures}"""
+
+private fun found(ids: Iterable<Int>, next: Boolean = true, figures: String = FIGURES) =
+  json(
+    200,
+    """{"data":{"Page":{"__typename":"Page","pageInfo":{"__typename":"PageInfo","hasNextPage":$next},
+    "media":[${ids.joinToString { media(it, figures) }}]}}}""",
+  )
+
+class MangaSearchTest {
+  private var answer: suspend () -> HttpResponse = { found(1..30) }
+  private val aniList = FakeAniList { if (it == "Viewer") viewer() else answer() }
+  private val asked
+    get() = aniList.asked.count { it == "MangaSearch" }
+
+  private lateinit var session: Session
+
+  private fun test(token: String? = "abc", body: suspend TestScope.(MangaSearch) -> Unit) =
+    runTest(timeout = 10.seconds) {
+      val client = AniList(Device(), aniList)
+      session = Session(MemoryStore(token), "5", client, backgroundScope)
+      body(AniListSearch(client, session, Memory(), backgroundScope))
+    }
+
+  private suspend fun MangaSearch.settled() = state.first { !it.found.loading }
+
+  private val SearchState.ids
+    get() = found.items.map { it.id }
+
+  @Test
+  fun aSearchShowsItsFirstPageAndRemembersTheText() = test { search ->
+    assertNull(search.state.value.params)
+    search.submit(" moon ")
+    assertTrue(search.state.value.found.loading)
+    assertEquals((1..30).toList(), search.settled().ids)
+    assertEquals(SearchParams("moon"), search.state.value.params)
+    assertEquals("moon", aniList.variables.getValue("MangaSearch").getValue("search").jsonPrimitive.content)
+    assertEquals(listOf("moon"), search.recent.value)
+  }
+
+  @Test
+  fun anotherTextKeepsTheFilters() = test { search ->
+    search.open(SearchParams("moon", genre = "Drama"))
+    search.submit("")
+    assertEquals(SearchParams(genre = "Drama"), search.settled().params)
+    assertEquals(emptyList(), search.recent.value)
+  }
+
+  @Test
+  fun theSameQuestionKeepsWhatItFound() = test { search ->
+    search.submit("moon")
+    search.settled()
+    search.submit("moon")
+    assertEquals(30, search.settled().ids.size)
+    assertEquals(1, asked)
+  }
+
+  @Test
+  fun aNewSearchDropsTheAnswerOfTheOldOne() = test { search ->
+    val slow = CompletableDeferred<Unit>()
+    val sent = CompletableDeferred<Unit>()
+    answer = {
+      answer = { found(5..6, next = false) }
+      sent.complete(Unit)
+      slow.await()
+      found(1..2)
+    }
+    search.submit("moon")
+    sent.await()
+    search.submit("sun")
+    assertEquals(listOf(5, 6), search.settled().ids)
+    slow.complete(Unit)
+    testScheduler.advanceUntilIdle()
+    assertEquals(listOf(5, 6), search.state.value.ids)
+  }
+
+  @Test
+  fun theNextPageAddsWhatIsNew() = test { search ->
+    search.submit("moon")
+    search.settled()
+    answer = { found(30..40, next = false) }
+    search.more()
+    val all = search.settled()
+    assertEquals((1..40).toList(), all.ids)
+    assertTrue(all.found.ended)
+    assertEquals("2", aniList.variables.getValue("MangaSearch").getValue("page").jsonPrimitive.content)
+  }
+
+  @Test
+  fun aFailureIsAskedAgain() = test { search ->
+    answer = { offline() }
+    search.submit("moon")
+    assertTrue(search.settled().found.failed)
+    answer = { found(1..2, next = false) }
+    search.submit("moon")
+    assertEquals(listOf(1, 2), search.settled().ids)
+  }
+
+  /** The budget is for scrolling: what the user asks for goes at once. */
+  @Test
+  fun manySearchesInAMinuteAllGo() = test { search ->
+    repeat(8) {
+      search.submit("text $it")
+      assertEquals(30, search.settled().ids.size)
+    }
+    assertEquals(8, asked)
+  }
+
+  @Test
+  fun aCardSaysWhatReadersThink() = test { search ->
+    search.submit("moon")
+    val card = search.settled().found.items.first()
+    assertEquals(CardStats("72%", Band.Fair, "#12", rated = true, members = "338k"), card.stats)
+    assertEquals("Manga 1, Releasing, number 12 top rated, score 72 percent, 338 thousand members", card.spoken)
+  }
+
+  @Test
+  fun whatIsNotKnownIsLeftOut() = test { search ->
+    answer = { found(1..1, figures = NO_FIGURES) }
+    search.submit("moon")
+    val card = search.settled().found.items.single()
+    assertEquals(CardStats(null, null, null, rated = false, members = null), card.stats)
+    assertEquals("Manga 1, Releasing, no score", card.spoken)
+  }
+
+  @Test
+  fun closedItForgetsWhatItFound() = test { search ->
+    search.submit("moon")
+    search.close()
+    assertEquals(SearchState(), search.state.value)
+    testScheduler.advanceUntilIdle()
+    assertEquals(SearchState(), search.state.value)
+  }
+
+  @Test
+  fun anotherAccountStartsWithNoSearch() = test { search ->
+    search.submit("moon")
+    search.settled()
+    session.signOut()
+    assertEquals(SearchState(), search.state.first { it.params == null })
+  }
+
+  @Test
+  fun signedOutItAsksNothing() = test(token = null) { search ->
+    search.submit("moon")
+    assertTrue(search.settled().found.failed)
+    assertEquals(0, asked)
+  }
+}

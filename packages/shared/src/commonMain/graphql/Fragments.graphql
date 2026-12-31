@@ -36,3 +36,15 @@ fragment MangaTracking on MediaList {
   }
   customLists
 }
+
+# What its cover shows of AniList's readers.
+fragment MangaFigures on Media {
+  id
+  weightedScore
+  popularity
+  rankings {
+    rank
+    type
+    allTime
+  }
+}

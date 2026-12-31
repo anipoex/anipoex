@@ -100,6 +100,16 @@ internal fun MangaTracking.entry(work: Work, names: List<String>): Entry {
   )
 }
 
+internal val Publication.raw
+  get() =
+    when (this) {
+      Publication.Releasing -> MediaStatus.RELEASING
+      Publication.Finished -> MediaStatus.FINISHED
+      Publication.Hiatus -> MediaStatus.HIATUS
+      Publication.NotYetReleased -> MediaStatus.NOT_YET_RELEASED
+      Publication.Cancelled -> MediaStatus.CANCELLED
+    }
+
 private fun MediaStatus.shown(): Publication? =
   when (this) {
     MediaStatus.RELEASING -> Publication.Releasing

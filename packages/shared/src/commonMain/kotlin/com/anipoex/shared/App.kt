@@ -24,6 +24,8 @@ import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.reader.EngineReader
 import com.anipoex.shared.reader.Positions
 import com.anipoex.shared.reader.Reader
+import com.anipoex.shared.search.AniListSearch
+import com.anipoex.shared.search.MangaSearch
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.TokenStore
 import com.anipoex.shared.sources.EngineLibraryScan
@@ -80,6 +82,8 @@ class Anipoex(
   val library: Library = lists
   val details: Details = AniListDetails(aniList, session, lists, sourceStore::keepSeason, scope)
   val reviews: Reviews = AniListReviews(aniList, session, details, scope)
+
+  val search: MangaSearch = AniListSearch(aniList, session, saved, scope)
 
   private val forum = AniListThreads(aniList, session, saved, scope)
   val threads: Threads = forum
