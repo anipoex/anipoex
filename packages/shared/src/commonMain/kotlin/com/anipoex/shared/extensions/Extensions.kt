@@ -103,9 +103,26 @@ class Extensions(private val engine: Engine) {
     call("chapters", "sourceId" to sourceId, "mangaUrl" to manga.url, "title" to manga.title, "memo" to manga.memo)
       .list("chapters")
 
-  internal suspend fun open(sourceId: String, chapterUrl: String, memo: String?): OpenChapter {
-    val pages = call("pages", "sourceId" to sourceId, "chapterUrl" to chapterUrl, "memo" to memo)
-    return OpenChapter(json.decodeFromJsonElement<List<Page>>(pages).map { page -> { image(sourceId, page) } })
+  internal suspend fun open(sourceId: String, chapterUrl: String, memo: String?) =
+    OpenChapter(pages(sourceId, chapterUrl, memo).map { page -> { image(sourceId, page) } })
+
+  internal suspend fun pages(sourceId: String, chapterUrl: String, memo: String?): List<Page> =
+    json.decodeFromJsonElement(call("pages", "sourceId" to sourceId, "chapterUrl" to chapterUrl, "memo" to memo))
+
+  /** Fetches [page] into [stage], a folder of pages to [pack]. */
+  internal suspend fun stagePage(sourceId: String, page: Page, stage: String, name: String) {
+    call(
+      "stagePage", "sourceId" to sourceId, "url" to page.url, "imageUrl" to page.imageUrl, "index" to page.index,
+      "stage" to stage, "name" to name,
+    )
+  }
+
+  /** The address of the CBZ, which [dropStage] deletes too. */
+  internal suspend fun pack(stage: String, comicInfo: String): String =
+    call("pack", "stage" to stage, "comicInfo" to comicInfo).jsonObject.getValue("uri").jsonPrimitive.content
+
+  internal suspend fun dropStage(stage: String) {
+    call("dropStage", "stage" to stage)
   }
 
   private suspend fun image(sourceId: String, page: Page): String = call(

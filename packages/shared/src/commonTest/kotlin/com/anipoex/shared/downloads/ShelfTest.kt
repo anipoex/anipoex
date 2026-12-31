@@ -17,18 +17,21 @@ internal class FakeChapters : ChapterFolder {
   var broken = false
   /** Paths that can't be removed. */
   val stuck = mutableSetOf<String>()
-  var lists = 0
+  /** Runs when a file is put, which is counted. */
+  var onPut: () -> Unit = {}
+  var puts = 0
 
   private fun ask() = check(!broken) { "The folder is gone" }
 
   override fun list(): List<StoredFile> {
     ask()
-    lists++
     return files.map { (path, text) -> StoredFile(path, text != null) }
   }
 
   override fun put(path: String, from: String): String {
     ask()
+    puts++
+    onPut()
     files[path] = from
     return path
   }

@@ -1,0 +1,287 @@
+package com.anipoex.shared.downloads
+
+import com.anipoex.shared.Saved
+import com.anipoex.shared.extensions.Chapter
+import com.anipoex.shared.extensions.Extensions
+import com.anipoex.shared.online
+import com.anipoex.shared.sources.Files
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+
+private const val QUEUE = "download-queue"
+private const val PAUSED = "downloads-paused"
+
+/** No system says when the connection is back without a permission or a library. */
+private val BETWEEN_TRIES = 15.seconds
+
+enum class DownloadStep { Queued, Running, Paused, Failed }
+
+@Serializable
+internal data class QueuedChapter(
+  val manga: Int,
+  val title: String,
+  val source: String,
+  val sourceName: String,
+  val chapter: Chapter,
+  val step: DownloadStep = DownloadStep.Queued,
+  /** Of a paused one, 0 to 1: the others' is in [DownloadQueue.progress]. */
+  val done: Double = 0.0,
+  /** Why it failed. */
+  val problem: String? = null,
+) {
+  val shelf
+    get() = shelfKey(manga, source)
+
+  val hash
+    get() = chapterHash(chapter.url)
+
+  val key
+    get() = "$shelf/$hash"
+
+  /** As the engine takes its folders' names. */
+  val stage
+    get() = key.replace('/', '-')
+}
+
+internal data class QueueState(
+  val items: List<QueuedChapter> = emptyList(),
+  /** By the user. */
+  val paused: Boolean = false,
+  /** Until the connection is back. */
+  val offline: Boolean = false,
+)
+
+/**
+ * One chapter at a time from each source, and the sources together. Call it
+ * from the main thread: a stopped chapter ends the page it is fetching.
+ */
+internal class DownloadQueue(
+  private val engine: Extensions,
+  private val shelf: Shelf,
+  private val files: Files,
+  private val saved: Saved,
+  private val scope: CoroutineScope,
+  private val online: suspend () -> Boolean = ::online,
+) {
+  private class Staged(val done: Int, val count: Int)
+
+  private val mutableState = MutableStateFlow(QueueState(paused = saved.read(PAUSED) == "true"))
+  val state: StateFlow<QueueState> = mutableState
+
+  /** Of the running ones, 0 to 1. Apart: it changes with each page. */
+  private val mutableProgress = MutableStateFlow<Map<String, Double>>(emptyMap())
+  val progress: StateFlow<Map<String, Double>> = mutableProgress
+
+  /** The pages of the stopped ones, only while the app runs: they are in a cache. */
+  private val staged = mutableMapOf<String, Staged>()
+
+  /** Sources with a chapter in hand. */
+  private val busy = mutableSetOf<String>()
+  private var waiting: Job? = null
+
+  private val loading =
+    scope.async {
+      val read = files.table<QueuedChapter>(QUEUE)
+      val items = read.orEmpty().values.map { if (it.step == DownloadStep.Running) it.copy(step = DownloadStep.Queued) else it }
+      for (item in items) drop(item)
+      shelf.refresh()
+      mutableState.update { it.copy(items = items) }
+      // One that can't be read is left alone.
+      if (read != null) scope.launch { write(items) }
+      start()
+    }
+
+  private suspend fun write(first: List<QueuedChapter>) {
+    var last = first
+    state.map { it.items }.distinctUntilChanged().conflate().collect { items ->
+      if (items !== last) files.keepTable(QUEUE, items.associateBy { it.key })
+      last = items
+    }
+  }
+
+  /** Those already in the queue or downloaded stay as they are; a failed one is tried again. */
+  fun add(chapters: List<QueuedChapter>) {
+    scope.launch {
+      loading.await()
+      mutableState.update { now ->
+        val known = now.items.mapTo(HashSet()) { it.key }
+        now.copy(items = now.items + chapters.filter { !isStored(it) && known.add(it.key) })
+      }
+      val again = chapters.mapTo(HashSet()) { it.key }
+      retry { it.step == DownloadStep.Failed && it.key in again }
+    }
+  }
+
+  fun pause(key: String) {
+    val done = progress.value[key] ?: 0.0
+    change({ it.key == key && it.step == DownloadStep.Running }) { it.copy(step = DownloadStep.Paused, done = done) }
+    mutableProgress.update { it - key }
+  }
+
+  /** One that was paused or failed. */
+  fun resume(key: String) = retry { it.key == key && it.step != DownloadStep.Running }
+
+  fun retryFailed() = retry { it.step == DownloadStep.Failed }
+
+  fun cancel(keys: Set<String>) {
+    val gone = state.value.items.filter { it.key in keys }
+    mutableState.update { now -> now.copy(items = now.items.filter { it.key !in keys }) }
+    mutableProgress.update { it - keys }
+    // One in hand drops its own when its page ends.
+    val stopped = gone.filter { staged.remove(it.key) != null }
+    scope.launch { for (item in stopped) drop(item) }
+  }
+
+  fun pauseAll() {
+    pauses(true)
+    change({ it.step == DownloadStep.Running }) { it.copy(step = DownloadStep.Queued) }
+    mutableProgress.value = emptyMap()
+  }
+
+  fun resumeAll() {
+    pauses(false)
+    mutableState.update { it.copy(offline = false) }
+    start()
+  }
+
+  private fun pauses(paused: Boolean) {
+    saved.write(PAUSED, "$paused")
+    mutableState.update { it.copy(paused = paused) }
+  }
+
+  private fun retry(which: (QueuedChapter) -> Boolean) {
+    change(which) { it.copy(step = DownloadStep.Queued, problem = null) }
+    start()
+  }
+
+  private fun change(which: (QueuedChapter) -> Boolean, to: (QueuedChapter) -> QueuedChapter) =
+    mutableState.update { now -> now.copy(items = now.items.map { if (which(it)) to(it) else it }) }
+
+  private fun find(key: String) = state.value.items.find { it.key == key }
+
+  private fun isRunning(key: String) = find(key)?.step == DownloadStep.Running
+
+  private fun isStored(item: QueuedChapter) = shelf.state.value[item.shelf]?.containsKey(item.hash) == true
+
+  private suspend fun drop(item: QueuedChapter) {
+    try {
+      engine.dropStage(item.stage)
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (_: Exception) {}
+  }
+
+  private fun start() {
+    for (source in state.value.items.filter { it.step == DownloadStep.Queued }.map { it.source }.distinct()) {
+      if (busy.add(source)) scope.launch {
+        try {
+          while (true) download(next(source) ?: break)
+        } finally {
+          busy -= source
+        }
+      }
+    }
+  }
+
+  private fun next(source: String) =
+    state.value.takeIf { !it.paused && !it.offline }?.items?.find { it.source == source && it.step == DownloadStep.Queued }
+
+  private suspend fun download(item: QueuedChapter) {
+    val key = item.key
+    if (!isStored(item)) {
+      change({ it.key == key }) { it.copy(step = DownloadStep.Running) }
+      try {
+        if (!stage(item)) return
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (failed: Exception) {
+        if (online()) fail(key, failed) else if (isRunning(key)) wait(key)
+        return
+      }
+      try {
+        val packed = engine.pack(item.stage, comicInfo(item.title, item.chapter))
+        if (find(key) != null) {
+          shelf.put(item.manga, item.title, item.source, item.sourceName, item.chapter, packed)
+          // Cancelled while it was copied.
+          if (find(key) == null) shelf.remove(item.shelf, setOf(item.hash))
+        }
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (failed: Exception) {
+        fail(key, failed)
+        return
+      } finally {
+        drop(item)
+      }
+    }
+    mutableState.update { now -> now.copy(items = now.items.filter { it.key != key }) }
+    mutableProgress.update { it - key }
+  }
+
+  private fun fail(key: String, why: Exception) {
+    change({ it.key == key && it.step == DownloadStep.Running }) {
+      it.copy(step = DownloadStep.Failed, problem = why.message ?: "The download failed")
+    }
+    mutableProgress.update { it - key }
+  }
+
+  /** Every page, from where it stopped. False when it was stopped again. */
+  private suspend fun stage(item: QueuedChapter): Boolean {
+    val key = item.key
+    val before = staged.remove(key)
+    mutableProgress.update { it + (key to (before?.let { it.done.toDouble() / it.count } ?: 0.0)) }
+    var kept = before
+    try {
+      var pages = engine.pages(item.source, item.chapter.url, item.chapter.memo)
+      check(pages.isNotEmpty()) { "The source has no pages for this chapter." }
+      val count = pages.size
+      var at = before?.takeIf { it.count == count }?.done ?: 0
+      if (at == 0) engine.dropStage(item.stage)
+      var again = true
+      while (at < count && isRunning(key)) {
+        try {
+          engine.stagePage(item.source, pages[at], item.stage, pageName(at, count))
+          kept = Staged(++at, count)
+          if (isRunning(key)) mutableProgress.update { it + (key to at.toDouble() / count) }
+        } catch (cancelled: CancellationException) {
+          throw cancelled
+        } catch (failed: Exception) {
+          if (!isRunning(key)) break
+          if (!again) throw IllegalStateException("Page ${at + 1} of $count: ${failed.message}", failed)
+          again = false
+          // The addresses of the pages can expire.
+          pages = engine.pages(item.source, item.chapter.url, item.chapter.memo)
+          if (at >= pages.size) throw failed
+        }
+      }
+    } finally {
+      if (find(key) == null) drop(item) else kept?.let { staged[key] = it }
+    }
+    return isRunning(key).also { if (it) staged -= key }
+  }
+
+  private fun wait(key: String) {
+    change({ it.key == key }) { it.copy(step = DownloadStep.Queued) }
+    mutableProgress.update { it - key }
+    mutableState.update { it.copy(offline = true) }
+    if (waiting?.isActive == true) return
+    waiting =
+      scope.launch {
+        while (state.value.offline && state.value.items.isNotEmpty() && !online()) delay(BETWEEN_TRIES)
+        mutableState.update { it.copy(offline = false) }
+        start()
+      }
+  }
+}
