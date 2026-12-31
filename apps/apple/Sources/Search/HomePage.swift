@@ -18,7 +18,7 @@ struct HomePage: View {
         .navigationDestination(for: SearchStep.self) { step in
           switch step {
           case .results: ResultsPage(model: app.search, library: app.library)
-          case .manga(let manga): FoundManga(app: app, manga: manga, active: active)
+          case .manga(let manga): FoundManga(app: app, manga: manga, active: active) { app.search.manga = $0 }
           }
         }
     }
@@ -38,20 +38,22 @@ struct HomePage: View {
   }
 }
 
-private struct FoundManga: View {
+/// A page of its own, however wide, over whatever opened it.
+struct FoundManga: View {
   let app: AppModel
   let manga: Int32
   let active: Bool
+  /// Another manga, or none.
+  let onChange: (Int32?) -> Void
 
   var body: some View {
     GeometryReader { page in
       DetailPane(
         library: app.library, detail: app.detail, community: app.community, sources: app.sources, reader: app.reader,
         downloads: app.downloads, active: active,
-        // Always a page of its own, however wide.
         panes: Panes(
           width: Int32(page.size.width), compact: true, manga: KotlinInt(int: manga), shown: .detail, library: nil)
-      ) { app.search.manga = $0.manga?.int32Value }
+      ) { onChange($0.manga?.int32Value) }
     }
     .opensReader(app.reader, when: active)
   }

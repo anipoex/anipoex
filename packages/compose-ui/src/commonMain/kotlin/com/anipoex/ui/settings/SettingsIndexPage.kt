@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.anipoex.shared.activity.unsent
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.settings.SettingsGroup
 import com.anipoex.shared.settings.SettingsPage
@@ -43,8 +44,6 @@ private val SettingsPage.icon
       SettingsPage.Sources -> Res.drawable.manage_search
       SettingsPage.Downloads -> Res.drawable.download
     }
-
-internal fun unsent(count: Int) = if (count == 1) "1 change not sent" else "$count changes not sent"
 
 /** Every page of Settings with what it is set to; [badge] is of Activity. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

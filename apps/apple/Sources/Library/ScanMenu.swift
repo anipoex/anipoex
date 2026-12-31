@@ -33,6 +33,7 @@ struct MoreMenu: View {
         Section { select }
         if let scanning {
           Section("Scanning \(scanning.done) of \(scanning.total)") {
+            Button("Show activity", systemImage: "waveform.path.ecg") { model.followsScan = true }
             Button("Stop scan", systemImage: "stop.fill") { model.scan.stop() }
           }
         } else {

@@ -20,7 +20,7 @@ struct SourceSettingsSections: View {
 
   var body: some View {
     let options = model.options
-    Section("Sources") {
+    Section {
       Toggle(isOn: Binding(get: { options.autoPick }, set: { model.settings.setAutoPick(on: $0) })) {
         Text("Auto-pick a source")
         // Already dimmed on iOS: `.secondary` would dim it twice.

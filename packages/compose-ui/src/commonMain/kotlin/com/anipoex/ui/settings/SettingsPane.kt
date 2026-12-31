@@ -61,7 +61,10 @@ internal fun SettingsPane(
   else if (page == null) {
     val values by anipoex.settingsIndex.values.collectAsState()
     val badge by anipoex.activity.badge.collectAsState()
-    SettingsIndexPage(session, values, badge, list, onPage)
+    SettingsIndexPage(session, values, badge, list) {
+      if (it == SettingsPage.Activity) anipoex.activity.filter(ActivityFilter.All)
+      onPage(it)
+    }
   } else kept.SaveableStateProvider(page) { Page(page, anipoex, openSignIn, onPage, onOpen) }
 }
 

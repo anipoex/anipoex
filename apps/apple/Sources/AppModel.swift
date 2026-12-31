@@ -21,12 +21,13 @@ final class AppModel {
   let extensions: ExtensionsModel
   let search: SearchModel
   let home: HomeModel
+  let settings: SettingsModel
   /// Which page ⌘F and ⌘R are for.
   var page = Page.manga
 
   private var opening: (() -> Void)?
 
-  enum Page { case home, manga, extensions }
+  enum Page { case home, manga, extensions, settings }
 
   init() {
     // Of this app alone: outside the sandbox every Mac app shares the parent.
@@ -50,6 +51,7 @@ final class AppModel {
     extensions = ExtensionsModel(catalog: anipoex.catalog)
     search = SearchModel(search: anipoex.search)
     home = HomeModel(home: anipoex.home, layout: anipoex.homeLayout)
+    settings = SettingsModel(activity: anipoex.activity, index: anipoex.settingsIndex)
     _ = extensions.catalog.check()
   }
 
@@ -58,6 +60,7 @@ final class AppModel {
     case .home: search.find()
     case .manga: library.find()
     case .extensions: extensions.find()
+    case .settings: break
     }
   }
 
@@ -81,7 +84,7 @@ final class AppModel {
     switch page {
     // What was found stays as it is until it is asked for again.
     case .home: home.home.opened()
-    case .manga: await library.refresh()
+    case .manga, .settings: await library.refresh()
     case .extensions: await extensions.refresh()
     }
   }

@@ -44,8 +44,8 @@ struct TrackingCard: View {
   }
 }
 
-/// A change AniList doesn't have yet, here and in Settings.
-struct WaitingNote: View {
+/// A change AniList doesn't have yet.
+private struct WaitingNote: View {
   let waiting: Waiting
   let library: LibraryModel
 

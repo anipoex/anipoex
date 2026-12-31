@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.update
 private val BETWEEN_LOOKS = 15.seconds
 
 /** All that runs or waits: scans, downloads, changes and syncs. Call it from the main thread. */
-interface Activity {
+interface ActivityMonitor {
   /** Kept up only while somebody looks. */
   val state: StateFlow<ActivityState>
 
@@ -66,7 +66,7 @@ internal class EngineActivity(
   private val downloads: (DownloadAction) -> Unit,
   scope: CoroutineScope,
   online: suspend () -> Boolean = ::online,
-) : Activity {
+) : ActivityMonitor {
   private val offline =
     flow {
         while (true) {

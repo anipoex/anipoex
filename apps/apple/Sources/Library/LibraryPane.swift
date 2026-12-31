@@ -9,11 +9,6 @@ struct LibraryPane: View {
   let onChange: (Panes) -> Void
 
   var body: some View {
-    // Behind the manga its time would run out unseen.
-    page.modifier(UndoBar(said: panes.covered ? .constant(nil) : Bindable(model).scanned) { model.scan.undo() })
-  }
-
-  @ViewBuilder private var page: some View {
     let state = model.state
     if let list = state.lists.first(where: { $0.key == list }) ?? state.lists.first {
       MangaListPage(model: model, list: list, panes: panes, onChange: onChange)

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
+import com.anipoex.shared.activity.unsent
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.activity.ActivityFilter
 import com.anipoex.shared.community.OpenThread
@@ -56,7 +57,6 @@ import com.anipoex.ui.resources.maple_mono_semibold
 import com.anipoex.ui.search.HomePage
 import com.anipoex.ui.search.SearchModel
 import com.anipoex.ui.settings.SettingsPane
-import com.anipoex.ui.settings.unsent
 import com.anipoex.ui.shell.AdaptiveShell
 import com.anipoex.ui.shell.Destination
 import com.anipoex.ui.shell.MangaOver

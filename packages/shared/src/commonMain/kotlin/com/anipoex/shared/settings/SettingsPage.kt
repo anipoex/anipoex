@@ -1,6 +1,6 @@
 package com.anipoex.shared.settings
 
-import com.anipoex.shared.activity.Activity
+import com.anipoex.shared.activity.ActivityMonitor
 import com.anipoex.shared.downloads.DownloadPlace
 import com.anipoex.shared.downloads.Downloads
 import com.anipoex.shared.downloads.SaveTo
@@ -38,7 +38,7 @@ enum class SettingsPage(val title: String, val group: SettingsGroup? = null, val
 /** What each page is set to, for its row in the index. */
 class SettingsIndex
 internal constructor(
-  activity: Activity,
+  activity: ActivityMonitor,
   layout: SavedHomeLayout,
   sync: Sync,
   sources: SourceSettings,

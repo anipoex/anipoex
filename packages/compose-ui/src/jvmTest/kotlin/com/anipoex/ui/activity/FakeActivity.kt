@@ -1,6 +1,6 @@
 package com.anipoex.ui.activity
 
-import com.anipoex.shared.activity.Activity
+import com.anipoex.shared.activity.ActivityMonitor
 import com.anipoex.shared.activity.ActivityAction
 import com.anipoex.shared.activity.ActivityFilter
 import com.anipoex.shared.activity.ActivityState
@@ -8,7 +8,7 @@ import com.anipoex.shared.community.Confirm
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Notes what it was asked for. */
-internal class FakeActivity(start: ActivityState = ActivityState()) : Activity {
+internal class FakeActivity(start: ActivityState = ActivityState()) : ActivityMonitor {
   override val state = MutableStateFlow(start)
   override val label = MutableStateFlow("")
   override val badge = MutableStateFlow(0)

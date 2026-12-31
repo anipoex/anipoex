@@ -1,59 +1,58 @@
 import Shared
 import SwiftUI
 
-struct SyncSettingsSections: View {
+struct SyncSettings: View {
   let model: SyncModel
-  let chooseFolder: @MainActor () -> Void
+  @State private var choosing = false
 
   var body: some View {
     let state = model.state
-    Section {
-      if let account = state.account {
-        GitHubRow(account: account, state: state, sync: model.sync)
-      } else {
-        LabeledContent {
-          Button(app: "Connect") { _ = model.sync.connect() }
-        } label: {
-          Text("GitHub")
-          Text("Not connected").font(.app(.footnote))
+    Form {
+      Section {
+        if let account = state.account {
+          GitHubRow(account: account, state: state, sync: model.sync)
+        } else {
+          LabeledContent {
+            Button(app: "Connect") { _ = model.sync.connect() }
+          } label: {
+            Text("GitHub")
+            Text("Not connected").font(.app(.footnote))
+          }
         }
-      }
-      if let folder = state.folder {
-        FolderRow(folder: folder, sync: model.sync, choose: chooseFolder)
-      } else {
-        LabeledContent {
-          Button(app: "Choose", action: chooseFolder)
-        } label: {
-          Text("Folder")
-          Text("iCloud Drive, OneDrive or any synced folder").font(.app(.footnote))
+        if let folder = state.folder {
+          FolderRow(folder: folder, sync: model.sync) { choosing = true }
+        } else {
+          LabeledContent {
+            Button(app: "Choose") { choosing = true }
+          } label: {
+            Text("Folder")
+            Text("iCloud Drive, OneDrive or any synced folder").font(.app(.footnote))
+          }
         }
+        if state.connected {
+          MenuPicker(
+            title: "Check for changes", note: SyncKt.SYNC_MINUTES_NOTE,
+            value: SyncKt.syncMinutesLabel(minutes: state.minutes),
+            selection: Binding(get: { state.minutes }, set: { model.sync.every(minutes: $0) })
+          ) {
+            ForEach(SyncKt.syncMinutes.map(\.int32Value), id: \.self) {
+              Text(SyncKt.syncMinutesLabel(minutes: $0)).tag($0)
+            }
+          }
+        }
+      } footer: {
+        Text(SyncKt.SYNC_NOTE).font(.app(.footnote)).foregroundStyle(Color.secondary)
       }
-      if state.connected {
-        MenuPicker(
-          title: "Check for changes", note: SyncKt.SYNC_MINUTES_NOTE,
-          value: SyncKt.syncMinutesLabel(minutes: state.minutes),
-          selection: Binding(get: { state.minutes }, set: { model.sync.every(minutes: $0) })
-        ) {
-          ForEach(SyncKt.syncMinutes.map(\.int32Value), id: \.self) {
-            Text(SyncKt.syncMinutesLabel(minutes: $0)).tag($0)
+      if !state.devices.isEmpty {
+        Section("Devices") {
+          ForEach(state.devices, id: \.id) { device in
+            DeviceRow(device: device, sync: model.sync)
           }
         }
       }
-    } header: {
-      HStack(spacing: 6) {
-        Text("Sync")
-        WhenItSyncs(moments: state.moments)
-      }
-    } footer: {
-      Text(SyncKt.SYNC_NOTE).font(.app(.footnote)).foregroundStyle(Color.secondary)
     }
-    if !state.devices.isEmpty {
-      Section("Devices") {
-        ForEach(state.devices, id: \.id) { device in
-          DeviceRow(device: device, sync: model.sync)
-        }
-      }
-    }
+    .toolbar { ToolbarItem { WhenItSyncs(moments: state.moments) } }
+    .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { model.use($0) }
   }
 }
 
@@ -65,16 +64,13 @@ private struct WhenItSyncs: View {
     Button {
       open = true
     } label: {
-      Label(SyncKt.SYNC_HELP, systemImage: "info.circle").labelStyle(.iconOnly).contentShape(.rect)
+      Label(SyncKt.SYNC_HELP, systemImage: "info.circle").labelStyle(.iconOnly)
     }
-    .buttonStyle(.borderless)
     .popover(isPresented: $open) {
       VStack(alignment: .leading, spacing: 12) {
         Text(SyncKt.SYNC_HELP).font(.app(.subheadline, .semibold)).accessibilityAddTraits(.isHeader)
         Text(moments).font(.app(.subheadline))
       }
-      .textCase(nil)
-      .foregroundStyle(Color.primary)
       .fixedSize(horizontal: false, vertical: true)
       .frame(width: 300, alignment: .leading)
       .padding(16)

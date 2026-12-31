@@ -4,7 +4,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** Like `Activity.look`. */
+/** Like `ActivityMonitor.look`. */
 fun SettingsIndex.look(onChange: (Map<SettingsPage, String>) -> Unit): () -> Unit {
   val scope = MainScope()
   scope.launch { values.collect(onChange) }

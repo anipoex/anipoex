@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.anipoex.shared.activity.Activity
+import com.anipoex.shared.activity.ActivityMonitor
 import com.anipoex.shared.activity.ActivityAction
 import com.anipoex.shared.activity.ActivityRow
 import com.anipoex.shared.sources.SourceStep
@@ -100,7 +100,7 @@ private val ActivityAction.icon
 @Composable
 internal fun Parent(
   row: ActivityRow,
-  activity: Activity,
+  activity: ActivityMonitor,
   shape: Shape,
   onOpen: (manga: Int) -> Unit,
   modifier: Modifier,
@@ -108,7 +108,6 @@ internal fun Parent(
   val manga = row.manga
   val open = row.open
   if (manga == null) {
-    // One with a single action has it at hand.
     ListItem(
       headlineContent = { Text(row.title) },
       modifier.clip(shape),
@@ -169,7 +168,7 @@ internal fun Parent(
 
 /** A source of the manga above it, or a chapter. */
 @Composable
-internal fun Child(row: ActivityRow, activity: Activity, shape: Shape, modifier: Modifier) {
+internal fun Child(row: ActivityRow, activity: ActivityMonitor, shape: Shape, modifier: Modifier) {
   val mark = row.marks.singleOrNull()
   ListItem(
     headlineContent = { Text(row.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -197,7 +196,7 @@ private fun Line(row: ActivityRow) {
 }
 
 @Composable
-private fun Menu(row: ActivityRow, activity: Activity, first: List<Choice> = emptyList()) {
+private fun Menu(row: ActivityRow, activity: ActivityMonitor, first: List<Choice> = emptyList()) {
   if (first.isEmpty() && row.actions.isEmpty()) return
   var open by remember(row.id) { mutableStateOf(false) }
   Box {

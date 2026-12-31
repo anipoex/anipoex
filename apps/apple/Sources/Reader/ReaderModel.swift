@@ -21,6 +21,12 @@ final class ReaderModel {
     WatchKt.watchSaid(reader) { [weak self] in self?.said = Said(text: $0, undo: nil) }
   }
 
+  /// At once, for the page that comes next.
+  func close() {
+    open = false
+    reader.close()
+  }
+
   private func show(_ next: ReaderState?) {
     open = next != nil
     guard let next else { return }

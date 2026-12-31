@@ -7,39 +7,10 @@ struct HomeLayoutSheet: View {
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    let layout = model.layout
-    let on = layout.on
     NavigationStack {
       List {
         AppRows {
-          Section {
-            Segments(name: "Preset", labels: Preset.entries.map(\.label), picked: preset)
-            Text(layout.note).font(.app(.footnote)).foregroundStyle(.secondary)
-          }
-          .listRowSeparator(.hidden)
-          Section {
-            ForEach(Array(layout.order.enumerated()), id: \.element) { at, section in
-              HStack {
-                Toggle(isOn: Binding(get: { on.contains(section) }, set: { _ in model.saved.toggle(section: section) }))
-                {
-                  VStack(alignment: .leading, spacing: 2) {
-                    Text(section.title)
-                    if let source = section.source {
-                      Text(source).font(.app(.footnote)).foregroundStyle(.secondary)
-                    }
-                  }
-                  .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .toggleStyle(.switch)
-                MoveMenu(name: section.title, at: at, last: layout.order.count - 1) { move(section, to: $0) }
-              }
-              #if os(macOS)
-                .controlSize(.small)
-                .padding(.vertical, 4)
-              #endif
-            }
-            .onMoveOne { from, to in move(layout.order[from], to: to) }
-          }
+          HomeLayoutRows(model: model)
         }
       }
       .font(nil)
@@ -49,11 +20,48 @@ struct HomeLayoutSheet: View {
       #endif
       .sheetTitle("Home layout")
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button(app: "Done") { dismiss() } } }
-      .onChange(of: layout.note) { AccessibilityNotification.Announcement(layout.note).post() }
     }
     #if os(macOS)
       .frame(width: 440, height: 560)
     #endif
+  }
+}
+
+/// For a list or a form.
+struct HomeLayoutRows: View {
+  let model: HomeModel
+
+  var body: some View {
+    let layout = model.layout
+    let on = layout.on
+    Section {
+      Segments(name: "Preset", labels: Preset.entries.map(\.label), picked: preset)
+      Text(layout.note).font(.app(.footnote)).foregroundStyle(.secondary)
+        .onChange(of: layout.note) { AccessibilityNotification.Announcement(layout.note).post() }
+    }
+    .listRowSeparator(.hidden)
+    Section {
+      ForEach(Array(layout.order.enumerated()), id: \.element) { at, section in
+        HStack {
+          Toggle(isOn: Binding(get: { on.contains(section) }, set: { _ in model.saved.toggle(section: section) })) {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(section.title)
+              if let source = section.source {
+                Text(source).font(.app(.footnote)).foregroundStyle(.secondary)
+              }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+          }
+          .toggleStyle(.switch)
+          MoveMenu(name: section.title, at: at, last: layout.order.count - 1) { move(section, to: $0) }
+        }
+        #if os(macOS)
+          .controlSize(.small)
+          .padding(.vertical, 4)
+        #endif
+      }
+      .onMoveOne { from, to in move(layout.order[from], to: to) }
+    }
   }
 
   private var preset: Binding<Int?> {

@@ -32,6 +32,8 @@ final class LibraryModel: Searchable {
   var editing = false
   /// Whether the custom lists' sheet is open.
   var managing = false
+  /// Asked to show how the scans go, which is on another page.
+  var followsScan = false
   /// Whether the options' sheet is open.
   var choosing = false
   /// The list's, which the column counts depend on.

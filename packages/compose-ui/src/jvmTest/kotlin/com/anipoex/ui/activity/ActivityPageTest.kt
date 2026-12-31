@@ -14,7 +14,7 @@ import com.anipoex.shared.activity.ActivityRow
 import com.anipoex.shared.activity.ActivitySection
 import com.anipoex.shared.activity.ActivityState
 import com.anipoex.shared.activity.ActivityStatus
-import com.anipoex.shared.activity.Figure
+import com.anipoex.shared.activity.ActivityFigure
 import com.anipoex.shared.activity.StatusKind
 import com.anipoex.shared.community.Confirm
 import com.anipoex.shared.sources.SourceStep
@@ -121,7 +121,7 @@ class ActivityPageTest {
     val card =
       ActivityStatus(
         StatusKind.Reading, "Reading scan", "4 of 7 manga", progress = 0.5,
-        figures = listOf(Figure("With new chapters", 1), Figure("Left", 3)),
+        figures = listOf(ActivityFigure("With new chapters", 1), ActivityFigure("Left", 3)),
       )
     page(ActivityState(status = card, scanning = true)) {
       listOf("Reading scan", "4 of 7 manga", "With new chapters", "Left").forEach { onNodeWithText(it).assertExists() }

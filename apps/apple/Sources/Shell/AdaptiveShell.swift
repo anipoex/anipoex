@@ -29,9 +29,7 @@ struct AdaptiveShell: View {
           switch tab {
           case .home: HomePage(app: app, active: true)
           case .extensions: ExtensionsPage(model: app.extensions)
-          case .settings:
-            settings
-              .pageTitle("Settings")
+          case .settings: SettingsPane(app: app, active: true)
           case .list(let key): manga(key, landscape: landscape, compact: compact)
           }
         }
@@ -46,8 +44,9 @@ struct AdaptiveShell: View {
           }
           .badge(Int(app.extensions.state.updates))
           Tab("Settings", systemImage: "gearshape", value: Place.settings) {
-            settings
+            SettingsPane(app: app, active: tab == .settings)
           }
+          .badge(app.settings.badge)
         }
         .tabViewStyle(.sidebarAdaptable)
         .modifier(ContinueBar(app: app, shown: continues))
@@ -61,15 +60,24 @@ struct AdaptiveShell: View {
     .onAppear { panes = panes ?? app.panes.read() }
     .onChange(of: tab) { before, tab in
       // Each has its own open manga, and the reader goes over the one it was opened from.
-      if tab == .home || before == .home { app.reader.reader.close() }
+      let found = app.settings.manga != nil && (tab == .settings || before == .settings)
+      if tab == .home || before == .home || found { app.reader.close() }
     }
     // Nothing of one account may reach the next.
     .onChange(of: app.session.signedIn) {
       guard !app.session.signedIn else { return }
       app.search.manga = nil
+      app.settings.manga = nil
       panes = panes?.closed()
     }
     .onChange(of: app.library.state.lists.map(\.key), follow)
+    .onChange(of: app.library.followsScan) {
+      guard app.library.followsScan else { return }
+      app.library.followsScan = false
+      app.settings.path = []
+      app.settings.showActivity(.scans)
+      go(.settings)
+    }
     .onChange(of: app.library.searching) { if app.library.searching { showLibrary() } }
     .onChange(of: app.library.query) { if !app.library.query.isEmpty { showLibrary() } }
     // Here, as a rotation makes the detail's views again and would close it.
@@ -107,6 +115,7 @@ struct AdaptiveShell: View {
     ) { ConnectSheet(model: sync) }
     .modifier(UndoBar(said: $sync.said, bar: tabBar) {})
     .modifier(UndoBar(said: $downloads.said, bar: tabBar) {})
+    .modifier(UndoBar(said: $library.scanned, bar: tabBar) { library.scan.undo() })
     .modifier(UndoBar(said: $library.done, bar: tabBar) { library.undo() })
     .modifier(UndoBar(said: $reader.said, bar: reader.open ? 0 : tabBar) {})
     .ask($downloads.asking) {
@@ -124,12 +133,6 @@ struct AdaptiveShell: View {
     .font(.app(.body))
   }
 
-  private var settings: some View {
-    SettingsPage(
-      model: app.session, library: app.library, home: app.home, sources: app.sourceSettings, sync: app.sync,
-      downloads: app.downloads)
-  }
-
   /// An iPad has its tabs at the top.
   private var tabBar: CGFloat {
     #if os(iOS)
@@ -143,7 +146,12 @@ struct AdaptiveShell: View {
     /// Whether a page of the open tab leaves going on reading to the tabs' bar.
     private var continues: Bool {
       let opened =
-        tab == .home ? app.search.manga != nil : tab == .list("CURRENT") && panes.map { $0.x < $0.width } == true
+        switch tab {
+        case .home: app.search.manga != nil
+        case .settings: app.settings.manga != nil
+        case .list: panes.map { $0.x < $0.width } == true
+        case .extensions: false
+        }
       return ContinueBar.fits(width) && opened && app.reader.resume != nil && !app.reader.open
     }
   #endif
@@ -194,7 +202,7 @@ struct AdaptiveShell: View {
           Section {
             Label("Extensions", systemImage: "puzzlepiece.extension")
               .badge(count(app.extensions.state.updates)).tag(Place.extensions)
-            Label("Settings", systemImage: "gearshape").tag(Place.settings)
+            Label("Settings", systemImage: "gearshape").badge(count(Int32(app.settings.badge))).tag(Place.settings)
           }
         }
       }
@@ -219,14 +227,20 @@ struct AdaptiveShell: View {
       case .list: app.library.choosing = !covered && !app.library.state.lists.isEmpty
       case .extensions: app.extensions.managing = true
       case .home: app.search.path = []
-      default: break
+      case .settings: app.settings.path = []
       }
     }
   #endif
 
   /// The page first: what the one that leaves still writes is told apart by it.
   private func go(_ next: Place) {
-    app.page = next == .home ? .home : next == .extensions ? .extensions : .manga
+    app.page =
+      switch next {
+      case .home: .home
+      case .extensions: .extensions
+      case .settings: .settings
+      case .list: .manga
+      }
     tab = next
   }
 
@@ -236,7 +250,7 @@ struct AdaptiveShell: View {
         panes
         ?? Panes(width: 0, compact: false, manga: nil, shown: landscape ? .both : .library, library: nil)
       MangaPanes(
-        app: app, list: list, active: tab != .home,
+        app: app, list: list, active: tab != .home && tab != .settings,
         panes: chosen.resized(width: Int32(page.size.width), compact: compact),
         onChange: { panes = $0 }
       )

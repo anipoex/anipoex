@@ -1,6 +1,6 @@
 package com.anipoex.shared
 
-import com.anipoex.shared.activity.Activity
+import com.anipoex.shared.activity.ActivityMonitor
 import com.anipoex.shared.activity.EngineActivity
 import com.anipoex.shared.activity.Named
 import com.anipoex.shared.anilist.AniList
@@ -230,7 +230,7 @@ class Anipoex(
         installed.follow(stamps.now(installed.wanted).stamps.filterValues { it.deletedAt != null }.keys)
       },
     )
-  val activity: Activity =
+  val activity: ActivityMonitor =
     EngineActivity(
       scans, engineSources, sourceStore.scans, downloadQueue, library.state, sync.state,
       named = { Named(titleOf(it), lists.work(it)?.cover) },

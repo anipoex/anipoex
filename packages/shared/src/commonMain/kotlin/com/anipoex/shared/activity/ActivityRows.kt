@@ -91,7 +91,7 @@ data class ActivityGroup(
 
 enum class StatusKind { Offline, Sending, Paused, Reading, Scans }
 
-data class Figure(val label: String, val count: Int)
+data class ActivityFigure(val label: String, val count: Int)
 
 /** The most pressing of all that runs or waits, whatever the filter. */
 data class ActivityStatus(
@@ -102,7 +102,7 @@ data class ActivityStatus(
   val progress: Double? = null,
   /** When it started, in ms. */
   val since: Long? = null,
-  val figures: List<Figure> = emptyList(),
+  val figures: List<ActivityFigure> = emptyList(),
 ) {
   val started: String?
     get() = since?.let { "Started ${timeAgo(it / 1000).short}" }
@@ -121,6 +121,9 @@ data class ActivityState(
   /** There is something for [ActivityAction.StopAll]. */
   val scanning: Boolean = false,
 )
+
+/** What the number on Settings is. */
+fun unsent(count: Int) = if (count == 1) "1 change not sent" else "$count changes not sent"
 
 internal class Named(val title: String?, val cover: String?)
 
@@ -315,9 +318,9 @@ internal data class Underway(
           progress = if (total == 0) 0.0 else done.toDouble() / total, since = run?.startedAt,
           figures =
             listOf(
-              Figure("With new chapters", run?.withNew.orEmpty().size),
-              Figure("Sources skipped", run?.skipped.orEmpty().size),
-              Figure("Left", left),
+              ActivityFigure("With new chapters", run?.withNew.orEmpty().size),
+              ActivityFigure("Sources skipped", run?.skipped.orEmpty().size),
+              ActivityFigure("Left", left),
             ),
         )
       }

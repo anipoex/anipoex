@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.anipoex.shared.activity.Activity
+import com.anipoex.shared.activity.ActivityMonitor
 import com.anipoex.shared.activity.ActivityAction
 import com.anipoex.shared.activity.ActivityEmpty
 import com.anipoex.shared.activity.ActivityFilter
@@ -51,7 +51,12 @@ import org.jetbrains.compose.resources.painterResource
 
 /** All that runs or waits: scans, downloads, changes and syncs. */
 @Composable
-internal fun ActivityPage(activity: Activity, onScan: () -> Unit, onOpen: (manga: Int) -> Unit, onBack: () -> Unit) {
+internal fun ActivityPage(
+  activity: ActivityMonitor,
+  onScan: () -> Unit,
+  onOpen: (manga: Int) -> Unit,
+  onBack: () -> Unit,
+) {
   val state by activity.state.collectAsState()
   val asked by activity.asking.collectAsState()
   asked?.let { Ask(it, { activity.answer(false) }) { activity.answer(true) } }
@@ -109,7 +114,7 @@ private val StatusKind.icon
     }
 
 @Composable
-private fun Status(status: ActivityStatus, activity: Activity, modifier: Modifier) {
+private fun Status(status: ActivityStatus, activity: ActivityMonitor, modifier: Modifier) {
   val rows = 1 + status.figures.size
   Column(modifier, Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
     ListItem(
@@ -141,7 +146,7 @@ private fun Status(status: ActivityStatus, activity: Activity, modifier: Modifie
 internal fun Bar(progress: Double) =
   LinearProgressIndicator({ progress.toFloat() }, Modifier.fillMaxWidth(), drawStopIndicator = {})
 
-private fun LazyListScope.group(group: ActivityGroup, activity: Activity, onOpen: (Int) -> Unit) {
+private fun LazyListScope.group(group: ActivityGroup, activity: ActivityMonitor, onOpen: (Int) -> Unit) {
   item("title/${group.section}", "title") { Title(group, activity, Modifier.animateItem()) }
   itemsIndexed(group.rows, { _, it -> it.id }, { _, it -> if (it.child) "child" else "row" }) { index, it ->
     val shape = segment(index, group.rows.size)
@@ -151,7 +156,7 @@ private fun LazyListScope.group(group: ActivityGroup, activity: Activity, onOpen
 }
 
 @Composable
-private fun Title(group: ActivityGroup, activity: Activity, modifier: Modifier) =
+private fun Title(group: ActivityGroup, activity: ActivityMonitor, modifier: Modifier) =
   Column(modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text(
