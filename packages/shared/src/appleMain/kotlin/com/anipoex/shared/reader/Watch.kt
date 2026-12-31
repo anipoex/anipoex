@@ -32,3 +32,7 @@ fun Reader.image(index: Int, onDone: (String?) -> Unit) {
 fun Reader.reload(onDone: (Boolean) -> Unit) {
   MainScope().launch { onDone(reload()) }
 }
+
+fun Reader.open(manga: Int, chapter: String, onDone: (Boolean) -> Unit) {
+  MainScope().launch { onDone(open(manga, chapter)) }
+}

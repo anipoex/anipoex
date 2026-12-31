@@ -4,7 +4,7 @@ import com.anipoex.shared.Ago
 import com.anipoex.shared.Saved
 import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.anilist.graphql.HomeActivityQuery
-import com.anipoex.shared.library.Library
+import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.ListOptions
 import com.anipoex.shared.library.MangaItem
@@ -18,9 +18,15 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 
@@ -69,6 +75,15 @@ sealed interface HomeSection {
   /** [more] finds the rest of them; null for a list of the user's. */
   data class Mangas(override val id: SectionId, val items: List<MangaItem>, val more: SearchParams?) : HomeSection
 
+  /** See all is [more]; [hint], how to get suggestions while there are none. */
+  data class ReadNext(val items: List<ReadNextCard>, val more: SearchParams, val hint: String?) : HomeSection {
+    override val id = SectionId.Because
+  }
+
+  data class Continue(val items: List<ContinueCard>) : HomeSection {
+    override val id = SectionId.Continue
+  }
+
   data class Genres(val names: List<String>) : HomeSection {
     override val id = SectionId.Genres
   }
@@ -95,38 +110,67 @@ interface Home {
 }
 
 private const val CARDS = 10
+private const val SUGGESTED = 20
 private val NEWEST = ListOptions(sort = SortBy.Updated, ascending = false)
 
 internal class AniListHome(
   aniList: AniList,
   private val session: Session,
-  private val library: Library,
+  private val library: AniListLibrary,
   layout: SavedHomeLayout,
+  continues: Flow<List<ContinueCard>?>,
+  readNext: ReadNext,
   saved: Saved,
   scope: CoroutineScope,
   /** Told which of the manga shown AniList has in the user's lists. */
   onListed: (List<Int>) -> Unit = {},
   private val now: () -> Instant = Clock.System::now,
 ) : Home {
-  private val feed = HomeFeed(aniList, session, layout.state, saved, scope, onListed, now)
+  private val shown = MutableStateFlow(false)
+
+  /** What the device worked out; a null is on its way. */
+  private class Own(val continues: List<ContinueCard>?, val suggestions: List<Suggestion>?)
+
+  /** Nothing is read from the disk for a Home that doesn't show it. */
+  @OptIn(ExperimentalCoroutinesApi::class)
+  private fun <T> Flow<T?>.whileShown(id: SectionId, layout: SavedHomeLayout): Flow<T?> =
+    combine(shown, layout.state) { shown, layout -> shown && id in layout.visible }
+      .distinctUntilChanged()
+      .flatMapLatest { if (it) this else flowOf(null) }
+
+  private val suggestions =
+    readNext.suggestions.whileShown(SectionId.Because, layout).stateIn(scope, SharingStarted.Eagerly, null)
+  private val own = combine(continues.whileShown(SectionId.Continue, layout), suggestions, ::Own)
+
+  private val wanted =
+    combine(layout.state, suggestions, ::wanted)
+      .stateIn(scope, SharingStarted.Eagerly, wanted(layout.state.value, null))
+  private val feed = HomeFeed(aniList, session, wanted, saved, scope, onListed, now)
 
   override val state: StateFlow<HomeState> =
-    combine(layout.state, feed.state, library.state, session.state) { layout, feed, lists, _ ->
-        if (session.token == null) HomeState() else state(layout, feed, lists)
+    combine(layout.state, feed.state, library.state, own, session.state) { layout, feed, lists, own, _ ->
+        if (session.token == null) HomeState() else state(layout, feed, lists, own)
       }
       .flowOn(Dispatchers.Default)
       .stateIn(scope, SharingStarted.Eagerly, HomeState())
 
-  private fun state(layout: HomeLayout, feed: Feed, lists: LibraryState): HomeState {
+  private fun wanted(layout: HomeLayout, suggestions: List<Suggestion>?) =
+    layout.visible.filter { it in FEED && (it != SectionId.Because || suggestions?.isEmpty() == true) }
+
+  private fun state(layout: HomeLayout, feed: Feed, lists: LibraryState, own: Own): HomeState {
     val shown =
       layout.visible.mapNotNull {
         when (it) {
+          SectionId.Continue ->
+            if (own.continues == null) HomeSection.Waiting(it)
+            else own.continues.ifEmpty { null }?.let(HomeSection::Continue)
+          SectionId.Because -> readNext(feed, lists, own.suggestions)
           SectionId.Planning -> planning(lists)
           in FEED -> feed.section(it)
           else -> null
         }
       }
-    val asked = layout.visible.filter { it in FEED || it == SectionId.Planning }
+    val asked = wanted(layout, own.suggestions) + layout.visible.filter { it == SectionId.Planning }
     // With one answer to show, the rest aren't worth a word.
     val failed = asked.isNotEmpty() && asked.all { feed.lacks(it, lists) }
     return HomeState(shown, failed, feed.retrying)
@@ -134,6 +178,19 @@ internal class AniListHome(
 
   private fun Feed.lacks(id: SectionId, lists: LibraryState) =
     if (id == SectionId.Planning) lists.failed && lists.lists.isEmpty() else id in failed && id !in answers
+
+  private fun readNext(feed: Feed, lists: LibraryState, suggestions: List<Suggestion>?): HomeSection? {
+    if (suggestions == null) return HomeSection.Waiting(SectionId.Because)
+    val cards = suggestions.take(SUGGESTED).map { ReadNextCard(it.manga.item, it.why(lists.scale)) }
+    if (cards.isNotEmpty()) return HomeSection.ReadNext(cards, SearchParams(recommended = true), hint = null)
+    val best = feed.answers[SectionId.Because] as? Answer.Found ?: return feed.section(SectionId.Because)
+    val top =
+      best.items.filter { !it.listed && library.tracking(it.id) == null }.take(SUGGESTED).map {
+        ReadNextCard(it, "Top rated in ${best.params.year}")
+      }
+    if (top.isEmpty()) return null
+    return HomeSection.ReadNext(top, best.params, hint = "Open a manga you read to get picks for you")
+  }
 
   private fun planning(lists: LibraryState): HomeSection? {
     if (lists.loading) return HomeSection.Waiting(SectionId.Planning)
@@ -154,7 +211,10 @@ internal class AniListHome(
       }
     }
 
-  override fun opened() = feed.opened()
+  override fun opened() {
+    shown.value = true
+    feed.opened()
+  }
 
   override fun retry() {
     if (library.state.value.failed) library.refresh()

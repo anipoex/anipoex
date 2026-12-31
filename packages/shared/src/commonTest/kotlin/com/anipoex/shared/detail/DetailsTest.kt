@@ -79,6 +79,9 @@ class DetailsTest {
 
   private val seasons = mutableListOf<Pair<Int, Season>>()
 
+  /** Those said to be in the lists. */
+  private val told = mutableListOf<Int>()
+
   private class App(val session: Session, val library: AniListLibrary, val details: Details) {
     suspend fun settled() = details.state.first { !it.loading }
   }
@@ -88,7 +91,7 @@ class DetailsTest {
     val session = Session(MemoryStore("abc"), "5", client, backgroundScope)
     val library = AniListLibrary(client, session, Notes(), backgroundScope)
     library.state.first { it.lists.isNotEmpty() && !it.refreshing }
-    val details = AniListDetails(client, session, library, { id, chain -> seasons += id to chain.season }, backgroundScope)
+    val details = AniListDetails(client, session, library, { id, chain -> seasons += id to chain.season }, backgroundScope) { told += it }
     return App(session, library, details)
   }
 
@@ -104,6 +107,18 @@ class DetailsTest {
     assertEquals("Manga 1" to true, first.manga?.title to first.loading)
     answer.complete(page())
     assertEquals("Plot", app.settled().manga?.synopsis)
+  }
+
+  @Test
+  fun aMangaInTheListsIsTold() = test {
+    val app = open()
+    app.details.open(9)
+    app.settled()
+    assertEquals(emptyList(), told)
+    detail = { page(8, more = ""","mediaListEntry":{"__typename":"MediaList","id":4}""") }
+    app.details.open(8)
+    app.settled()
+    assertEquals(listOf(8), told)
   }
 
   @Test

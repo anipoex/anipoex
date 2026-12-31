@@ -18,7 +18,9 @@ import com.anipoex.shared.extensions.Extensions
 import com.anipoex.shared.extensions.RepoReader
 import com.anipoex.shared.extensions.secureHttp
 import com.anipoex.shared.home.AniListHome
+import com.anipoex.shared.home.ContinueReading
 import com.anipoex.shared.home.Home
+import com.anipoex.shared.home.ReadNext
 import com.anipoex.shared.home.SavedHomeLayout
 import com.anipoex.shared.layout.SavedPanes
 import com.anipoex.shared.library.AniListLibrary
@@ -83,8 +85,6 @@ class Anipoex(
 
   private val lists = AniListLibrary(aniList, session, saved, scope, news = news::of)
   val library: Library = lists
-  val details: Details = AniListDetails(aniList, session, lists, sourceStore::keepSeason, scope)
-  val reviews: Reviews = AniListReviews(aniList, session, details, scope)
 
   /** Added from another device: until the library has it, its page would offer to add it. */
   private val onListed = { found: List<Int> ->
@@ -92,10 +92,13 @@ class Anipoex(
     Unit
   }
 
-  val search: MangaSearch = AniListSearch(aniList, session, saved, scope, onListed)
+  val details: Details =
+    AniListDetails(aniList, session, lists, sourceStore::keepSeason, scope) { onListed(listOf(it)) }
+  val reviews: Reviews = AniListReviews(aniList, session, details, scope)
 
-  val homeLayout = SavedHomeLayout(settings)
-  val home: Home = AniListHome(aniList, session, library, homeLayout, saved, scope, onListed)
+  private val readNext = ReadNext(aniList, lists, details.state, scope)
+  private val suggested = readNext.suggestions.map { all -> all?.map { it.manga } }
+  val search: MangaSearch = AniListSearch(aniList, session, saved, scope, suggested, onListed)
 
   private val forum = AniListThreads(aniList, session, saved, scope)
   val threads: Threads = forum
@@ -128,8 +131,24 @@ class Anipoex(
   val listOptions = SavedListOptions(saved, settings)
 
   private val positions = Positions(saved)
+  private val continues =
+    ContinueReading(
+      reading = { lists.entries(ListStatus.Reading, ListStatus.Rereading) },
+      news::of,
+      sourceStore,
+      sourceFiles,
+      positions,
+    )
+  val homeLayout = SavedHomeLayout(settings)
+  val home: Home =
+    AniListHome(
+      aniList, session, lists, homeLayout, continues.cards(library.state), readNext, saved, scope, onListed,
+    )
+
   val reader: Reader =
-    EngineReader(extensions, positions, details.state, engineSources.state, lists, lists::keepRead, scope)
+    EngineReader(
+      extensions, positions, details.state, engineSources.state, lists, lists::keepRead, details::open, scope,
+    )
 
   private val synced = sourceStore.tables + settings.table + installed.wanted + positions
   private val stamps = Stamps(Files(folder.toPath() / "sync"), synced, scope)

@@ -88,13 +88,18 @@ data class SearchParams(
   val volumes: Span? = null,
   /** The one picked; [order] is the one in effect. */
   val sort: SearchSort? = null,
+  /** Only among what is suggested to the user, on the device. */
+  val recommended: Boolean = false,
 ) {
-  /** Without text there is nothing to be relevant to. */
+  /** To the text, or as the suggestions are ranked. */
+  private val relevant
+    get() = text.isNotEmpty() || recommended
+
   val sorts: List<SearchSort>
-    get() = if (text.isEmpty()) SearchSort.entries - SearchSort.Relevance else SearchSort.entries
+    get() = if (relevant) SearchSort.entries else SearchSort.entries - SearchSort.Relevance
 
   val order: SearchSort
-    get() = sort?.takeIf { it in sorts } ?: if (text.isEmpty()) SearchSort.Popularity else SearchSort.Relevance
+    get() = sort?.takeIf { it in sorts } ?: if (relevant) SearchSort.Relevance else SearchSort.Popularity
 
   operator fun get(range: SearchRange): Span? =
     when (range) {
@@ -122,12 +127,16 @@ data class SearchParams(
           this[range]?.let { ActiveFilter(range.label(it), with(range, null)) }
         }
 
-  /** The genre too, which comes from outside the sheet. */
+  /** Those from outside the sheet too. */
   val removable: List<ActiveFilter>
-    get() = listOfNotNull(genre?.let { ActiveFilter(it, copy(genre = null)) }) + filters
+    get() =
+      listOfNotNull(
+        ActiveFilter("For you", copy(recommended = false)).takeIf { recommended },
+        genre?.let { ActiveFilter(it, copy(genre = null)) },
+      ) + filters
 
   /** Without the sheet's. */
-  fun unfiltered(): SearchParams = SearchParams(text, genre, format, sort = sort)
+  fun unfiltered(): SearchParams = SearchParams(text, genre, format, sort = sort, recommended = recommended)
 }
 
 /** AniList's bounds leave their value out. A date is `YYYYMMDD`, with zeros for what isn't known. */

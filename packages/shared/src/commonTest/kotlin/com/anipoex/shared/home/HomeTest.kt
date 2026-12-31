@@ -8,6 +8,9 @@ import com.anipoex.shared.anilist.FakeAniList
 import com.anipoex.shared.anilist.json
 import com.anipoex.shared.anilist.offline
 import com.anipoex.shared.anilist.viewer
+import com.anipoex.shared.detail.AniListDetails
+import com.anipoex.shared.detail.Details
+import com.anipoex.shared.detail.page
 import com.anipoex.shared.home.SectionId.Following
 import com.anipoex.shared.home.SectionId.Genres
 import com.anipoex.shared.home.SectionId.Global
@@ -22,10 +25,13 @@ import com.anipoex.shared.library.Publication
 import com.anipoex.shared.library.entry
 import com.anipoex.shared.library.group
 import com.anipoex.shared.library.library
+import com.anipoex.shared.library.plan
 import com.anipoex.shared.library.work
+import com.anipoex.shared.search.SearchFormat
 import com.anipoex.shared.search.SearchParams
 import com.anipoex.shared.search.SearchSort
 import com.anipoex.shared.search.found
+import com.anipoex.shared.search.media
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.tracking.Notes
 import com.anipoex.shared.tracking.today
@@ -44,8 +50,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
@@ -79,10 +88,19 @@ class HomeTest {
     get() = asks.value
 
   private var lists: () -> HttpResponse = { library(group("Reading", false, entry(1))) }
+  private var detail = page()
   private var answers: suspend (SectionId) -> HttpResponse = ::usual
 
   private val aniList =
-    FakeAniList { if (it == "Viewer") viewer() else if (it == "Library") lists() else error(it) }
+    FakeAniList {
+      when (it) {
+        "Viewer" -> viewer()
+        "Library" -> lists()
+        "MangaDetail" -> detail
+        "SaveTracking" -> offline()
+        else -> error(it)
+      }
+    }
 
   init {
     aniList.instead = { operation, variables ->
@@ -101,6 +119,8 @@ class HomeTest {
       else -> found(section.ordinal * 100 + 1..section.ordinal * 100 + 30)
     }
 
+  private fun top(variables: Map<String, JsonElement>) = if ("startDateLike" in variables) SectionId.Because else Top
+
   private fun section(operation: String, variables: Map<String, JsonElement>): SectionId? =
     when (operation) {
       "Genres" -> Genres
@@ -108,15 +128,21 @@ class HomeTest {
       "MangaSearch" ->
         when {
           "status" in variables -> Releasing
+          "SCORE_DESC" in variables["sort"].toString() -> top(variables)
           "startDateLike" in variables -> New
           "country" in variables -> SectionId.Manhwa
-          "TRENDING_DESC" in variables["sort"].toString() -> Trending
-          else -> Top
+          else -> Trending
         }
       else -> null
     }
 
-  private class App(val home: Home, val session: Session, private val running: Job) {
+  private class App(
+    val home: Home,
+    val session: Session,
+    val library: AniListLibrary,
+    val details: Details,
+    private val running: Job,
+  ) {
     suspend fun settled() = home.state.first { state ->
       state.sections.isNotEmpty() && state.sections.none { it is HomeSection.Waiting }
     }
@@ -126,14 +152,21 @@ class HomeTest {
 
   private var listed = emptyList<Int>()
 
+  private var continues: Flow<List<ContinueCard>?> = flowOf(emptyList())
+
   private fun TestScope.open(token: String? = "abc"): App {
     val running = Job(backgroundScope.coroutineContext[Job])
     val inside = backgroundScope + running
     val client = AniList(device, aniList)
     val session = Session(MemoryStore(token), "5", client, inside)
     val library = AniListLibrary(client, session, Notes(), inside)
-    val home = AniListHome(client, session, library, layouts, saved, inside, { listed = listed + it }) { now }
-    return App(home, session, running)
+    val details = AniListDetails(client, session, library, { _, _ -> }, inside)
+    val readNext = ReadNext(client, library, details.state, inside)
+    val home =
+      AniListHome(
+        client, session, library, layouts, continues, readNext, saved, inside, { listed = listed + it },
+      ) { now }
+    return App(home, session, library, details, running)
   }
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 10.seconds, testBody = body)
@@ -219,6 +252,96 @@ class HomeTest {
     app.home.opened()
     app.settled()
     assertEquals(listOf(2, 4), listed)
+  }
+
+  private fun recommended(vararg nodes: String) =
+    page(
+      1,
+      more =
+        ""","recommendations":{"__typename":"RecommendationConnection","nodes":[${nodes.joinToString()}]}""",
+    )
+
+  private fun node(id: Int, votes: Int, listed: Boolean = false, adult: Boolean = false, format: String = "MANGA") =
+    """{"__typename":"Recommendation","rating":$votes,"mediaRecommendation":${
+      media(id, listed = listed).dropLast(1)
+    },"isAdult":$adult,"format":"$format"}}"""
+
+  @Test
+  fun aMangaOpenedOnceBringsReadNext() = test {
+    detail =
+      recommended(
+        node(50, 5), node(51, 9), node(52, 7, listed = true), node(53, 7, adult = true),
+        node(54, 7, format = "NOVEL"), node(55, -3), node(2, 8),
+      )
+    lists = { library(group("Reading", false, entry(1, score = 9.0), entry(2))) }
+    only(SectionId.Because)
+    val app = open()
+    app.home.opened()
+    val before = app.settled().the<HomeSection.ReadNext>(SectionId.Because)
+    assertEquals("Top rated in ${today().year}", before.items.first().why)
+    assertEquals("Open a manga you read to get picks for you", before.hint)
+    val topRated = SearchParams(format = SearchFormat.Manga, year = today().year, sort = SearchSort.Score)
+    assertEquals(topRated, before.more)
+    app.details.open(1)
+    val after =
+      app.home.state.first { (it.sections.first() as? HomeSection.ReadNext)?.hint == null }
+        .the<HomeSection.ReadNext>(SectionId.Because)
+    assertEquals(listOf(51, 50), after.items.map { it.manga.id })
+    assertEquals("You gave Manga 1 a 9 · 9 agree", after.items.first().why)
+    assertEquals(SearchParams(recommended = true), after.more)
+    assertTrue(after.items.first().spoken.endsWith("You gave Manga 1 a 9 · 9 agree"))
+    // Added from its card, it leaves.
+    app.library.plan(51)
+    app.home.state.first { state ->
+      state.the<HomeSection.ReadNext>(SectionId.Because).items.map { it.manga.id } == listOf(50)
+    }
+  }
+
+  @Test
+  fun theTopRatedLeaveOutWhatIsListed() = test {
+    answers = { found(1..5, listed = setOf(2)) }
+    lists = { library(group("Reading", false, entry(4))) }
+    only(SectionId.Because)
+    val app = open()
+    app.library.state.first { it.lists.isNotEmpty() }
+    app.home.opened()
+    val ids = app.home.state.first { state -> state.sections.any { it is HomeSection.ReadNext } }
+    assertEquals(listOf(1, 3, 5), ids.the<HomeSection.ReadNext>(SectionId.Because).items.map { it.manga.id })
+  }
+
+  @Test
+  fun nothingIsReadForASectionThatIsOff() = test {
+    var read = false
+    continues = flow {
+      read = true
+      emit(emptyList())
+    }
+    only(Trending)
+    val app = open()
+    app.home.opened()
+    app.settled()
+    settle()
+    assertFalse(read)
+    layouts.toggle(SectionId.Continue)
+    settle()
+    assertTrue(read)
+  }
+
+  /** The next run has them without opening anything, and asks for no top rated. */
+  @Test
+  fun readNextComesFromWhatTheDeviceKeeps() = test {
+    detail = recommended(node(50, 5))
+    only(SectionId.Because)
+    open().run {
+      library.state.first { it.lists.isNotEmpty() }
+      details.open(1)
+      details.state.first { !it.loading }
+      close()
+    }
+    val app = open()
+    app.home.opened()
+    assertEquals(listOf(50), app.settled().the<HomeSection.ReadNext>(SectionId.Because).items.map { it.manga.id })
+    assertEquals(emptyList(), asked)
   }
 
   @Test

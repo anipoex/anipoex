@@ -38,6 +38,8 @@ internal class AniListDetails(
   private val library: AniListLibrary,
   private val keepSeason: suspend (Int, Chain) -> Unit,
   private val scope: CoroutineScope,
+  /** Told when AniList has the manga in the user's lists. */
+  private val onListed: (Int) -> Unit = {},
 ) : Details {
   private val mutableState = MutableStateFlow(DetailState())
   override val state: StateFlow<DetailState> = mutableState
@@ -71,6 +73,7 @@ internal class AniListDetails(
       }
     mutableState.value = DetailState(answer?.detail() ?: state.value.manga, failed = answer == null && known == null)
     if (answer == null) return
+    if (answer.mediaListEntry != null) onListed(manga)
     try {
       // One question for all: signed out halfway, it would look like there were no more.
       session.ask { token -> chain(answer) { aniList.prequels(token, it) } }?.let { keepSeason(manga, it) }

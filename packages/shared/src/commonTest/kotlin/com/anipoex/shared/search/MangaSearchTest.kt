@@ -8,10 +8,13 @@ import com.anipoex.shared.anilist.json
 import com.anipoex.shared.anilist.offline
 import com.anipoex.shared.anilist.viewer
 import com.anipoex.shared.community.Band
+import com.anipoex.shared.home.Suggested
 import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.CardStats
 import com.anipoex.shared.library.FakeAccount
 import com.anipoex.shared.library.MemoryStore
+import com.anipoex.shared.library.Work
+import com.anipoex.shared.library.item
 import com.anipoex.shared.library.lacks
 import com.anipoex.shared.library.plan
 import com.anipoex.shared.library.unplan
@@ -26,6 +29,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -54,6 +58,12 @@ internal fun found(
     "media":[${ids.joinToString { media(it, figures, it in listed) }}]}}}""",
   )
 
+private fun suggested(id: Int, title: String): Suggested {
+  val work = Work(id, title, null, null, null, null, null, null, null, emptyList(), emptyList())
+  val item = work.item(CardStats(null, null, null, false, null), listed = false, art = null)
+  return Suggested(work, item, null, null, null, null, null, null, null, null)
+}
+
 class MangaSearchTest {
   private var answer: suspend () -> HttpResponse = { found(1..30) }
   private val aniList = FakeAniList { if (it == "Viewer") viewer() else answer() }
@@ -61,12 +71,13 @@ class MangaSearchTest {
     get() = aniList.asked.count { it == "MangaSearch" }
 
   private lateinit var session: Session
+  private val suggested = MutableStateFlow<List<Suggested>?>(null)
 
   private fun test(token: String? = "abc", body: suspend TestScope.(MangaSearch) -> Unit) =
     runTest(timeout = 10.seconds) {
       val client = AniList(Device(), aniList)
       session = Session(MemoryStore(token), "5", client, backgroundScope)
-      body(AniListSearch(client, session, Memory(), backgroundScope))
+      body(AniListSearch(client, session, Memory(), backgroundScope, suggested = suggested))
     }
 
   private suspend fun MangaSearch.settled() = state.first { !it.found.loading }
@@ -83,6 +94,30 @@ class MangaSearchTest {
     assertEquals(SearchParams("moon"), search.state.value.params)
     assertEquals("moon", aniList.variables.getValue("MangaSearch").getValue("search").jsonPrimitive.content)
     assertEquals(listOf("moon"), search.recent.value)
+  }
+
+  @Test
+  fun forYouIsFoundOnTheDevice() = test { search ->
+    search.open(SearchParams(recommended = true))
+    assertTrue(search.state.value.found.loading)
+    suggested.value = listOf(suggested(1, "Moon"), suggested(2, "Sun"))
+    assertEquals(listOf(1, 2), search.settled().ids)
+    assertTrue(search.state.value.found.ended)
+    search.submit("moon")
+    assertEquals(listOf(1), search.settled().ids)
+    assertEquals(0, asked)
+    // Off, the text goes to AniList.
+    search.open(search.state.value.params!!.removable.first().without)
+    assertEquals(30, search.settled().ids.size)
+  }
+
+  @Test
+  fun forYouThatWasClosedShowsNothing() = test { search ->
+    search.open(SearchParams(recommended = true))
+    search.close()
+    suggested.value = listOf(suggested(1, "Moon"))
+    testScheduler.runCurrent()
+    assertEquals(SearchState(), search.state.value)
   }
 
   @Test
@@ -206,7 +241,7 @@ class MangaSearchTest {
       val client = AniList(Device(), account.aniList)
       session = Session(MemoryStore("abc"), "5", client, backgroundScope)
       val library = AniListLibrary(client, session, Notes(), backgroundScope)
-      val search = AniListSearch(client, session, Memory(), backgroundScope) { told += it }
+      val search = AniListSearch(client, session, Memory(), backgroundScope, suggested) { told += it }
       search.open(SearchParams("moon"))
       val found = search.settled().found.items
       library.state.first { it.lists.isNotEmpty() && !it.refreshing }
@@ -229,7 +264,7 @@ class MangaSearchTest {
       val client = AniList(Device(), account.aniList)
       session = Session(MemoryStore("abc"), "5", client, backgroundScope)
       val library = AniListLibrary(client, session, Notes(), backgroundScope)
-      val search = AniListSearch(client, session, Memory(), backgroundScope)
+      val search = AniListSearch(client, session, Memory(), backgroundScope, suggested)
       search.open(SearchParams("moon"))
       assertFalse(library.lacks(search.settled().found.items.single()))
     }
@@ -242,7 +277,7 @@ class MangaSearchTest {
       val client = AniList(Device(), account.aniList)
       session = Session(MemoryStore("abc"), "5", client, backgroundScope)
       val library = AniListLibrary(client, session, Notes(), backgroundScope)
-      val search = AniListSearch(client, session, Memory(), backgroundScope)
+      val search = AniListSearch(client, session, Memory(), backgroundScope, suggested)
       library.state.first { it.lists.isNotEmpty() && !it.refreshing }
       search.open(SearchParams("moon"))
       search.settled()
@@ -256,6 +291,26 @@ class MangaSearchTest {
       assertEquals(setOf(1, 2, 51), account.rows.keys)
     }
 
+  /** Its page was never opened. */
+  @Test
+  fun oneAddedOfflineIsListedAtOnce() =
+    runTest(timeout = 10.seconds) {
+      val account = FakeAccount(emptyList(), 1..2)
+      account.instead = { operation, _ ->
+        if (operation == "MangaSearch") found(listOf(50)) else if (operation == "SaveTracking") offline() else null
+      }
+      val client = AniList(Device(), account.aniList)
+      session = Session(MemoryStore("abc"), "5", client, backgroundScope)
+      val library = AniListLibrary(client, session, Notes(), backgroundScope)
+      val search = AniListSearch(client, session, Memory(), backgroundScope, suggested)
+      library.state.first { it.lists.isNotEmpty() && !it.refreshing }
+      search.open(SearchParams("moon"))
+      search.settled()
+      library.plan(50)!!.join()
+      assertEquals("Manga 50", library.state.value.waiting.single().title)
+      assertEquals(ListStatus.Planning, library.tracking(50)?.status)
+    }
+
   @Test
   fun aFoundMangaGoesIntoTheLists() =
     runTest(timeout = 10.seconds) {
@@ -264,7 +319,7 @@ class MangaSearchTest {
       val client = AniList(Device(), account.aniList)
       session = Session(MemoryStore("abc"), "5", client, backgroundScope)
       val library = AniListLibrary(client, session, Notes(), backgroundScope)
-      val search = AniListSearch(client, session, Memory(), backgroundScope)
+      val search = AniListSearch(client, session, Memory(), backgroundScope, suggested)
       library.state.first { it.lists.isNotEmpty() && !it.refreshing }
       search.open(SearchParams("moon"))
       search.settled()

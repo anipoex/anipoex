@@ -8,6 +8,7 @@ import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Publication
 import com.anipoex.shared.parsed
 import com.anipoex.shared.search.Country
+import com.anipoex.shared.search.SearchFormat
 import com.anipoex.shared.search.SearchParams
 import com.anipoex.shared.search.SearchSort
 import com.anipoex.shared.session.Session
@@ -59,6 +60,8 @@ internal val FEED: Map<SectionId, Duration> =
     SectionId.New to 12.hours,
     SectionId.Top to 12.hours,
     SectionId.Manhwa to 12.hours,
+    // Only while there is nothing to suggest.
+    SectionId.Because to 12.hours,
     SectionId.Following to 10.minutes,
     SectionId.Global to 10.minutes,
   )
@@ -69,6 +72,7 @@ private fun SectionId.params(): SearchParams? =
     SectionId.Releasing -> SearchParams(status = Publication.Releasing, sort = SearchSort.Popularity)
     SectionId.New -> SearchParams(year = today().year, sort = SearchSort.Popularity)
     SectionId.Top -> SearchParams(sort = SearchSort.Score)
+    SectionId.Because -> SearchParams(format = SearchFormat.Manga, year = today().year, sort = SearchSort.Score)
     SectionId.Manhwa -> SearchParams(country = Country.Korea, sort = SearchSort.Popularity)
     else -> null
   }
@@ -84,7 +88,8 @@ private val RETRY = 1.minutes
 internal class HomeFeed(
   private val aniList: AniList,
   private val session: Session,
-  private val layout: StateFlow<HomeLayout>,
+  /** Those shown that AniList is asked for, in their order. */
+  private val wanted: StateFlow<List<SectionId>>,
   private val saved: Saved,
   private val scope: CoroutineScope,
   private val onListed: (List<Int>) -> Unit,
@@ -107,7 +112,7 @@ internal class HomeFeed(
 
   init {
     scope.launch { session.state.collect { if (session.token != token) reopen() } }
-    scope.launch { layout.collect { check() } }
+    scope.launch { wanted.collect { check() } }
   }
 
   private fun child() = scope + SupervisorJob(scope.coroutineContext[Job])
@@ -141,7 +146,7 @@ internal class HomeFeed(
 
   private fun check(): Job? {
     if (!shown || token == null) return null
-    val sections = layout.value.visible.filter { it in FEED }
+    val sections = wanted.value
     return account.launch {
       for (id in sections) if (id !in state.value.answers) known(id)?.let { put(id, it) }
       if (hold?.isActive != true) sections.filter(::stale).map { id -> launch { ask(id) } }.joinAll()

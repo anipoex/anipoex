@@ -66,7 +66,7 @@ private val APOSTROPHES = Regex("['’ʼ`]")
 private val NOT_LETTERS = Regex("[^\\p{L}\\p{N}\\p{M}]+")
 
 /** Apostrophes join their word: "Ren'ai" is "renai". */
-private fun normalized(title: String) =
+internal fun normalized(title: String) =
   title.lowercase().decomposed().replace(ACCENTS, "").replace(APOSTROPHES, "").replace(NOT_LETTERS, " ").trim()
 
 private val LONG_O = Regex("o[ou]")

@@ -5,11 +5,17 @@ import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.community.Pace
 import com.anipoex.shared.community.Paged
 import com.anipoex.shared.community.Pager
+import com.anipoex.shared.home.Suggested
+import com.anipoex.shared.home.narrowed
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.session.Session
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 data class SearchState(
@@ -47,6 +53,8 @@ internal class AniListSearch(
   private val session: Session,
   saved: Saved,
   private val scope: CoroutineScope,
+  /** What [SearchParams.recommended] looks through; null until it is worked out. */
+  private val suggested: Flow<List<Suggested>?>,
   /** Told which of the found manga AniList has in the user's lists. */
   private val onListed: (List<Int>) -> Unit = {},
 ) : MangaSearch {
@@ -58,6 +66,7 @@ internal class AniListSearch(
 
   private val pace = Pace()
   private var pages: Pager<MangaItem>? = null
+  private var forYou: Job? = null
   private var account: String? = null
 
   init {
@@ -67,9 +76,17 @@ internal class AniListSearch(
   override fun open(params: SearchParams) {
     val unanswered = state.value.found.run { items.isEmpty() && (failed || paused) }
     if (params == state.value.params && !unanswered) return
-    pages?.cancel()
+    stop()
     account = session.token
     val show = { found: Paged<MangaItem> -> mutableState.value = SearchState(params, found) }
+    if (params.recommended) {
+      show(Paged(loading = true))
+      forYou = scope.launch {
+        val found = suggested.filterNotNull().first().narrowed(params)
+        show(Paged(found.map { it.item }, ended = true))
+      }
+      return
+    }
     pages =
       Pager(session, scope, pace, id = MangaItem::id, show = show) { token, page ->
         aniList.search(token, params, page).also { found -> onListed(found.items.filter { it.listed }.map { it.id }) }
@@ -88,9 +105,14 @@ internal class AniListSearch(
   }
 
   override fun close() {
+    stop()
+    mutableState.value = SearchState()
+  }
+
+  private fun stop() {
     pages?.cancel()
     pages = null
-    mutableState.value = SearchState()
+    forYou?.cancel()
   }
 
   override fun matching(draft: String) = history.matching(draft)

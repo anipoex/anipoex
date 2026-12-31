@@ -8,6 +8,7 @@ import com.anipoex.shared.anilist.graphql.ForumRepliesQuery
 import com.anipoex.shared.anilist.graphql.GenresQuery
 import com.anipoex.shared.anilist.graphql.HomeActivityQuery
 import com.anipoex.shared.anilist.graphql.KnownMangaQuery
+import com.anipoex.shared.anilist.graphql.KnownRecommendationsQuery
 import com.anipoex.shared.anilist.graphql.LibraryQuery
 import com.anipoex.shared.anilist.graphql.MangaDetailQuery
 import com.anipoex.shared.anilist.graphql.MangaReadDatesQuery
@@ -43,7 +44,9 @@ import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.detail.detail
 import com.anipoex.shared.detail.readDates
 import com.anipoex.shared.home.Activity
+import com.anipoex.shared.home.Recommendation
 import com.anipoex.shared.home.activity
+import com.anipoex.shared.home.read
 import com.anipoex.shared.library.Collection
 import com.anipoex.shared.library.Entry
 import com.anipoex.shared.library.MangaItem
@@ -120,6 +123,10 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
     ask(MangaDetailQuery(id), token).Media ?: throw DefaultApolloException("AniList did not return the manga")
 
   suspend fun knownManga(id: Int): MangaDetail? = known(MangaDetailQuery(id))?.Media?.detail()
+
+  /** Those its page brought when it was last opened. */
+  suspend fun knownRecommendations(manga: Int): List<Recommendation>? =
+    known(KnownRecommendationsQuery(manga))?.Media?.mangaRecommendations?.read()
 
   /** Asked once: from then on, what the cache has. */
   suspend fun prequels(token: String, manga: Int): MangaPrequels? =

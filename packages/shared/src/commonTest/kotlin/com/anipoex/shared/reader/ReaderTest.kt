@@ -56,6 +56,9 @@ class ReaderTest {
   private var list: suspend () -> String = { pages(10) }
   private val asked = mutableListOf<String>()
   private val said = mutableListOf<String>()
+
+  /** Whose pages were opened. */
+  private val paged = mutableListOf<Int>()
   private lateinit var library: AniListLibrary
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 10.seconds, testBody = body)
@@ -70,7 +73,9 @@ class ReaderTest {
         }
       }
     val reader =
-      EngineReader(Extensions(engine), positions, details, sources, library, library::keepRead, backgroundScope) {
+      EngineReader(
+        Extensions(engine), positions, details, sources, library, library::keepRead, paged::add, backgroundScope,
+      ) {
         Day(2026, 1, 2)
       }
     backgroundScope.launch { reader.said.collect(said::add) }
@@ -103,6 +108,50 @@ class ReaderTest {
     reader.opened("/c/7")
     assertEquals(Spot(), reader.spot)
     assertNull(reader.state.value?.next)
+  }
+
+  /** From Home, whose manga has no page open. */
+  @Test
+  fun aChapterOpensWithoutItsPage() = test {
+    val reader = reader()
+    details.value = DetailState()
+    sources.value = SourcesState()
+    val opening = async { reader.open(1, "/c/6") }
+    runCurrent()
+    assertEquals(listOf(1), paged)
+    assertNull(reader.state.value)
+    details.value = DetailState(detail(1, "One"))
+    sources.value = SourcesState(chosen = source, chapters = rows, progress = 5)
+    assertTrue(opening.await())
+    assertEquals("Chapter 6", reader.state.value?.name)
+  }
+
+  @Test
+  fun aChapterThatIsGoneIsNotWaitedForLong() = test {
+    val reader = reader()
+    assertFalse(reader.open(1, "/c/99"))
+    assertNull(reader.state.value)
+  }
+
+  /** The page underneath may still be another manga's, from the same source. */
+  @Test
+  fun anotherMangasChapterIsNotTaken() = test {
+    val reader = reader()
+    details.value = DetailState(detail(2, "Two"))
+    assertFalse(reader.open(1, "/c/6"))
+    assertNull(reader.state.value)
+  }
+
+  /** Its card must not open its page over the one asked for later. */
+  @Test
+  fun theLastOneAskedForWins() = test {
+    val reader = reader()
+    details.value = DetailState()
+    val first = async { reader.open(1, "/c/6") }
+    runCurrent()
+    assertFalse(reader.open(2, "/c/6"))
+    assertTrue(first.await())
+    assertNull(reader.state.value)
   }
 
   @Test

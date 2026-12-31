@@ -1,6 +1,9 @@
 extend schema
-@link(url: "https://specs.apollo.dev/kotlin_labs/v0.5", import: ["@typePolicy"])
+@link(url: "https://specs.apollo.dev/kotlin_labs/v0.5", import: ["@typePolicy", "@fieldPolicy"])
+
+# Any answer that brought a manga is enough to know it by its id.
+extend type Query @fieldPolicy(forField: "Media", keyArgs: "id")
 
 # One record each, so a save reaches every list; what has no id stays inside.
-extend type Media @typePolicy(keyFields: "id", embeddedFields: "title coverImage startDate endDate staff rankings stats reviews relations")
+extend type Media @typePolicy(keyFields: "id", embeddedFields: "title coverImage startDate endDate staff rankings stats reviews relations recommendations")
 extend type MediaList @typePolicy(keyFields: "id", embeddedFields: "startedAt completedAt")

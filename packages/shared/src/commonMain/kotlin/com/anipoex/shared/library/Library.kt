@@ -212,6 +212,8 @@ internal class AniListLibrary(
   /** What [browse] adds to each manga is another now. */
   fun newsChanged() = mutableState.update { it.copy(revision = it.revision + 1) }
 
+  fun entries(vararg statuses: ListStatus): List<Entry> = statuses.flatMap { shelves[it.key] }
+
   /** What is known of a manga without asking. */
   fun work(manga: Int): Work? = shelves.find(manga)?.work
 

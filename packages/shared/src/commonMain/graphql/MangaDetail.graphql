@@ -36,6 +36,42 @@ query MangaDetail($id: Int!) {
         ...MangaReview
       }
     }
+    ...MangaRecommendations
+    mediaListEntry {
+      id
+    }
+  }
+}
+
+query KnownRecommendations($id: Int!) {
+  Media(id: $id, type: MANGA) {
+    ...MangaRecommendations
+  }
+}
+
+# AniList can't leave out the listed or adult ones, nor filter or sort them.
+fragment MangaRecommendations on Media {
+  id
+  recommendations(perPage: 10, sort: RATING_DESC) {
+    nodes {
+      rating
+      mediaRecommendation {
+        ...MangaWork
+        ...MangaFigures
+        isAdult
+        format
+        countryOfOrigin
+        trending
+        favourites
+        volumes
+        startDate {
+          ...DateParts
+        }
+        mediaListEntry {
+          id
+        }
+      }
+    }
   }
 }
 

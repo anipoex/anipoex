@@ -77,6 +77,17 @@ class SearchParamsTest {
     assertEquals(SearchSort.entries - SearchSort.Relevance, SearchParams().sorts)
   }
 
+  /** Their own order is one too. */
+  @Test
+  fun recommendationsHaveRelevanceWithoutText() {
+    val forYou = SearchParams(recommended = true)
+    assertEquals(SearchSort.Relevance, forYou.order)
+    assertEquals(SearchSort.entries, forYou.sorts)
+    assertEquals(listOf("For you"), forYou.removable.map { it.label })
+    assertEquals(SearchParams("moon"), forYou.copy(text = "moon").removable.single().without)
+    assertEquals(forYou, forYou.copy(year = 2020).unfiltered())
+  }
+
   @Test
   fun clearingTheFiltersKeepsTheRest() {
     val rest = SearchParams("moon", "Drama", SearchFormat.OneShot, sort = SearchSort.Title)
