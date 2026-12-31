@@ -22,3 +22,7 @@ came from AniList. Kept on this device only; it is not synced.
 - **AniList's rate limit** (a 429) stops every background request, the queued sections
   and the [pending changes](pending-progress.md) alike, until AniList's wait ends; then
   the rest are asked for.
+
+The native apps keep the same record and the same times. They check when Home shows and when the
+app comes back, but not when the connection returns: a section that failed waits for either, or for
+*Try again*.

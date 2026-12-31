@@ -42,3 +42,6 @@ opens Stats (`/stats`). The Stats screen adds the period figures, the top genres
 read, the five entries most recently updated in the viewer's list (from the cached
 [MangaList](../operations/manga-list.md) collection, no request of its own), and a link
 to the viewer's full stats on AniList.
+
+The native apps show Home's card with the same figures. It opens nothing yet, as they have no Stats
+screen.

@@ -22,3 +22,7 @@ is not synced.
 Reads older than both the 56 days and the streak's end are dropped after each refresh.
 Saved reads without `reads.to` (kept before reads had activity ids) are dropped on load.
 Everything shown from it is worked out on the device ([reading streak](../metrics/reading-streak.md)).
+
+The native apps use the same key for one record, of the last account only and with no genres:
+`{ user, from, to, reads: [{ id, at, chapters }] }`, its times in seconds. Reads older than both the
+14 days and the streak are dropped.

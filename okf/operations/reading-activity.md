@@ -48,3 +48,5 @@ query ReadingActivity($userId: Int!, $since: Int!, $until: Int!) {
 - **Never cached** and **silent**: the reads go to [reading stats](../stores/reading-stats.md);
   a failure shows the screen's own error, and while AniList asks every request to wait
   (a 429) the Stats screen waits too before asking.
+
+The native apps ask it the same way, for Home's card only: 14 days and the streak behind them.

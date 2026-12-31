@@ -47,3 +47,8 @@ the card off sticks and a sync from another device doesn't bring it back.
 The user edits it in Settings → Home layout (`/settings/layout`), also reached from
 "Customize home" at the end of Home: a preset, a switch per section, and its place in the
 list (dragged on iOS and web, moved from a row's long-press menu on Android).
+
+The native apps keep the same section, with the same presets and the same lenient reading, so a
+layout made in either shows in the other. They do without the once-per-device additions: a layout
+without *Your reading* or *New seasons* has them hidden at the end. A section is dragged on Mac,
+iPad and iPhone, and moved from its menu on every system.

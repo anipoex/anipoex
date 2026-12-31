@@ -15,3 +15,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-10-18T00:00:00Z }
   cache, never the boot.
 - Cleared, memory and disk, on sign-out.
 - Nothing persists on web's server render.
+
+The native apps keep Apollo's normalized cache in an SQLite file, emptied when the account changes.
+A title, a cover or another object without an `id` is stored inside its manga, so an answer replaces
+it whole: every query that brings one asks for the same fields of it.

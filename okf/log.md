@@ -2,7 +2,8 @@
 
 ## 2026-12-31
 
-* **The native apps search AniList's catalog**: from Home, with the same filters, sorts, recent searches and community figures on the cards as before. *For you* and Home's sections come later. Updated [MangaSearch](operations/manga-search.md), [Search history](stores/search-history.md), [Community stats](concepts/community-stats.md) and [SaveMangaTracking](operations/save-manga-tracking.md).
+* **The native apps have Home**: the same sections, presets and refresh times, with *Continue reading*, *Read next*, the streak, *New seasons* and the sequel's card in the detail. Its layout and the hidden sequels sync with the earlier apps. The Stats screen and the new-season notice come later. Updated [HomeSections](operations/home-sections.md), [Prequels](operations/prequels.md), [ReadingActivity](operations/reading-activity.md), [MangaDetail](operations/manga-detail.md), [MangaSearch](operations/manga-search.md), [Home layout](stores/home-layout.md), [Home fetched](stores/home-fetched.md), [Next seasons](stores/next-seasons.md), [Reading stats](stores/reading-stats.md), [Apollo cache](stores/apollo-cache.md), [Read next](metrics/read-next.md), [Reading streak](metrics/reading-streak.md) and [Continue reading](concepts/continue-reading.md).
+* **The native apps search AniList's catalog**: from Home, with the same filters, sorts, recent searches and community figures on the cards as before. Updated [MangaSearch](operations/manga-search.md), [Search history](stores/search-history.md), [Community stats](concepts/community-stats.md) and [SaveMangaTracking](operations/save-manga-tracking.md).
 
 ## 2026-12-30
 

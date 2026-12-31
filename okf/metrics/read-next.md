@@ -41,3 +41,7 @@ brought. It sends no request.
   [SaveMangaTracking](../operations/save-manga-tracking.md)); the card leaves at once.
 - Error toast, for the top rated fallback only: "Couldn't load Read next". A network
   error doesn't toast.
+
+The native apps work it out the same way. A pick is a manga whose detail was opened in them since
+they ask for recommendations, and *See all* opens *For you*, or the top rated search when there are
+no picks.

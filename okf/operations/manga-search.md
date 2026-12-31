@@ -82,8 +82,7 @@ query MangaSearch($page: Int!, $search: String, $genre: String, $format: MediaFo
 ## In the native apps
 
 The same query, asking also for the viewer's `mediaListEntry`, with the same filters and
-sorts. It opens from Home: from its field, or with *Browse popular manga*, which asks for
-everything. What differs:
+sorts. It opens from Home: from its field, a genre or a section's *See all*. What differs:
 
 - The search isn't part of an address. It stays open while the other pages are visited, and
   closes with the way back to Home or when the account changes.
@@ -94,4 +93,4 @@ everything. What differs:
 - A card's menu has *Add to Planning* only when both AniList's answer and the lists, once
   loaded, say the manga is in none: adding one that is would lose its status. One that AniList
   has in a list and the device doesn't was added elsewhere, so the lists are asked again.
-- *For you* and the sections that open a search come with the rest of Home.
+- *For you* works as above, on the suggestions already found.

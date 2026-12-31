@@ -50,3 +50,23 @@ query HomeSections($userId: Int!, $year: FuzzyDateInt!, $trending: Boolean!, …
   its detail from the cache. `releasing`, `new`, `top` and `manhwa` also ask for their
   [community stats](../concepts/community-stats.md), which their cards show.
 - Error toast: "Couldn't load Home".
+
+## In the native apps
+
+The same sections, but no query of their own: a rail asks the first page of
+[MangaSearch](manga-search.md) with the parameters its *See all* opens, and keeps the first
+10. So a rail and the search it opens share one cached answer, and novels never show.
+
+| Section | Asked with |
+|---|---|
+| `trending`, `releasing`, `new`, `top`, `manhwa` | [MangaSearch](manga-search.md): by trending; releasing, by popularity; this year, by popularity; by score; from Korea, by popularity |
+| `because`, only with nothing to suggest | [MangaSearch](manga-search.md): format manga, this year, by score |
+| `following`, `global` | `HomeActivity`: the 8 newest list updates, without the viewer's own |
+| `genres` | `Genres`: `GenreCollection` |
+| `reading` | [ReadingActivity](reading-activity.md) |
+| `planning` | Nothing: the library already has it |
+
+- Each goes alone, three at a time, and keeps for as long as in the earlier apps
+  ([Home fetched](../stores/home-fetched.md)).
+- A section that failed with nothing cached is left out. Only when none has an answer does
+  Home say so, with *Try again*.

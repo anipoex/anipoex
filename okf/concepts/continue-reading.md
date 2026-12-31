@@ -30,8 +30,8 @@ past the progress (not fetched on this device, or older than the probe), the ite
 without the play mark and opens the manga's detail instead; loading the detail stores the
 list, and the item then continues.
 
-The native apps have the detail's button only, not Home's section yet. With no source chosen it
-reads *Pick a source*; with nothing read yet, *Start reading*.
+The native apps have both, with the same rules. With no source chosen the detail's button reads
+*Pick a source*; with nothing read yet, *Start reading*.
 
 Items are sorted by their newest stored chapter's upload date, newest first; those
 without a stored list come last.

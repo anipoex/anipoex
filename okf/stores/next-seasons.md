@@ -53,3 +53,13 @@ Two stores:
   field, so a sequel hidden or announced on one device is so on all.
 - **Asked** (key `sequel-details-asked`): `{ [anilistId]: true }`, the finished manga a
   scan asked a detail for. Not synced.
+
+## In the native apps
+
+The detail's card, the row that brings the hidden ones back and Home's *New seasons* are the same.
+The marks are too, and sync with the earlier apps' in both directions. What differs:
+
+- No notice yet, and no scan asks for a detail: Home asks for a few itself
+  ([Prequels](../operations/prequels.md)), so the *asked* store isn't kept.
+- Opening a sequel from the card replaces the open manga: the way back is to the page it was
+  opened from, not to the manga before.
