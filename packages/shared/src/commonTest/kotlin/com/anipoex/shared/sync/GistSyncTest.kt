@@ -42,6 +42,7 @@ class GistSyncTest {
     val name: String = "Phone",
     val saved: Notes = Notes(),
     val tokens: MemoryStore = MemoryStore(null),
+    val landed: suspend () -> List<String> = { emptyList() },
   ) {
     private val worker = StandardTestDispatcher(test.testScheduler)
     val settings = Settings(saved)
@@ -51,7 +52,7 @@ class GistSyncTest {
     private val stamps = Stamps(Files(folder / name / "sync", worker = worker), tables, test.backgroundScope, clock)
     val sync =
       test.backgroundScope.let {
-        GistSync(web, "client", tokens, saved, settings, tables, stamps, name, DeviceKind.Phone, it, clock)
+        GistSync(web, "client", tokens, saved, settings, tables, stamps, name, DeviceKind.Phone, it, landed, clock)
       }
     val said = mutableListOf<String>()
 
@@ -165,6 +166,20 @@ class GistSyncTest {
     settle()
     assertTrue(third.state.lastSync!! > last!!)
     assertEquals(emptyList(), third.said)
+  }
+
+  @Test
+  fun whatASyncLeavesToDoIsDoneAfterEachAndSaid() = runTest {
+    var times = 0
+    val phone = Device(this, landed = { listOf("Done ${++times}") }).connected()
+    delay(1.seconds)
+    phone.sync.now().join()
+    settle()
+    assertEquals(listOf("Sync is on", "Done 1", "Done 2"), phone.said)
+    web.answer = offline
+    phone.sync.now().join()
+    settle()
+    assertEquals(3, phone.said.size)
   }
 
   @Test

@@ -106,10 +106,24 @@ class Anipoex(
 
   val listOptions = SavedListOptions(saved, settings)
 
-  private val synced = sourceStore.tables + settings.table
+  private val synced = sourceStore.tables + settings.table + installed.wanted
   private val stamps = Stamps(Files(folder.toPath() / "sync"), synced, scope)
   val sync: Sync =
-    GistSync(http(), Env.GITHUB_CLIENT_ID, gitHubStore, saved, settings, synced, stamps, deviceName, deviceKind, scope)
+    GistSync(
+      http(),
+      Env.GITHUB_CLIENT_ID,
+      gitHubStore,
+      saved,
+      settings,
+      synced,
+      stamps,
+      deviceName,
+      deviceKind,
+      scope,
+      landed = {
+        installed.follow(stamps.now(installed.wanted).stamps.filterValues { it.deletedAt != null }.keys)
+      },
+    )
   val panes = SavedPanes(saved)
 
   init {

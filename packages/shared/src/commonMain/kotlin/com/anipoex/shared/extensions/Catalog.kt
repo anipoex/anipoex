@@ -93,6 +93,12 @@ internal class EngineCatalog(
   private val mutableProblems = MutableSharedFlow<String>(extraBufferCapacity = 4)
   override val problems: Flow<String> = mutableProblems
 
+  /** Those of all the user's devices. */
+  val wanted = WantedExtensions(saved)
+
+  /** Another try waits until the app starts again. */
+  private val failed = mutableSetOf<String>()
+
   /** The engine changes one package at a time, and isn't read halfway. */
   private val turn = Mutex()
   private var loading: Job? = null
@@ -162,6 +168,33 @@ internal class EngineCatalog(
     return failed
   }
 
+  /**
+   * Installs and removes what the user's other devices did, and returns what to
+   * say about it. [removed]: the packages known to be taken off on one of them.
+   */
+  suspend fun follow(removed: Set<String>): List<String> {
+    known.value.installed.filter { it.pkg !in removed }.forEach { if (it.pkg !in wanted.all) wanted.add(it) }
+    fun installed() = known.value.installed.map { it.pkg }.toSet()
+    val here = installed()
+    val gone = here.filter { it in removed && it !in failed }
+    if (gone.isNotEmpty()) change(gone, Operation.Uninstalling).join()
+    var new = wanted.all.keys.filter { it !in here && it !in failed }
+    if (new.isNotEmpty()) {
+      check().join()
+      // One that no repository lists any more isn't a failure to say each time.
+      new = new.filter { offer(it, wanted.all[it]?.signingKey) != null }
+    }
+    if (new.isNotEmpty()) change(new, Operation.Installing) { wanted.all[it]?.signingKey }.join()
+    val now = installed()
+    val (added, notAdded) = new.partition { it in now }
+    val (left, notLeft) = gone.partition { it !in now }
+    failed += notAdded + notLeft
+    return listOfNotNull(
+      added.size.takeIf { it > 0 }?.let { "Installed ${extensions(it)} from your other devices" },
+      left.size.takeIf { it > 0 }?.let { "Removed ${extensions(it)} as on your other devices" },
+    )
+  }
+
   override fun install(pkg: String) = change(listOf(pkg), Operation.Installing)
 
   override fun update(pkg: String) = change(listOf(pkg), Operation.Updating)
@@ -170,7 +203,8 @@ internal class EngineCatalog(
 
   override fun uninstall(pkg: String) = change(listOf(pkg), Operation.Uninstalling)
 
-  private fun change(all: List<String>, operation: Operation): Job {
+  /** [key]: the one its repository has to have, or null for the first that lists it. */
+  private fun change(all: List<String>, operation: Operation, key: (pkg: String) -> String? = ::installedKey): Job {
     val mine = all.filter { it !in known.value.running }
     known.update { it.copy(running = it.running + mine.associateWith { operation }) }
     return scope.launch {
@@ -183,11 +217,13 @@ internal class EngineCatalog(
             if (operation == Operation.Uninstalling) {
               engine.uninstall(pkg)
               keep(others(pkg), done = pkg)
+              wanted.remove(pkg)
             } else {
-              val (repo, entry) = offer(pkg) ?: error("no repository lists it")
+              val (repo, entry) = offer(pkg, key(pkg)) ?: error("no repository lists it")
               val build = engine.install(entry.apkUrl, repo.signingKey)
               // The file can hold another package than the one listed.
               keep(others(build.pkg) + build, done = pkg)
+              if (operation == Operation.Installing) wanted.add(build)
             }
           }
           if (problem != null) {
@@ -201,10 +237,10 @@ internal class EngineCatalog(
     }
   }
 
-  /** From the repository that signed the installed build, or the first. */
-  private fun offer(pkg: String): Pair<Repo, RepoEntry>? {
+  private fun installedKey(pkg: String) = known.value.installed.find { it.pkg == pkg }?.signingKey
+
+  private fun offer(pkg: String, key: String?): Pair<Repo, RepoEntry>? {
     val now = known.value
-    val key = now.installed.find { it.pkg == pkg }?.signingKey
     return now.repos.firstNotNullOfOrNull { repo ->
       if (key != null && repo.signingKey != key) return@firstNotNullOfOrNull null
       now.listed[repo.indexUrl]?.find { it.pkg == pkg && it.supported() }?.let { repo to it }
@@ -263,6 +299,8 @@ internal class EngineCatalog(
       null
     }
 }
+
+private fun extensions(count: Int) = "$count extension${if (count == 1) "" else "s"}"
 
 private val json = Json { ignoreUnknownKeys = true }
 

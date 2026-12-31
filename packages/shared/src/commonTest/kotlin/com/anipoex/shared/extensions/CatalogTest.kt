@@ -131,6 +131,7 @@ class CatalogTest {
     assertEquals("B", catalog.state.value.extensions.single().repo)
     catalog.update("one").join()
     catalog.shows("one 1.6.2 ✓")
+    assertEquals(emptyMap(), catalog.wanted.all, "an update chooses nothing")
   }
 
   @Test
@@ -290,5 +291,104 @@ class CatalogTest {
     catalog.trust(Repo(A, "A", "key", "$A/repo.json", legacy = true)).join()
     val saved = notes.written.getValue("extensions")
     for (field in listOf("\"legacy\":true", "\"indexUrl\":\"$A/repo.json\"")) assertTrue(field in saved, saved)
+  }
+
+  /** As another device left them. */
+  private suspend fun EngineCatalog.pull(vararg changes: Pair<String, Wanted?>) =
+    wanted.write(wanted.read(), mapOf(*changes))
+
+  @Test
+  fun whatTheUserInstallsIsWantedEverywhere() = runTest {
+    repo(A, "key", "one@1.6.1", "two@1.6.1")
+    val catalog = open()
+    catalog.add(A)
+    catalog.install("one").join()
+    catalog.install("two").join()
+    catalog.uninstall("two").join()
+    assertEquals(mapOf("one" to Wanted("Source one", "key")), catalog.wanted.all)
+    assertEquals(catalog.wanted.all, open().wanted.all)
+    engine.before = { _, _, _ -> "No" }
+    catalog.uninstall("one").join()
+    assertEquals(setOf("one"), catalog.wanted.all.keys, "it is still here")
+  }
+
+  @Test
+  fun itInstallsWhatAnotherDeviceDidFromTheRepoWithItsKey() = runTest {
+    repo(A, "other", "one@1.6.9")
+    repo(B, "key", "one@1.6.2", "two@1.6.1")
+    val catalog = open()
+    catalog.add(A)
+    catalog.add(B)
+    catalog.pull("one" to Wanted("Their name", "key"), "two" to Wanted("Two", "key"))
+    assertEquals(listOf("Installed 2 extensions from your other devices"), catalog.follow(emptySet()))
+    assertEquals("\"key\"", section(engine.installed.getValue("one"))["signingKey"].toString())
+    assertEquals(Wanted("Their name", "key"), catalog.wanted.all["one"], "no news for the others")
+    assertEquals(emptyList(), catalog.follow(emptySet()))
+  }
+
+  @Test
+  fun withoutTheirRepoItWaitsButTheUserCanTakeAnother() = runTest {
+    repo(A, "other", "one@1.6.9")
+    val catalog = open()
+    catalog.add(A)
+    catalog.pull("one" to Wanted("One", "key"))
+    assertEquals(emptyList(), catalog.follow(emptySet()))
+    assertEquals(emptySet(), engine.installed.keys)
+    catalog.install("one").join()
+    assertEquals(mapOf("one" to Wanted("Source one", "other")), catalog.wanted.all)
+  }
+
+  @Test
+  fun itRemovesOnlyWhatWasTakenOffElsewhere() = runTest {
+    repo(A, "key", "one@1.6.1", "two@1.6.1")
+    val catalog = open()
+    catalog.add(A)
+    catalog.install("one").join()
+    catalog.install("two").join()
+    catalog.pull("one" to null, "two" to null)
+    assertEquals(listOf("Removed 1 extension as on your other devices"), catalog.follow(setOf("one")))
+    assertEquals(setOf("two"), engine.installed.keys)
+    assertEquals(setOf("two"), catalog.wanted.all.keys, "one from before the list joins it")
+  }
+
+  @Test
+  fun aFailedOneIsNotTriedAfterEachSync() = runTest {
+    repo(A, "key", "one@1.6.1")
+    val catalog = open()
+    catalog.add(A)
+    catalog.pull("one" to Wanted("One", "key"), "gone" to Wanted("Gone", "key"))
+    engine.before = { _, _, _ -> "No" }
+    val problem = async { catalog.problems.first() }
+    runCurrent()
+    assertEquals(emptyList(), catalog.follow(emptySet()))
+    assertEquals("Couldn't install Source one: No", problem.await(), "nothing about the one no repository lists")
+    engine.asked.clear()
+    catalog.follow(emptySet())
+    assertEquals(emptyList(), engine.asked)
+    engine.before = { _, _, answer -> null.also { answer() } }
+    assertEquals(1, open().follow(emptySet()).size, "the next start tries again")
+  }
+
+  @Test
+  fun anotherVersionsFieldsAreNoReasonToMissOne() = runTest {
+    val table = open().wanted
+    assertEquals(Wanted("One", "key"), table.decode(section("""{"name":"One","signingKey":"key","since":3}""")))
+    assertEquals(Wanted("One"), table.decode(section("""{"name":"One"}""")))
+    assertNull(table.decode(section("""{"title":"One"}""")))
+    val seen = table.read()
+    table.write(seen, mapOf("one" to Wanted("One", "key")))
+    assertEquals(emptySet(), table.write(seen, mapOf("one" to null)), "it changed meanwhile")
+  }
+
+  @Test
+  fun nothingToFollowAsksNothing() = runTest {
+    repo(A, "key", "one@1.6.1")
+    val catalog = open()
+    catalog.add(A)
+    catalog.install("one").join()
+    engine.asked.clear()
+    web.asked.clear()
+    assertEquals(emptyList(), catalog.follow(emptySet()))
+    assertEquals(emptyList(), engine.asked + web.asked)
   }
 }

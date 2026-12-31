@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -62,6 +64,8 @@ internal class GistSync(
   name: String,
   kind: DeviceKind,
   private val scope: CoroutineScope,
+  /** What is left to do after each sync, and once at the start. Returns what to say. */
+  private val landed: suspend () -> List<String> = { emptyList() },
   private val clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : Sync {
   private val gitHub = GitHub(http, clock)
@@ -100,6 +104,11 @@ internal class GistSync(
     }
     scope.launch { stamps.changes.collect { changed() } }
     scope.launch { stamps.changes.collect { if (offline.value) count() } }
+    scope.launch {
+      state.map { it.lastSync }.distinctUntilChanged().filterNotNull().collect {
+        landed().forEach(mutableSaid::tryEmit)
+      }
+    }
     scope.launch {
       combine(state, inFront, offline) { state, front, offline ->
         val every = if (offline) OFFLINE_RETRY else state.minutes.minutes
