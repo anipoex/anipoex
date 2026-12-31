@@ -35,6 +35,7 @@ import okio.SYSTEM
 internal class FakeArchive(private val scope: CoroutineScope) : Engine {
   val asked = mutableListOf<String>()
   val stages = mutableMapOf<String, MutableList<String>>()
+  private val unpacked = mutableMapOf<String, String>()
   /** Not deleted yet. */
   val packed = mutableListOf<String>()
   var pages = 3
@@ -94,6 +95,11 @@ internal class FakeArchive(private val scope: CoroutineScope) : Engine {
         stages -= args.text("stage")
         packed -= args.text("stage")
         "null"
+      }
+      "unpacked" -> unpacked[args.text("key")] ?: "null"
+      "unpack" -> {
+        asked += "unpack ${args.text("uri")}"
+        """[{"index":0,"uri":"file:/${args.text("uri")}"}]""".also { unpacked[args.text("key")] = it }
       }
       else -> error("Not expected: $method")
     }
@@ -160,8 +166,7 @@ class QueueTest {
     val queue = queue()
     queue.add(listOf(chapter(1), chapter(3, "b")))
     settle { engine.together == 2 }
-    queue.add(listOf(chapter(2), chapter(2)))
-    settle { queue.state.value.items.size == 3 }
+    assertEquals(1, queue.add(listOf(chapter(2), chapter(2))))
     assertEquals(
       listOf(1 to DownloadStep.Running, 3 to DownloadStep.Running, 2 to DownloadStep.Queued),
       queue.steps(),
@@ -234,7 +239,7 @@ class QueueTest {
     val failed = queue.state.value.items.single()
     assertEquals(DownloadStep.Failed to "Page 2 of 3: Gone", failed.step to failed.problem)
     broken = false
-    queue.add(listOf(chapter(1)))
+    assertEquals(1, queue.add(listOf(chapter(1), chapter(2))))
     settle { stored().size == 2 }
     assertEquals(emptyList(), queue.state.value.items)
   }

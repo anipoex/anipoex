@@ -116,6 +116,13 @@ internal fun failed(problem: Throwable) = ProbeRead.Failed(problem.message ?: pr
 internal suspend fun rows(stored: StoredChapters) =
   withContext(Dispatchers.Default) { toChapters(stored.chapters, stored.manga.title) }
 
+/** What [source] listed on the manga's page at [url], as kept, with the manga's own numbers. */
+internal suspend fun Files.listed(kept: Kept, manga: Int, source: String, url: String, now: Long): List<ChapterRow>? {
+  val stored = chapters(manga, source)?.takeIf { it.manga.url == url } ?: return null
+  val listed = rows(stored)
+  return listed.inSeason(kept.count(manga, source, stored.manga.title, listed, now))
+}
+
 internal suspend fun <T> attempt(work: suspend () -> T): Result<T> =
   try {
     Result.success(work())

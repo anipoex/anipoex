@@ -3,8 +3,10 @@ package com.anipoex.shared.reader
 import com.anipoex.shared.anilist.json
 import com.anipoex.shared.anilist.offline
 import com.anipoex.shared.detail.DetailState
+import com.anipoex.shared.downloads.InTheCloud
 import com.anipoex.shared.extensions.Engine
 import com.anipoex.shared.extensions.Extensions
+import com.anipoex.shared.extensions.OpenChapter
 import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.FakeAccount
 import com.anipoex.shared.library.Reopening
@@ -57,6 +59,9 @@ class ReaderTest {
   private val asked = mutableListOf<String>()
   private val said = mutableListOf<String>()
 
+  /** The downloaded chapter, or why it can't be read. */
+  private var stored: () -> OpenChapter? = { null }
+
   /** Whose pages were opened. */
   private val paged = mutableListOf<Int>()
   private lateinit var library: AniListLibrary
@@ -74,7 +79,8 @@ class ReaderTest {
       }
     val reader =
       EngineReader(
-        Extensions(engine), positions, details, sources, library, library::keepRead, paged::add, backgroundScope,
+        Extensions(engine), { manga, source, url -> stored().also { asked += "stored $manga $source $url" } },
+        positions, details, sources, library, library::keepRead, paged::add, backgroundScope,
       ) {
         Day(2026, 1, 2)
       }
@@ -182,6 +188,27 @@ class ReaderTest {
     list = { pages(3) }
     assertTrue(reader.reload())
     assertEquals(3 to null, reader.state.value?.run { pages to problem })
+  }
+
+  @Test
+  fun aDownloadedChapterNeedsNoSource() = test {
+    stored = { OpenChapter(List(4) { { "file:/$it" } }) }
+    val reader = reader()
+    assertEquals(4, reader.opened("/c/6").pages)
+    assertEquals("file:/2", reader.image(2))
+    assertEquals(listOf("stored 1 a /c/6"), asked)
+  }
+
+  @Test
+  fun aDownloadThatCannotBeReadComesFromTheSource() = test {
+    stored = { throw InTheCloud() }
+    val reader = reader()
+    assertEquals(10 to null, reader.opened("/c/6").run { pages to problem })
+    list = { """{"error":"No connection"}""" }
+    // What would help is that file, not the source.
+    assertEquals(InTheCloud().message, reader.opened("/c/7").problem)
+    stored = { error("Damaged") }
+    assertEquals("No connection", reader.opened("/c/5").problem)
   }
 
   @Test

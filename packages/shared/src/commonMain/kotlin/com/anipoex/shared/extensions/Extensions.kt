@@ -7,10 +7,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -123,6 +125,13 @@ class Extensions(private val engine: Engine) {
 
   internal suspend fun dropStage(stage: String) {
     call("dropStage", "stage" to stage)
+  }
+
+  /** The chapter of a CBZ, which [address] gives when it isn't unpacked under [key] already. */
+  internal suspend fun openPacked(key: String, address: suspend () -> String): OpenChapter {
+    val pages =
+      call("unpacked", "key" to key).takeIf { it != JsonNull } ?: call("unpack", "uri" to address(), "key" to key)
+    return OpenChapter(pages.jsonArray.map { page -> { page.jsonObject.getValue("uri").jsonPrimitive.content } })
   }
 
   private suspend fun image(sourceId: String, page: Page): String = call(

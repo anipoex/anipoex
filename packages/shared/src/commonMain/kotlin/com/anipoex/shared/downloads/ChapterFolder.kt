@@ -21,6 +21,9 @@ interface ChapterFolder {
   /** An address the engine opens, once the file is on the device. */
   fun open(path: String): String
 
+  /** An address another folder's [put] takes: [copy], filled, when only this one can read the file. */
+  fun take(path: String, copy: String): String = open(path)
+
   /** With the folders it leaves empty. */
   fun remove(path: String)
 }
@@ -29,6 +32,9 @@ interface ChapterFolder {
 internal expect fun Path.address(): String
 
 internal expect fun String.file(): Path
+
+/** A backup would grow by gigabytes that can be downloaded again. */
+internal expect fun Path.outOfBackups()
 
 /** One this system opens by its path. */
 internal class PathChapters(
@@ -71,6 +77,7 @@ internal class PathChapters(
     val kept = into(path)
     val file = at(kept)
     disk.createDirectories(file.parent!!)
+    if (own) at(DOWNLOADS).outOfBackups()
     // Beside it and moved in, so that a cloud never takes half a file.
     val half = file.parent!! / ".${file.name}.tmp"
     try {

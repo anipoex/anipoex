@@ -28,6 +28,10 @@ internal class Shelf(private val roots: () -> List<ChapterFolder>, private val w
   private val mutableState = MutableStateFlow<Shelves>(emptyMap())
   val state: StateFlow<Shelves> = mutableState
 
+  /** By manga, from every source. */
+  private val mutableCounts = MutableStateFlow<Map<Int, Int>>(emptyMap())
+  val counts: StateFlow<Map<Int, Int>> = mutableCounts
+
   /** A folder that can't be listed keeps what it showed. */
   suspend fun refresh() = turn.withLock { list() }
 
@@ -57,6 +61,13 @@ internal class Shelf(private val roots: () -> List<ChapterFolder>, private val w
             Stored(best.map { (folder, file) -> folder to file.path }, best.first().second.local)
           }
         }
+    }
+    mutableCounts.value = buildMap {
+      for ((key, chapters) in state.value) {
+        // Another app's own key is no manga of AniList.
+        val manga = key.substringBefore('/').toIntOrNull() ?: continue
+        put(manga, (get(manga) ?: 0) + chapters.size)
+      }
     }
   }
 

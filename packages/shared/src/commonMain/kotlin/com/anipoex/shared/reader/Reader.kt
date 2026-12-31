@@ -2,6 +2,7 @@ package com.anipoex.shared.reader
 
 import com.anipoex.shared.detail.DetailState
 import com.anipoex.shared.detail.MangaDetail
+import com.anipoex.shared.downloads.InTheCloud
 import com.anipoex.shared.extensions.Extensions
 import com.anipoex.shared.extensions.OpenChapter
 import com.anipoex.shared.library.Library
@@ -117,6 +118,8 @@ interface Reader {
 
 internal class EngineReader(
   private val engine: Extensions,
+  /** A downloaded chapter; null for one that isn't. */
+  private val stored: suspend (manga: Int, source: String, url: String) -> OpenChapter?,
   private val positions: Positions,
   private val details: StateFlow<DetailState>,
   private val sources: StateFlow<SourcesState>,
@@ -246,12 +249,31 @@ internal class EngineReader(
     visit?.loading?.cancel()
   }
 
+  /** With one the device can't read, the source is the way. */
+  private suspend fun book(from: Visit): OpenChapter {
+    var cloud: InTheCloud? = null
+    try {
+      stored(from.manga.id, from.source, from.chapter.id)?.let { return it }
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (failure: Exception) {
+      cloud = failure as? InTheCloud
+    }
+    return try {
+      engine.open(from.source, from.chapter.id, from.chapter.memo)
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (failure: Exception) {
+      throw cloud ?: failure
+    }
+  }
+
   private fun load(from: Visit): Deferred<Boolean> =
     from.loading?.takeIf { it.isActive }
       ?: scope.async {
         show { it.copy(loading = true, problem = null) }
         try {
-          val book = engine.open(from.source, from.chapter.id, from.chapter.memo)
+          val book = book(from)
           check(book.size > 0) { "The source has no pages for this chapter." }
           // What the last list was still fetching goes on: its pages may be on screen.
           from.book = book

@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 /** Each one filters and sorts the whole library again. */
 internal val BETWEEN_CHANGES = 500.milliseconds
 
-/** What the sources say of a manga, by what is known of them. */
+/** What the sources say of a manga, by what is known of them, and what is kept of it. */
 internal data class News(
   /** Chapters to read in order; null when unknown. */
   val unread: Int? = null,
@@ -31,6 +31,8 @@ internal data class News(
   val ahead: Int = 0,
   val latest: Double? = null,
   val scanning: Boolean = false,
+  /** Chapters downloaded, from every source. */
+  val downloaded: Int = 0,
 )
 
 /** The [News] of every manga, without asking any source. */
@@ -154,14 +156,12 @@ internal class NewsReader(
         lists.value[manga]?.takeIf {
           it.source == source && it.url == url && it.failedAt == probe?.updatedAt && it.season == season && it.own == own
         }
-      next[manga] = last ?: KeptList(source, url, probe?.updatedAt, season, own, numbers(kept, manga, source, url))
+      next[manga] =
+        last
+          ?: files.listed(kept, manga, source, url, clock()).let { rows ->
+            KeptList(source, url, probe?.updatedAt, season, own, rows?.map { it.number })
+          }
     }
     return next
-  }
-
-  private suspend fun numbers(kept: Kept, manga: Int, source: String, url: String): List<Double>? {
-    val answer = files.chapters(manga, source)?.takeIf { it.manga.url == url } ?: return null
-    val listed = rows(answer)
-    return listed.inSeason(kept.count(manga, source, answer.manga.title, listed, clock())).map { it.number }
   }
 }

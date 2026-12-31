@@ -14,6 +14,13 @@ import com.anipoex.shared.detail.SequelMarks
 import com.anipoex.shared.detail.Sequels
 import com.anipoex.shared.detail.SourceSequels
 import com.anipoex.shared.detail.titleRows
+import com.anipoex.shared.downloads.DownloadQueue
+import com.anipoex.shared.downloads.Downloads
+import com.anipoex.shared.downloads.EngineDownloads
+import com.anipoex.shared.downloads.PathChapters
+import com.anipoex.shared.downloads.Places
+import com.anipoex.shared.downloads.Shelf
+import com.anipoex.shared.downloads.address
 import com.anipoex.shared.extensions.Catalog
 import com.anipoex.shared.extensions.Engine
 import com.anipoex.shared.extensions.EngineCatalog
@@ -36,10 +43,12 @@ import com.anipoex.shared.search.AniListSearch
 import com.anipoex.shared.search.MangaSearch
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.TokenStore
+import com.anipoex.shared.sources.BETWEEN_CHANGES
 import com.anipoex.shared.sources.EngineLibraryScan
 import com.anipoex.shared.sources.EngineSources
 import com.anipoex.shared.sources.Files
 import com.anipoex.shared.sources.LibraryScan
+import com.anipoex.shared.sources.News
 import com.anipoex.shared.sources.NewsReader
 import com.anipoex.shared.sources.SourceSettings
 import com.anipoex.shared.sources.SourceStore
@@ -53,6 +62,7 @@ import com.anipoex.shared.sync.http
 import com.anipoex.shared.tracking.ListStatus
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
@@ -86,7 +96,21 @@ class Anipoex(
   private val sourceStore = SourceStore(saved, sourceFiles, scope)
   private val news = NewsReader(sourceStore, sourceFiles, installed.installed, scope)
 
-  private val lists = AniListLibrary(aniList, session, saved, scope, news = news::of)
+  private val chapters = PathChapters(folder.toPath(), own = true)
+  private val places: Places =
+    Places(settings, folders, chapters, scope, sourceFiles.worker, (folder.toPath() / "moving.cbz").address()) {
+      refreshShelf()
+    }
+  private val shelf: Shelf = Shelf(places::roots, sourceFiles.worker)
+
+  private suspend fun refreshShelf() = shelf.refresh()
+
+  private fun newsOf(manga: Int, read: Int): News {
+    val said = news.of(manga, read)
+    return shelf.counts.value[manga]?.let { said.copy(downloaded = it) } ?: said
+  }
+
+  private val lists = AniListLibrary(aniList, session, saved, scope, news = ::newsOf)
   val library: Library = lists
 
   /** Added from another device: until the library has it, its page would offer to add it. */
@@ -137,7 +161,7 @@ class Anipoex(
   private val continues =
     ContinueReading(
       reading = { lists.entries(ListStatus.Reading, ListStatus.Rereading) },
-      news::of,
+      ::newsOf,
       sourceStore,
       sourceFiles,
       positions,
@@ -153,9 +177,28 @@ class Anipoex(
       saved, scope, onListed,
     )
 
+  private val stored =
+    EngineDownloads(
+      extensions,
+      shelf,
+      DownloadQueue(extensions, shelf, sourceFiles, saved, scope),
+      places,
+      sourceStore,
+      sourceFiles,
+      installed.installed,
+      engineSources.state,
+      details.state,
+      // One that is open can be on no list.
+      titleOf = { id -> lists.work(id)?.title ?: details.state.value.manga?.takeIf { it.id == id }?.title },
+      progressOf = { lists.tracking(it)?.progress ?: 0 },
+      scope,
+    )
+  val downloads: Downloads = stored
+
   val reader: Reader =
     EngineReader(
-      extensions, positions, details.state, engineSources.state, lists, lists::keepRead, details::open, scope,
+      extensions, stored::book, positions, details.state, engineSources.state, lists, lists::keepRead,
+      details::open, scope,
     )
 
   private val synced = sourceStore.tables + settings.table + installed.wanted + positions + sequelMarks
@@ -169,7 +212,7 @@ class Anipoex(
       settings,
       synced,
       stamps,
-      folders,
+      places.forSync,
       deviceName,
       deviceKind,
       scope,
@@ -181,5 +224,11 @@ class Anipoex(
 
   init {
     scope.launch { news.changes.collect { lists.newsChanged() } }
+    scope.launch {
+      shelf.counts.collect {
+        lists.newsChanged()
+        delay(BETWEEN_CHANGES)
+      }
+    }
   }
 }

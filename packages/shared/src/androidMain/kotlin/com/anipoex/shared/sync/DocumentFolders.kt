@@ -65,6 +65,12 @@ private class Documents(private val resolver: ContentResolver, private val tree:
   fun read(file: Uri): String =
     checkNotNull(resolver.openInputStream(file)) { "Can't open it" }.use { it.reader().readText() }
 
+  fun copy(file: Uri, to: File) {
+    checkNotNull(resolver.openInputStream(file)) { "Can't open it" }.use { from ->
+      to.outputStream().use { from.copyTo(it) }
+    }
+  }
+
   fun delete(document: Uri) = check(DocumentsContract.deleteDocument(resolver, document)) { "Can't delete it" }
 
   fun folder(parent: Uri, name: String): Uri = create(parent, name, Document.MIME_TYPE_DIR)
@@ -193,6 +199,11 @@ private class DocumentChapters(private val documents: Documents) : ChapterFolder
   private fun sameId(path: String, part: String) = idOf(part)?.let { it == idOf(path.substringAfterLast('/')) } == true
 
   override fun open(path: String): String = (known[path] ?: throw FileNotFoundException(path)).toString()
+
+  override fun take(path: String, copy: String): String {
+    documents.copy(known[path] ?: throw FileNotFoundException(path), File(URI(copy)))
+    return copy
+  }
 
   override fun remove(path: String) {
     var at = path

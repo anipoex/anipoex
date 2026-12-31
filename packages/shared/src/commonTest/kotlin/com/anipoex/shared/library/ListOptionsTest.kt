@@ -10,7 +10,7 @@ class ListOptionsTest {
   @Test
   fun optionsSurviveARestart() {
     val chosen =
-      ListOptions(Tri.Include, Tri.Exclude, Tri.Include, SortBy.Score, true, -1, TitlePosition.Over, narrowAsRows = false)
+      ListOptions(Tri.Include, Tri.Exclude, Tri.Include, SortBy.Score, true, -1, TitlePosition.Over, false, Tri.Exclude)
     val saved = Memory()
     SavedListOptions(saved).set(chosen)
     assertEquals(chosen, SavedListOptions(saved).state.value)
@@ -48,6 +48,8 @@ class ListOptionsTest {
     assertTrue(filtered.filtered)
     assertFalse(filtered.unfiltered().filtered)
     assertEquals(SortBy.Score, filtered.unfiltered().sort)
+    val kept = ListOptions(downloaded = Tri.Include)
+    assertEquals(true to ListOptions(), kept.filtered to kept.unfiltered())
     assertEquals(listOf(Tri.Include, Tri.Exclude, Tri.Any), Tri.entries.map { it.next })
   }
 

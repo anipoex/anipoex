@@ -52,6 +52,8 @@ data class MangaItem(
   val ahead: Boolean = false,
   /** Its sources are being read. */
   val scanning: Boolean = false,
+  /** Chapters downloaded, from every source. */
+  val downloaded: Int = 0,
   /** In the catalog's cards, which show it instead of what the user read. */
   val stats: CardStats? = null,
   /** In the catalog, whether AniList has it in the user's lists. */
@@ -60,16 +62,20 @@ data class MangaItem(
   val art: String? = null,
 ) {
   internal fun with(news: News): MangaItem {
-    if (news.unread == null && !news.scanning) return this
+    if (news.unread == null && !news.scanning && news.downloaded == 0) return this
     val ahead = news.ahead.takeIf { it > 0 && news.unread == 0 }
     val said =
       listOfNotNull(
         spoken,
         news.unread?.let { if (it == 0) "up to date" else "$it unread" },
         ahead?.let { "another source has $it more ${if (it == 1) "chapter" else "chapters"}" },
+        "${news.downloaded} downloaded".takeIf { news.downloaded > 0 },
         "scanning sources".takeIf { news.scanning },
       )
-    return copy(spoken = said.joinToString(), unread = news.unread, ahead = ahead != null, scanning = news.scanning)
+    return copy(
+      spoken = said.joinToString(), unread = news.unread, ahead = ahead != null, scanning = news.scanning,
+      downloaded = news.downloaded,
+    )
   }
 }
 

@@ -95,10 +95,17 @@ class BrowseTest {
   @Test
   fun newChaptersFilterAndSort() {
     val list = listOf(manga(1, "a"), manga(2, "b", total = 10), manga(3, "c"), manga(4, "d"))
-    val news = mapOf(2 to News(unread = 0, latest = 3.0), 3 to News(unread = 5, latest = 40.0), 4 to News(unread = 2, latest = 7.0))
+    val news =
+      mapOf(
+        2 to News(unread = 0, latest = 3.0),
+        3 to News(unread = 5, latest = 40.0),
+        4 to News(unread = 2, latest = 7.0, downloaded = 1),
+      )
     fun titles(options: ListOptions) = list.browse("", null, options) { id, _ -> news[id] ?: News() }.joinToString("") { it.title }
     assertEquals("cd", titles(ListOptions(unread = Tri.Include)))
     assertEquals("ab", titles(ListOptions(unread = Tri.Exclude)), "unknown isn't unread")
+    assertEquals("d", titles(ListOptions(downloaded = Tri.Include)))
+    assertEquals("abc", titles(ListOptions(downloaded = Tri.Exclude)))
     assertEquals("cdba", titles(ListOptions().sortedBy(SortBy.Unread)))
     assertEquals("bdca", titles(ListOptions(sort = SortBy.Unread)))
     assertEquals("dbca", titles(ListOptions(sort = Chapters)), "without a total, the latest in its source")
@@ -117,6 +124,8 @@ class BrowseTest {
       behind.spoken,
     )
     assertEquals(Triple(0, true, true), Triple(behind.unread, behind.ahead, behind.scanning))
+    val here = card.with(News(downloaded = 2))
+    assertEquals("Title, Releasing, 12 chapters read, 2 downloaded" to 2, here.spoken to here.downloaded)
   }
 
   @Test

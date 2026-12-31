@@ -33,7 +33,9 @@ internal fun List<Entry>.browse(
         options.completed.passes(it.work.publication == Publication.Finished)
     }
     .map { Row(it, news(it.id, it.form.progress)) }
-    .filter { options.unread.passes((it.news.unread ?: 0) > 0) }
+    .filter {
+      options.unread.passes((it.news.unread ?: 0) > 0) && options.downloaded.passes(it.news.downloaded > 0)
+    }
     .sortedWith(order(options))
     .map { it.entry.item.with(it.news) }
 }

@@ -111,17 +111,23 @@ internal class DownloadQueue(
     }
   }
 
-  /** Those already in the queue or downloaded stay as they are; a failed one is tried again. */
-  fun add(chapters: List<QueuedChapter>) {
-    scope.launch {
-      loading.await()
-      mutableState.update { now ->
-        val known = now.items.mapTo(HashSet()) { it.key }
-        now.copy(items = now.items + chapters.filter { !isStored(it) && known.add(it.key) })
-      }
-      val again = chapters.mapTo(HashSet()) { it.key }
-      retry { it.step == DownloadStep.Failed && it.key in again }
-    }
+  /** What was stored is known, and so is the queue. */
+  suspend fun loaded() = loading.await()
+
+  /**
+   * Those already in the queue or downloaded stay as they are; a failed one is
+   * tried again. Returns how many will download now.
+   */
+  suspend fun add(chapters: List<QueuedChapter>): Int {
+    loaded()
+    val items = state.value.items
+    val failed = items.filter { it.step == DownloadStep.Failed }.mapTo(HashSet()) { it.key }
+    val known = items.mapTo(HashSet()) { it.key }
+    val new = chapters.filter { !isStored(it) && known.add(it.key) }
+    val again = chapters.mapTo(HashSet()) { it.key }.apply { retainAll(failed) }
+    mutableState.update { it.copy(items = it.items + new) }
+    retry { it.key in again }
+    return new.size + again.size
   }
 
   fun pause(key: String) {

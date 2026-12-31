@@ -52,10 +52,12 @@ data class ListOptions(
   val title: TitlePosition = TitlePosition.Split,
   /** A library narrowed by the detail beside it shows rows, not covers. */
   val narrowAsRows: Boolean = true,
+  val downloaded: Tri = Tri.Any,
 ) {
-  val filtered = listOf(unread, started, completed).any { it != Tri.Any }
+  val filtered = listOf(unread, started, downloaded, completed).any { it != Tri.Any }
 
-  fun unfiltered(): ListOptions = copy(unread = Tri.Any, started = Tri.Any, completed = Tri.Any)
+  fun unfiltered(): ListOptions =
+    copy(unread = Tri.Any, started = Tri.Any, downloaded = Tri.Any, completed = Tri.Any)
 
   /** The order in use turns around; a new one starts in its natural direction. */
   fun sortedBy(by: SortBy): ListOptions =
@@ -92,6 +94,7 @@ class SavedListOptions internal constructor(private val saved: Saved, private va
       putJsonObject("filters") {
         put("unread", options.unread.stored)
         put("started", options.started.stored)
+        put("downloaded", options.downloaded.stored)
         put("completed", options.completed.stored)
       }
       putJsonObject("sort") {
@@ -120,6 +123,7 @@ class SavedListOptions internal constructor(private val saved: Saved, private va
       density = view.value("density")?.intOrNull?.takeIf { it in -1..1 } ?: 1,
       title = view.choice("title") ?: TitlePosition.Split,
       narrowAsRows = device.value("narrowAsRows")?.booleanOrNull ?: true,
+      downloaded = filters.choice("downloaded") ?: Tri.Any,
     )
   }
 }
