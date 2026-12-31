@@ -25,7 +25,11 @@ interface SharedFolder {
 
 /** How this system keeps and opens the folders the user picks, each by the text it was saved as. */
 interface Folders {
+  /** Only what it reads later can fail. */
   fun open(location: String): SharedFolder
+
+  /** It isn't used anymore. [next] is instead, and can be the same one with a new name. */
+  fun close(location: String, next: String? = null) = Unit
 
   fun name(location: String): String
 }

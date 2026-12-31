@@ -5,8 +5,8 @@ import okio.FileSystem
 import okio.Path
 
 /** One this system opens by its path. */
-internal open class PathFolder(private val folder: Path, private val disk: FileSystem) : SharedFolder {
-  protected val files = folder / SYNC_FOLDER
+internal class PathFolder(private val folder: Path, private val disk: FileSystem) : SharedFolder {
+  val files = folder / SYNC_FOLDER
 
   override fun list(): List<FolderFile> {
     // Without its drive or its cloud app it isn't there: that is no empty folder.
