@@ -20,6 +20,9 @@ a page. A browser can't use it, so on the web the user pastes a token with the `
 Either way it is kept only once it has found or made the sync gist, which proves it has the
 `gist` scope; a dropped request while waiting for the code just waits for the next poll.
 
+The native apps all use the code sign-in, with the token in the Keychain (Apple), encrypted
+with a Keystore key (Android) or in the user's protected storage (Windows).
+
 The gist is private, described "Anipoex sync", and marked by its `anipoex-manifest.json`:
 a device finds it among the user's gists, or makes it when there is none, and keeps its id.
 A deleted gist is found or made again on the next sync. A sync downloads only what changed

@@ -47,6 +47,13 @@ has. Tombstones older than 90 days are dropped when a table is written out;
 chapter the manga's cached progress already reads into a removal stamped then, which the
 other devices apply.
 
+The native apps keep the dates in files of the app, a table each, and take part in the same
+sync with `settings`, `matches`, `manual-matches`, `prequels`, `chapter-offsets`, `exclusions`,
+`pins`, `probes` and `extensions`. The files of the other tables stay on the target untouched.
+There a change is always dated later than what it replaces, so it wins even over a device whose
+clock runs ahead, and a record written by a newer build that it can't read is kept and passed on
+as it came.
+
 Survives sign-out. Sync isn't tied to the AniList account: its files carry no user, and
 none of its records belongs to one (settings, extensions, search history, and data per manga
 kept by its [manga key](../concepts/manga-key.md), the AniList id for AniList manga, the same for every user), so signing in with another account keeps

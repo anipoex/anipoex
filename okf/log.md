@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 
+* **The native apps sync through the GitHub gist**: with the same files as the earlier apps, so both share one gist, the same devices and the same choices, and with the extensions of the other devices installed here. The folder comes later. Updated [Sync stamps](stores/sync-meta.md), [Sync state](stores/sync-state.md), [GitHub account](stores/github-account.md) and [Settings](stores/settings.md).
 * **The native apps read a sequel numbered on from its prequel**: the same automatic offset, its reasons and *Chapter offset…*, with the other seasons folded in the chapter list. The sequel isn't suggested yet. Updated [Season offsets](stores/season-offsets.md), [MangaDetail](operations/manga-detail.md), [Prequels](operations/prequels.md), [Source](concepts/source.md) and [Unread chapters](metrics/unread-chapters.md).
 * **The native apps search a manga by hand in its sources**: from the source sheet, a source's menu or the *No match* notice, with the same presets, marks, matches taken by title and *Unmatch* as before. Updated [Source](concepts/source.md), [Source exclusion](concepts/source-exclusion.md), [Chosen source](stores/source-matches.md) and [Manual matches](stores/manual-matches.md).
 * **The native apps scan the Reading list**: all of it, everything again, or a selection, with the same order, skips, summary and undo as before, and the time to wait on a slow source in Settings. Activity and scanning in the background come later. Updated [Source probes](stores/source-probes.md) and [Settings](stores/settings.md).
