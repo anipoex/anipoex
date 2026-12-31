@@ -36,13 +36,13 @@ private const val FIGURES =
 private const val NO_FIGURES =
   """"weightedScore":null,"popularity":0,"rankings":[{"__typename":"MediaRank","rank":101,"type":"RATED","allTime":true}]"""
 
-private fun media(id: Int, figures: String = FIGURES, listed: Boolean = false) =
+internal fun media(id: Int, figures: String = FIGURES, listed: Boolean = false) =
   """{"__typename":"Media","id":$id,"title":{"__typename":"MediaTitle","userPreferred":"Manga $id","english":null,"romaji":null,
-  "native":null},"synonyms":[],"coverImage":{"__typename":"MediaCoverImage","large":"$id.jpg","color":"#336699"},"genres":[],
+  "native":null},"synonyms":[],"coverImage":{"__typename":"MediaCoverImage","large":"$id.jpg","extraLarge":"$id-xl.jpg","color":"#336699"},"genres":[],
   "status":"RELEASING","chapters":null,$figures,
   "mediaListEntry":${if (listed) """{"__typename":"MediaList","id":${id + 1000}}""" else null}}"""
 
-private fun found(
+internal fun found(
   ids: Iterable<Int>,
   next: Boolean = true,
   figures: String = FIGURES,

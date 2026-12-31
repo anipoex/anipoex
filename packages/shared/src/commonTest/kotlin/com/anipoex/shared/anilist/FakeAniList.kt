@@ -15,6 +15,9 @@ import kotlinx.serialization.json.jsonObject
 import okio.Buffer
 
 internal class FakeAniList(var answer: suspend (operation: String) -> HttpResponse) : HttpEngine {
+  /** Answers first, by what was asked too, when it gives anything. */
+  var instead: suspend (operation: String, variables: Map<String, JsonElement>) -> HttpResponse? = { _, _ -> null }
+
   /** Requests come from several threads at once. */
   private val writing = Mutex()
 
@@ -40,7 +43,7 @@ internal class FakeAniList(var answer: suspend (operation: String) -> HttpRespon
       asked = asked + operation
       variables = variables + (operation to carried)
     }
-    return answer(operation)
+    return instead(operation, carried) ?: answer(operation)
   }
 }
 

@@ -56,6 +56,8 @@ data class MangaItem(
   val stats: CardStats? = null,
   /** In the catalog, whether AniList has it in the user's lists. */
   val listed: Boolean = false,
+  /** In the catalog, the largest cover AniList has. */
+  val art: String? = null,
 ) {
   internal fun with(news: News): MangaItem {
     if (news.unread == null && !news.scanning) return this
@@ -95,7 +97,7 @@ internal fun mangaItem(
 }
 
 /** A manga of the catalog, whoever reads it. */
-internal fun Work.item(stats: CardStats, listed: Boolean): MangaItem {
+internal fun Work.item(stats: CardStats, listed: Boolean, art: String?): MangaItem {
   val said = listOfNotNull(title, publication?.label) + stats.spoken
   return MangaItem(
     id = id,
@@ -108,6 +110,7 @@ internal fun Work.item(stats: CardStats, listed: Boolean): MangaItem {
     fraction = null,
     stats = stats,
     listed = listed,
+    art = art,
   )
 }
 

@@ -5,11 +5,14 @@ import com.anipoex.shared.anilist.graphql.DeleteThreadCommentMutation
 import com.anipoex.shared.anilist.graphql.DeleteThreadMutation
 import com.anipoex.shared.anilist.graphql.DeleteTrackingMutation
 import com.anipoex.shared.anilist.graphql.ForumRepliesQuery
+import com.anipoex.shared.anilist.graphql.GenresQuery
+import com.anipoex.shared.anilist.graphql.HomeActivityQuery
 import com.anipoex.shared.anilist.graphql.KnownMangaQuery
 import com.anipoex.shared.anilist.graphql.LibraryQuery
 import com.anipoex.shared.anilist.graphql.MangaDetailQuery
 import com.anipoex.shared.anilist.graphql.MangaReadDatesQuery
 import com.anipoex.shared.anilist.graphql.MangaReviewsQuery
+import com.anipoex.shared.anilist.graphql.MangaSearchQuery
 import com.anipoex.shared.anilist.graphql.MangaThreadsQuery
 import com.anipoex.shared.anilist.graphql.OneThreadQuery
 import com.anipoex.shared.anilist.graphql.PrequelsQuery
@@ -39,6 +42,8 @@ import com.anipoex.shared.community.thread
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.detail.detail
 import com.anipoex.shared.detail.readDates
+import com.anipoex.shared.home.Activity
+import com.anipoex.shared.home.activity
 import com.anipoex.shared.library.Collection
 import com.anipoex.shared.library.Entry
 import com.anipoex.shared.library.MangaItem
@@ -120,14 +125,22 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
   suspend fun prequels(token: String, manga: Int): MangaPrequels? =
     answer(client.query(PrequelsQuery(manga)).fetchPolicy(FetchPolicy.CacheFirst), token).Media?.mangaPrequels
 
-  suspend fun search(token: String, params: SearchParams, page: Int): Page<MangaItem> {
-    val answer = ask(params.query(page), token).Page
-    val manga =
-      answer?.media.orEmpty().mapNotNull {
-        it?.run { mangaWork.work().item(mangaFigures.stats(), listed = mediaListEntry != null) }
-      }
-    return Page(manga, answer?.pageInfo?.hasNextPage == true)
-  }
+  suspend fun search(token: String, params: SearchParams, page: Int): Page<MangaItem> =
+    ask(params.query(page), token).found()
+
+  suspend fun knownSearch(params: SearchParams): Page<MangaItem>? = known(params.query(1))?.found()
+
+  /** The last lists changed by those the user [following], or by anyone. */
+  suspend fun activity(token: String, following: Boolean): List<Activity> = ask(activityOf(following), token).read()
+
+  suspend fun knownActivity(following: Boolean): List<Activity>? = known(activityOf(following))?.read()
+
+  private fun activityOf(following: Boolean) =
+    HomeActivityQuery(following = if (following) Optional.present(true) else Optional.absent())
+
+  suspend fun genres(token: String): List<String> = ask(GenresQuery(), token).read()
+
+  suspend fun knownGenres(): List<String>? = known(GenresQuery())?.read()
 
   /** Past the ones that come with the manga. Never kept, like the pages below. */
   suspend fun reviews(token: String, manga: Int, page: Int): Page<Review> {
@@ -289,6 +302,21 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
 
 /** Every thread about a manga is in it, beside its manga. */
 private const val MANGA_FORUM = 2
+
+private fun MangaSearchQuery.Data.found(): Page<MangaItem> {
+  val manga =
+    Page?.media.orEmpty().mapNotNull {
+      it?.run {
+        mangaWork.work().item(mangaFigures.stats(), listed = mediaListEntry != null, mangaWork.coverImage?.extraLarge)
+      }
+    }
+  return Page(manga, Page?.pageInfo?.hasNextPage == true)
+}
+
+private fun HomeActivityQuery.Data.read() = Page?.activities.orEmpty().mapNotNull { it?.onListActivity?.activity() }
+
+/** Without the adult one: nothing adult is ever asked for. */
+private fun GenresQuery.Data.read() = GenreCollection.orEmpty().filterNotNull().filter { it != "Hentai" }
 
 private fun ViewerQuery.Data.viewer() = Viewer?.let { Viewer(it.id, it.name, it.avatar?.large) }
 

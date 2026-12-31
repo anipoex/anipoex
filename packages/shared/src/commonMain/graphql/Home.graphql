@@ -1,0 +1,27 @@
+# Left out, `following` is everyone.
+query HomeActivity($following: Boolean) {
+  Page(perPage: 8) {
+    activities(isFollowing: $following, type: MANGA_LIST, sort: ID_DESC) {
+      ... on ListActivity {
+        id
+        status
+        progress
+        createdAt
+        user {
+          id
+          name
+          avatar {
+            medium
+          }
+        }
+        media {
+          ...MangaWork
+        }
+      }
+    }
+  }
+}
+
+query Genres {
+  GenreCollection
+}

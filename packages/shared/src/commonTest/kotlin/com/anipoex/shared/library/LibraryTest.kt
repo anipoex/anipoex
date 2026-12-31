@@ -35,7 +35,7 @@ internal class MemoryStore(var token: String?) : TokenStore {
 
 internal fun work(id: Int, title: String = "Manga $id", chapters: Int? = null) =
   """{"__typename":"Media","id":$id,"title":{"__typename":"MediaTitle","userPreferred":"$title","english":null,
-  "romaji":null,"native":null},"synonyms":[],"coverImage":{"__typename":"MediaCoverImage","large":"c.jpg","color":null},
+  "romaji":null,"native":null},"synonyms":[],"coverImage":{"__typename":"MediaCoverImage","large":"c.jpg","extraLarge":"c-xl.jpg","color":null},
   "genres":["Action"],"status":"RELEASING","chapters":$chapters}"""
 
 internal fun entry(
@@ -47,8 +47,9 @@ internal fun entry(
   custom: List<String> = emptyList(),
   chapters: Int? = null,
   finished: Int? = null,
+  updated: Int = 1,
 ) =
-  """{"__typename":"MediaList","id":${id + 1000},"status":"$status","progress":$progress,"updatedAt":1,"createdAt":1,
+  """{"__typename":"MediaList","id":${id + 1000},"status":"$status","progress":$progress,"updatedAt":$updated,"createdAt":1,
   "repeat":0,"score":$score,"startedAt":{"__typename":"FuzzyDate","year":2019,"month":null,"day":null},
   "completedAt":{"__typename":"FuzzyDate","year":$finished,"month":null,"day":null},
   "customLists":{${custom.joinToString { "\"$it\":true" }}},"media":${work(id, title, chapters)}}"""

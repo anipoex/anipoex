@@ -9,6 +9,7 @@ fragment MangaWork on Media {
   synonyms
   coverImage {
     large
+    extraLarge
     color
   }
   genres
