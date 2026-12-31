@@ -54,6 +54,7 @@ extension Font.TextStyle {
   fileprivate var native: NativeFont.TextStyle {
     switch self {
     case .largeTitle: .largeTitle
+    case .title: .title1
     case .title2: .title2
     case .title3: .title3
     case .headline: .headline
@@ -61,6 +62,7 @@ extension Font.TextStyle {
     case .callout: .callout
     case .footnote: .footnote
     case .caption: .caption1
+    case .caption2: .caption2
     default: .body
     }
   }

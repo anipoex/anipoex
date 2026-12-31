@@ -31,6 +31,7 @@ struct SettingsPane: View {
     case .sync: SyncSettings(model: app.sync)
     case .sources:
       Form { SourceSettingsSections(model: app.sourceSettings) }.onAppear { app.sourceSettings.dns.opened() }
+    case .stats: StatsPage(model: app.stats) { app.settings.manga = $0 }
     case .appearance: AppearancePage(model: app.theme)
     case .about: AboutPage(version: app.version)
     case .downloads:

@@ -8,6 +8,7 @@ import com.anipoex.shared.home.HomeLayout
 import com.anipoex.shared.home.SavedHomeLayout
 import com.anipoex.shared.sources.SourceOptions
 import com.anipoex.shared.sources.SourceSettings
+import com.anipoex.shared.stats.Stats
 import com.anipoex.shared.sync.Sync
 import com.anipoex.shared.sync.SyncState
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +30,7 @@ enum class SettingsGroup(val title: String) {
 enum class SettingsPage(val title: String, val group: SettingsGroup? = null, val note: String? = null) {
   Account("Account"),
   Activity("Activity", SettingsGroup.Status, "Scans, downloads and changes waiting to be sent"),
+  Stats("Stats", SettingsGroup.Status, "Your streak, chapters per week and top genres"),
   Appearance("Appearance", SettingsGroup.General),
   Home("Home", SettingsGroup.General),
   Sync("Sync", SettingsGroup.General),
@@ -41,6 +43,7 @@ enum class SettingsPage(val title: String, val group: SettingsGroup? = null, val
 class SettingsIndex
 internal constructor(
   activity: ActivityMonitor,
+  stats: Stats,
   theme: SavedTheme,
   layout: SavedHomeLayout,
   sync: Sync,
@@ -52,15 +55,17 @@ internal constructor(
   val values: StateFlow<Map<SettingsPage, String>> =
     combine(
         // `combine` takes five at most.
-        combine(activity.label, theme.state, ::Pair), layout.state, sync.state, sources.state, downloads.place,
-      ) { (activity, theme), layout, sync, sources, place ->
-        values(activity, theme, layout, sync, version, sources, place)
+        combine(activity.label, stats.label, theme.state, ::Triple), layout.state, sync.state, sources.state,
+        downloads.place,
+      ) { (activity, streak, theme), layout, sync, sources, place ->
+        values(activity, streak, theme, layout, sync, version, sources, place)
       }
       .stateIn(scope, SharingStarted.WhileSubscribed(), emptyMap())
 }
 
 internal fun values(
   activity: String,
+  streak: String,
   theme: Theme,
   layout: HomeLayout,
   sync: SyncState,
@@ -70,6 +75,7 @@ internal fun values(
 ): Map<SettingsPage, String> =
   mapOf(
     SettingsPage.Activity to activity,
+    SettingsPage.Stats to streak,
     SettingsPage.Appearance to theme.label,
     SettingsPage.Home to (layout.preset?.label ?: "Custom"),
     SettingsPage.Sync to

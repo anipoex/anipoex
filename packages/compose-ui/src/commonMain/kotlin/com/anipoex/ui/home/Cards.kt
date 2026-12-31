@@ -268,13 +268,18 @@ internal fun Activities(items: List<Activity>, onOpen: (Int) -> Unit) {
 }
 
 @Composable
-internal fun Streak(card: ReadingCard) {
+internal fun Streak(card: ReadingCard, onOpen: () -> Unit) {
   val colors = MaterialTheme.colorScheme
   Column(
     Modifier.padding(horizontal = GUTTER)
       .fillMaxWidth()
-      .background(colors.surfaceContainer, CARD)
-      .clearAndSetSemantics { contentDescription = card.spoken }
+      .clip(CARD)
+      .background(colors.surfaceContainer)
+      .clickable(onClickLabel = "Open Stats", onClick = onOpen)
+      .clearAndSetSemantics {
+        contentDescription = card.spoken
+        role = Role.Button
+      }
       .padding(16.dp),
     Arrangement.spacedBy(12.dp),
   ) {

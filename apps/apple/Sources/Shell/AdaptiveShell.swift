@@ -68,6 +68,7 @@ struct AdaptiveShell: View {
     .onChange(of: app.session.signedIn) {
       guard !app.session.signedIn else { return }
       app.search.manga = nil
+      app.search.stats = false
       app.settings.manga = nil
       panes = panes?.closed()
     }

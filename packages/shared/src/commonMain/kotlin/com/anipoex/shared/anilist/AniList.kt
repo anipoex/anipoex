@@ -18,6 +18,7 @@ import com.anipoex.shared.anilist.graphql.MangaThreadsQuery
 import com.anipoex.shared.anilist.graphql.OneThreadQuery
 import com.anipoex.shared.anilist.graphql.PrequelsQuery
 import com.anipoex.shared.anilist.graphql.ReadingActivityQuery
+import com.anipoex.shared.anilist.graphql.ReadingGenresQuery
 import com.anipoex.shared.anilist.graphql.SaveThreadCommentMutation
 import com.anipoex.shared.anilist.graphql.SaveThreadMutation
 import com.anipoex.shared.anilist.graphql.SaveTrackingMutation
@@ -61,6 +62,7 @@ import com.anipoex.shared.library.work
 import com.anipoex.shared.search.SearchParams
 import com.anipoex.shared.search.query
 import com.anipoex.shared.session.Viewer
+import com.anipoex.shared.stats.GenreRead
 import com.anipoex.shared.tracking.Edits
 import com.anipoex.shared.tracking.FuzzyDay
 import com.anipoex.shared.tracking.ReadDates
@@ -164,6 +166,14 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
         logged(it.id, it.createdAt.toLong(), it.status, it.progress)
       }
     return activities to (page?.pageInfo?.hasNextPage == true)
+  }
+
+  /** The chapters [user] ever read, null when AniList has no statistics, and in the genres most read. */
+  suspend fun genresRead(token: String, user: Int): Pair<Int?, List<GenreRead>> {
+    val manga = pass(ReadingGenresQuery(user), token).User?.statistics?.manga
+    val genres =
+      manga?.genres.orEmpty().mapNotNull { genre -> genre?.genre?.let { GenreRead(it, genre.chaptersRead) } }
+    return manga?.chaptersRead to genres
   }
 
   /** Past the ones that come with the manga. Never kept, like the pages below. */

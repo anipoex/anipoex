@@ -23,6 +23,7 @@ final class AppModel {
   let home: HomeModel
   let settings: SettingsModel
   let theme: ThemeModel
+  let stats: StatsModel
   let version: String
   /// Which page ⌘F and ⌘R are for.
   var page = Page.manga
@@ -55,6 +56,7 @@ final class AppModel {
     search = SearchModel(search: anipoex.search)
     home = HomeModel(home: anipoex.home, layout: anipoex.homeLayout)
     settings = SettingsModel(activity: anipoex.activity, index: anipoex.settingsIndex)
+    stats = StatsModel(stats: anipoex.stats)
     theme = ThemeModel(saved: anipoex.theme)
     version = anipoex.version
     _ = extensions.catalog.check()

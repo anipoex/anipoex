@@ -6,7 +6,10 @@ import kotlin.time.Duration.Companion.days
 import kotlinx.serialization.Serializable
 
 /** On the card, today too. */
-private const val DAYS = 14
+internal const val DAYS = 14
+
+/** A month and the one before, for Stats. */
+internal const val STATS_DAYS = 56
 private val DAY = 1.days.inWholeSeconds
 
 /** How far back a streak is looked for past the card's days, and in how many more pages. */
@@ -29,7 +32,11 @@ internal data class ReadingLog(
   /** Of the newest activity seen: the next question starts near it. */
   val to: Long,
   val reads: List<LoggedRead>,
-)
+  /** When the newest were last asked for. */
+  val at: Long = 0,
+) {
+  fun reaches(days: Int, now: Long) = from <= now - days * DAY
+}
 
 /** A list activity; [read] is null for one that isn't a read, such as a manga planned. */
 internal class Logged(val at: Long, val read: LoggedRead?)
@@ -95,23 +102,30 @@ internal fun ReadingLog.card(now: Long): ReadingCard {
 }
 
 /**
- * Asks for what is newer than this log, then back in time until the card's days
+ * Asks for what is newer than this log, then back in time until the [days]
  * are in and the streak ends. Pages go by time, so a read meanwhile moves none.
  */
 internal suspend fun ReadingLog?.refreshed(
   user: Int,
   now: Long,
+  days: Int = DAYS,
+  /** The newest are here already: only older ones are asked for. */
+  fresh: Boolean = false,
   /** Those between the two times, both left out, the newest first; and whether there are more. */
   ask: suspend (since: Long, until: Long) -> Pair<List<Logged>, Boolean>,
 ): ReadingLog {
   val saved = this?.takeIf { it.user == user }
-  val start = now - DAYS * DAY
+  val start = now - days * DAY
   val floor = start - LOOKBACK
   val reads = mutableMapOf<Int, LoggedRead>()
   var to = saved?.to ?: 0
   var from = NEWEST
   // After a long break, paging the gap costs more than starting over.
-  var since = if (saved != null && to - OVERLAP >= start) to - OVERLAP else floor
+  var since = if (saved != null && !fresh && to - OVERLAP >= start) to - OVERLAP else floor
+  if (saved != null && fresh) {
+    saved.reads.associateByTo(reads) { it.id }
+    from = saved.from
+  }
   // Those sharing a second can be on two pages.
   var edge = 1
   var extra = 0
@@ -137,8 +151,9 @@ internal suspend fun ReadingLog?.refreshed(
       since = floor
     }
   }
-  // Older reads change neither the days nor the streak.
-  val needed = maxOf(DAYS.toLong(), day(now) - streak(reads.values, now, from).end)
+  // Older reads change neither the days, Stats' too, nor the streak.
+  val needed = maxOf(STATS_DAYS.toLong(), day(now) - streak(reads.values, now, from).end)
   val cut = maxOf(from, now - (needed + 2) * DAY)
-  return ReadingLog(user, cut, to, reads.values.filter { it.at >= cut }.sortedByDescending { it.at })
+  val kept = reads.values.filter { it.at >= cut }.sortedByDescending { it.at }
+  return ReadingLog(user, cut, to, kept, if (saved != null && fresh) saved.at else now)
 }

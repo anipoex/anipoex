@@ -131,6 +131,7 @@ private val NEWEST = ListOptions(sort = SortBy.Updated, ascending = false)
 internal class AniListHome(
   aniList: AniList,
   private val session: Session,
+  readings: Readings,
   private val library: AniListLibrary,
   layout: SavedHomeLayout,
   continues: Flow<List<ContinueCard>?>,
@@ -174,7 +175,7 @@ internal class AniListHome(
   private val wanted =
     combine(layout.state, suggestions, session.state) { layout, suggestions, _ -> wanted(layout, suggestions) }
       .stateIn(scope, SharingStarted.Eagerly, wanted(layout.state.value, null))
-  private val feed = HomeFeed(aniList, session, wanted, saved, scope, onListed, now)
+  private val feed = HomeFeed(aniList, session, readings, wanted, saved, scope, onListed, now)
 
   override val state: StateFlow<HomeState> =
     combine(layout.state, feed.state, library.state, own, session.state) { layout, feed, lists, own, _ ->

@@ -48,6 +48,7 @@ import com.anipoex.ui.library.NoMemory
 import com.anipoex.ui.reader.FakeReader
 import com.anipoex.ui.search.FakeSearch
 import com.anipoex.ui.search.SearchModel
+import com.anipoex.ui.stats.FakeStats
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
@@ -79,7 +80,9 @@ class HomeSectionsTest {
     val model = SearchModel(search, library, SavedListOptions(NoMemory()), emptyFlow()) {}
     setContent {
       Box(Modifier.requiredSize(width.dp, 800.dp)) {
-        HomeSections(HomeModel(home, layout, sequels, reader), model, rememberLazyListState()) { opened += it }
+        HomeSections(HomeModel(home, layout, sequels, reader, FakeStats()), model, rememberLazyListState(), { opened += 0 }) {
+          opened += it
+        }
         Problems(library, FakeOpenThread(), added = model.added)
       }
     }
@@ -202,7 +205,10 @@ class HomeSectionsTest {
   @Test
   fun whatOthersReadAndTheStreakAreOneSentence() {
     val card = ReadingCard("3 days", "5 chapters this week", List(14) { it > 10 })
-    shows(FakeHome(HomeSection.Reading(card))) { onNodeWithContentDescription(card.spoken).assertIsDisplayed() }
+    shows(FakeHome(HomeSection.Reading(card))) {
+      onNodeWithContentDescription(card.spoken).assertIsDisplayed().performClick()
+      assertEquals(listOf(0), opened)
+    }
   }
 
   @Test

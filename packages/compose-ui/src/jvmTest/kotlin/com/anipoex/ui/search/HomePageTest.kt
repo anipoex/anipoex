@@ -21,6 +21,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.rightClick
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.anipoex.shared.community.Band
 import com.anipoex.shared.community.Paged
 import com.anipoex.shared.home.HomeSection
+import com.anipoex.shared.home.ReadingCard
 import com.anipoex.shared.home.SavedHomeLayout
 import com.anipoex.shared.home.SectionId
 import com.anipoex.shared.library.CardStats
@@ -70,10 +73,12 @@ import com.anipoex.ui.home.HomeModel
 import com.anipoex.ui.library.MangaCard
 import com.anipoex.ui.library.NoMemory
 import com.anipoex.ui.reader.FakeReader
+import com.anipoex.ui.stats.FakeStats
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 
 private val STATS = CardStats("72%", Band.Fair, "#12", rated = true, members = "338k")
 
@@ -83,16 +88,17 @@ private fun manga(id: Int) =
 @OptIn(ExperimentalTestApi::class)
 class HomePageTest {
   private val search = FakeSearch(Paged((1..30).map(::manga)))
+  private val streak = ReadingCard("3 days", "5 chapters this week", List(14) { it > 10 })
   private val home =
-    FakeHome(HomeSection.Genres(listOf("Drama")), HomeSection.Mangas(SectionId.New, listOf(manga(1)), null))
+    FakeHome(HomeSection.Reading(streak), HomeSection.Genres(listOf("Drama")), HomeSection.Mangas(SectionId.New, listOf(manga(1)), null))
   private val library = OneManga(null)
   private val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
   private var session by mutableStateOf<SessionState>(SessionState.SignedIn(Viewer(7, "Reader", null)))
   private var open by mutableStateOf<Int?>(null)
 
-  private fun page(width: Int = 412, test: ComposeUiTest.() -> Unit) = runComposeUiTest {
+  private fun page(width: Int = 412, test: ComposeUiTest.() -> Unit) = runComposeUiTest(StandardTestDispatcher()) {
     val model = SearchModel(search, library, SavedListOptions(NoMemory()), shortcuts) {}
-    val start = HomeModel(home, SavedHomeLayout(NoMemory()), FakeSequels(), FakeReader())
+    val start = HomeModel(home, SavedHomeLayout(NoMemory()), FakeSequels(), FakeReader(), FakeStats())
     setContent {
       Box(Modifier.requiredSize(width.dp, 800.dp)) {
         HomePage(model, start, session, compact = width < 600, open, { open = it }) { panes, manga, onChange ->
@@ -120,6 +126,17 @@ class HomePageTest {
     type(text)
     field().performImeAction()
     waitForIdle()
+  }
+
+  @Test
+  fun theStreakOpensStatsAndBackGoesTheWayItCame() = page {
+    onNodeWithContentDescription(streak.spoken).performClick()
+    onNode(hasScrollToKeyAction()).performScrollToKey("manga-2")
+    onNodeWithContentDescription("Harbor, Completed").performClick()
+    onNodeWithText("Detail of 2").performClick()
+    onNodeWithContentDescription("Harbor, Completed").assertIsDisplayed()
+    onNodeWithContentDescription("Back").performClick()
+    onNodeWithContentDescription(streak.spoken).assertIsDisplayed()
   }
 
   @Test

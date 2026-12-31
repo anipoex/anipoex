@@ -101,7 +101,7 @@ private struct SectionRow: View {
     case let it as HomeSectionActivities:
       Shelf(section: it.id) { ActivityRows(items: it.items, onOpen: open) }
     case let it as HomeSectionReading:
-      Shelf(section: it.id) { Streak(card: it.card) }
+      Shelf(section: it.id) { Streak(card: it.card) { app.search.stats = true } }
     default:
       Shelf(section: section.id) { Placeholder(section: section.id) }
     }

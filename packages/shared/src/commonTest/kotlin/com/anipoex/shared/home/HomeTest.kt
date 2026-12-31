@@ -148,6 +148,7 @@ class HomeTest {
     val library: AniListLibrary,
     val details: Details,
     val readNext: ReadNext,
+    val readings: Readings,
     private val running: Job,
   ) {
     suspend fun settled() = home.state.first { state ->
@@ -169,12 +170,14 @@ class HomeTest {
     val library = AniListLibrary(client, session, Notes(), inside)
     val details = AniListDetails(client, session, library, { _, _ -> }, inside)
     val readNext = ReadNext(client, library, details.state, inside)
+    val readings = Readings(client, session, saved) { now }
     val home =
       AniListHome(
-        client, session, library, layouts, continues, readNext, flowOf(emptyList()), saved, inside,
+        client, session, readings, library, layouts, continues, readNext,
+        flowOf(emptyList()), saved, inside,
         { listed = listed + it },
       ) { now }
-    return App(home, session, library, details, readNext, running)
+    return App(home, session, library, details, readNext, readings, running)
   }
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 10.seconds, testBody = body)
@@ -402,6 +405,19 @@ class HomeTest {
     app.home.opened()
     assertEquals("3 days", app.settled().the<HomeSection.Reading>(SectionId.Reading).card.streak)
     asks.first { it.size == 2 }
+  }
+
+  @Test
+  fun whatStatsAskedForReachesTheCard() = test {
+    answers = { if (it == SectionId.Reading) reads(0) else usual(it) }
+    only(SectionId.Reading)
+    val app = open()
+    app.home.opened()
+    assertEquals("1 day", app.settled().the<HomeSection.Reading>(SectionId.Reading).card.streak)
+    now += 11.minutes
+    answers = { if (it == SectionId.Reading) reads(0, 1, 2) else usual(it) }
+    app.readings.refresh("abc", STATS_DAYS)
+    app.home.state.first { state -> state.sections.any { it is HomeSection.Reading && it.card.streak == "3 days" } }
   }
 
   @Test

@@ -58,6 +58,7 @@ import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Selection
 import com.anipoex.shared.reader.Reader
 import com.anipoex.shared.search.SearchParams
+import com.anipoex.shared.stats.Stats
 import com.anipoex.ui.library.Actionable
 import com.anipoex.ui.library.CardActions
 import com.anipoex.ui.library.GUTTER
@@ -75,6 +76,7 @@ internal class HomeModel(
   val layout: SavedHomeLayout,
   val sequels: Sequels,
   val reader: Reader,
+  val stats: Stats,
 )
 
 private const val HERO = 8
@@ -86,7 +88,13 @@ private val ASIDE = setOf(SectionId.Genres, SectionId.Following, SectionId.Globa
 
 /** What Home shows under its search. */
 @Composable
-internal fun HomeSections(model: HomeModel, search: SearchModel, list: LazyListState, onOpen: (Int) -> Unit) {
+internal fun HomeSections(
+  model: HomeModel,
+  search: SearchModel,
+  list: LazyListState,
+  onStats: () -> Unit,
+  onOpen: (Int) -> Unit,
+) {
   LifecycleResumeEffect(model) {
     model.home.opened()
     onPauseOrDispose {}
@@ -109,7 +117,7 @@ internal fun HomeSections(model: HomeModel, search: SearchModel, list: LazyListS
     val arrows = maxWidth >= 600.dp
     val sections: LazyListScope.(List<HomeSection>) -> Unit = { shown ->
       items(shown, { it.id }) {
-        Section(it, model, search, arrows, { card -> read(card) }, onOpen, Modifier.animateItem())
+        Section(it, model, search, arrows, { card -> read(card) }, onStats, onOpen, Modifier.animateItem())
       }
     }
     Row(Modifier.widthIn(max = WIDEST)) {
@@ -143,6 +151,7 @@ private fun Section(
   search: SearchModel,
   arrows: Boolean,
   onRead: (ContinueCard) -> Unit,
+  onStats: () -> Unit,
   onOpen: (Int) -> Unit,
   modifier: Modifier,
 ) {
@@ -196,7 +205,7 @@ private fun Section(
         if (hero) Hero(section.items.take(HERO), onOpen) else Mangas(section.items, search, rail, onOpen)
       is HomeSection.Genres -> Genres(section.names) { search.search.open(SearchParams(genre = it)) }
       is HomeSection.Activities -> Activities(section.items, onOpen)
-      is HomeSection.Reading -> Streak(section.card)
+      is HomeSection.Reading -> Streak(section.card, onStats)
     }
   }
 }

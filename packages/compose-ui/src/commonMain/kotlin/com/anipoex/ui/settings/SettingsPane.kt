@@ -30,6 +30,7 @@ import com.anipoex.ui.Shortcut
 import com.anipoex.ui.activity.ActivityPage
 import com.anipoex.ui.home.homeLayoutRows
 import com.anipoex.ui.library.GUTTER
+import com.anipoex.ui.stats.StatsPage
 import kotlinx.coroutines.flow.Flow
 
 /** The index and what is open over it. */
@@ -89,6 +90,7 @@ private fun Page(
       val layout by saved.state.collectAsState()
       PageFrame(page.title, onBack, GUTTER) { homeLayoutRows(layout, saved) }
     }
+    SettingsPage.Stats -> StatsPage(anipoex.stats, onOpen, onBack)
     SettingsPage.Appearance -> {
       val saved = anipoex.theme
       val theme by saved.state.collectAsState()

@@ -34,6 +34,7 @@ import com.anipoex.ui.resources.manage_search
 import com.anipoex.ui.resources.palette
 import com.anipoex.ui.resources.person
 import com.anipoex.ui.resources.sync
+import com.anipoex.ui.resources.trending_up
 import org.jetbrains.compose.resources.painterResource
 
 private val SettingsPage.icon
@@ -41,6 +42,7 @@ private val SettingsPage.icon
     when (this) {
       SettingsPage.Account -> Res.drawable.person
       SettingsPage.Activity -> Res.drawable.browse_activity
+      SettingsPage.Stats -> Res.drawable.trending_up
       SettingsPage.Appearance -> Res.drawable.palette
       SettingsPage.Home -> Res.drawable.home
       SettingsPage.Sync -> Res.drawable.sync

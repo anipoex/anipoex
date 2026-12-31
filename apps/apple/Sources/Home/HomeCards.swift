@@ -206,6 +206,7 @@ struct ActivityRows: View {
 
 struct Streak: View {
   let card: ReadingCard
+  let onOpen: @MainActor () -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
@@ -226,8 +227,12 @@ struct Streak: View {
     }
     .padding(16)
     .background(.fill.quaternary, in: .rect(cornerRadius: round))
+    .contentShape(.rect(cornerRadius: round))
+    .onTapGesture(perform: onOpen)
     .padding(.horizontal, 16)
     .accessibilityElement()
     .accessibilityLabel(card.spoken)
+    .accessibilityAddTraits(.isButton)
+    .accessibilityAction(.default, onOpen)
   }
 }

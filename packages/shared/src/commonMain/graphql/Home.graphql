@@ -48,3 +48,18 @@ query ReadingActivity($user: Int!, $since: Int!, $until: Int!) {
     }
   }
 }
+
+query ReadingGenres($user: Int!) {
+  User(id: $user) {
+    id
+    statistics {
+      manga {
+        chaptersRead
+        genres(sort: [PROGRESS_DESC], limit: 5) {
+          genre
+          chaptersRead
+        }
+      }
+    }
+  }
+}

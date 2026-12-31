@@ -18,6 +18,7 @@ struct HomePage: View {
         .navigationDestination(for: SearchStep.self) { step in
           switch step {
           case .results: ResultsPage(model: app.search, library: app.library)
+          case .stats: StatsPage(model: app.stats) { app.search.manga = $0 }.pageTitle("Stats")
           case .manga(let manga): FoundManga(app: app, manga: manga, active: active) { app.search.manga = $0 }
           }
         }

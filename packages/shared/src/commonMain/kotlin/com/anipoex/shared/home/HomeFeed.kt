@@ -32,7 +32,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -84,7 +83,6 @@ private fun SectionId.params(): SearchParams? =
 
 // The Expo app's: when each last came, on this device only.
 private const val FETCHED = "home-fetched"
-private const val LOG = "reading-stats"
 
 /** Fills a cold Home soon, without a burst of all of them. */
 private const val AT_ONCE = 3
@@ -94,6 +92,7 @@ private val RETRY = 1.minutes
 internal class HomeFeed(
   private val aniList: AniList,
   private val session: Session,
+  private val readings: Readings,
   /** Those shown that AniList is asked for, in their order. */
   private val wanted: StateFlow<List<SectionId>>,
   private val saved: Saved,
@@ -119,6 +118,13 @@ internal class HomeFeed(
   init {
     scope.launch { session.state.collect { if (session.token != token) reopen() } }
     scope.launch { wanted.collect { check() } }
+    // Stats may have asked for newer ones.
+    scope.launch {
+      readings.state.collect { log ->
+        if (log != null && log.user == session.viewer?.id && SectionId.Reading in state.value.answers)
+          put(SectionId.Reading, Answer.Log(log))
+      }
+    }
   }
 
   private fun child() = scope + SupervisorJob(scope.coroutineContext[Job])
@@ -213,13 +219,7 @@ internal class HomeFeed(
   private suspend fun fetch(id: SectionId, token: String): Answer =
     when (id) {
       SectionId.Genres -> Answer.Names(aniList.genres(token))
-      SectionId.Reading -> {
-        val viewer = checkNotNull(session.viewer).id
-        val log =
-          log().refreshed(viewer, now().epochSeconds) { since, until -> aniList.logged(token, viewer, since, until) }
-        saved.write(LOG, Json.encodeToString(log))
-        Answer.Log(log)
-      }
+      SectionId.Reading -> Answer.Log(readings.refresh(token, DAYS))
       SectionId.Following,
       SectionId.Global -> Answer.Done(aniList.activity(token, following = id == SectionId.Following))
       else -> {
@@ -230,17 +230,10 @@ internal class HomeFeed(
       }
     }
 
-  private fun log(): ReadingLog? =
-    try {
-      saved.read(LOG)?.let { Json.decodeFromString<ReadingLog>(it) }
-    } catch (_: IllegalArgumentException) {
-      null
-    }
-
   private suspend fun known(id: SectionId): Answer? =
     when (id) {
       SectionId.Genres -> aniList.knownGenres()?.let(Answer::Names)
-      SectionId.Reading -> log()?.takeIf { it.user == session.viewer?.id }?.let(Answer::Log)
+      SectionId.Reading -> readings.of(session.viewer?.id)?.let(Answer::Log)
       SectionId.Following,
       SectionId.Global -> aniList.knownActivity(following = id == SectionId.Following)?.let(Answer::Done)
       else -> id.params()?.let { params -> aniList.knownSearch(params)?.let { Answer.Found(it.items, params) } }

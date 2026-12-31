@@ -122,7 +122,7 @@ fun AnipoexApp(
       )
     }
   }
-  val home = remember(anipoex) { anipoex.run { HomeModel(this.home, homeLayout, sequels, reader) } }
+  val home = remember(anipoex) { anipoex.run { HomeModel(this.home, homeLayout, sequels, reader, stats) } }
   val extensions = remember(anipoex) { ExtensionsModel(anipoex.catalog, asked) }
   val updates by remember(anipoex) { anipoex.catalog.state.map { it.updates } }.collectAsState(0)
   val unsent by anipoex.activity.badge.collectAsState()

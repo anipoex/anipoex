@@ -20,12 +20,13 @@ class SettingsPageTest {
     place: DownloadPlace = DownloadPlace(),
     layout: HomeLayout = Preset.Discover.layout,
     theme: Theme = Theme(),
-  ) = values("2 running", theme, layout, sync, "0.1.0", languages, place)
+  ) = values("2 running", "3 days", theme, layout, sync, "0.1.0", languages, place)
 
   @Test
   fun eachPageSaysWhatItIsSetTo() {
     val said = said()
     assertEquals("2 running", said[SettingsPage.Activity])
+    assertEquals("3 days", said[SettingsPage.Stats])
     assertEquals("System · Default", said[SettingsPage.Appearance])
     assertEquals("Discover", said[SettingsPage.Home])
     assertEquals("Version 0.1.0", said[SettingsPage.About])
@@ -48,7 +49,7 @@ class SettingsPageTest {
   @Test
   fun thePagesAreInTheirGroups() {
     assertEquals(
-      listOf("Status: Activity", "General: Appearance, Home, Sync, About", "Sources: Sources, Downloads"),
+      listOf("Status: Activity, Stats", "General: Appearance, Home, Sync, About", "Sources: Sources, Downloads"),
       SettingsGroup.entries.map { group -> "${group.title}: ${group.pages.joinToString { it.title }}" },
     )
   }

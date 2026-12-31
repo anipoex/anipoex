@@ -3,6 +3,7 @@ import Shared
 
 enum SearchStep: Hashable {
   case results
+  case stats
   case manga(Int32)
 }
 
@@ -18,6 +19,8 @@ final class SearchModel {
   private(set) var answer = 0
   /// Opened from Home or from the results; the library has its own.
   var manga: Int32?
+  /// Opened from Home's streak.
+  var stats = false
   /// Asked to focus the field, which may not be there yet.
   var searching = false
   /// What the filters' sheet has while it is open.
@@ -36,17 +39,22 @@ final class SearchModel {
   }
 
   var path: [SearchStep] {
-    get { (open ? [.results] : []) + (manga.map { [.manga($0)] } ?? []) }
+    get { (open ? [.results] : []) + (stats ? [.stats] : []) + (manga.map { [.manga($0)] } ?? []) }
     set {
       if newValue.count < path.count { manga = nil }
+      if !newValue.contains(.stats) { stats = false }
       if open, !newValue.contains(.results) { search.close() }
     }
   }
 
-  func ask(_ params: SearchParams) { search.open(params: params) }
+  func ask(_ params: SearchParams) {
+    stats = false
+    search.open(params: params)
+  }
 
   func find() {
     manga = nil
+    stats = false
     searching = true
   }
 

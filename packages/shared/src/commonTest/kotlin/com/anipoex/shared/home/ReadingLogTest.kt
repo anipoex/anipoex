@@ -27,8 +27,8 @@ class ReadingLogTest {
   private val asked = mutableListOf<Pair<Long, Long>>()
   private var size = 50
 
-  private suspend fun ReadingLog?.refresh(user: Int = 7) =
-    refreshed(user, now) { since, until ->
+  private suspend fun ReadingLog?.refresh(user: Int = 7, days: Int = 14, fresh: Boolean = false) =
+    refreshed(user, now, days, fresh) { since, until ->
       asked += since to until
       val all = account.filter { it.at in since + 1..<until }
       all.take(size) to (all.size > size)
@@ -152,6 +152,29 @@ class ReadingLogTest {
   fun oldReadsAreDropped() = runTest {
     account = log(listOf(read(0), read(10), read(100)))
     assertEquals(2, null.refresh().reads.size)
+  }
+
+  @Test
+  fun onlyTheDaysMissingAreAskedForSoonAfter() = runTest {
+    size = 5
+    account = log((0..100 step 2).map { read(it) })
+    val card = null.refresh()
+    asked.clear()
+    val all = card.refresh(days = 57, fresh = true)
+    assertEquals(card.from + 1, asked.first().second, "from where the others end")
+    assertTrue(all.from <= now - 57 * DAY)
+    assertEquals((0..56 step 2).map { now - it * DAY }, all.reads.map { it.at }.filter { it >= now - 56 * DAY })
+    assertEquals(card.at to card.card(now), all.at to all.card(now))
+  }
+
+  /** Home asks for less than Stats, and must not undo it. */
+  @Test
+  fun theCardKeepsTheDaysOfStats() = runTest {
+    account = log((0..100 step 2).map { read(it) })
+    val all = null.refresh(days = 57)
+    val next = all.refresh()
+    assertEquals(all.from, next.from)
+    assertEquals(all.reads, next.reads)
   }
 
   @Test

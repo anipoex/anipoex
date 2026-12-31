@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -48,6 +49,7 @@ import com.anipoex.ui.home.HomeSections
 import com.anipoex.ui.shell.MangaOver
 import com.anipoex.ui.shell.Message
 import com.anipoex.ui.shell.SearchField
+import com.anipoex.ui.stats.StatsPage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
@@ -93,8 +95,10 @@ internal fun HomePage(
   val searching = state.params != null
   // Closed, the search takes the manga opened from it along; so does the account.
   val searched = remember { booleanArrayOf(searching) }
+  var stats by rememberSaveable { mutableStateOf(false) }
   LaunchedEffect(searching, session is SessionState.SignedOut) {
     if (searched[0] && !searching || session is SessionState.SignedOut) onOpen(null)
+    if (searching || session is SessionState.SignedOut) stats = false
     searched[0] = searching
   }
   val list = rememberLazyListState()
@@ -104,15 +108,16 @@ internal fun HomePage(
       if (it == Shortcut.Refresh) home.home.opened()
       if (it != Shortcut.Tab) return@collect
       if (open != null) onOpen(null)
+      else if (stats) stats = false
       else if (model.search.state.value.params == null) list.animateScrollToItem(0)
       model.search.close()
     }
   }
-  val inside = searching || manga != null
+  val inside = searching || manga != null || stats
   NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = inside) {
-    if (manga != null) onOpen(null) else model.search.close()
+    if (manga != null) onOpen(null) else if (stats) stats = false else model.search.close()
   }
-  // The results come back as they were.
+  // What is under a manga comes back as it was.
   val kept = rememberSaveableStateHolder()
   when {
     session is SessionState.SignedOut ->
@@ -123,12 +128,19 @@ internal fun HomePage(
       )
     manga != null ->
       MangaOver(manga, compact, onOpen, detail)
-    else -> kept.SaveableStateProvider("search") { Search(model, home, list, onOpen) }
+    stats -> kept.SaveableStateProvider("stats") { StatsPage(home.stats, onOpen) { stats = false } }
+    else -> kept.SaveableStateProvider("search") { Search(model, home, list, { stats = true }, onOpen) }
   }
 }
 
 @Composable
-private fun Search(model: SearchModel, home: HomeModel, list: LazyListState, onOpen: (Int) -> Unit) {
+private fun Search(
+  model: SearchModel,
+  home: HomeModel,
+  list: LazyListState,
+  onStats: () -> Unit,
+  onOpen: (Int) -> Unit,
+) {
   val search = model.search
   val state by search.state.collectAsState()
   val params = state.params
@@ -183,6 +195,6 @@ private fun Search(model: SearchModel, home: HomeModel, list: LazyListState, onO
     }
     if (suggesting) return@Column
     if (params != null) Results(model, state, grid, onOpen)
-    else HomeSections(home, model, list, onOpen)
+    else HomeSections(home, model, list, onStats, onOpen)
   }
 }

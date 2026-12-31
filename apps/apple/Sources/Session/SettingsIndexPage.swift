@@ -82,6 +82,7 @@ extension SettingsPage {
   fileprivate var symbol: String {
     switch self {
     case .activity: "waveform.path.ecg"
+    case .stats: "chart.bar.fill"
     case .appearance: "paintbrush.fill"
     case .home: "house.fill"
     case .sync: "arrow.triangle.2.circlepath"
@@ -95,11 +96,12 @@ extension SettingsPage {
   fileprivate var tint: String {
     switch self {
     case .activity: "#007AFF"
+    case .stats: "#FF9500"
     case .appearance: "#AF52DE"
     case .home: "#34C759"
     case .sync: "#5856D6"
     case .sources: "#FF2D55"
-    case .downloads: "#FF9500"
+    case .downloads: "#30B0C7"
     default: "#8E8E93"
     }
   }

@@ -35,6 +35,7 @@ import com.anipoex.shared.home.AniListHome
 import com.anipoex.shared.home.ContinueReading
 import com.anipoex.shared.home.Home
 import com.anipoex.shared.home.ReadNext
+import com.anipoex.shared.home.Readings
 import com.anipoex.shared.home.SavedHomeLayout
 import com.anipoex.shared.layout.SavedPanes
 import com.anipoex.shared.library.AniListLibrary
@@ -60,6 +61,8 @@ import com.anipoex.shared.sources.NewsReader
 import com.anipoex.shared.sources.SourceSettings
 import com.anipoex.shared.sources.SourceStore
 import com.anipoex.shared.sources.Sources
+import com.anipoex.shared.stats.AniListStats
+import com.anipoex.shared.stats.Stats
 import com.anipoex.shared.sync.DeviceKind
 import com.anipoex.shared.sync.Folders
 import com.anipoex.shared.sync.Stamps
@@ -67,6 +70,7 @@ import com.anipoex.shared.sync.Sync
 import com.anipoex.shared.sync.TargetsSync
 import com.anipoex.shared.sync.http
 import com.anipoex.shared.tracking.ListStatus
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
@@ -189,9 +193,11 @@ class Anipoex(
     SourceSequels(aniList, session, lists, sourceStore, sequelMarks, details.state, scope)
   val sequels: Sequels = sourceSequels
   val homeLayout = SavedHomeLayout(settings)
+  private val readings = Readings(aniList, session, saved, Clock.System::now)
+  val stats: Stats = AniListStats(aniList, session, lists, readings, saved, scope)
   val home: Home =
     AniListHome(
-      aniList, session, lists, homeLayout, continues.cards(library.state), readNext, sourceSequels.suggested,
+      aniList, session, readings, lists, homeLayout, continues.cards(library.state), readNext, sourceSequels.suggested,
       saved, scope, onListed,
     )
 
@@ -250,7 +256,7 @@ class Anipoex(
       ::named,
       retry = { lists.retry(it) }, lists::discard, stored::act, scope,
     )
-  val settingsIndex = SettingsIndex(activity, theme, homeLayout, sync, version, sourceSettings, downloads, scope)
+  val settingsIndex = SettingsIndex(activity, stats, theme, homeLayout, sync, version, sourceSettings, downloads, scope)
   val panes = SavedPanes(saved)
 
   init {
