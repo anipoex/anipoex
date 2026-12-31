@@ -1,9 +1,12 @@
+import Shared
 import SwiftUI
 
 @main
 struct AnipoexApp: App {
   @State private var app = AppModel()
-  #if os(iOS)
+  #if os(macOS)
+    @NSApplicationDelegateAdaptor private var quitting: Quitting
+  #else
     @Environment(\.scenePhase) private var phase
 
     init() { dressSystemBars() }
@@ -13,6 +16,7 @@ struct AnipoexApp: App {
     #if os(macOS)
       Window("Anipoex Next", id: "main") {
         AdaptiveShell(app: app).frame(minWidth: 640, minHeight: 480)
+          .onAppear { quitting.sync = app.sync }
           // The scene's phase stays active behind other apps.
           .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             opened()
@@ -42,3 +46,24 @@ struct AnipoexApp: App {
     app.sync.sync.cameBack()
   }
 }
+
+#if os(macOS)
+  /// Quits once what waits is sent, or after a few seconds.
+  @MainActor
+  private final class Quitting: NSObject, NSApplicationDelegate {
+    var sync: SyncModel?
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+      guard let sync else { return .terminateNow }
+      self.sync = nil
+      sender.hide(nil)
+      // The first answer ends the app, so the other never comes.
+      WatchKt.left(sync.sync) { sender.reply(toApplicationShouldTerminate: true) }
+      Task {
+        try? await Task.sleep(for: .seconds(5))
+        sender.reply(toApplicationShouldTerminate: true)
+      }
+      return .terminateLater
+    }
+  }
+#endif

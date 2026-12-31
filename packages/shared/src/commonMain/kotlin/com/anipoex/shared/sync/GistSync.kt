@@ -154,10 +154,10 @@ internal class GistSync(
     mutableState.update { it.copy(busy = true) }
     try {
       val changes = stamps.catchUp()
-      val outcome = tables.sync(target)
+      val first = state.value.lastSync == null
+      val outcome = tables.sync(target, first)
       sent = changes
       offline.value = false
-      val first = state.value.lastSync == null
       keep(Last(clock(), outcome.devices))
       mutableState.update { it.copy(problem = null, revoked = false, waiting = "") }
       if (first) {
@@ -278,9 +278,10 @@ internal class GistSync(
     now()
   }
 
-  override fun left(): Job? {
+  override fun left(): Job {
     inFront.value = false
-    return if (stamps.changes.value != sent) now() else null
+    // A store rests between writes: its last change may have no date yet, and would lose to an older one.
+    return scope.launch { if (stamps.catchUp() != sent) now().join() }
   }
 
   private fun target(token: String, gist: String?) =

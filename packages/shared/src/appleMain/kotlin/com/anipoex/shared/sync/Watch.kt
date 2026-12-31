@@ -15,7 +15,7 @@ fun Sync.watchSaid(onSaid: (String) -> Unit) {
 /** Swift 6 can't wait for a `Job` from the main actor. */
 fun Sync.left(onDone: () -> Unit) {
   MainScope().launch {
-    left()?.join()
+    left().join()
     onDone()
   }
 }

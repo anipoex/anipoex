@@ -130,7 +130,7 @@ interface Sync {
   fun cameBack()
 
   /** It no longer is, and may be stopped soon: what waits goes now. */
-  fun left(): Job?
+  fun left(): Job
 
   /** One still in use comes back with its next sync. */
   fun forget(device: SyncedDevice): Job

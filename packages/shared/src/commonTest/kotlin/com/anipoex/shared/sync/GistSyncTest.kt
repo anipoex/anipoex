@@ -17,6 +17,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
@@ -27,6 +28,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okio.FileSystem
 import okio.SYSTEM
 
@@ -208,6 +212,93 @@ class GistSyncTest {
     phone.sync.left()
     settle()
     assertContains(file(phone), "1/a")
+  }
+
+  /** The store rests between writes, and this one comes in the rest after what a sync just sent. */
+  private suspend fun TestScope.changedInARest(phone: Device) {
+    delay(2.minutes)
+    phone.store.keepOffset(1, "a", 3)
+    delay(1.seconds)
+    phone.store.keepOffset(1, "a", 4)
+    delay(2500.milliseconds)
+    assertContains(file(phone), "\"value\": 4")
+    phone.store.keepOffset(1, "a", 1)
+    settle()
+  }
+
+  @Test
+  fun leavingTheAppSendsEvenAChangeOfThatMoment() = runTest {
+    val phone = Device(this).connected()
+    changedInARest(phone)
+    phone.sync.left()
+    settle()
+    assertContains(file(phone), "\"value\": 1")
+  }
+
+  @Test
+  fun aChangeJustBeforeTheAppIsStoppedStays() = runTest {
+    val phone = Device(this).connected()
+    changedInARest(phone)
+    web.answer = offline
+    phone.sync.left()
+    settle()
+    web.answer = { null }
+    val again = phone.relaunched()
+    settle()
+    assertEquals(mapOf("a" to 1), again.store.state.value.offsets(1))
+  }
+
+  @Test
+  fun theFirstMergeJoinsTheRepositoriesOfBoth() = runTest {
+    val repos = { names: String -> names.map { """{"baseUrl":"https://example.org/$it","name":"$it"}""" } }
+    val mac = Device(this, "Mac")
+    mac.settings.patch("extensions", section("""{"repos":${repos("ab")}}"""))
+    mac.settings.patch("mangaList", section("""{"density":"large","refresh":{"minutes":5}}"""))
+    settle()
+    mac.connected()
+    delay(1.days)
+    val phone = Device(this)
+    phone.settings.patch("extensions", section("""{"repos":${repos("bc")}}"""))
+    phone.settings.patch("mangaList", section("""{"density":"small"}"""))
+    settle()
+    phone.connected()
+    mac.sync.now().join()
+    for (device in listOf(phone, mac)) {
+      assertEquals(section("""{"repos":${repos("bca")}}"""), device.settings.section("extensions"))
+      assertEquals(
+        section("""{"density":"small","refresh":{"minutes":5}}"""),
+        device.settings.section("mangaList"),
+      )
+    }
+    assertEquals(listOf("Merged with 1 device · 2 changes"), phone.said)
+
+    delay(1.minutes)
+    mac.settings.patch("extensions", section("""{"repos":${repos("c")}}"""))
+    settle()
+    mac.sync.now().join()
+    phone.sync.now().join()
+    assertEquals(section("""{"repos":${repos("c")}}"""), phone.settings.section("extensions"), "only the first")
+  }
+
+  @Test
+  fun theFirstMergeKeepsARepositoryOnlyTheOlderListHas() = runTest {
+    val a = """{"indexUrl":"https://example.org/a/repo.json","baseUrl":"https://example.org/a"}"""
+    val both = section("""{"repos":[$a,{"baseUrl":"https://example.org/b"}]}""")
+    val phone = Device(this)
+    phone.settings.patch("extensions", both)
+    settle()
+    delay(1.days)
+    val mac = Device(this, "Mac")
+    mac.settings.patch("extensions", section("""{"repos":[{"baseUrl":"https://example.org/a"}]}"""))
+    settle()
+    mac.connected()
+    phone.connected()
+    mac.sync.now().join()
+    val names = listOf("https://example.org/a", "https://example.org/b")
+    for (device in listOf(phone, mac)) {
+      val repos = device.settings.section("extensions").getValue("repos").jsonArray
+      assertEquals(names, repos.map { it.jsonObject.getValue("baseUrl").jsonPrimitive.content })
+    }
   }
 
   @Test

@@ -54,6 +54,12 @@ There a change is always dated later than what it replaces, so it wins even over
 clock runs ahead, and a record written by a newer build that it can't read is kept and passed on
 as it came.
 
+On a native device's first sync with a gist, a section of the settings that both have is joined
+instead of the newer replacing the other: the newer one's fields win, it takes those only the
+older has, and the [repos](extension-repos.md) are those of both. So trying the app with one repo
+before connecting doesn't take the others off every device; a repo removed while disconnected
+comes back. From then on the newer section wins whole, as in the earlier apps.
+
 Survives sign-out. Sync isn't tied to the AniList account: its files carry no user, and
 none of its records belongs to one (settings, extensions, search history, and data per manga
 kept by its [manga key](../concepts/manga-key.md), the AniList id for AniList manga, the same for every user), so signing in with another account keeps

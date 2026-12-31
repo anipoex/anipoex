@@ -63,7 +63,7 @@ class SyncSettingsTest {
 
       override fun cameBack() {}
 
-      override fun left() = null
+      override fun left() = Job()
 
       override fun forget(device: SyncedDevice) = ask("forget ${device.title}")
     }

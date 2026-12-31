@@ -43,7 +43,7 @@ none), and a folder keeps syncing meanwhile.
 
 The native apps sync with the gist only, for now. They keep `{ lastSync, devices }` and no
 hashes: each sync compares its file with the one on the gist. This device is among the devices
-from its first sync, a change is sent as the app leaves the screen, and without a connection it
+from its first sync, a change is sent as the app leaves the screen or closes (it waits 5 seconds at most), and without a connection it
 tries again every minute, saying what waits ("Waiting for connection · 2 pins"). They can forget
 a device of the earlier apps only when another device also has its records of the tables they
 don't use.

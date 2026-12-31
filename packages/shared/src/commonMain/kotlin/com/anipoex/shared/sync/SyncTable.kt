@@ -21,6 +21,9 @@ internal interface SyncTable<T : Any> {
   /** Null for what this version can't read. */
   fun decode(json: JsonElement): T?
 
+  /** On a device's first sync, [newer] with what only [older] has, so neither side's is lost. */
+  fun join(newer: T, older: T): T = newer
+
   /** Only this device's, as a source that fails here: never published, and ignored in the others' files. */
   fun isLocal(value: T) = false
 

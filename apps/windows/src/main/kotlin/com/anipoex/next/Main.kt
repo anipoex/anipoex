@@ -1,5 +1,10 @@
 package com.anipoex.next
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -25,7 +30,10 @@ import java.io.IOException
 import java.net.BindException
 import java.net.URI
 import javax.swing.SwingUtilities
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 fun main() {
   val saved = SavedFile(File(appData, "options.properties"))
@@ -45,9 +53,18 @@ fun main() {
 
   application {
     val state = rememberWindowState(size = DpSize(1180.dp, 760.dp))
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf(true) }
     Window(
-      onCloseRequest = ::exitApplication,
+      onCloseRequest = {
+        open = false
+        scope.launch {
+          withTimeoutOrNull(5.seconds) { anipoex.sync.left().join() }
+          exitApplication()
+        }
+      },
       state = state,
+      visible = open,
       title = APP_NAME,
       onPreviewKeyEvent = { event -> event.shortcut?.let(shortcuts::tryEmit) ?: false },
     ) {

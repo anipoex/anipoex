@@ -25,7 +25,8 @@ internal class SyncTables(
   private val me: ThisDevice,
   private val clock: () -> Long,
 ) {
-  suspend fun sync(target: SyncTarget): Outcome {
+  /** The [first] one joins what a table can. */
+  suspend fun sync(target: SyncTarget, first: Boolean = false): Outcome {
     val names = target.list().filter(::isSyncFile)
     val devices = mutableMapOf<String, SyncDevice>()
     val out = mutableMapOf<String, String>()
@@ -34,7 +35,7 @@ internal class SyncTables(
       val own = syncFileName(table.name, me.id)
       val texts = names.filter { tableOf(it) == table.name }.associateWith { target.read(it) }
       val files = withContext(stamps.worker) { texts.values.mapNotNull { it?.let { readSyncFile(it, table.name) } } }
-      val (changed, mine) = merge(table, files)
+      val (changed, mine) = merge(table, files, first)
       for (file in files.filter { it.device != me.id } + mine) devices[file.device] = file.seen(devices[file.device])
       val text = withContext(stamps.worker) { mine.text() }
       pulled += changed
@@ -52,7 +53,7 @@ internal class SyncTables(
     )
 
   /** How many records changed here, and this device's file. */
-  private suspend fun <T : Any> merge(table: SyncTable<T>, files: List<SyncFile>): Pair<Int, SyncFile> {
+  private suspend fun <T : Any> merge(table: SyncTable<T>, files: List<SyncFile>, first: Boolean): Pair<Int, SyncFile> {
     fun isLocal(record: SyncRecord) = record.value?.let(table::decode)?.let(table::isLocal) == true
     val here = stamps.now(table)
     lateinit var mine: Records
@@ -67,7 +68,7 @@ internal class SyncTables(
           val elsewhere = copies.flatMap { copy -> copy.filterValues { it.value != null }.keys }.toSet()
           mine = mine.filter { (key, record) -> key !in elsewhere || !isLocal(record) }
         }
-        merged(listOf(mine, shared))
+        merged(listOf(mine, shared)) + if (first) joined(table, mine, shared) else emptyMap()
       }
     val changed = stamps.apply(table, here.values, all.filter { (key, record) -> record !== mine[key] })
     return withContext(stamps.worker) {
@@ -79,6 +80,17 @@ internal class SyncTables(
         }
       }
       changed to SyncFile(me.id, me.name, me.kind, table.name, published.purged(clock()))
+    }
+  }
+
+  /** Newer than both, to reach the devices that have either. */
+  private fun <T : Any> joined(table: SyncTable<T>, mine: Records, shared: Records): Records = buildMap {
+    for ((key, own) in mine) {
+      val other = shared[key] ?: continue
+      val (newer, older) = if (beats(own, other)) own to other else other to own
+      val value = newer.value?.let(table::decode) ?: continue
+      val all = table.join(value, older.value?.let(table::decode) ?: continue)
+      if (all != value) put(key, SyncRecord(table.encode(all), maxOf(clock(), newer.at + 1)))
     }
   }
 

@@ -66,11 +66,14 @@ internal class Stamps(
   suspend fun <T : Any> apply(table: SyncTable<T>, seen: Map<String, T>, won: Records): Int =
     turn.withLock {
       val here = look(table)
-      val changes = buildMap {
-        for ((key, record) in won) {
-          if (record.value == null) put(key, null) else table.decode(record.value)?.let { put(key, it) }
+      val changes =
+        withContext(files.worker) {
+          buildMap {
+            for ((key, record) in won) {
+              if (record.value == null) put(key, null) else table.decode(record.value)?.let { put(key, it) }
+            }
+          }
         }
-      }
       val taken = table.write(seen, changes)
       here.values = here.values.changed(changes.filterKeys { it in taken })
       keep(table, here, taken.associateWith { won.getValue(it).run { Stamp(updatedAt, deletedAt) } })

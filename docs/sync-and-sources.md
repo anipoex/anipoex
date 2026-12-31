@@ -50,7 +50,7 @@ What is green travels, what is red stays. A source you picked by hand always bea
 - Every few minutes while open: 1, 5 or 15, or never, chosen per device (5 by default).
 - 3 seconds after you change something that syncs, at most once a minute while changes keep coming (a scan).
 - On desktop, a second after another device's file changes in the sync folder; on the web, when the browser is back online.
-- The native apps also send a change as you leave them, and sync through the gist only for now.
+- The native apps also send a change as you leave or close them, and sync through the gist only for now.
 
 Runs never overlap. A failed run keeps everything for the next one. GitHub limits writes per user across all your devices: when it asks to wait, the gist waits that long while a folder keeps syncing.
 

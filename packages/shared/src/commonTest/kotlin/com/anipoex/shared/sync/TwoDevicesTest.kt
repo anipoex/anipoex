@@ -75,6 +75,29 @@ class TwoDevicesTest {
   @AfterTest fun clean() = FileSystem.SYSTEM.deleteRecursively(folder, mustExist = false)
 
   @Test
+  fun anEmptySectionIsNoRemoval() = runTest {
+    put("settings", "old", """{"localCatalog":{"value":{},"updatedAt":0}}""")
+    val phone = Device("phone", this).started()
+    phone.sync()
+    now += 1_000
+    val before = web.asked.count { it.method == "PATCH" }
+    phone.sync()
+    assertEquals(section("""{"value":{},"updatedAt":0}"""), records("settings", "phone")["localCatalog"])
+    assertEquals(before, web.asked.count { it.method == "PATCH" })
+  }
+
+  @Test
+  fun aSectionRemovedElsewhereStaysRemoved() = runTest {
+    val phone = Device("phone", this).started()
+    phone.settings.patch("theme", section("""{"mode":"dark"}"""))
+    phone.sync()
+    put("settings", "old", """{"theme":{"updatedAt":5000,"deletedAt":5000}}""")
+    now = 6_000
+    repeat(2) { phone.sync() }
+    assertEquals(section("""{"updatedAt":5000,"deletedAt":5000}"""), records("settings", "phone")["theme"])
+  }
+
+  @Test
   fun twoDevicesEndWithTheSame() = runTest {
     val phone = Device("phone", this).started()
     val mac = Device("mac", this).started()
