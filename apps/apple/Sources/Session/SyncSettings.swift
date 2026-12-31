@@ -119,7 +119,7 @@ private struct FolderRow: View {
       leaving: SyncKt.stoppingFolder(), leave: { _ = sync.stopFolder() }
     ) {
       // As wide as the avatar above it, so the names line up.
-      Image(systemName: "folder").foregroundStyle(.secondary).frame(width: 40).accessibilityHidden(true)
+      Image(systemName: "folder").foregroundStyle(.secondary).frame(width: 40).accessibilityLabel("Folder")
     } extra: {
     } actions: { ask in
       Button("Sync now", systemImage: "arrow.clockwise") { _ = sync.now() }.disabled(folder.busy)

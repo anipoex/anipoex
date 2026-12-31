@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import okio.FileNotFoundException
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
@@ -25,6 +26,7 @@ internal class FakeFolder : SharedFolder {
   val asked = mutableListOf<String>()
   /** How many of the next calls fail. */
   var failures = 0
+  var readOnly = false
 
   /** Another device's, or another app's. */
   fun put(name: String, text: String) {
@@ -49,6 +51,7 @@ internal class FakeFolder : SharedFolder {
 
   override fun write(name: String, text: String) {
     ask("write $name")
+    check(!readOnly)
     put(name, text)
   }
 
@@ -160,6 +163,30 @@ class FolderTargetTest {
     assertFailsWith<SyncProblem> { target.list() }
     assertFailsWith<SyncProblem> { target.write(mapOf(a to "1")) }
     assertEquals(false, FileSystem.SYSTEM.exists(path / "gone"))
+  }
+
+  /** As Windows says of a file another app holds. */
+  @Test
+  fun aFileThatCantBeOpenedIsNotAGoneOne() = runTest {
+    val held =
+      object : ForwardingFileSystem(FileSystem.SYSTEM) {
+        override fun source(file: Path) = throw FileNotFoundException("In use")
+      }
+    target(PathFolder(path, FileSystem.SYSTEM)).write(mapOf(a to "1"))
+    assertFailsWith<SyncProblem> { target(PathFolder(path, held)).read(a) }
+    assertNull(target(PathFolder(path, held)).read(b))
+  }
+
+  @Test
+  fun aSubfolderThatCantBeOpenedIsNotAnEmptyOne() = runTest {
+    val held =
+      object : ForwardingFileSystem(FileSystem.SYSTEM) {
+        override fun list(dir: Path) = if (dir.name == "sync") throw IOException("Denied") else super.list(dir)
+
+        override fun listOrNull(dir: Path) = if (dir.name == "sync") null else super.listOrNull(dir)
+      }
+    target(PathFolder(path, FileSystem.SYSTEM)).write(mapOf(a to "1"))
+    assertFailsWith<SyncProblem> { target(PathFolder(path, held)).list() }
   }
 
   @Test

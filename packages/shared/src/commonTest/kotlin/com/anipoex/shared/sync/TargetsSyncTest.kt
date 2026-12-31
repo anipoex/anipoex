@@ -819,4 +819,100 @@ class TargetsSyncTest {
     phone.inFolder()
     assertEquals(section("""{"repos":${repos("ba")}}"""), phone.settings.section("extensions"))
   }
+
+  private fun repos(names: String) =
+    section("""{"repos":${names.map { """{"baseUrl":"https://example.org/$it","name":"$it"}""" }}}""")
+
+  private fun Device.keepRepos(names: String) = settings.patch("extensions", repos(names))
+
+  @Test
+  fun aRemovedRepositoryStaysOutWhenTheSameFolderIsChosenAgain() = runTest {
+    val phone = Device(this)
+    phone.keepRepos("ab")
+    phone.inFolder()
+    delay(1.minutes)
+    phone.keepRepos("a")
+    settle()
+    phone.inFolder()
+    assertEquals(repos("a"), phone.settings.section("extensions"))
+  }
+
+  @Test
+  fun aFolderThatCantBeWrittenJoinsOnlyOnce() = runTest {
+    val mac = Device(this, "Mac")
+    mac.keepRepos("ab")
+    mac.inFolder()
+    delay(1.days)
+    shared.readOnly = true
+    val phone = Device(this)
+    phone.keepRepos("b")
+    settle()
+    phone.inFolder()
+    assertEquals("The folder can't be written to", phone.state.folder?.problem)
+    assertEquals(repos("ba"), phone.settings.section("extensions"))
+    phone.keepRepos("b")
+    settle()
+    phone.sync.now().join()
+    assertEquals(repos("b"), phone.settings.section("extensions"))
+    val again = phone.relaunched()
+    again.sync.now().join()
+    assertEquals(repos("b"), again.settings.section("extensions"))
+  }
+
+  @Test
+  fun aFirstMergeCutShortIsStillTheFirstAfterARelaunch() = runTest {
+    val mac = Device(this, "Mac")
+    mac.keepRepos("ab")
+    mac.inFolder("Other")
+    delay(1.days)
+    val phone = Device(this)
+    phone.keepRepos("bc")
+    phone.inFolder()
+    cloud.open("Other").failures = 1
+    phone.inFolder("Other")
+    assertNull(phone.state.folder?.lastSync)
+    phone.relaunched().sync.now().join()
+    assertEquals(repos("bca"), phone.settings.section("extensions"))
+  }
+
+  @Test
+  fun aFirstMergeWithAnotherGistCutShortIsStillTheFirst() = runTest {
+    val phone = Device(this)
+    phone.keepRepos("bc")
+    phone.connected()
+    delay(1.minutes)
+    web.gists.clear()
+    web.gist("other", "anipoex-manifest.json" to "{}")
+    val mac = Device(this, "Mac")
+    mac.keepRepos("ab")
+    mac.connected()
+    web.answer = { if (phone.state.connecting == null) HttpAnswer(500, emptyMap(), "") else null }
+    phone.connected()
+    assertNull(phone.state.lastSync)
+    web.answer = { null }
+    phone.relaunched().sync.now().join()
+    assertEquals(repos("abc"), phone.settings.section("extensions"))
+  }
+
+  @Test
+  fun aFolderThatFailedIsTriedAgainEachMinute() = runTest {
+    val phone = Device(this).inFolder()
+    phone.sync.every(0)
+    shared.failures = 1
+    phone.sync.now().join()
+    assertNotNull(phone.state.folder?.problem)
+    delay(1.minutes + 1.seconds)
+    assertNull(phone.state.folder?.problem)
+    shared.asked.clear()
+    delay(5.minutes)
+    assertEquals(emptyList(), shared.asked)
+  }
+
+  @Test
+  fun onlyTheGistWaitsForAConnection() = runTest {
+    val phone = Device(this).inFolder()
+    assertFalse("connection" in phone.state.moments)
+    phone.connected()
+    assertContains(phone.state.moments, "When the connection comes back")
+  }
 }

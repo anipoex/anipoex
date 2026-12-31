@@ -120,7 +120,7 @@ data class SyncState(
         listOfNotNull(
           "When the app opens or comes back",
           "A few seconds after a change",
-          "When the connection comes back",
+          "When the connection comes back".takeIf { account != null || folder == null },
           "When a file in the folder changes".takeIf { watches && folder != null },
           "Every $minutes min while it's open".takeIf { minutes > 0 },
         )

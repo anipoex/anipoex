@@ -48,8 +48,8 @@ private val PAUSE = 3.seconds
 /** GitHub limits the writes of a user, and every device shares that limit. */
 private val GAP = 1.minutes
 
-/** There is no news of a connection that returns: it is tried again. */
-private val OFFLINE_RETRY = 1.minutes
+/** There is no news of a connection or a folder that returns: it is tried again. */
+private val RETRY = 1.minutes
 
 private const val FAILED = "The sync failed"
 
@@ -61,6 +61,8 @@ private class Last(
   val lastSync: Long? = null,
   val devices: List<SyncDevice> = emptyList(),
   val folderSync: Long? = null,
+  val gistJoined: Boolean = false,
+  val folderJoined: Boolean = false,
 )
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -96,6 +98,9 @@ internal class TargetsSync(
   private var gist: GistTarget? = null
   private val folder = MutableStateFlow<FolderTarget?>(null)
 
+  /** Those whose first merge happened, even when its files couldn't be written. */
+  private val joined = mutableSetOf<SyncTarget?>()
+
   /** As its files say; the state has how they are shown. */
   private var devices = emptyList<SyncDevice>()
 
@@ -121,6 +126,8 @@ internal class TargetsSync(
       else gist = target(token, known.gistId)
     }
     chosenFolder()?.let { open(it, last.folderSync) }
+    if (last.gistJoined) joined += gist
+    if (last.folderJoined) joined += folder.value
     if (state.value.connected) {
       mutableState.update { it.copy(devices = devices.shown()) }
       now()
@@ -133,7 +140,7 @@ internal class TargetsSync(
     }
     scope.launch {
       combine(state, inFront, offline) { state, front, offline ->
-        val every = if (offline) OFFLINE_RETRY else state.minutes.minutes
+        val every = if (offline || state.folder?.problem != null) RETRY else state.minutes.minutes
         every.takeIf { front && state.connected && it.isPositive() }
       }.distinctUntilChanged().collectLatest { every ->
         while (every != null) {
@@ -243,7 +250,11 @@ internal class TargetsSync(
   }
 
   private suspend fun merge(target: SyncTarget, first: Boolean): Outcome {
-    val outcome = tables.sync(target, first)
+    val outcome =
+      tables.sync(target, first && target !in joined) {
+        joined += target
+        keep(devices)
+      }
     if (first) {
       val others = outcome.devices.count { it.id != me.id }
       val merged = "Merged with ${plural(others, "device")} · ${plural(outcome.pulled, "change")}"
@@ -291,6 +302,7 @@ internal class TargetsSync(
     gist = target(token, found.gistId)
     pausedUntil = 0
     mutableState.update { it.copy(connecting = null, problem = null, revoked = false) }
+    keep(devices)
     now()
   }
 
@@ -330,6 +342,7 @@ internal class TargetsSync(
         val last = chosenFolder()
         choose(JsonPrimitive(location))
         open(location, null)
+        keep(devices)
         if (last != null) folders.close(last, next = location)
       }
       now().join()
@@ -418,7 +431,9 @@ internal class TargetsSync(
   private fun keep(devices: List<SyncDevice>) {
     this.devices = devices
     mutableState.update { it.copy(devices = devices.shown()) }
-    val last = state.value.let { Last(it.lastSync, devices, it.folder?.lastSync) }
+    val last = state.value.let { 
+        Last(it.lastSync, devices, it.folder?.lastSync, gist in joined, folder.value in joined)
+      }
     saved.write(STATE, json.encodeToString(last))
   }
 

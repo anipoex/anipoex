@@ -25,22 +25,28 @@ internal class SyncTables(
   private val me: ThisDevice,
   private val clock: () -> Long,
 ) {
-  /** The [first] one joins what a table can. */
-  suspend fun sync(target: SyncTarget, first: Boolean = false): Outcome {
-    val names = target.list().filter(::isSyncFile)
+  /**
+   * The [first] one joins what a table can, unless this device's file is there:
+   * what that has and this device doesn't was removed. Then it calls [joined].
+   */
+  suspend fun sync(target: SyncTarget, first: Boolean = false, joined: () -> Unit = {}): Outcome {
+    val known = tables.map { it.name }
+    // All before any merge, so that one that can't be read leaves nothing half done.
+    val read = target.list().filter { isSyncFile(it) && tableOf(it) in known }.associateWith { target.read(it) }
     val devices = mutableMapOf<String, SyncDevice>()
     val out = mutableMapOf<String, String>()
     var pulled = 0
     for (table in tables) {
       val own = syncFileName(table.name, me.id)
-      val texts = names.filter { tableOf(it) == table.name }.associateWith { target.read(it) }
+      val texts = read.filterKeys { tableOf(it) == table.name }
       val files = withContext(stamps.worker) { texts.values.mapNotNull { it?.let { readSyncFile(it, table.name) } } }
-      val (changed, mine) = merge(table, files, first)
+      val (changed, mine) = merge(table, files, first && files.none { it.device == me.id })
       for (file in files.filter { it.device != me.id } + mine) devices[file.device] = file.seen(devices[file.device])
       val text = withContext(stamps.worker) { mine.text() }
       pulled += changed
       if (text != texts[own]) out[own] = text
     }
+    if (first) joined()
     target.write(out)
     return Outcome(pulled, devices.values.toList())
   }

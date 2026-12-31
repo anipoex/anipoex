@@ -50,6 +50,15 @@ class BookmarkedFoldersTest {
   }
 
   @Test
+  fun aFolderMovedInUseIsStillFound() {
+    val folder = BookmarkedFolders.open(location())
+    folder.write(name, "1")
+    disk.atomicMove(path, base / "Moved")
+    assertEquals(listOf(name), folder.list().map { it.name })
+    assertEquals("1", folder.read(name))
+  }
+
+  @Test
   fun aFolderThatIsGoneFailsOnlyWhenUsed() {
     val location = location()
     disk.deleteRecursively(path)

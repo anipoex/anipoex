@@ -153,7 +153,7 @@ private fun Folder(folder: SyncFolder, sync: Sync, pickFolder: () -> Unit) {
     headlineContent = { Text(folder.name) },
     Modifier.clickable(onClickLabel = "Actions", role = Role.Button) { menu = true },
     supportingContent = { Status(folder.status(), failed = !folder.busy && folder.problem != null) },
-    leadingContent = { Icon(painterResource(Res.drawable.folder), null) },
+    leadingContent = { Icon(painterResource(Res.drawable.folder), "Folder") },
     trailingContent = {
       SyncNow(folder.busy, sync)
       ActionMenu(

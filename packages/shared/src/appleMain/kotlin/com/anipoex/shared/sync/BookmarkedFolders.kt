@@ -54,16 +54,32 @@ object BookmarkedFolders : Folders {
   override fun name(location: String) = location.substringBeforeLast('\n')
 }
 
-private class BookmarkedFolder(bookmark: String) : SharedFolder {
+private class BookmarkedFolder(private val bookmark: String) : SharedFolder {
   /** Its access stays open as long as the app. */
-  private val folder by lazy {
+  private var opened: NSURL? = null
+
+  private val folder: PathFolder
+    get() = PathFolder((opened ?: find()).path!!.toPath(), FileSystem.SYSTEM)
+
+  private fun find(): NSURL {
     val data = NSData.create(bookmark, 0u) ?: throw IOException("Not a bookmark")
     val url = attempt { NSURL.URLByResolvingBookmarkData(data, 0u, null, null, it) }
+    opened?.stopAccessingSecurityScopedResource()
     url.startAccessingSecurityScopedResource()
-    PathFolder(url.path!!.toPath(), FileSystem.SYSTEM)
+    return url.also { opened = it }
   }
 
-  override fun list() = folder.list().map { FolderFile(it.name.downloaded(), it.version) }
+  override fun list(): List<FolderFile> {
+    val files =
+      try {
+        folder.list()
+      } catch (_: IOException) {
+        // Moved while in use: its bookmark knows where.
+        find()
+        folder.list()
+      }
+    return files.map { FolderFile(it.name.downloaded(), it.version) }
+  }
 
   /** iCloud keeps one it hasn't downloaded as `.<name>.icloud`. */
   private fun String.downloaded() =

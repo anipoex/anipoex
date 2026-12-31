@@ -42,10 +42,12 @@ asks to wait, the gist isn't tried again until the time it gives (a few minutes 
 none), and a folder keeps syncing meanwhile.
 
 The native apps sync with the same gist and folder. They keep `{ lastSync, devices, folderSync }`
-(`folderSync`: when the folder last synced) and no hashes: each sync compares its file with the
+(`folderSync`: when the folder last synced), `gistJoined` and `folderJoined` (its first merge
+happened, even if this device's files couldn't be written) and no hashes: each sync compares its file with the
 one on the target. This device is among the devices
 from its first sync, a change is sent as the app leaves the screen or closes (it waits 5 seconds at most), and without a connection it
-tries again every minute, saying what waits ("Waiting for connection · 2 pins"). They can forget
+tries again every minute, saying what waits ("Waiting for connection · 2 pins"), as it does while the folder can't be
+used. They can forget
 a device of the earlier apps only when another device also has its records of the tables they
 don't use.
 
@@ -68,6 +70,6 @@ bookmark iOS gives for it keeps the access across launches; reads wait for iClou
 download a file, and, as on Android, the folder is read on the usual triggers. A plain
 browser doesn't offer folders. The folder is kept per device in
 [settings](settings.md) `device.folder`. The native apps on a computer look at the folder every
-5 seconds while in front instead of watching it, and on Apple systems a bookmark finds the
+5 seconds while open instead of watching it, and on Apple systems a bookmark finds the
 folder again after it is moved. Stopping takes this device's files out of it the
 same way disconnecting the gist does: only when another device's files carry every record.

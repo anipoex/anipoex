@@ -11,7 +11,7 @@ internal class PathFolder(private val folder: Path, private val disk: FileSystem
   override fun list(): List<FolderFile> {
     // Without its drive or its cloud app it isn't there: that is no empty folder.
     disk.list(folder)
-    return disk.listOrNull(files).orEmpty().map { path ->
+    return (if (disk.exists(files)) disk.list(files) else emptyList()).map { path ->
       val about = disk.metadataOrNull(path)
       FolderFile(path.name, about?.lastModifiedAtMillis?.let { "$it:${about.size}" })
     }
@@ -20,7 +20,9 @@ internal class PathFolder(private val folder: Path, private val disk: FileSystem
   override fun read(name: String): String? =
     try {
       disk.read(files / name) { readUtf8() }
-    } catch (_: FileNotFoundException) {
+    } catch (failed: FileNotFoundException) {
+      // Windows also says it of one another app holds.
+      if (disk.exists(files / name)) throw failed
       null
     }
 

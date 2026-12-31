@@ -15,8 +15,10 @@ class DocumentFolders(context: Context) : Folders {
 
   override fun keep(picked: String): String {
     val tree = Uri.parse(picked)
+    // Before its access is kept: one that fails here is never let go.
+    val name = files.nameOf(documentOf(tree)) ?: "Folder"
     files.takePersistableUriPermission(tree, ACCESS)
-    return "${files.nameOf(documentOf(tree)) ?: "Folder"}\n$tree"
+    return "$name\n$tree"
   }
 
   override fun open(location: String): SharedFolder = DocumentFolder(files, treeOf(location))
