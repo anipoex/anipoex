@@ -13,6 +13,8 @@ const val SYNC_NOTE = "Settings, sources and scans sync across your devices."
 /** Over [SyncState.moments]. */
 const val SYNC_HELP = "When it syncs"
 
+const val SYNC_FOLDER_FAILED = "Couldn't use that folder. Choose another one."
+
 const val SYNC_MINUTES_NOTE = "How often an open app looks for changes"
 
 /** Between looks for changes while the app is open; 0 is never. */

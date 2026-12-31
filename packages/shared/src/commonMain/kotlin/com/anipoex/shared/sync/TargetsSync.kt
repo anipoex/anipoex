@@ -95,8 +95,6 @@ internal class TargetsSync(
   private var account: GitHubAccount? = read(ACCOUNT)
   private var gist: GistTarget? = null
   private val folder = MutableStateFlow<FolderTarget?>(null)
-  private val targets
-    get() = listOfNotNull(gist, folder.value)
 
   /** As its files say; the state has how they are shown. */
   private var devices = emptyList<SyncDevice>()
@@ -164,7 +162,7 @@ internal class TargetsSync(
 
   /** What changes during the wait goes along; what changes in a sync is one more. */
   private suspend fun changed() {
-    if (targets.isEmpty() || stamps.changes.value == sent) return
+    if (!state.value.connected || stamps.changes.value == sent) return
     // Only GitHub has a limit.
     delay(if (gist == null) PAUSE else maxOf(PAUSE, (lastRun - clock()).milliseconds + GAP))
     if (stamps.changes.value != sent) now().join()
@@ -195,7 +193,7 @@ internal class TargetsSync(
       gist?.let { gist -> syncGist(gist)?.let { put(gist, it) } }
       folder.value?.let { folder -> syncFolder(folder)?.let { put(folder, it) } }
     }
-    val all = outcomes.size == targets.size
+    val all = outcomes.keys.areAll()
     if (all) sent = changes
     if (outcomes.isNotEmpty()) {
       // One that failed keeps those last seen, or they would leave the list.
@@ -204,6 +202,9 @@ internal class TargetsSync(
     }
     return outcomes.keys
   }
+
+  /** An account whose sign-in was lost counts too. */
+  private fun Set<SyncTarget>.areAll() = size == listOfNotNull(account, folder.value).size
 
   private suspend fun syncGist(gist: SyncTarget): Outcome? {
     if (clock() < pausedUntil) return null
@@ -323,7 +324,7 @@ internal class TargetsSync(
           } catch (cancelled: CancellationException) {
             throw cancelled
           } catch (_: Exception) {
-            mutableSaid.tryEmit("Couldn't use that folder. Choose another one.")
+            mutableSaid.tryEmit(SYNC_FOLDER_FAILED)
             return@launch
           }
         val last = chosenFolder()
@@ -343,7 +344,7 @@ internal class TargetsSync(
         choose(JsonNull)
         folders.close(location)
         mutableState.update { it.copy(folder = null) }
-        keep(if (gist == null) emptyList() else devices)
+        keep(if (account == null) emptyList() else devices)
         mutableSaid.tryEmit("Stopped syncing through the folder · this device's files $files")
       }
     }
@@ -377,7 +378,7 @@ internal class TargetsSync(
     scope.launch {
       turn.withLock {
         val landed = sync()
-        if (targets.isNotEmpty() && targets.all { it in landed && retired(device.id, it) == true }) {
+        if (landed.areAll() && landed.all { retired(device.id, it) == true }) {
           keep(devices.filter { it.id != device.id })
           mutableSaid.tryEmit("Forgot ${device.title}")
         } else {

@@ -748,6 +748,20 @@ class TargetsSyncTest {
   }
 
   @Test
+  fun aLostSignInKeepsTheDevicesOfTheGist() = runTest {
+    Device(this, "PC").connected()
+    val phone = Device(this).connected()
+    phone.tokens.token = null
+    val again = phone.relaunched().inFolder()
+    assertEquals(setOf("Phone", "PC"), again.state.devices.map { it.title }.toSet())
+    again.sync.forget(again.state.devices.single { it.title == "PC" }).join()
+    settle()
+    assertContains(again.said.last(), "PC stays until")
+    again.sync.stopFolder().join()
+    assertContains(again.state.devices.map { it.title }, "PC")
+  }
+
+  @Test
   fun aDeviceOffOnlyOneIsntForgotten() = runTest {
     Device(this, "Mac").inFolder().connected()
     val phone = Device(this).inFolder().connected()
