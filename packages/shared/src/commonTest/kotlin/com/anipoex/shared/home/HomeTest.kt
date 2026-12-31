@@ -42,9 +42,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -52,9 +54,11 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
@@ -89,12 +93,13 @@ class HomeTest {
 
   private var lists: () -> HttpResponse = { library(group("Reading", false, entry(1))) }
   private var detail = page()
+  private var who: () -> HttpResponse = { viewer() }
   private var answers: suspend (SectionId) -> HttpResponse = ::usual
 
   private val aniList =
     FakeAniList {
       when (it) {
-        "Viewer" -> viewer()
+        "Viewer" -> who()
         "Library" -> lists()
         "MangaDetail" -> detail
         "SaveTracking" -> offline()
@@ -142,6 +147,7 @@ class HomeTest {
     val session: Session,
     val library: AniListLibrary,
     val details: Details,
+    val readNext: ReadNext,
     private val running: Job,
   ) {
     suspend fun settled() = home.state.first { state ->
@@ -168,12 +174,18 @@ class HomeTest {
         client, session, library, layouts, continues, readNext, flowOf(emptyList()), saved, inside,
         { listed = listed + it },
       ) { now }
-    return App(home, session, library, details, running)
+    return App(home, session, library, details, readNext, running)
   }
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 10.seconds, testBody = body)
 
   private suspend fun settle() = withContext(Dispatchers.Default) { delay(60) }
+
+  /** So many were asked for, and no more follow. */
+  private suspend fun settled(asked: Int) {
+    asks.first { it.size >= asked }
+    settle()
+  }
 
   private fun only(vararg sections: SectionId) {
     layouts.state.value.order.forEach { if ((it in layouts.state.value.on) != (it in sections)) layouts.toggle(it) }
@@ -211,9 +223,9 @@ class HomeTest {
     only(Following, Global)
     val app = open()
     app.home.opened()
-    app.session.state.first { app.session.viewer != null }
-    val rows = app.settled().the<HomeSection.Activities>(Following).items
-    assertEquals(listOf(1, 3), rows.map { it.id })
+    val rows =
+      app.home.state.map { (it.sections.firstOrNull() as? HomeSection.Activities)?.items.orEmpty() }
+        .first { rows -> rows.map { it.id } == listOf(1, 3) }
     val (read, planned) = rows
     assertEquals("User 50" to "read chapter 12 of", read.user to read.action)
     assertEquals(101 to "Manga 101", read.manga to read.title)
@@ -346,6 +358,23 @@ class HomeTest {
     assertEquals(emptyList(), asked)
   }
 
+  /** The search asks for them on its own when Home doesn't show them. */
+  @Test
+  fun suggestionsAskedForAgainAreNotTheLastOnes() = test {
+    detail = recommended(node(50, 5), node(51, 9))
+    val app = open()
+    app.library.state.first { it.lists.isNotEmpty() }
+    app.details.open(1)
+    app.details.state.first { !it.loading }
+    suspend fun found() = app.readNext.suggestions.filterNotNull().first().map { it.manga.work.id }
+    assertEquals(listOf(51, 50), found())
+    // Nobody listens: the last ones go.
+    while (app.readNext.suggestions.value != null) settle()
+    app.library.plan(51)
+    app.library.state.first { app.library.tracking(51) != null }
+    assertEquals(listOf(50), found())
+  }
+
   private fun reads(vararg ago: Int) =
     json(
       200,
@@ -418,16 +447,16 @@ class HomeTest {
     assertEquals(2, asked.size)
     now += 11.minutes
     app.home.opened()
-    settle()
+    settled(3)
     assertEquals(listOf(Following), asked.drop(2))
     now += 13.hours
     app.home.opened()
-    settle()
+    settled(5)
     assertEquals(setOf(Trending, Following), asked.drop(3).toSet())
     // A clock set back would keep them fresh for days.
     now -= 48.hours
     app.home.opened()
-    settle()
+    settled(7)
     assertEquals(7, asked.size)
   }
 
@@ -478,7 +507,7 @@ class HomeTest {
     only(Trending, Genres, Following, Releasing, New)
     val app = open()
     app.home.opened()
-    settle()
+    settled(3)
     assertEquals(setOf(Trending, Genres, Following), asked.toSet())
     assertEquals(3, asked.size)
     assertTrue(app.home.state.value.sections.all { it is HomeSection.Waiting })
@@ -516,13 +545,16 @@ class HomeTest {
     only(Trending, Genres, Following, Releasing, New)
     val app = open()
     app.home.opened()
-    settle()
+    settled(3)
     val late = MutableStateFlow(emptyList<Long>())
     gates.getValue(Trending).complete(limited())
     answers = {
       late.update { it + testScheduler.currentTime }
       usual(it)
     }
+    // The refusal comes first. Holding the thread keeps the test's clock from going on.
+    val since = TimeSource.Monotonic.markNow()
+    while (since.elapsedNow() < 60.milliseconds) {}
     gates.getValue(Genres).complete(usual(Genres))
     gates.getValue(Following).complete(usual(Following))
     app.settled()
@@ -540,12 +572,23 @@ class HomeTest {
     assertEquals(emptyList(), app.home.state.value.sections)
     // Coming back at once doesn't insist; a minute later it does.
     app.home.opened()
-    settle()
+    settled(2)
     assertEquals(2, asked.size)
     now += 61.seconds
     app.home.opened()
-    settle()
+    settled(4)
     assertEquals(4, asked.size)
+  }
+
+  /** Its reads are asked for by the viewer, who isn't known yet. */
+  @Test
+  fun theReadingCardDoesNotWaitForAViewerWhoNeverCame() = test {
+    who = { offline() }
+    answers = { offline() }
+    only(SectionId.Reading, Trending)
+    val app = open()
+    app.home.opened()
+    app.home.state.first { it.failed && it.sections.isEmpty() }
   }
 
   @Test
@@ -567,6 +610,29 @@ class HomeTest {
     val state = app.home.state.first { !it.retrying }
     assertFalse(state.failed)
     assertEquals(2, state.sections.size)
+  }
+
+  @Test
+  fun tryAgainWaitsForWhatWasAlreadyAsked() = test {
+    answers = { offline() }
+    only(Trending, Genres)
+    val app = open()
+    app.home.opened()
+    app.home.state.first { it.failed }
+    val gate = CompletableDeferred<Unit>()
+    answers = {
+      gate.await()
+      usual(it)
+    }
+    now += 61.seconds
+    app.home.opened()
+    settled(4)
+    app.home.retry()
+    settle()
+    assertTrue(app.home.state.value.retrying)
+    gate.complete(Unit)
+    assertEquals(2, app.home.state.first { !it.retrying }.sections.size)
+    assertEquals(4, asked.size)
   }
 
   /** Not worth a word while something else shows. */

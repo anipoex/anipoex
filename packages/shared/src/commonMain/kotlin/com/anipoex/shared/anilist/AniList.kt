@@ -81,6 +81,7 @@ import com.apollographql.cache.normalized.api.NormalizedCacheFactory
 import com.apollographql.cache.normalized.apolloStore
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
+import com.apollographql.cache.normalized.options.cacheMissesAsException
 import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -118,7 +119,8 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
   suspend fun library(token: String, user: Int): Collection =
     ask(LibraryQuery(user), token).read() ?: throw DefaultApolloException("AniList did not return the lists")
 
-  suspend fun knownLibrary(user: Int): Collection? = known(LibraryQuery(user))?.read()
+  /** Even one kept before the app asked for some field: without its lists, no change could be saved offline. */
+  suspend fun knownLibrary(user: Int): Collection? = known(LibraryQuery(user), whole = false)?.read()
 
   suspend fun knownWork(manga: Int): Work? = known(KnownMangaQuery(manga))?.Media?.mangaWork?.work()
 
@@ -318,8 +320,9 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
     return response.data ?: throw NoDataException(null)
   }
 
-  private suspend fun <D : Query.Data> known(query: Query<D>): D? =
-    client.query(query).fetchPolicy(FetchPolicy.CacheOnly).execute().data
+  /** Not [whole], a field the cache lacks is null. */
+  private suspend fun <D : Query.Data> known(query: Query<D>, whole: Boolean = true): D? =
+    client.query(query).fetchPolicy(FetchPolicy.CacheOnly).cacheMissesAsException(whole).execute().data
 }
 
 /** Every thread about a manga is in it, beside its manga. */

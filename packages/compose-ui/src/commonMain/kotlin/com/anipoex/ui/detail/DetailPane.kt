@@ -226,8 +226,9 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
             card,
             { onChange(panes.opened(it)) },
             {
-              model.library.plan(it.id)
-              model.tell("Added to Planning") { model.library.unplan(it.id) }
+              model.library.plan(it.id)?.let { _ ->
+                model.tell("Added to Planning") { model.library.unplan(it.id) }
+              }
             },
           ) {
             model.sequels.hide(it.id)

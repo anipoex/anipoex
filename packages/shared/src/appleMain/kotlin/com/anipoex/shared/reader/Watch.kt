@@ -33,6 +33,8 @@ fun Reader.reload(onDone: (Boolean) -> Unit) {
   MainScope().launch { onDone(reload()) }
 }
 
-fun Reader.open(manga: Int, chapter: String, onDone: (Boolean) -> Unit) {
-  MainScope().launch { onDone(open(manga, chapter)) }
+/** What it returns gives up the wait. */
+fun Reader.open(manga: Int, chapter: String, onDone: (Boolean) -> Unit): () -> Unit {
+  val opening = MainScope().launch { onDone(open(manga, chapter)) }
+  return { opening.cancel() }
 }

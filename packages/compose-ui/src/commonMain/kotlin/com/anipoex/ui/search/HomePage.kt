@@ -67,7 +67,7 @@ internal class SearchModel(
   val added: Flow<Pair<Said, () -> Unit>> = mutableAdded
 
   fun add(manga: Int) {
-    library.plan(manga)
+    library.plan(manga) ?: return
     tell("Added to Planning") { library.unplan(manga) }
   }
 

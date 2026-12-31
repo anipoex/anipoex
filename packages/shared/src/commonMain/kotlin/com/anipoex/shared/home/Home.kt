@@ -203,6 +203,8 @@ internal class AniListHome(
           SectionId.Seasons -> own.seasons?.ifEmpty { null }?.let(HomeSection::Seasons)
           SectionId.Because -> readNext(feed, lists, own.suggestions)
           SectionId.Planning -> planning(lists)
+          // Without the viewer's id it was never asked for.
+          SectionId.Reading -> if (session.viewer == null && lists.failed) null else feed.section(it)
           in FEED -> feed.section(it)
           else -> null
         }

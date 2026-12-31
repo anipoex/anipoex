@@ -75,7 +75,7 @@ final class LibraryModel: Searchable {
   }
 
   func plan(_ manga: Int32) {
-    _ = PlanningKt.plan(library, manga: manga)
+    guard PlanningKt.plan(library, manga: manga) != nil else { return }
     tell("Added to Planning") { [library] in _ = PlanningKt.unplan(library, manga: manga) }
   }
 

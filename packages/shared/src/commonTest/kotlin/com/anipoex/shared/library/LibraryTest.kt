@@ -125,6 +125,17 @@ class LibraryTest {
     assertEquals("custom:abcd", custom.last().key)
   }
 
+  /** One kept by a version that asked for less. */
+  @Test
+  fun showsALibraryThatLacksANewField() = runTest {
+    open().settled()
+    device.forgets("extraLarge")
+    answer = { offline() }
+    val app = open()
+    app.settled()
+    assertEquals(2, app.count("CURRENT"))
+  }
+
   @Test
   fun showsTheLastLibraryOffline() = runTest {
     open().settled()

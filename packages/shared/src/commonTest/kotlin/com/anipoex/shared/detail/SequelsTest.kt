@@ -17,6 +17,7 @@ import com.anipoex.shared.session.Session
 import com.anipoex.shared.sources.Exclusion
 import com.anipoex.shared.sources.Probe
 import com.anipoex.shared.sources.Reason
+import com.anipoex.shared.sources.Season
 import com.anipoex.shared.sources.SourceStore
 import com.anipoex.shared.sources.SourcesSetup
 import com.anipoex.shared.tracking.ListStatus
@@ -274,6 +275,18 @@ class SequelsTest : SourcesSetup() {
     // Listed, there is nothing left to hide.
     app.library.save(2, TrackingForm(), TrackingForm(status = ListStatus.Planning))
     assertEquals(listOf(2, 3), app.sequels.state.first { it.hidden == null }.card?.rows?.map { it.id })
+  }
+
+  @Test
+  fun theOpenPageAsksForItsSequelOnce() = test {
+    related[1] = sequel(2)
+    val app = app()
+    app.reaches(1, 52)
+    app.store.keepSeason(1, Chain(Season(chapters = 40, sequel = true)))
+    val states = app.sequels.state.stateIn(backgroundScope)
+    app.details.open(1)
+    states.first { it.card != null }
+    assertEquals(listOf("MangaDetail" to 1), questions.value)
   }
 
   @Test

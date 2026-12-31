@@ -4,7 +4,10 @@ import com.apollographql.apollo.api.http.HttpRequest
 import com.apollographql.apollo.api.http.HttpResponse
 import com.apollographql.apollo.exception.ApolloNetworkException
 import com.apollographql.apollo.network.http.HttpEngine
+import com.apollographql.cache.normalized.api.CacheHeaders
+import com.apollographql.cache.normalized.api.DefaultRecordMerger
 import com.apollographql.cache.normalized.api.NormalizedCacheFactory
+import com.apollographql.cache.normalized.api.Record
 import com.apollographql.cache.normalized.memory.MemoryCacheFactory
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.sync.Mutex
@@ -52,6 +55,15 @@ internal class Device : NormalizedCacheFactory() {
   private val cache = MemoryCacheFactory().create()
 
   override fun create() = cache
+
+  /** As if [field] had never been asked for. */
+  suspend fun forgets(field: String) {
+    fun Map<*, *>.without(): Map<String, Any?> =
+      entries.filter { it.key != field }.associate { (key, value) -> "$key" to ((value as? Map<*, *>)?.without() ?: value) }
+    val records = cache.dump().values.flatMap { it.values }.distinctBy { it.key }
+    cache.clearAll()
+    cache.merge(records.map { Record(it.key, it.fields.without()) }, CacheHeaders.NONE, DefaultRecordMerger)
+  }
 }
 
 internal fun json(status: Int, body: String) =

@@ -34,6 +34,7 @@ import com.anipoex.shared.home.ReadNextCard
 import com.anipoex.shared.home.ReadingCard
 import com.anipoex.shared.home.SavedHomeLayout
 import com.anipoex.shared.home.SectionId
+import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.search.SearchParams
@@ -146,6 +147,16 @@ class HomeSectionsTest {
       assertTrue(library.removed)
       onNodeWithContentDescription("Spoken 1, 214 agree").performClick()
       assertEquals(listOf(1), opened)
+    }
+  }
+
+  @Test
+  fun nothingIsAddedToListsThatDidNotLoad() {
+    library.state.value = LibraryState(failed = true)
+    val card = ReadNextCard(manga(1), "Top rated in 2026")
+    shows(FakeHome(HomeSection.ReadNext(listOf(card), SearchParams(), null))) {
+      onNodeWithContentDescription("Spoken 1, Top rated in 2026").assertExists()
+      onNodeWithText("Add to Planning").assertDoesNotExist()
     }
   }
 

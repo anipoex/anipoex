@@ -29,6 +29,7 @@ struct HomePage: View {
       HomeSections(app: app)
         .modifier(CatalogSearch(model: app.search))
         .onAppear { app.home.home.opened() }
+        .onDisappear { app.stopReading() }
     } else {
       EmptyPage(title: "Every manga on AniList", message: app.session.problem ?? "Sign in to search them.") {
         SignInButton(model: app.session, font: .app(.subheadline))

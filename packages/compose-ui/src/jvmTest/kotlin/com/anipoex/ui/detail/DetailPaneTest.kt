@@ -89,7 +89,7 @@ internal class OneManga(var form: TrackingForm?, scale: ScoreScale? = ScoreScale
   override fun save(manga: Int, before: TrackingForm, after: TrackingForm): Job? {
     form = after
     state.value = state.value.copy(revision = state.value.revision + 1)
-    return null
+    return Job()
   }
 
   override fun remove(manga: Int): Job? {

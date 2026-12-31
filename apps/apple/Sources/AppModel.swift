@@ -23,6 +23,8 @@ final class AppModel {
   /// Which page ⌘F and ⌘R are for.
   var page = Page.manga
 
+  private var opening: (() -> Void)?
+
   enum Page { case home, manga, extensions }
 
   init() {
@@ -60,11 +62,16 @@ final class AppModel {
   func read(_ card: ContinueCard) {
     let manga = card.manga.id
     guard let chapter = card.chapter else { return search.manga = manga }
-    WatchKt.open(reader.reader, manga: manga, chapter: chapter.id) { [self] opened in
-      // Another page was chosen meanwhile.
-      if page != .home { return reader.reader.close() }
+    stopReading()
+    opening = WatchKt.open(reader.reader, manga: manga, chapter: chapter.id) { [self] opened in
       if !opened.boolValue { search.manga = manga }
     }
+  }
+
+  /// Something else was opened while a Continue card was on its way.
+  func stopReading() {
+    opening?()
+    opening = nil
   }
 
   func refresh() async {

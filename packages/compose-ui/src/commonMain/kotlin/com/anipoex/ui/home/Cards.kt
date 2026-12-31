@@ -134,7 +134,7 @@ internal fun ContinueItem(card: ContinueCard, onRead: () -> Unit, onOpen: () -> 
 }
 
 @Composable
-internal fun ReadNextItem(card: ReadNextCard, onOpen: () -> Unit, onAdd: () -> Unit) {
+internal fun ReadNextItem(card: ReadNextCard, onOpen: () -> Unit, onAdd: (() -> Unit)?) {
   val colors = MaterialTheme.colorScheme
   val manga = card.manga
   val stats = manga.stats
@@ -173,13 +173,15 @@ internal fun ReadNextItem(card: ReadNextCard, onOpen: () -> Unit, onAdd: () -> U
         }
       }
     }
-    FilledTonalButton(
-      onAdd,
-      Modifier.padding(start = 88.dp, bottom = 8.dp).semantics {
-        contentDescription = "Add ${manga.title} to Planning"
-      },
-    ) {
-      Text("Add to Planning")
+    onAdd?.let {
+      FilledTonalButton(
+        it,
+        Modifier.padding(start = 88.dp, bottom = 8.dp).semantics {
+          contentDescription = "Add ${manga.title} to Planning"
+        },
+      ) {
+        Text("Add to Planning")
+      }
     }
   }
 }

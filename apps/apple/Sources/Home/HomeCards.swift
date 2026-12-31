@@ -57,6 +57,8 @@ struct ContinueItem: View {
 
 struct ReadNextItem: View {
   let card: ReadNextCard
+  /// Until the lists load, nothing can be added.
+  let adds: Bool
   let onOpen: () -> Void
   let onAdd: () -> Void
 
@@ -82,10 +84,15 @@ struct ReadNextItem: View {
       }
       .buttonStyle(.plain)
       .accessibilityLabel(card.spoken)
-      Button(app: "Add to Planning", font: .app(.subheadline, .medium)) { onAdd() }
-        .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small)
-        .accessibilityLabel("Add \(manga.title) to Planning")
-        .padding(.leading, 76)
+      if adds {
+        Button(app: "Add to Planning", font: .app(.subheadline, .medium)) { onAdd() }
+          .buttonStyle(.bordered).buttonBorderShape(.capsule)
+          #if os(macOS)
+            .controlSize(.small)
+          #endif
+          .accessibilityLabel("Add \(manga.title) to Planning")
+          .padding(.leading, 76)
+      }
     }
     .padding(12)
     .frame(width: 296)

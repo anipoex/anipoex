@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
 private const val PICKS = 10
@@ -159,8 +160,10 @@ internal class ReadNext(
     combine(library.state, details.filter { !it.loading }.map { it.manga }) { lists, page -> lists to page?.id }
       .conflate()
       .map { (lists, page) -> if (lists.loading) null else find(lists.scale, page) }
+      // Meanwhile, the account may be another.
+      .onStart { known.clear() }
       .flowOn(Dispatchers.Default)
-      .stateIn(scope, SharingStarted.WhileSubscribed(), null)
+      .stateIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
 
   /** [page] just came from AniList, maybe with others. */
   private suspend fun find(scale: ScoreScale?, page: Int?): List<Suggestion> {

@@ -21,7 +21,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 
 /** Each one filters and sorts the whole library again. */
-private val BETWEEN_CHANGES = 500.milliseconds
+internal val BETWEEN_CHANGES = 500.milliseconds
 
 /** What the sources say of a manga, by what is known of them. */
 internal data class News(

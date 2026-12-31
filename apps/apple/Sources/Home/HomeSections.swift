@@ -74,7 +74,7 @@ private struct SectionRow: View {
     case let it as HomeSectionReadNext:
       Rail(section: it.id, onMore: { app.search.ask(it.more) }, hint: it.hint, items: it.items, id: \.manga.id) {
         card in
-        ReadNextItem(card: card) {
+        ReadNextItem(card: card, adds: !app.library.state.lists.isEmpty) {
           open(card.manga.id)
         } onAdd: {
           app.library.plan(card.manga.id)

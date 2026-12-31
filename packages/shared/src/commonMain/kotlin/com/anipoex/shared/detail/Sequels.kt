@@ -4,11 +4,13 @@ import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.anilist.graphql.fragment.MangaPrequels
 import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.CardStats
+import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Publication
 import com.anipoex.shared.library.Work
 import com.anipoex.shared.library.item
 import com.anipoex.shared.session.Session
+import com.anipoex.shared.sources.BETWEEN_CHANGES
 import com.anipoex.shared.sources.Kept
 import com.anipoex.shared.sources.SourceStore
 import com.anipoex.shared.tracking.ListStatus
@@ -18,7 +20,9 @@ import kotlin.math.floor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -173,12 +177,15 @@ internal class SourceSequels(
   private data class Past(val manga: Int, val title: String, val start: Long?, val end: Int, val last: Int)
 
   private val open: Flow<Pair<Int?, List<NextSeason>>> =
-    combine(details.map { it.manga?.id }.distinctUntilChanged(), store.state) { manga, kept ->
+    combine(details.map { it.manga?.id to it.loading }.distinctUntilChanged(), store.state) { (manga, loading), kept ->
         val season = manga?.let(kept::season)
-        manga to season?.end?.let { Past(manga, "", season.start, it, kept.reach(manga)) }
+        Triple(manga, season?.end?.let { Past(manga, "", season.start, it, kept.reach(manga)) }, loading)
       }
       .distinctUntilChanged()
-      .mapLatest { (manga, past) -> manga to past?.let { follow(it, ::ask) }.orEmpty() }
+      // The page on its way brings the first one.
+      .mapLatest { (manga, past, loading) ->
+        manga to past?.let { follow(it, if (loading) aniList::knownPrequels else ::ask) }.orEmpty()
+      }
 
   override val state: StateFlow<SequelState> =
     combine(open, library.state, marks.changes) { (manga, seasons), _, _ ->
@@ -203,20 +210,25 @@ internal class SourceSequels(
   val suggested: Flow<List<SeasonCard>?> =
     combine(library.state, store.state, marks.changes, details) { lists, _, _, _ -> lists }
       .conflate()
-      .transform { lists ->
-        if (lists.loading) return@transform emit(null)
-        store.loaded()
-        val past = past()
-        emit(past.suggest())
-        val unknown =
-          past.filter { it.manga !in asked && aniList.knownPrequels(it.manga) == null }.take(ASKS - asked.size)
-        if (unknown.isEmpty()) return@transform
-        asked += unknown.map { it.manga }
-        unknown.forEach { ask(it.manga) }
-        emit(past.suggest())
+      .transform {
+        suggest(it)
+        // A scan changes the store with each answer.
+        delay(BETWEEN_CHANGES)
       }
       .distinctUntilChanged()
       .flowOn(Dispatchers.Default)
+
+  private suspend fun FlowCollector<List<SeasonCard>?>.suggest(lists: LibraryState) {
+    if (lists.loading) return emit(null)
+    store.loaded()
+    val past = past()
+    emit(past.suggest())
+    val unknown = past.filter { it.manga !in asked && aniList.knownPrequels(it.manga) == null }.take(ASKS - asked.size)
+    if (unknown.isEmpty()) return
+    asked += unknown.map { it.manga }
+    unknown.forEach { ask(it.manga) }
+    emit(past.suggest())
+  }
 
   private fun past(): List<Past> {
     val kept = store.state.value

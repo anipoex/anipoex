@@ -25,6 +25,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -108,7 +109,7 @@ internal class HomeFeed(
   private var account = child()
   private var token: String? = session.token
 
-  private var asking = mutableSetOf<SectionId>()
+  private var asking = MutableStateFlow(emptySet<SectionId>())
   private val failedAt = mutableMapOf<SectionId, Instant>()
   private var gate = Semaphore(AT_ONCE)
 
@@ -126,7 +127,7 @@ internal class HomeFeed(
     token = session.token
     account.cancel()
     account = child()
-    asking = mutableSetOf()
+    asking = MutableStateFlow(emptySet())
     failedAt.clear()
     hold = null
     gate = Semaphore(AT_ONCE)
@@ -145,6 +146,8 @@ internal class HomeFeed(
     val asked = check()
     account.launch {
       asked?.join()
+      // Some may have been asked for just before.
+      asking.first { it.isEmpty() }
       mutableState.update { it.copy(retrying = false) }
     }
   }
@@ -162,7 +165,7 @@ internal class HomeFeed(
     mutableState.update { it.copy(it.answers + (id to answer), it.failed - id) }
 
   private fun stale(id: SectionId): Boolean {
-    if (id in asking || failedAt[id]?.let { now() - it in Duration.ZERO..<RETRY } == true) return false
+    if (id in asking.value || failedAt[id]?.let { now() - it in Duration.ZERO..<RETRY } == true) return false
     val at = fetched()[id.key]?.let { (it as? JsonPrimitive)?.longOrNull } ?: return true
     // Below zero the clock was set back.
     val age = now() - Instant.fromEpochMilliseconds(at)
@@ -174,7 +177,8 @@ internal class HomeFeed(
   private suspend fun ask(id: SectionId) {
     // This account's: another one starts with its own.
     val asking = asking
-    if (!asking.add(id)) return
+    if (id in asking.value) return
+    asking.update { it + id }
     try {
       gate.withPermit {
         // Another one's refusal stops those still in line: they go when the wait ends.
@@ -192,7 +196,7 @@ internal class HomeFeed(
         mutableState.update { it.copy(failed = it.failed + id) }
       }
     } finally {
-      asking -= id
+      asking.update { it - id }
     }
   }
 

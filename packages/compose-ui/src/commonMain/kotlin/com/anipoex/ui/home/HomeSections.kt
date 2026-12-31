@@ -185,8 +185,11 @@ private fun Section(
             style = MaterialTheme.typography.bodyMedium,
           )
         }
+        val library by search.library.state.collectAsState()
+        // Until the lists load, nothing can be added.
+        val adds = library.lists.isNotEmpty()
         Rail(rail, section.items, { it.manga.id }) { card ->
-          ReadNextItem(card, { onOpen(card.manga.id) }) { search.add(card.manga.id) }
+          ReadNextItem(card, { onOpen(card.manga.id) }, if (adds) ({ search.add(card.manga.id) }) else null)
         }
       }
       is HomeSection.Mangas ->
