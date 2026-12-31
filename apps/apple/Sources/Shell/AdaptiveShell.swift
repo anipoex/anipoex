@@ -5,12 +5,16 @@ struct AdaptiveShell: View {
   let app: AppModel
   @State private var tab = Place.list("CURRENT")
   @State private var panes: Panes?
+  #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var width
+  #endif
 
   var body: some View {
     @Bindable var library = app.library
     @Bindable var community = app.community
     @Bindable var sources = app.sources
     @Bindable var extensions = app.extensions
+    @Bindable var sync = app.sync
     GeometryReader { window in
       let compact = PanesKt.isCompact(
         windowWidth: Int32(window.size.width), windowHeight: Int32(window.size.height))
@@ -23,7 +27,9 @@ struct AdaptiveShell: View {
           switch tab {
           case .home: Text("Home").pageTitle("Home")
           case .extensions: ExtensionsPage(model: app.extensions)
-          case .settings: SettingsPage(model: app.session, library: app.library, sources: app.sourceSettings).pageTitle("Settings")
+          case .settings:
+            SettingsPage(model: app.session, library: app.library, sources: app.sourceSettings, sync: app.sync)
+              .pageTitle("Settings")
           case .list(let key): manga(key, landscape: landscape, compact: compact)
           }
         }
@@ -38,7 +44,7 @@ struct AdaptiveShell: View {
           }
           .badge(Int(app.extensions.state.updates))
           Tab("Settings", systemImage: "gearshape", value: Place.settings) {
-            SettingsPage(model: app.session, library: app.library, sources: app.sourceSettings)
+            SettingsPage(model: app.session, library: app.library, sources: app.sourceSettings, sync: app.sync)
           }
         }
         .tabViewStyle(.sidebarAdaptable)
@@ -79,6 +85,11 @@ struct AdaptiveShell: View {
     .offsetSheet(app.sources, when: !sources.choosing)
     .sheet(isPresented: $library.managing) { ManageListsSheet(model: app.library) }
     .sheet(isPresented: $extensions.managing) { ReposSheet(model: app.extensions) }
+    .sheet(
+      isPresented: Binding(
+        get: { sync.state.connecting != nil }, set: { if !$0 { sync.sync.cancelConnect() } })
+    ) { ConnectSheet(model: sync) }
+    .modifier(UndoBar(said: $sync.said, bar: tabBar) {})
     // Here, as a change can fail long after its sheet closed.
     .tell($library.problem, when: !app.library.editing && !app.library.managing)
     .tell($library.scanProblem, when: !app.library.editing && !app.library.managing)
@@ -87,6 +98,15 @@ struct AdaptiveShell: View {
     .tell($extensions.problem, when: !extensions.managing)
     // Last, so that the sheets get it too.
     .font(.app(.body))
+  }
+
+  /// An iPad has its tabs at the top.
+  private var tabBar: CGFloat {
+    #if os(iOS)
+      width == .compact ? 56 : 0
+    #else
+      0
+    #endif
   }
 
   private var covered: Bool { panes?.covered ?? false }

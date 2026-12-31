@@ -186,6 +186,7 @@ struct MenuPicker<Value: Hashable, Choices: View>: View {
           }
           if let note { Text(note).font(.app(.footnote)).foregroundStyle(Color.secondary) }
         }
+        .multilineTextAlignment(.leading)
         .contentShape(.rect)
       }
     #endif

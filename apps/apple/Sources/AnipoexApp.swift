@@ -29,10 +29,16 @@ struct AnipoexApp: App {
       }
     #else
       WindowGroup { AdaptiveShell(app: app) }
-        .onChange(of: phase) { if phase == .active { opened() } }
+        .onChange(of: phase) {
+          if phase == .active { opened() }
+          if phase == .background { app.sync.left() }
+        }
     #endif
   }
 
   /// Back in front: the library asks again when its last answer is old.
-  private func opened() { _ = app.library.library.opened() }
+  private func opened() {
+    _ = app.library.library.opened()
+    app.sync.sync.cameBack()
+  }
 }

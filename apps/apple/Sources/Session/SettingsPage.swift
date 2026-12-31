@@ -6,6 +6,7 @@ struct SettingsPage: View {
   let model: SessionModel
   let library: LibraryModel
   let sources: SourceSettingsModel
+  let sync: SyncModel
 
   var body: some View {
     Form {
@@ -33,6 +34,7 @@ struct SettingsPage: View {
           }
         }
       }
+      SyncSettingsSections(model: sync)
       SourceSettingsSections(model: sources)
     }
     .formStyle(.grouped)

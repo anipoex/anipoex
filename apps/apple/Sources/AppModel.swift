@@ -1,6 +1,10 @@
 import Foundation
 import Shared
 
+#if os(iOS)
+  import UIKit
+#endif
+
 /// One per process, like the `Anipoex` it opens.
 @MainActor
 final class AppModel {
@@ -10,6 +14,7 @@ final class AppModel {
   let community: CommunityModel
   let sources: SourcesModel
   let sourceSettings: SourceSettingsModel
+  let sync: SyncModel
   let panes: SavedPanes
   let extensions: ExtensionsModel
   /// Which page ⌘F and ⌘R are for.
@@ -29,6 +34,7 @@ final class AppModel {
     community = CommunityModel(reviews: anipoex.reviews, threads: anipoex.threads, openThread: anipoex.openThread)
     sources = SourcesModel(sources: anipoex.sources)
     sourceSettings = SourceSettingsModel(settings: anipoex.sourceSettings)
+    sync = SyncModel(sync: anipoex.sync)
     panes = anipoex.panes
     extensions = ExtensionsModel(catalog: anipoex.catalog)
     _ = extensions.catalog.check()
@@ -41,7 +47,7 @@ final class AppModel {
 
 #if os(macOS)
   private let deviceName = "Mac"
-  private let deviceKind = DeviceKind.computer
+  @MainActor private var deviceKind: DeviceKind { .computer }
 #else
   /// "iPhone" or "iPad": the name the user gave it takes an entitlement.
   @MainActor private var deviceName: String { UIDevice.current.name }
