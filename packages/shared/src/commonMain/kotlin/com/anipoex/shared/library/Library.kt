@@ -13,6 +13,7 @@ import com.anipoex.shared.tracking.Edits
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.Pending
 import com.anipoex.shared.tracking.PendingChanges
+import com.anipoex.shared.tracking.Read
 import com.anipoex.shared.tracking.ReadDates
 import com.anipoex.shared.tracking.Relisting
 import com.anipoex.shared.tracking.ScoreScale
@@ -223,8 +224,7 @@ internal class AniListLibrary(
   }
 
   /** [save] for what the user did by reading: refused, it waits in Settings instead of being undone. */
-  fun keepRead(manga: Int, before: TrackingForm, after: TrackingForm): Job? =
-    change(manga, watching = false) { pending.edit(manga, edits(before, after), add = false) }
+  fun keepRead(manga: Int, read: Read): Job? = change(manga, watching = false) { pending.read(manga, read) }
 
   override fun remove(manga: Int): Job? = change(manga) { pending.remove(manga) }
 
@@ -489,7 +489,7 @@ internal class AniListLibrary(
     }
     if (entry == null && !change.add) return false
     fun changed(form: TrackingForm): Edits {
-      val next = change.edits.over(form, lists.names)
+      val next = change.over(form, lists.names)
       return edits(form, next).let { if (change.resave) it.copy(lists = next.lists) else it }
     }
     // A date missing a part is only in `dated`, which tells when it is erased.
@@ -531,11 +531,11 @@ internal class AniListLibrary(
     fun Pending.over(work: Work, form: TrackingForm, entry: Entry?) =
       Entry(
         work,
-        edits.over(form, lists.names),
+        over(form, lists.names),
         entry?.key,
         seconds,
         entry?.createdAt ?: seconds,
-        edits.over(entry?.dated ?: form, lists.names),
+        over(entry?.dated ?: form, lists.names),
       )
     val listed =
       lists.entries.mapNotNull { entry ->

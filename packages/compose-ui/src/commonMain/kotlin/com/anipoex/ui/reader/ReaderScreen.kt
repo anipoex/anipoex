@@ -62,6 +62,7 @@ import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_back
 import com.anipoex.ui.shell.Action
 import com.anipoex.ui.shell.Message
+import com.anipoex.ui.shell.rememberTouchExploration
 import kotlinx.coroutines.launch
 
 /** The open chapter over the whole window; [shell] waits under it as it was. */
@@ -100,7 +101,8 @@ private fun ReaderScreen(reader: Reader, state: ReaderState) {
   val scope = rememberCoroutineScope()
   Surface(Modifier.fillMaxSize()) {
     key(state.visit) {
-      if (state.pages > 0) Pages(reader, state)
+      // The source can list another number of them when asked again.
+      if (state.pages > 0) key(state.pages) { Pages(reader, state) }
       else
         // A surface would stretch the bar over all of it.
         Box {
@@ -130,7 +132,10 @@ private fun Pages(reader: Reader, state: ReaderState) {
   val focus = remember { FocusRequester() }
   LaunchedEffect(Unit) { focus.requestFocus() }
   val density = LocalDensity.current
-  LaunchedEffect(strip) { strip.follow(with(density) { HIDE_AFTER.toPx() }, reader::scrolled, reader::ended) }
+  // Hidden, the bar would take the way back from who explores by touch.
+  val hideAfter = if (rememberTouchExploration()) Float.POSITIVE_INFINITY else with(density) { HIDE_AFTER.toPx() }
+  LaunchedEffect(strip, hideAfter) { strip.follow(hideAfter, reader::scrolled) }
+  LaunchedEffect(strip) { strip.end(reader::ended) }
   val insets = WindowInsets.safeDrawing.asPaddingValues()
   Box(
     Modifier.fillMaxSize()

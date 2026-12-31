@@ -16,6 +16,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -63,9 +64,10 @@ private val decoding = Dispatchers.IO.limitedParallelism(2)
 @Composable
 internal fun PageView(index: Int, list: Int, reader: Reader, strip: StripState) {
   val bands = remember { mutableStateMapOf<Int, ImageBitmap>() }
-  var failed by remember { mutableStateOf(false) }
+  val failed = index in strip.failed
   var loading by remember { mutableStateOf(true) }
   var attempt by remember { mutableIntStateOf(0) }
+  DisposableEffect(index) { onDispose { strip.failed -= index } }
   LaunchedEffect(list) {
     if (failed) attempt++
   }
@@ -76,7 +78,7 @@ internal fun PageView(index: Int, list: Int, reader: Reader, strip: StripState) 
       val file = withContext(decoding) { openPage(uri) }
       try {
         strip.sizes[index] = IntSize(file.width, file.height)
-        failed = false
+        strip.failed -= index
         loading = false
         draw(file, bands) { strip.near(index) }
       } finally {
@@ -86,7 +88,7 @@ internal fun PageView(index: Int, list: Int, reader: Reader, strip: StripState) 
       throw cancelled
     } catch (_: Exception) {
       bands.clear()
-      failed = true
+      strip.failed += index
       loading = false
     }
   }

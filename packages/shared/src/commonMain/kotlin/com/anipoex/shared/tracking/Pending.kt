@@ -61,10 +61,19 @@ internal fun edits(before: TrackingForm, after: TrackingForm): Edits {
   )
 }
 
+/** The chapter the user read to, which only ever raises the progress. */
+@Serializable
+internal data class Read(val progress: Int, val total: Int?, val day: Day) {
+  fun over(form: TrackingForm) =
+    if (progress > form.progress) form.withProgress(progress, total, day, ReadDates()) else form
+}
+
 /** A change to a list entry that AniList doesn't have yet. */
 @Serializable
 internal data class Pending(
   val edits: Edits = Edits(),
+  /** Goes over [edits]. */
+  val read: Read? = null,
   val remove: Boolean = false,
   /** Creates the entry; without it, one deleted elsewhere stays deleted. */
   val add: Boolean = false,
@@ -116,6 +125,9 @@ internal class PendingChanges(private val saved: Saved) {
 
   fun edit(manga: Int, edits: Edits, add: Boolean) = set(mapOf(manga to edited(manga, edits, add)))
 
+  fun read(manga: Int, read: Read) =
+    set(mapOf(manga to (all[manga] ?: Pending()).copy(read = read, refused = false)))
+
   /** Many at once, written down once. */
   fun edit(edits: Map<Int, Edits>) = set(edits.mapValues { (manga, edits) -> edited(manga, edits, add = false) })
 
@@ -125,7 +137,10 @@ internal class PendingChanges(private val saved: Saved) {
     val next = from + edits
     // The status AniList would give it, so it shows before the answer.
     val status = next.status ?: ListStatus.Reading.takeIf { add }
-    return Pending(next.copy(status = status), add = add || before?.add == true, resave = before?.resave == true)
+    // A status picked over a last chapter read isn't Completed again by it.
+    val read =
+      before?.read?.takeIf { edits.progress == null }?.run { if (edits.status == null) this else copy(total = null) }
+    return Pending(next.copy(status = status), read, add = add || before?.add == true, resave = before?.resave == true)
   }
 
   fun remove(manga: Int) = remove(listOf(manga))

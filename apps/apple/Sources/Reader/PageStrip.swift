@@ -15,6 +15,8 @@ final class StripContent: NativeView {
   private let strip: Strip
   private var list: Int32
   private var pages: [Int: PageView] = [:]
+  /// Some page could be read: a chapter with none hasn't been.
+  private var read = false
   private var end: NativeView?
   private var endHeight: CGFloat = 0
   private(set) var spot: Spot
@@ -88,7 +90,9 @@ final class StripContent: NativeView {
       page.show(part(from)...part(to), width: Int(frame.width * pixels))
     }
     let seen = pages.filter { $0.value.frame.intersects(area) }
-    if area.maxY > strip.height, !seen.isEmpty || area.minY >= strip.height, seen.allSatisfy(\.value.drawn) {
+    if read, area.maxY > strip.height, !seen.isEmpty || area.minY >= strip.height,
+      seen.allSatisfy({ $0.value.drawn || $0.value.failed })
+    {
       model.reader.ended()
     }
   }
@@ -108,8 +112,11 @@ final class StripContent: NativeView {
   }
 
   private func add(_ index: Int) -> PageView {
-    let page = PageView(index: index, model: model) { [weak self] in
-      self?.strip.measured(index: Int32(index), ratio: $0)
+    let page = PageView(index: index, model: model) { [weak self] ratio in
+      if let ratio {
+        self?.strip.measured(index: Int32(index), ratio: ratio)
+        self?.read = true
+      }
       self?.lay()
     }
     pages[index] = page

@@ -67,6 +67,23 @@ class PendingTest {
   }
 
   @Test
+  fun readingGoesOverHandEdits() {
+    val pending = pending()
+    val read = Read(12, 12, Day(2026, 1, 2))
+    pending.edit(1, Edits(score = 8.0), add = false)
+    pending.refuse(1)
+    pending.read(1, read)
+    assertEquals(Pending(Edits(score = 8.0), read), pending()[1])
+    pending.edit(1, Edits(score = 9.0), add = false)
+    assertEquals(read, pending[1]?.read)
+    assertEquals(ListStatus.Completed to 12, read.over(before).run { status to progress })
+    pending.edit(1, Edits(status = ListStatus.Reading), add = false)
+    assertEquals(ListStatus.Reading to 12, pending[1]?.read?.over(before)?.run { status to progress })
+    pending.edit(1, Edits(progress = 11), add = false)
+    assertNull(pending[1]?.read)
+  }
+
+  @Test
   fun pendingChangesSurviveARestartForTheirAccount() {
     pending().edit(1, Edits(completedAt = FuzzyDay(2025, 6, 10), lists = listOf("A")), add = false)
     assertEquals(Edits(completedAt = FuzzyDay(2025, 6, 10), lists = listOf("A")), pending()[1]?.edits)

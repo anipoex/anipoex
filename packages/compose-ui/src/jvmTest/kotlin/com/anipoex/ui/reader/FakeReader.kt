@@ -13,14 +13,14 @@ import javax.imageio.ImageIO
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** A page of [height] on 100, red at its top half and blue below. */
-internal fun picture(height: Int): String {
-  val image = BufferedImage(100, height, BufferedImage.TYPE_INT_RGB)
+/** A page of [height] on [width], red at its top half and blue below. */
+internal fun picture(height: Int, width: Int = 100): String {
+  val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
   image.createGraphics().run {
     color = Color.RED
-    fillRect(0, 0, 100, height / 2)
+    fillRect(0, 0, width, height / 2)
     color = Color.BLUE
-    fillRect(0, height / 2, 100, height)
+    fillRect(0, height / 2, width, height)
     dispose()
   }
   val file = File.createTempFile("page", ".png").apply { deleteOnExit() }

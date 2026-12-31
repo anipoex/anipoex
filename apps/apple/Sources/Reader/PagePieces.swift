@@ -22,8 +22,8 @@ private let sharpest = 2048
 final class PageView: NativeView {
   private let index: Int
   private let model: ReaderModel
-  /// Its height over its width, once read.
-  private let onMeasure: (Double) -> Void
+  /// Its height over its width, or nil when it failed.
+  private let onSettle: (Double?) -> Void
   private var image: PageImage?
   private var pieces: [Int: CALayer] = [:]
   /// Of its height, from 0 to 1.
@@ -33,19 +33,19 @@ final class PageView: NativeView {
   private var drawing: Task<Void, Never>?
   private var notice: NativeView?
   private(set) var failed = false
+  /// Its Retry was pressed: how it ends is said.
+  private var asked = false
 
-  init(index: Int, model: ReaderModel, onMeasure: @escaping (Double) -> Void) {
+  init(index: Int, model: ReaderModel, onSettle: @escaping (Double?) -> Void) {
     self.index = index
     self.model = model
-    self.onMeasure = onMeasure
+    self.onSettle = onSettle
     super.init(frame: .zero)
     clipsToBounds = true
     #if os(macOS)
       wantsLayer = true
       setAccessibilityElement(true)
       setAccessibilityRole(.image)
-    #else
-      accessibilityTraits = .image
     #endif
     load()
   }
@@ -63,7 +63,7 @@ final class PageView: NativeView {
         let image = try await PageImage.open(await model.image(index))
         guard !Task.isCancelled, let self else { return }
         self.image = image
-        onMeasure(Double(image.height) / Double(image.width))
+        onSettle(Double(image.height) / Double(image.width))
         draw()
       } catch {
         if !Task.isCancelled { self?.fail() }
@@ -89,6 +89,25 @@ final class PageView: NativeView {
     for piece in pieces.values { piece.removeFromSuperlayer() }
     pieces = [:]
     tell()
+    say()
+    onSettle(nil)
+  }
+
+  /// Asks for the whole list again: the addresses of its images expire.
+  private func retry() async {
+    asked = true
+    if await !model.reload() { say() }
+  }
+
+  private func say() {
+    guard asked else { return }
+    asked = false
+    #if os(iOS)
+      // The button that had the focus is gone.
+      if !failed { return UIAccessibility.post(notification: .layoutChanged, argument: self) }
+    #endif
+    let end = failed ? "Couldn't load page \(index + 1)" : "Page \(index + 1) loaded"
+    AccessibilityNotification.Announcement(end).post()
   }
 
   private func draw() {
@@ -126,6 +145,7 @@ final class PageView: NativeView {
     #endif
     place()
     tell()
+    say()
   }
 
   private func place() {
@@ -145,18 +165,19 @@ final class PageView: NativeView {
   /// Says that it is on its way or that it failed, until there is something to see.
   private func tell() {
     let number = index + 1
-    let name = drawn ? "Page \(number)" : "Loading page \(number)"
+    let name = failed ? nil : drawn ? "Page \(number)" : "Loading page \(number)"
     #if os(macOS)
       setAccessibilityElement(!failed)
       setAccessibilityLabel(name)
     #else
       isAccessibilityElement = !failed
       accessibilityLabel = name
+      accessibilityTraits = failed ? .none : .image
     #endif
     notice?.removeFromSuperview()
     notice = nil
     guard pieces.isEmpty else { return }
-    let notice = hosted(PageNotice(number: number, failed: failed, model: model))
+    let notice = hosted(PageNotice(number: number, failed: failed) { [weak self] in await self?.retry() })
     notice.frame = bounds
     addSubview(notice)
     self.notice = notice
@@ -193,7 +214,7 @@ final class PageView: NativeView {
 private struct PageNotice: View {
   let number: Int
   let failed: Bool
-  let model: ReaderModel
+  let onRetry: () async -> Void
 
   @State private var asking = false
 
@@ -202,7 +223,13 @@ private struct PageNotice: View {
       if failed {
         Text(asking ? "Loading page \(number)…" : "Couldn't load page \(number)").font(.app(.callout))
           .foregroundStyle(.secondary)
-        Button(action: retry) {
+        Button {
+          asking = true
+          Task {
+            await onRetry()
+            asking = false
+          }
+        } label: {
           Text("Retry").font(.app(.body)).opacity(asking ? 0 : 1).overlay {
             if asking { ProgressView().controlSize(.small) }
           }
@@ -215,17 +242,6 @@ private struct PageNotice: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(.fill.quaternary)
-  }
-
-  /// Asks for the whole list again: the addresses of its images expire.
-  private func retry() {
-    asking = true
-    Task {
-      if await !model.reload() {
-        AccessibilityNotification.Announcement("Couldn't load page \(number)").post()
-      }
-      asking = false
-    }
   }
 }
 

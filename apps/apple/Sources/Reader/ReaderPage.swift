@@ -48,7 +48,9 @@ private struct ReaderPage: View {
   @ViewBuilder private func content(_ state: ReaderState) -> some View {
     if state.pages > 0 {
       GeometryReader { room in
-        PageStrip(model: model, state: state, bar: room.safeAreaInsets.top).id(state.visit)
+        PageStrip(model: model, state: state, bar: room.safeAreaInsets.top)
+          // The source can list another number of pages when asked again.
+          .id([state.visit, state.pages])
           .ignoresSafeArea(edges: .vertical)
       }
       .overlay(alignment: .bottom) {

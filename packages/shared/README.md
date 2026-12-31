@@ -27,6 +27,7 @@ Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt
 | `tracking` | The rules of the tracking form, such as the last chapter marking it Completed. Also the changes still waiting to be sent. |
 | `anilist` | The only place that talks to AniList. Keeps its answers in a local database. |
 | `sources` | Where a manga is read from: finds it in one source or scans them all, numbers the chapters as AniList does, even on a page that counts on from an earlier season, and keeps them. Also searches a title you type and remembers the page you choose. From that come which source is ahead, which are left out, the one picked for you and the new chapters your library shows. |
+| `reader` | A chapter while it is read: its pages, the page each manga was left at, what reaching the end saves and which chapter comes next. Also what the Continue button opens, and where each page sits in the strip on Apple. |
 | `extensions` | The repositories you trust, what they list and what is installed, with the changes on their way. Also asks the extension engine for sources, manga, chapters and pages: each app hands over its own engine, as each system runs it its own way. |
 | `sync` | Carries your settings, sources, scans and extensions to your other devices through a private GitHub gist, a synced folder or both. Remembers when each thing changed here, so the newest change wins, and connects to GitHub with a code. |
 

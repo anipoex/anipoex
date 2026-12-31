@@ -3,9 +3,9 @@ package com.anipoex.shared.library
 import com.anipoex.shared.anilist.graphql.fragment.MangaTracking
 import com.anipoex.shared.anilist.graphql.fragment.MangaWork
 import com.anipoex.shared.anilist.graphql.type.MediaStatus
-import com.anipoex.shared.tracking.Edits
 import com.anipoex.shared.tracking.FuzzyDay
 import com.anipoex.shared.tracking.ListStatus
+import com.anipoex.shared.tracking.Pending
 import com.anipoex.shared.tracking.Relisting
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.shared.tracking.roughly
@@ -55,8 +55,10 @@ internal class Entry(
 }
 
 /** The lists deleted since the edit are left out: [names] are the account's now. */
-internal fun Edits.over(form: TrackingForm, names: List<String>) =
-  over(form).run { copy(lists = names.filter { it in lists }) }
+internal fun Pending.over(form: TrackingForm, names: List<String>): TrackingForm {
+  val edited = edits.over(form).run { copy(lists = names.filter { it in lists }) }
+  return read?.over(edited) ?: edited
+}
 
 internal fun MangaWork.work() =
   Work(

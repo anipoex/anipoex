@@ -32,6 +32,12 @@ class StripTest {
   }
 
   @Test
+  fun theLastLinesOfAPageAreAPlaceToo() {
+    val strip = strip()
+    listOf(199.5, 1249.5, 1400.0).forEach { assertEquals(it, strip.y(strip.at(it)), 1e-9) }
+  }
+
+  @Test
   fun aPlaceStaysOnItsPageWhenTheOnesAboveChange() {
     val strip = strip()
     val spot = strip.at(1000.0)
@@ -42,7 +48,7 @@ class StripTest {
   @Test
   fun aboveItIsTheStartAndPastItTheLastPage() {
     assertEquals(Spot(), strip().at(-80.0))
-    assertEquals(Spot(3, 0.99), strip().at(5000.0))
+    assertEquals(Spot(3, 4.75), strip().at(5000.0))
     assertEquals(0.0, Strip(3).at(0.0).offset)
   }
 

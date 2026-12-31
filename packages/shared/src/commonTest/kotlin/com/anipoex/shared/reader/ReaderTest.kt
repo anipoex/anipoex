@@ -13,6 +13,7 @@ import com.anipoex.shared.sources.SourceItem
 import com.anipoex.shared.sources.SourcesState
 import com.anipoex.shared.sources.detail
 import com.anipoex.shared.tracking.Day
+import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.Notes
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -346,7 +347,7 @@ class ReaderTest {
     reader.saved()
     assertEquals(7, progress())
     runCurrent()
-    assertEquals(listOf("Progress saved on this device. It'll send when you're online."), said)
+    assertEquals(listOf("Progress saved on this device. It'll be sent later."), said)
   }
 
   @Test
@@ -360,6 +361,94 @@ class ReaderTest {
     assertEquals(6, progress())
     assertTrue(library.state.value.waiting.single().refused)
     assertEquals(listOf("AniList didn't take your progress. Retry it in Settings."), said)
+  }
+
+  /** Reads to [chapter] with no connection, then finds AniList as [elsewhere] left it. */
+  private suspend fun TestScope.readOffline(chapter: String, undo: Boolean = false, elsewhere: FakeAccount.Row.() -> Unit) {
+    val reader = reader()
+    account.instead = { _, _ -> offline() }
+    reader.opened(chapter)
+    reader.ended()
+    reader.saved()
+    if (undo) reader.undo()
+    settle()
+    // First, as a try of its own can come between the two.
+    account.rows.getValue(1).elsewhere()
+    account.instead = { _, _ -> null }
+    library.refresh().join()
+    settle()
+    assertEquals(emptyList(), library.state.value.waiting)
+  }
+
+  @Test
+  fun whatWaitedNeverLowersTheProgress() = test {
+    readOffline("/c/6") { progress = 9 }
+    assertEquals(9, account.rows.getValue(1).progress)
+    assertEquals(9, progress())
+  }
+
+  @Test
+  fun whatWaitedIsSentPastAniLists() = test {
+    readOffline("/c/7") { progress = 6 }
+    assertEquals(7, account.rows.getValue(1).progress)
+  }
+
+  @Test
+  fun aPauseElsewhereStaysAsTheLastChapterIsSent() = test {
+    details.value = DetailState(detail(1, "One").copy(total = 7))
+    readOffline("/c/7") { status = "PAUSED" }
+    assertEquals("PAUSED" to 7, account.rows.getValue(1).run { status to progress })
+  }
+
+  @Test
+  fun undoingWhatWaitsNeverLowersTheProgress() = test {
+    readOffline("/c/6", undo = true) { progress = 9 }
+    assertEquals(9, account.rows.getValue(1).progress)
+  }
+
+  @Test
+  fun undoingWhatWaitsPutsTheStatusBack() = test {
+    details.value = DetailState(detail(1, "One").copy(total = 7))
+    readOffline("/c/7", undo = true) {}
+    assertEquals("CURRENT" to 5, account.rows.getValue(1).run { status to progress })
+    assertEquals(ListStatus.Reading to 5, library.tracking(1)?.run { status to progress })
+  }
+
+  @Test
+  fun theEndSavesTheNumberTheChapterHasNow() = test {
+    sources.value = sources.value.copy(chapters = listOf(row(127.0, "/c/7"), row(126.0, "/c/6")))
+    val reader = reader()
+    assertEquals("Chapter 126", reader.opened("/c/6").name)
+    sources.value = sources.value.copy(chapters = rows)
+    assertEquals("Load chapter 7", reader.shows { it.name == "Chapter 6" }.next)
+    details.value = DetailState(detail(1, "One").copy(total = 6))
+    reader.scrolled(Spot(2))
+    reader.left()
+    assertEquals(6.0, positions[1]?.number)
+    reader.ended()
+    val changes = listOf("Status → Completed", "Progress → 6/6", "Finish date → Jan 2, 2026")
+    assertEquals(changes, reader.saved().changes)
+    assertEquals(6, progress())
+  }
+
+  @Test
+  fun anotherSpellWithoutAnswerIsToldAgain() = test {
+    val reader = reader()
+    account.instead = { _, _ -> offline() }
+    reader.opened("/c/6")
+    reader.ended()
+    reader.saved()
+    account.instead = { _, _ -> null }
+    sources.value = sources.value.copy(chapters = listOf(row(8.0, "/c/8")) + rows)
+    reader.opened("/c/7")
+    reader.ended()
+    assertFalse(reader.saved().onDevice)
+    account.instead = { _, _ -> offline() }
+    reader.opened("/c/8")
+    reader.ended()
+    reader.saved()
+    runCurrent()
+    assertEquals(List(2) { "Progress saved on this device. It'll be sent later." }, said)
   }
 
   @Test

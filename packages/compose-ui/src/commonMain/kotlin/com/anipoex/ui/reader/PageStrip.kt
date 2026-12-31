@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -70,6 +71,7 @@ private class Laid(val offset: Int, val size: Int)
 internal class StripState(val list: LazyListState, start: Spot, private val pages: Int) {
   /** The images' own, once read. */
   val sizes = mutableStateMapOf<Int, IntSize>()
+  val failed = mutableStateSetOf<Int>()
   val zoom = Zoom()
 
   /** The first on screen, from 1. */
@@ -117,7 +119,7 @@ internal class StripState(val list: LazyListState, start: Spot, private val page
   }
 
   /** Keeps the place on its page while heights change under it, and tells every move of the user's. */
-  suspend fun follow(hideAfter: Float, onSpot: (Spot) -> Unit, onEnd: () -> Unit) {
+  suspend fun follow(hideAfter: Float, onSpot: (Spot) -> Unit) {
     // Copied: the list changes its own in place.
     var last = emptyMap<Int, Laid>()
     // It is being put in its place, until something else moves it.
@@ -129,7 +131,8 @@ internal class StripState(val list: LazyListState, start: Spot, private val page
         val first = shown.firstOrNull { it.offset + it.size > 0 } ?: return@collect
         val now = shown.associate { it.index to Laid(it.offset, it.size) }
         val both = now.keys intersect last.keys
-        val grew = both.any { now.getValue(it).size != last.getValue(it).size }
+        // One below leaves the place alone, and correcting it would stop a fling.
+        val grew = both.any { it < spot.page && now.getValue(it).size != last.getValue(it).size }
         val moved = both.firstOrNull()?.let { last.getValue(it).offset - now.getValue(it).offset }
         val held = shown.find { it.index == spot.page - 1 }
         if (last.isEmpty() || grew && held != null) settling = true
@@ -145,18 +148,24 @@ internal class StripState(val list: LazyListState, start: Spot, private val page
           }
         } else {
           spot =
-            if (first.index == pages) Spot(pages, 0.99)
-            else Spot(first.index + 1, (-first.offset / first.size.toDouble()).coerceIn(0.0, 0.99))
+            if (first.index == pages) Spot(pages, 1.0)
+            else Spot(first.index + 1, (-first.offset / first.size.toDouble()).coerceAtLeast(0.0))
           page = spot.page
           onSpot(spot)
           if (moved != null) hide(moved, hideAfter)
           if (!list.canScrollBackward) controls = true
         }
-        if (shown.last().index == pages && shown.all { it.index == pages || it.isDrawn() }) onEnd()
       }
   }
 
-  /** Not a page waiting for its image, which can be shorter than it. */
+  /** Apart: an image that comes with the shape held for it moves nothing. */
+  suspend fun end(onEnd: () -> Unit) =
+    snapshotFlow { list.layoutInfo to list.layoutInfo.visibleItemsInfo.atEnd() }.collect { if (it.second) onEnd() }
+
+  /** Not with a page still waiting for its image, which can be shorter than it, nor with none to read. */
+  private fun List<LazyListItemInfo>.atEnd() =
+    lastOrNull()?.index == pages && sizes.isNotEmpty() && all { it.index == pages || it.index in failed || it.isDrawn() }
+
   private fun LazyListItemInfo.isDrawn() = height(index)?.let { abs(it - size) <= 1 } == true
 
   private fun hide(by: Int, hideAfter: Float) {

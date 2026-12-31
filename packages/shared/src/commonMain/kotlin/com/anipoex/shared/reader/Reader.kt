@@ -11,7 +11,7 @@ import com.anipoex.shared.sources.SeasonPart
 import com.anipoex.shared.sources.SourcesState
 import com.anipoex.shared.sources.numberText
 import com.anipoex.shared.tracking.Day
-import com.anipoex.shared.tracking.TrackingForm
+import com.anipoex.shared.tracking.Read
 import com.anipoex.shared.tracking.today
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.round
@@ -34,10 +34,10 @@ import kotlinx.coroutines.launch
 /** How long a page stays put before it is kept. */
 private val STILL = 800.milliseconds
 
-private const val OFFLINE = "Progress saved on this device. It'll send when you're online."
+private const val WAITS = "Progress saved on this device. It'll be sent later."
 private const val REFUSED = "AniList didn't take your progress. Retry it in Settings."
 
-/** Where the top of the screen is: the page, from 1, and how far down it, 0 to 0.99. */
+/** Where the top of the screen is: the page, from 1, and how far down it, 0 to 0.99 once kept. */
 data class Spot(val page: Int = 1, val offset: Double = 0.0)
 
 data class ReaderState(
@@ -114,7 +114,7 @@ internal class EngineReader(
   private val sources: StateFlow<SourcesState>,
   private val library: Library,
   /** Saves what was read, which waits if AniList refuses it. */
-  private val keepRead: (manga: Int, before: TrackingForm, after: TrackingForm) -> Job?,
+  private val keepRead: (manga: Int, read: Read) -> Job?,
   private val scope: CoroutineScope,
   private val today: () -> Day = ::today,
 ) : Reader {
@@ -139,7 +139,7 @@ internal class EngineReader(
   /** Chapters that reached their end since the reader opened. */
   private val done = mutableSetOf<String>()
   private var refusedToAdd = false
-  private var toldOffline = false
+  private var toldWaits = false
 
   override val resume: StateFlow<Resume?> =
     combine(details, sources, positions.changes, library.state) { detail, now, _, _ -> resume(detail.manga, now) }
@@ -150,7 +150,7 @@ internal class EngineReader(
 
   init {
     scope.launch { combine(positions.changes, library.state) { _, _ -> }.collect { dropRead() } }
-    scope.launch { sources.collect { now -> show { it.copy(next = nextOf(now)?.let(::label)) } } }
+    scope.launch { sources.collect { visit?.let { from -> show { it.at(from) } } } }
     scope.launch { details.collect { if (it.manga?.id != visit?.manga?.id) close() } }
   }
 
@@ -172,7 +172,17 @@ internal class EngineReader(
   /** As the page lists them, every season's. */
   private fun SourcesState.all() = next + chapters + earlier
 
-  private fun nextOf(now: SourcesState) = visit?.let { nextChapter(now.all(), it.chapter) }
+  /** As the list has it now: a season found later changes its number. */
+  private fun Visit.row() =
+    sources.value.takeIf { it.chosen?.id == source }?.all()?.find { it.id == chapter.id } ?: chapter
+
+  private fun nextOf(from: Visit) = nextChapter(sources.value.all(), from.row())
+
+  private fun ReaderState.at(from: Visit): ReaderState {
+    val row = from.row()
+    val name = if (row.number >= 0) "Chapter ${numberText(row.number)}" else row.title
+    return copy(chapter = row, name = name, next = nextOf(from)?.let(::label))
+  }
 
   private fun label(next: ChapterRow) =
     if (next.number >= 0) "Load chapter ${numberText(next.number)}" else "Load next chapter"
@@ -189,14 +199,12 @@ internal class EngineReader(
     positions[manga.id]?.takeIf { it.sourceId == source.id && it.chapterId == row.id }?.let {
       now.spot = Spot(it.page, it.offset)
     }
-    val name = if (row.number >= 0) "Chapter ${numberText(row.number)}" else row.title
-    val next = nextOf(sources.value)?.let(::label)
-    mutableState.value = ReaderState(row, manga.title, name, visit = now.number, next = next)
+    mutableState.value = ReaderState(row, manga.title, row.title, visit = now.number).at(now)
     load(now)
   }
 
   override fun next() {
-    nextOf(sources.value)?.let { open(it.id) }
+    visit?.let(::nextOf)?.let { open(it.id) }
   }
 
   override fun close() {
@@ -261,7 +269,7 @@ internal class EngineReader(
   private fun keep(from: Visit) {
     from.still?.cancel()
     val pages = from.book?.size ?: return
-    val chapter = from.chapter
+    val chapter = from.row()
     if (chapter.id in done || chapter.part != SeasonPart.This) return
     val position =
       Position(from.source, chapter.id, chapter.number, chapter.scanlator, from.spot.page, pages, from.spot.offset)
@@ -275,9 +283,11 @@ internal class EngineReader(
     if (library.state.value.lists.isEmpty() || !done.add(now.chapter.id)) return
     now.still?.cancel()
     now.dropped = positions.drop(now.manga.id, now.chapter.id)
-    val save = readingSave(library.tracking(now.manga.id), now.chapter.number, now.manga.total, today()) ?: return
+    val today = today()
+    val total = (details.value.manga?.takeIf { it.id == now.manga.id } ?: now.manga).total
+    val save = readingSave(library.tracking(now.manga.id), now.row().number, total, today) ?: return
     now.save = save
-    if (save.listed) save(now, save) { keepRead(now.manga.id, save.before, save.after) }
+    if (save.listed) save(now, save) { keepRead(now.manga.id, Read(save.after.progress, total, today)) }
     else if (!refusedToAdd) end(now, Ending(Ending.Step.Confirm, save.changes))
   }
 
@@ -297,16 +307,17 @@ internal class EngineReader(
         !kept -> end(from, if (save.listed) null else Ending(Ending.Step.Confirm, save.changes))
         else -> {
           end(from, Ending(Ending.Step.Saved, save.changes, onDevice = waiting != null))
-          if (waiting != null) tell(waiting.refused)
+          tell(waiting?.refused)
         }
       }
     }
   }
 
-  private fun tell(refused: Boolean) {
-    if (refused) mutableSaid.tryEmit(REFUSED)
-    else if (!toldOffline) mutableSaid.tryEmit(OFFLINE)
-    toldOffline = toldOffline || !refused
+  /** That it waits is said once, until one gets through. [refused] is null for one that did. */
+  private fun tell(refused: Boolean?) {
+    if (refused == true) mutableSaid.tryEmit(REFUSED)
+    else if (refused == false && !toldWaits) mutableSaid.tryEmit(WAITS)
+    toldWaits = refused == false || refused == true && toldWaits
   }
 
   private fun at(step: Ending.Step) = visit?.takeIf { state.value?.ending?.step == step }

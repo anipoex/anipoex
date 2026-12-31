@@ -20,6 +20,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -30,6 +31,8 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.test.hasContentDescription
@@ -41,6 +44,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 
@@ -212,6 +216,96 @@ class ReaderScreenTest {
       assertFalse("ended" in reader.asked)
       onNode(hasScrollToIndexAction()).performScrollToIndex(2)
       waitUntil(timeoutMillis = 5_000) { "ended" in reader.asked }
+    }
+  }
+
+  @Test
+  fun aLastPageThatFailsDoesNotKeepTheEndAway() {
+    val reader = FakeReader(listOf({ page }, { error("Gone") }))
+    app(reader) {
+      drawn(1)
+      onNode(hasScrollToIndexAction()).performScrollToIndex(2)
+      waitUntil(timeoutMillis = 5_000) { "ended" in reader.asked }
+    }
+    val none = FakeReader(List(2) { { error("Offline") } })
+    app(none) {
+      waitUntilAtLeastOneExists(hasText("Couldn't load page 1"), 5_000)
+      onNode(hasScrollToIndexAction()).performScrollToIndex(2)
+      waitUntilAtLeastOneExists(hasText("Couldn't load page 2"), 5_000)
+    }
+    assertEquals(emptyList(), none.asked)
+  }
+
+  /** Its placeholder's shape, so nothing moves as it comes. */
+  @Test
+  fun theEndIsReachedAsTheLastPageComes() {
+    val same = picture(100, width = 70)
+    val last = CompletableDeferred<String>()
+    val reader = FakeReader(listOf({ same }, { last.await() }))
+    app(reader) {
+      drawn(1)
+      onNode(hasScrollToIndexAction()).performScrollToIndex(2)
+      waitForIdle()
+      assertFalse("ended" in reader.asked)
+      last.complete(same)
+      waitUntil(timeoutMillis = 5_000) { "ended" in reader.asked }
+    }
+  }
+
+  @Test
+  fun aListWithMorePagesShowsThem() {
+    val all = mutableListOf(suspend { page }, suspend { error("Gone") })
+    val reader = FakeReader(all)
+    app(reader) {
+      waitUntilExactlyOneExists(hasText("Couldn't load page 2"), 5_000)
+      all[1] = { page }
+      all += { page }
+      reader.state.value = reader.state.value?.copy(pages = 3, list = 1)
+      waitForIdle()
+      onNodeWithContentDescription("Page 1 of 3").assertExists()
+      onNode(hasScrollToIndexAction()).performScrollToIndex(1)
+      drag(-200f)
+      drawn(3)
+      waitForIdle()
+      assertFalse("ended" in reader.asked)
+    }
+  }
+
+  @Test
+  fun aPageComingBelowDoesNotStopTheScroll() {
+    val second = CompletableDeferred<String>()
+    val reader = FakeReader(listOf(suspend { page }, suspend { second.await() }) + pages(18))
+    app(reader) {
+      drawn(1)
+      mainClock.autoAdvance = false
+      onRoot().performTouchInput { swipe(Offset(200f, 700f), Offset(200f, 500f), 60) }
+      mainClock.advanceTimeByFrame()
+      second.complete(page)
+      // Its image is read on another thread, with the scroll's clock stopped.
+      while (onAllNodesWithContentDescription("Page 2").fetchSemanticsNodes().isEmpty()) {
+        Thread.sleep(300)
+        mainClock.advanceTimeByFrame()
+      }
+      assertEquals(1, reader.spots.last().page)
+      mainClock.autoAdvance = true
+      waitForIdle()
+      assertTrue(reader.spots.last().page > 1)
+    }
+  }
+
+  @Test
+  fun theEndGrowingDoesNotMoveTheLastLines() {
+    val tall = picture(20_000)
+    val reader = FakeReader(listOf({ tall })).apply { spot = Spot(1, 0.9) }
+    app(reader) {
+      drawn(1)
+      onNode(hasScrollToIndexAction()).performScrollToIndex(1)
+      fun bottom() = onRoot().captureToImage().toPixelMap().run { (0 until 800).last { this[200, it] == Color.Blue } }
+      waitUntil(timeoutMillis = 5_000) { color(200, 20) == Color.Blue }
+      val before = bottom()
+      reader.end(Ending(Ending.Step.Saved, listOf("Progress → 6")))
+      waitForIdle()
+      assertEquals(before, bottom())
     }
   }
 

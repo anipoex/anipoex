@@ -27,11 +27,11 @@ class Strip(private val pages: Int) {
 
   fun top(index: Int) = tops[index]
 
+  /** Past the last page it goes on from it, beyond 1. */
   fun at(y: Double): Spot {
-    if (y >= height && y > 0) return Spot(pages, 0.99)
     val index = tops.indexOfLast { it <= y }.coerceIn(0, pages - 1)
     val tall = tops[index + 1] - tops[index]
-    return Spot(index + 1, if (tall > 0) ((y - tops[index]) / tall).coerceIn(0.0, 0.99) else 0.0)
+    return Spot(index + 1, if (tall > 0) ((y - tops[index]) / tall).coerceAtLeast(0.0) else 0.0)
   }
 
   fun y(spot: Spot) = tops[spot.page - 1] + spot.offset * (tops[spot.page] - tops[spot.page - 1])
