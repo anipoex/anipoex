@@ -40,6 +40,9 @@ query MangaSearch(
     ) {
       ...MangaWork
       ...MangaFigures
+      mediaListEntry {
+        id
+      }
     }
   }
 }

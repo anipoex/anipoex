@@ -33,12 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Selection
+import com.anipoex.shared.library.lacks
 import com.anipoex.shared.search.SearchFormat
 import com.anipoex.shared.search.SearchParams
 import com.anipoex.shared.search.SearchState
-import com.anipoex.shared.tracking.ListStatus
-import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.ui.community.NextPage
 import com.anipoex.ui.library.CardActions
 import com.anipoex.ui.library.ChipRow
@@ -63,12 +63,7 @@ internal fun Results(model: SearchModel, state: SearchState, grid: LazyGridState
   val options by model.options.state.collectAsState()
   var filtering by rememberSaveable { mutableStateOf(false) }
 
-  val add = { manga: Int ->
-    val planned = TrackingForm(status = ListStatus.Planning)
-    // Until the lists load it could be in one, and adding it would lose its status.
-    val unlisted = model.library.state.value.lists.isNotEmpty() && model.library.tracking(manga) == null
-    if (unlisted) ({ model.library.save(manga, TrackingForm(), planned); Unit }) else null
-  }
+  val add = { manga: MangaItem -> if (model.library.lacks(manga)) ({ model.add(manga.id) }) else null }
   val ids = remember(found.items) { found.items.map { it.id } }
   val actions = CardActions(Selection(), ids, scan = null, onSelect = {}, add, onOpen)
   val chips = rememberLazyListState()

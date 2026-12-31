@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.library.Publication
 import com.anipoex.shared.search.Country
@@ -153,8 +154,14 @@ private fun RangeRow(range: SearchRange, span: Span?, onChange: (Span?) -> Unit)
       { onChange(range.span(it.start.roundToInt(), it.endInclusive.roundToInt())) },
       startThumbInteractionSource = from,
       endThumbInteractionSource = to,
-      startThumb = { SliderDefaults.Thumb(from, Modifier.semantics { contentDescription = "${range.label} from" }) },
-      endThumb = { SliderDefaults.Thumb(to, Modifier.semantics { contentDescription = "${range.label} to" }) },
+      startThumb = { SliderDefaults.Thumb(from, Modifier.says("${range.label} from", start)) },
+      endThumb = { SliderDefaults.Thumb(to, Modifier.says("${range.label} to", end)) },
     )
   }
+}
+
+/** Without a state of its own, a thumb is read as a percentage. */
+private fun Modifier.says(name: String, value: Float) = semantics {
+  contentDescription = name
+  stateDescription = "${value.roundToInt()}"
 }

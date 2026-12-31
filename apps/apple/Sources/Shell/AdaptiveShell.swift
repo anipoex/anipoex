@@ -97,6 +97,7 @@ struct AdaptiveShell: View {
         get: { sync.state.connecting != nil }, set: { if !$0 { sync.sync.cancelConnect() } })
     ) { ConnectSheet(model: sync) }
     .modifier(UndoBar(said: $sync.said, bar: tabBar) {})
+    .modifier(UndoBar(said: $library.added, bar: tabBar) { library.unplan() })
     .modifier(UndoBar(said: $reader.said, bar: reader.open ? 0 : tabBar) {})
     // Here, as a change can fail long after its sheet closed.
     .tell($library.problem, when: !app.library.editing && !app.library.managing)

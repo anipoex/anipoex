@@ -54,6 +54,8 @@ data class MangaItem(
   val scanning: Boolean = false,
   /** In the catalog's cards, which show it instead of what the user read. */
   val stats: CardStats? = null,
+  /** In the catalog, whether AniList has it in the user's lists. */
+  val listed: Boolean = false,
 ) {
   internal fun with(news: News): MangaItem {
     if (news.unread == null && !news.scanning) return this
@@ -93,9 +95,20 @@ internal fun mangaItem(
 }
 
 /** A manga of the catalog, whoever reads it. */
-internal fun Work.item(stats: CardStats): MangaItem {
+internal fun Work.item(stats: CardStats, listed: Boolean): MangaItem {
   val said = listOfNotNull(title, publication?.label) + stats.spoken
-  return MangaItem(id, title.orEmpty(), cover, color, publication, "", said.joinToString(), null, stats = stats)
+  return MangaItem(
+    id = id,
+    title = title.orEmpty(),
+    cover = cover,
+    color = color,
+    publication = publication,
+    progress = "",
+    spoken = said.joinToString(),
+    fraction = null,
+    stats = stats,
+    listed = listed,
+  )
 }
 
 /** Its page on AniList. */

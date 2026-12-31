@@ -57,13 +57,14 @@ final class SearchModel {
   }
 
   private func show(_ next: SearchState) {
+    let reopened = !open
     open = next.params != nil
     guard let params = next.params else {
       manga = nil
       draft = nil
       return
     }
-    if params != state.params {
+    if reopened || params != state.params {
       answer += 1
       top = 0
     }

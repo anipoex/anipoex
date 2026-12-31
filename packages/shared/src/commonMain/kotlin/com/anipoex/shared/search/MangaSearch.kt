@@ -47,6 +47,8 @@ internal class AniListSearch(
   private val session: Session,
   saved: Saved,
   private val scope: CoroutineScope,
+  /** Told which of the found manga AniList has in the user's lists. */
+  private val onListed: (List<Int>) -> Unit = {},
 ) : MangaSearch {
   private val mutableState = MutableStateFlow(SearchState())
   override val state: StateFlow<SearchState> = mutableState
@@ -70,7 +72,7 @@ internal class AniListSearch(
     val show = { found: Paged<MangaItem> -> mutableState.value = SearchState(params, found) }
     pages =
       Pager(session, scope, pace, id = MangaItem::id, show = show) { token, page ->
-        aniList.search(token, params, page)
+        aniList.search(token, params, page).also { found -> onListed(found.items.filter { it.listed }.map { it.id }) }
       }
     // As if tapped: the budget is for scrolling.
     more(tapped = true)

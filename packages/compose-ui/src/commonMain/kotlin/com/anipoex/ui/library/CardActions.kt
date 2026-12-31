@@ -42,7 +42,7 @@ internal class CardActions(
   val scan: LibraryScan?,
   val onSelect: (Selection) -> Unit,
   /** What adds a manga to the lists; null for one already there. */
-  val add: (Int) -> (() -> Unit)? = { null },
+  val add: (MangaItem) -> (() -> Unit)? = { null },
   val onOpen: (Int) -> Unit,
 ) {
   /** Null while nothing is being selected. */
@@ -50,7 +50,11 @@ internal class CardActions(
 
   fun tap(manga: Int) = if (selection.active) onSelect(selection.toggled(manga)) else onOpen(manga)
 
-  fun toggle(manga: Int) = onSelect(if (selection.active) selection.toggled(manga) else selection.started(manga))
+  fun toggle(manga: Int) =
+    if (scan == null) onOpen(manga)
+    else onSelect(if (selection.active) selection.toggled(manga) else selection.started(manga))
+
+  fun range(manga: Int) = if (scan == null) onOpen(manga) else onSelect(selection.through(shown, manga))
 
   fun all() = onSelect(selection.copy(active = true).all(shown))
 }
@@ -69,7 +73,7 @@ internal fun Actionable(
     modifier.mouse(
       onMenu = { onMenu?.invoke() },
       onToggle = { actions.toggle(manga.id) },
-      onRange = { actions.run { onSelect(selection.through(shown, manga.id)) } },
+      onRange = { actions.range(manga.id) },
     )
   ) {
     content(onMenu)
@@ -117,7 +121,7 @@ private fun CardMenu(manga: MangaItem, actions: CardActions, onClose: () -> Unit
       actions.scan?.let {
         Choice("Select", Res.drawable.select_check_box) { actions.onSelect(Selection().started(manga.id)) }
       },
-      actions.add(manga.id)?.let { Choice("Add to Planning", Res.drawable.add, pick = it) },
+      actions.add(manga)?.let { Choice("Add to Planning", Res.drawable.add, pick = it) },
     ),
     actions.scan?.let { scan ->
       Titled(manga.title, scanChoices(!manga.scanning) { scan.scan(manga.id, everything = it) })

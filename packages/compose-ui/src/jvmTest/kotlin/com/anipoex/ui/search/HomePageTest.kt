@@ -8,11 +8,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -23,11 +28,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.community.Band
 import com.anipoex.shared.community.Paged
@@ -41,16 +48,20 @@ import com.anipoex.shared.search.Country
 import com.anipoex.shared.search.SearchFormat
 import com.anipoex.shared.search.SearchParams
 import com.anipoex.shared.search.SearchSort
+import com.anipoex.shared.search.Span
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.session.Viewer
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.TrackingForm
+import com.anipoex.ui.Problems
 import com.anipoex.ui.Shortcut
+import com.anipoex.ui.community.FakeOpenThread
 import com.anipoex.ui.detail.OneManga
 import com.anipoex.ui.library.MangaCard
 import com.anipoex.ui.library.NoMemory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 private val STATS = CardStats("72%", Band.Fair, "#12", rated = true, members = "338k")
@@ -73,6 +84,7 @@ class HomePageTest {
         HomePage(model, session, compact = width < 600, open, { open = it }) { panes, manga, onChange ->
           TextButton({ onChange(panes.back()) }) { Text("Detail of $manga") }
         }
+        Problems(library, FakeOpenThread(), added = model.added)
       }
     }
     test()
@@ -324,6 +336,40 @@ class HomePageTest {
     waitForIdle()
     onNodeWithText("Add to Planning").assertDoesNotExist()
     onNodeWithText("Open on AniList").assertExists()
+  }
+
+  @Test
+  fun whatIsAddedCanBeUndone() = page {
+    find("moon")
+    onNodeWithContentDescription("Spoken 1").performMouseInput { rightClick() }
+    waitForIdle()
+    onNodeWithText("Add to Planning").performClick()
+    waitForIdle()
+    onNodeWithText("Added to Planning").assertIsDisplayed()
+    onNodeWithText("Undo").performClick()
+    waitForIdle()
+    assertTrue(library.removed)
+  }
+
+  /** Nothing is selected in the catalog. */
+  @Test
+  fun aClickWithControlOpensTheManga() = page {
+    find("moon")
+    onNodeWithContentDescription("Spoken 1").performMultiModalInput {
+      key { withKeyDown(Key.CtrlLeft) { this@performMultiModalInput.mouse { click() } } }
+    }
+    waitForIdle()
+    assertEquals(1, open)
+  }
+
+  @Test
+  fun aRangeIsReadInItsOwnUnits() = page {
+    search.open(SearchParams("moon", years = Span(2012, null)))
+    waitForIdle()
+    onNodeWithContentDescription("Filters, 1 set").performScrollTo().performClick()
+    waitForIdle()
+    onNodeWithContentDescription("Years from", useUnmergedTree = true)
+      .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "2012"))
   }
 
   /** It could be there already, and adding it would lose its status. */

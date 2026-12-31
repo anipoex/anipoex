@@ -122,7 +122,10 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
 
   suspend fun search(token: String, params: SearchParams, page: Int): Page<MangaItem> {
     val answer = ask(params.query(page), token).Page
-    val manga = answer?.media.orEmpty().mapNotNull { it?.run { mangaWork.work().item(mangaFigures.stats()) } }
+    val manga =
+      answer?.media.orEmpty().mapNotNull {
+        it?.run { mangaWork.work().item(mangaFigures.stats(), listed = mediaListEntry != null) }
+      }
     return Page(manga, answer?.pageInfo?.hasNextPage == true)
   }
 

@@ -34,13 +34,17 @@ import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.layout.Shown
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.SavedListOptions
+import com.anipoex.shared.library.plan
+import com.anipoex.shared.library.unplan
 import com.anipoex.shared.search.MangaSearch
 import com.anipoex.shared.search.SearchParams
 import com.anipoex.shared.session.SessionState
+import com.anipoex.shared.sources.Said
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.shell.Message
 import com.anipoex.ui.shell.SearchField
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 
 internal class SearchModel(
@@ -50,7 +54,17 @@ internal class SearchModel(
   val options: SavedListOptions,
   val shortcuts: Flow<Shortcut>,
   val openSignIn: () -> Unit,
-)
+) {
+  private val mutableAdded = MutableSharedFlow<Pair<Said, () -> Unit>>(extraBufferCapacity = 1)
+
+  /** What to say of each manga added from a card, and how to undo it. */
+  val added: Flow<Pair<Said, () -> Unit>> = mutableAdded
+
+  fun add(manga: Int) {
+    library.plan(manga)
+    mutableAdded.tryEmit(Said("Added to Planning", undo = "Undo") to { library.unplan(manga) })
+  }
+}
 
 /** The way into AniList's catalog: its search, what it finds and, over it, the [manga] opened from there. */
 @Composable

@@ -29,6 +29,7 @@ import com.anipoex.shared.Anipoex
 import com.anipoex.shared.community.OpenThread
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.sources.LibraryScan
+import com.anipoex.shared.sources.Said
 import com.anipoex.shared.sources.Sources
 import com.anipoex.ui.detail.DetailModel
 import com.anipoex.ui.detail.DetailPane
@@ -138,6 +139,7 @@ fun AnipoexApp(
         anipoex.sources,
         anipoex.libraryScan,
         detail.messages,
+        search.added,
       )
     }
   }
@@ -153,13 +155,15 @@ internal fun Problems(
   sources: Sources? = null,
   scan: LibraryScan? = null,
   messages: Messages = remember { Messages() },
+  added: Flow<Pair<Said, () -> Unit>> = emptyFlow(),
 ) {
   val snackbars = messages.snackbars
-  LaunchedEffect(sources, scan) {
+  LaunchedEffect(sources, scan, added) {
     val changes =
       listOfNotNull(
         sources?.run { switched.map { it to ::undo } },
         scan?.run { said.map { it to ::undo } },
+        added,
       )
     // The next change takes the place of the last one, whose undo is gone.
     changes.merge().collectLatest { (said, undo) ->

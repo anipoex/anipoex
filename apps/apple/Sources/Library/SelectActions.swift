@@ -77,9 +77,8 @@ struct CardMenu: View {
     if !actions.selection.active {
       Group {
         if actions.catalog {
-          // Until the lists load it could be in one, and adding it would lose its status.
-          if !actions.model.state.lists.isEmpty, actions.model.tracking(manga.id) == nil {
-            Button("Add to Planning", systemImage: "plus", action: add)
+          if actions.model.lacks(manga) {
+            Button("Add to Planning", systemImage: "plus") { actions.model.plan(manga.id) }
           }
         } else {
           Section { Button("Select", systemImage: "checkmark.circle") { actions.toggle(manga.id) } }
@@ -93,12 +92,6 @@ struct CardMenu: View {
       }
       .labelStyle(.titleAndIcon)
     }
-  }
-
-  private func add() {
-    let planned = TrackingForm.empty.doCopy(
-      status: .planning, progress: 0, score: 0, startedAt: nil, completedAt: nil, repeat: 0, lists: [])
-    _ = actions.model.library.save(manga: manga.id, before: .empty, after: planned)
   }
 }
 

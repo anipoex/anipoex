@@ -13,6 +13,9 @@ final class LibraryModel: Searchable {
   private(set) var scanning: ScanProgress?
   /// What the last scan did, until it is read.
   var scanned: Said?
+  /// What was last added from the catalog, until it is read.
+  var added: Said?
+  @ObservationIgnored private var planned: Int32?
 
   /// Where there is no sidebar to choose it from.
   var list = "CURRENT" { didSet { selection = .none } }
@@ -64,6 +67,21 @@ final class LibraryModel: Searchable {
     // Read so that every answer and change is seen.
     _ = state.revision
     return library.tracking(manga: manga)
+  }
+
+  func lacks(_ manga: MangaItem) -> Bool {
+    _ = state.revision
+    return PlanningKt.lacks(library, manga: manga)
+  }
+
+  func plan(_ manga: Int32) {
+    _ = PlanningKt.plan(library, manga: manga)
+    planned = manga
+    added = Said(text: "Added to Planning", undo: "Undo")
+  }
+
+  func unplan() {
+    if let planned { _ = PlanningKt.unplan(library, manga: planned) }
   }
 
   private func show(_ next: LibraryState) {

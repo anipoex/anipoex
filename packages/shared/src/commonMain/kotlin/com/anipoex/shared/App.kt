@@ -83,7 +83,11 @@ class Anipoex(
   val details: Details = AniListDetails(aniList, session, lists, sourceStore::keepSeason, scope)
   val reviews: Reviews = AniListReviews(aniList, session, details, scope)
 
-  val search: MangaSearch = AniListSearch(aniList, session, saved, scope)
+  val search: MangaSearch =
+    AniListSearch(aniList, session, saved, scope) { listed ->
+      // Added from another device: until the library has it, its page would offer to add it.
+      if (listed.any { library.tracking(it) == null }) library.refresh()
+    }
 
   private val forum = AniListThreads(aniList, session, saved, scope)
   val threads: Threads = forum
