@@ -112,4 +112,9 @@ put back: dropping a change is enough.
   part but still sends the lists.
 - **Signing out** keeps it for that account, which finds it on signing in again; no other
   account sees or sends it.
-- Not there yet: the reader's progress, Undo and adding manga with no AniList id.
+- **The reader's progress** is kept apart from the edited fields, with the day it was read, and goes
+  over AniList's entry when it is sent: it only ever raises the progress, and the status and dates
+  come from the [tracking rules](../concepts/tracking-rules.md) then. A progress set by hand replaces
+  it, and after a status picked by hand it no longer completes the entry. Refused, it waits in
+  Settings. Undo is one more change.
+- Not there yet: adding manga with no AniList id.

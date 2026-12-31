@@ -45,6 +45,11 @@ failed refresh keeps the rows and says so); an excluded source loses its list.
 - **Being read**: the row of the chapter a [reading position](../stores/reading-positions.md)
   saved, in the same source, shows "Page N of M" beside its date, and opening it starts
   at that page.
+- **In the reader**: the pages go down in one strip. Its end is reached with every page on screen
+  drawn or failed, as long as one could be read: a missing image doesn't keep the chapter unread. After the last one it says what was saved, with
+  Undo, and offers the next chapter: the lowest number above this one, by the same scanlator when it
+  has it; for a chapter without a number, the row above it. In the native apps the row Continue
+  opens also says *Next*.
 - **Read**: a row whose number is at or below the [list entry](list-entry.md)'s
   progress (AniList progress counts the last chapter read) is dimmed; with progress 0
   nothing is read.

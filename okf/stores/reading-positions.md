@@ -52,6 +52,9 @@ a newer top that replaces that page on every device.
 A removal's tombstone is dropped after a day, not 90: a device that comes back later can
 bring the record back, and the sync's progress check removes it again.
 
+The native apps keep the same records under the same name, with the same rules, and sync them
+with the earlier apps. Their detail's Continue button opens the chapter; Home isn't there yet.
+
 `key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
 records stored before keys read unchanged. A sync drops a read position only for an AniList
 manga: any other one has no cached progress to read it by.

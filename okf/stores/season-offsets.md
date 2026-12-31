@@ -143,9 +143,9 @@ matching only those, so a manga's own page always wins.
 Both survive sign-out and [sync](sync-meta.md) per record, so a device that never opened
 the detail numbers the page too.
 
-The native apps keep both in one JSON file each, with the same shape and the same rules. Nothing in
-them suggests the sequel yet, and their lists have no Continue, downloads or notifications to leave
-the other seasons out of.
+The native apps keep both in one JSON file each, with the same shape and the same rules. Their
+Continue and saved page leave the other seasons out. Nothing in them suggests the sequel yet, and
+they have no downloads or notifications to leave those out of.
 
 `key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
 records stored before keys read unchanged.
