@@ -1,0 +1,31 @@
+package com.anipoex.shared.sync
+
+/** In the folder the user picks: what else it holds isn't the sync's. */
+const val SYNC_FOLDER = "sync"
+
+/** [version] changes when the file is rewritten; null when it can't be known. */
+class FolderFile(val name: String, val version: String?)
+
+/**
+ * The sync's part of a folder that another app keeps the same on every device.
+ * It blocks, and fails with any exception.
+ */
+interface SharedFolder {
+  /** Empty while nothing has synced through it; a folder that is gone fails. */
+  fun list(): List<FolderFile>
+
+  /** Null when it is gone. */
+  fun read(name: String): String?
+
+  /** Whole: another device never gets half a file. */
+  fun write(name: String, text: String)
+
+  fun remove(name: String)
+}
+
+/** How this system keeps and opens the folders the user picks, each by the text it was saved as. */
+interface Folders {
+  fun open(location: String): SharedFolder
+
+  fun name(location: String): String
+}
