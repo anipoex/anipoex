@@ -103,14 +103,13 @@ class Extensions(private val engine: Engine) {
     call("chapters", "sourceId" to sourceId, "mangaUrl" to manga.url, "title" to manga.title, "memo" to manga.memo)
       .list("chapters")
 
-  @Throws(Exception::class)
-  suspend fun open(source: Source, chapter: Chapter): OpenChapter {
-    val pages = call("pages", "sourceId" to source.id, "chapterUrl" to chapter.url, "memo" to chapter.memo)
-    return OpenChapter(json.decodeFromJsonElement<List<Page>>(pages).map { page -> { image(source, page) } })
+  internal suspend fun open(sourceId: String, chapterUrl: String, memo: String?): OpenChapter {
+    val pages = call("pages", "sourceId" to sourceId, "chapterUrl" to chapterUrl, "memo" to memo)
+    return OpenChapter(json.decodeFromJsonElement<List<Page>>(pages).map { page -> { image(sourceId, page) } })
   }
 
-  private suspend fun image(source: Source, page: Page): String = call(
-    "image", "sourceId" to source.id, "url" to page.url, "imageUrl" to page.imageUrl, "index" to page.index,
+  private suspend fun image(sourceId: String, page: Page): String = call(
+    "image", "sourceId" to sourceId, "url" to page.url, "imageUrl" to page.imageUrl, "index" to page.index,
   ).jsonObject.getValue("uri").jsonPrimitive.content
 
   private suspend fun call(method: String, vararg args: Pair<String, Any?>): JsonElement {

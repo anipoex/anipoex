@@ -28,7 +28,7 @@ class ExtensionsTest {
   fun aChaptersMemoGoesBackAsItCame() = runBlocking {
     val extensions = engine { method, _ -> if (method == "chapters") CHAPTERS else PAGES }
     val chapter = extensions.chapters(source, SourceManga("/m", "M")).single()
-    assertEquals(2, extensions.open(source, chapter).size)
+    assertEquals(2, extensions.open(source.id, chapter.url, chapter.memo).size)
     assertEquals("""pages {"sourceId":"7","chapterUrl":"/1","memo":"{\"a\":1}"}""", asked.last())
   }
 

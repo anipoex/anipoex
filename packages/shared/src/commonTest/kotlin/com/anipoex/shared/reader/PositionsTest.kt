@@ -102,7 +102,8 @@ class PositionsTest {
 
   @Test
   fun theExpoAppsRecordIsRead() = runTest {
-    val stored = """{"sourceId":"a","chapterId":"/c/10","number":10,"scanlator":null,"page":1,"pages":40,"offset":null,"readAt":7}"""
+    val place = """"sourceId":"a","chapterId":"/c/10","number":10,"scanlator":null"""
+    val stored = """{$place,"page":1,"pages":40,"offset":null,"readAt":7}"""
     notes.write("reading-positions", """{"21":$stored,"local:abc":$stored,"22":{"page":"x"}}""")
     val positions = positions()
     assertEquals(position(page = 1, offset = 0.0).copy(readAt = 7), positions[21])

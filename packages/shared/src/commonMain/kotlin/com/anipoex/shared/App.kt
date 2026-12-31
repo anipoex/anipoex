@@ -21,7 +21,9 @@ import com.anipoex.shared.layout.SavedPanes
 import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.SavedListOptions
+import com.anipoex.shared.reader.EngineReader
 import com.anipoex.shared.reader.Positions
+import com.anipoex.shared.reader.Reader
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.TokenStore
 import com.anipoex.shared.sources.EngineLibraryScan
@@ -83,7 +85,7 @@ class Anipoex(
   val threads: Threads = forum
   val openThread: OpenThread = AniListOpenThread(aniList, session, forum, scope)
 
-  private val reader =
+  private val engineSources =
     EngineSources(
       extensions,
       installed.installed,
@@ -97,10 +99,10 @@ class Anipoex(
       ::online,
       installed::readIcons,
     )
-  val sources: Sources = reader
+  val sources: Sources = engineSources
   val libraryScan: LibraryScan =
     EngineLibraryScan(
-      reader,
+      engineSources,
       reading = { lists.ids(ListStatus.Reading.key).toList() },
       titles = { lists.work(it)?.titleRows().orEmpty() },
       slowAfter = { sourceSettings.state.value.slowSkip.takeIf { it > 0 }?.seconds },
@@ -110,6 +112,9 @@ class Anipoex(
   val listOptions = SavedListOptions(saved, settings)
 
   private val positions = Positions(saved)
+  val reader: Reader =
+    EngineReader(extensions, positions, details.state, engineSources.state, lists, lists::keepRead, scope)
+
   private val synced = sourceStore.tables + settings.table + installed.wanted + positions
   private val stamps = Stamps(Files(folder.toPath() / "sync"), synced, scope)
   val sync: Sync =

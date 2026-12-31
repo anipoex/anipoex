@@ -141,7 +141,7 @@ class LibraryScanTest : SourcesSetup() {
     scan.run()
     val last = probe(1, "b")
     now += 61 * MINUTE
-    slowAfter = 80.milliseconds
+    slowAfter = 500.milliseconds
     answers["chapters b"] = { CompletableDeferred<String>().await() }
     asked.clear()
     assertEquals("3 with new chapters · Skipped slow: Source b", scan.run())

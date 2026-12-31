@@ -222,6 +222,10 @@ internal class AniListLibrary(
     return change(manga) { pending.edit(manga, edits, add = before.status == null) }
   }
 
+  /** [save] for what the user did by reading: refused, it waits in Settings instead of being undone. */
+  fun keepRead(manga: Int, before: TrackingForm, after: TrackingForm): Job? =
+    change(manga, watching = false) { pending.edit(manga, edits(before, after), add = false) }
+
   override fun remove(manga: Int): Job? = change(manga) { pending.remove(manga) }
 
   override fun ids(list: String): Set<Int> = shelves[list].mapTo(mutableSetOf()) { it.id }
@@ -354,11 +358,11 @@ internal class AniListLibrary(
       false
     }
 
-  private fun change(manga: Int, edit: () -> Unit): Job? {
+  private fun change(manga: Int, watching: Boolean = true, edit: () -> Unit): Job? {
     val token = session.token ?: return null
     // Unknown lists would look like an entry deleted elsewhere.
     if (collection == null) return null
-    if (pending[manga] == null) watched += manga
+    if (watching && pending[manga] == null) watched += manga
     edit()
     show()
     return account.launch {

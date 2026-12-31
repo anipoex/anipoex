@@ -93,7 +93,8 @@ fun TrackingForm.changeStatus(status: ListStatus?, total: Int?, today: Day, read
 fun TrackingForm.changeProgress(progress: Int, total: Int?, today: Day, read: ReadDates?): FieldChange =
   FieldChange(this, withProgress(progress, total, today, read ?: ReadDates()), TrackingField.Progress, total, read)
 
-private fun sideEffects(before: TrackingForm, after: TrackingForm, field: TrackingField, total: Int?): List<String> {
+/** What changed, but for the [field] the user is on. */
+internal fun sideEffects(before: TrackingForm, after: TrackingForm, field: TrackingField?, total: Int?): List<String> {
   fun date(label: String, before: Day?, after: Day?) =
     if (before == after) null else after?.let { "$label → ${it.label}" } ?: "$label cleared"
   return listOfNotNull(
