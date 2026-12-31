@@ -21,6 +21,7 @@ import com.anipoex.shared.layout.SavedPanes
 import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.SavedListOptions
+import com.anipoex.shared.reader.Positions
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.TokenStore
 import com.anipoex.shared.sources.EngineLibraryScan
@@ -108,7 +109,8 @@ class Anipoex(
 
   val listOptions = SavedListOptions(saved, settings)
 
-  private val synced = sourceStore.tables + settings.table + installed.wanted
+  private val positions = Positions(saved)
+  private val synced = sourceStore.tables + settings.table + installed.wanted + positions
   private val stamps = Stamps(Files(folder.toPath() / "sync"), synced, scope)
   val sync: Sync =
     TargetsSync(
