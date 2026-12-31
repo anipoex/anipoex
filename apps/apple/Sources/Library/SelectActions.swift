@@ -65,6 +65,17 @@ extension Selection {
   var title: String { picked.isEmpty ? "Select manga" : "\(picked.count) selected" }
 }
 
+extension View {
+  /// What an iPhone lifts while its menu is open.
+  @ViewBuilder func menuShape(radius: CGFloat) -> some View {
+    #if os(iOS)
+      contentShape(.contextMenuPreview, .rect(cornerRadius: radius))
+    #else
+      self
+    #endif
+  }
+}
+
 /// Opened by a long press or a right click.
 struct CardMenu: View {
   let manga: MangaItem

@@ -70,8 +70,6 @@ struct TitleRail: View {
 }
 
 private struct Placeholders: View {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
   var body: some View {
     HStack(spacing: 10) {
       ForEach(0..<4, id: \.self) { _ in
@@ -79,11 +77,7 @@ private struct Placeholders: View {
           .frame(width: cover.width, height: cover.height)
       }
     }
-    .phaseAnimator(reduceMotion ? [0.7] : [1, 0.45]) {
-      $0.opacity($1)
-    } animation: { _ in
-      .easeInOut(duration: 0.7)
-    }
+    .pulses()
     .padding(.horizontal, 16)
     .accessibilityElement()
     .accessibilityLabel("Searching")

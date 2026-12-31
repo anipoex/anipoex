@@ -61,6 +61,9 @@ data class Panes(
   fun back(): Panes =
     if (fits) copy(shown = Shown.Both) else copy(manga = null, shown = Shown.Both)
 
+  /** With no manga open, as when its account goes. */
+  fun closed(): Panes = copy(manga = null, shown = if (shown == Shown.Detail) Shown.Both else shown)
+
   fun preset(preset: PanePreset): Panes =
     when (preset) {
       PanePreset.Grid -> copy(shown = Shown.Library)

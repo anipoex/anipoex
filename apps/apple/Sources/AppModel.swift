@@ -19,6 +19,7 @@ final class AppModel {
   let panes: SavedPanes
   let extensions: ExtensionsModel
   let search: SearchModel
+  let home: HomeModel
   /// Which page ⌘F and ⌘R are for.
   var page = Page.manga
 
@@ -34,7 +35,7 @@ final class AppModel {
       engine: AppEngine(), folders: BookmarkedFolders.shared, deviceName: deviceName, deviceKind: deviceKind)
     session = SessionModel(session: anipoex.session)
     library = LibraryModel(library: anipoex.library, scan: anipoex.libraryScan, options: anipoex.listOptions)
-    detail = DetailModel(details: anipoex.details)
+    detail = DetailModel(details: anipoex.details, sequels: anipoex.sequels)
     community = CommunityModel(reviews: anipoex.reviews, threads: anipoex.threads, openThread: anipoex.openThread)
     sources = SourcesModel(sources: anipoex.sources)
     reader = ReaderModel(reader: anipoex.reader)
@@ -43,6 +44,7 @@ final class AppModel {
     panes = anipoex.panes
     extensions = ExtensionsModel(catalog: anipoex.catalog)
     search = SearchModel(search: anipoex.search)
+    home = HomeModel(home: anipoex.home, layout: anipoex.homeLayout)
     _ = extensions.catalog.check()
   }
 
@@ -54,10 +56,21 @@ final class AppModel {
     }
   }
 
+  /// The chapter of a Continue card, or its manga's page when that can't open.
+  func read(_ card: ContinueCard) {
+    let manga = card.manga.id
+    guard let chapter = card.chapter else { return search.manga = manga }
+    WatchKt.open(reader.reader, manga: manga, chapter: chapter.id) { [self] opened in
+      // Another page was chosen meanwhile.
+      if page != .home { return reader.reader.close() }
+      if !opened.boolValue { search.manga = manga }
+    }
+  }
+
   func refresh() async {
     switch page {
     // What was found stays as it is until it is asked for again.
-    case .home: break
+    case .home: home.home.opened()
     case .manga: await library.refresh()
     case .extensions: await extensions.refresh()
     }

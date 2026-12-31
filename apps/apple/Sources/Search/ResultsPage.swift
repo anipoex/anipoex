@@ -9,7 +9,9 @@ struct ResultsPage: View {
     let params = model.state.params ?? .all
     content(params)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .modifier(CatalogSearch(model: model, asked: params.text))
+      .modifier(
+        CatalogSearch(
+          model: model, asked: params.text, prompt: params.recommended ? "Search recommendations" : "Search AniList"))
       .toolbar {
         ToolbarItem { ResultsMenu(params: params, onChange: model.ask) }
         ToolbarItem {
@@ -23,7 +25,7 @@ struct ResultsPage: View {
           .help("Filters")
         }
       }
-      .pageTitle(params.genre ?? "Search")
+      .pageTitle(params.genre ?? (params.recommended ? "For you" : "Search"))
       #if os(iOS)
         .toolbarTitleDisplayMode(.inline)
       #else
@@ -57,6 +59,20 @@ struct ResultsPage: View {
           NextPage(paging: Paging(found: found) { model.search.more(tapped: $0) })
         }
       #endif
+    } else if found.ended, params.recommended {
+      if params == .all.with(recommended: true) {
+        EmptyPage(
+          title: "Nothing to suggest yet", message: "Open a manga you read and its suggestions show up here."
+        ) {}
+      } else {
+        EmptyPage(
+          title: "No recommendations match",
+          message: params.text.isEmpty
+            ? "Try other filters, or turn them off." : "None match “\(params.text)”. Try other words or filters."
+        ) {
+          Button(app: "Search AniList", font: .app(.subheadline)) { model.ask(params.with(recommended: false)) }
+        }
+      }
     } else if found.ended {
       EmptyPage(
         title: "Nothing on AniList",
@@ -94,6 +110,9 @@ private struct ResultsMenu: View {
           }
         }
         .pickerStyle(.inline)
+        if !params.recommended {
+          Button("For you", systemImage: "sparkles") { onChange(params.with(recommended: true)) }
+        }
         if !params.removable.isEmpty {
           Section("Filters") {
             ForEach(params.removable, id: \.label) { filter in

@@ -97,4 +97,12 @@ class PanesTest {
     assertEquals(listOf(false, true), listOf(Panes(400), Panes(400).opened(1)).map { it.covered })
     assertEquals(false, Panes(0).covered, "not measured yet")
   }
+
+  @Test
+  fun closingTheMangaBringsTheLibraryBack() {
+    listOf(Panes(400).opened(1), Panes(1200).opened(1).preset(PanePreset.Detail)).forEach {
+      assertEquals(listOf(null, false), it.closed().run { listOf(manga, covered) }, "at ${it.width}")
+    }
+    assertEquals(Shown.Library, Panes(1200, manga = 1, shown = Shown.Library).closed().shown)
+  }
 }

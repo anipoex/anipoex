@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsPage: View {
   let model: SessionModel
   let library: LibraryModel
+  let home: HomeModel
   let sources: SourceSettingsModel
   let sync: SyncModel
   @State private var choosing = false
@@ -33,6 +34,14 @@ struct SettingsPage: View {
               WaitingNote(waiting: waiting, library: library)
             }
           }
+        }
+      }
+      Section("Home") {
+        LabeledContent {
+          Button(app: "Customize") { home.arranging = true }
+        } label: {
+          Text("Home layout")
+          Text(home.layout.note).font(.app(.footnote)).foregroundStyle(Color.secondary)
         }
       }
       SyncSettingsSections(model: sync) { choosing = true }

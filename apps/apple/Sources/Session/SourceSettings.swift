@@ -44,26 +44,16 @@ struct SourceSettingsSections: View {
           Spacer()
           if languages.count > 1 {
             // The Mac's form has no drag to reorder.
-            RowMenu(title: "Move \(language.name)") { moves(language, at: at, last: languages.count - 1) }
+            MoveMenu(name: language.name, at: at, last: languages.count - 1) { move(language, to: $0) }
           }
         }
       }
-      .onMove { from, to in
-        guard let from = from.first else { return }
-        // SwiftUI counts the moved row where it was.
-        move(languages[from], to: to > from ? to - 1 : to)
-      }
+      .onMoveOne { from, to in move(languages[from], to: to) }
     } header: {
       Text("Languages")
     } footer: {
       Text(options.languagesNote).font(.app(.footnote)).foregroundStyle(Color.secondary)
     }
-  }
-
-  @ViewBuilder private func moves(_ language: Language, at: Int, last: Int) -> some View {
-    Button("Move up", systemImage: "arrow.up") { move(language, to: at - 1) }.disabled(at == 0)
-    Button("Move down", systemImage: "arrow.down") { move(language, to: at + 1) }.disabled(at == last)
-    Button("Move to top", systemImage: "arrow.up.to.line") { move(language, to: 0) }.disabled(at == 0)
   }
 
   private func move(_ language: Language, to: Int) {

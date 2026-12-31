@@ -58,7 +58,7 @@ struct MangaCard: View {
   @ViewBuilder private var progress: some View {
     if let stats = manga.stats {
       if let members = stats.members { caption(members, symbol: "person.2.fill") }
-    } else {
+    } else if !manga.progress.isEmpty {
       caption(manga.progress)
     }
   }
@@ -155,7 +155,7 @@ private struct Standing: View {
 }
 
 extension Band {
-  fileprivate var tone: Tone {
+  var tone: Tone {
     switch self {
     case .good: .good
     case .fair: .warning

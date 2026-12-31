@@ -1,7 +1,7 @@
 import Shared
 import SwiftUI
 
-/// The way into AniList's catalog: its search, what it finds and the manga opened from there.
+/// Its sections, the search of AniList's catalog and the manga opened from either.
 struct HomePage: View {
   let app: AppModel
   /// Whether its tab is the open one.
@@ -14,6 +14,7 @@ struct HomePage: View {
       start
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .pageTitle("Home")
+        .opensReader(app.reader, when: active && app.search.path.isEmpty)
         .navigationDestination(for: SearchStep.self) { step in
           switch step {
           case .results: ResultsPage(model: app.search, library: app.library)
@@ -25,10 +26,9 @@ struct HomePage: View {
 
   @ViewBuilder private var start: some View {
     if app.session.signedIn {
-      EmptyPage(title: "Every manga on AniList", message: "Search by title, or browse and narrow it down.") {
-        Button(app: "Browse popular manga", font: .app(.subheadline)) { app.search.ask(.all) }
-      }
-      .modifier(CatalogSearch(model: app.search))
+      HomeSections(app: app)
+        .modifier(CatalogSearch(model: app.search))
+        .onAppear { app.home.home.opened() }
     } else {
       EmptyPage(title: "Every manga on AniList", message: app.session.problem ?? "Sign in to search them.") {
         SignInButton(model: app.session, font: .app(.subheadline))
@@ -46,10 +46,11 @@ private struct FoundManga: View {
     GeometryReader { page in
       DetailPane(
         library: app.library, detail: app.detail, community: app.community, sources: app.sources, reader: app.reader,
+        active: active,
         // Always a page of its own, however wide.
         panes: Panes(
           width: Int32(page.size.width), compact: true, manga: KotlinInt(int: manga), shown: .detail, library: nil)
-      ) { _ in }
+      ) { app.search.manga = $0.manga?.int32Value }
     }
     .opensReader(app.reader, when: active)
   }

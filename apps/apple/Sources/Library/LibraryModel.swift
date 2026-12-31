@@ -13,9 +13,9 @@ final class LibraryModel: Searchable {
   private(set) var scanning: ScanProgress?
   /// What the last scan did, until it is read.
   var scanned: Said?
-  /// What was last added from the catalog, until it is read.
-  var added: Said?
-  @ObservationIgnored private var planned: Int32?
+  /// What a card last did, until it is read.
+  var done: Said?
+  @ObservationIgnored private(set) var undo = {}
 
   /// Where there is no sidebar to choose it from.
   var list = "CURRENT" { didSet { selection = .none } }
@@ -76,12 +76,12 @@ final class LibraryModel: Searchable {
 
   func plan(_ manga: Int32) {
     _ = PlanningKt.plan(library, manga: manga)
-    planned = manga
-    added = Said(text: "Added to Planning", undo: "Undo")
+    tell("Added to Planning") { [library] in _ = PlanningKt.unplan(library, manga: manga) }
   }
 
-  func unplan() {
-    if let planned { _ = PlanningKt.unplan(library, manga: planned) }
+  func tell(_ what: String, undo: @escaping () -> Void) {
+    self.undo = undo
+    done = Said(text: what, undo: "Undo")
   }
 
   private func show(_ next: LibraryState) {

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -37,6 +38,8 @@ class AdaptiveShellTest {
   private var again = 0
   private var rows by mutableIntStateOf(100)
   private var selecting by mutableStateOf(false)
+  private var signedIn by mutableStateOf(true)
+  private var open: (Int) -> Unit = {}
 
   @Test fun onlyTheOpenTabTellsItWasPressedAgain() = listOf(412, 1_000).forEach(::pressTabs)
 
@@ -62,6 +65,17 @@ class AdaptiveShellTest {
     drag(150f)
     onNodeWithText("Home").assertIsDisplayed()
     assertEquals(before, page())
+  }
+
+  @Test
+  fun signingOutClosesTheManga() = shell(412) {
+    runOnIdle { open(7) }
+    onNodeWithText("Manga 7").assertIsDisplayed()
+    onNodeWithText("Settings").performClick()
+    signedIn = false
+    waitForIdle()
+    onAllNodesWithText("Manga")[0].performClick()
+    onNodeWithTag("page").assertIsDisplayed()
   }
 
   @Test
@@ -122,9 +136,13 @@ class AdaptiveShellTest {
           SavedPanes(NoMemory()),
           0,
           selecting,
+          signedIn,
           { again++ },
-          { _, _ -> LazyColumn(Modifier.fillMaxSize().testTag("page")) { items(rows) { Text("Row $it", Modifier.height(40.dp)) } } },
-          { _, _, _ -> },
+          { panes, onChange ->
+            open = { onChange(panes.opened(it)) }
+            LazyColumn(Modifier.fillMaxSize().testTag("page")) { items(rows) { Text("Row $it", Modifier.height(40.dp)) } }
+          },
+          { _, manga, _ -> Text("Manga $manga") },
           { _, _, _ -> },
           {},
           {},

@@ -6,7 +6,7 @@ enum SearchStep: Hashable {
   case manga(Int32)
 }
 
-/// The search of AniList's catalog and what was opened from it, whichever view shows it.
+/// The search of AniList's catalog and what was opened from it or from Home, whichever view shows it.
 @MainActor @Observable
 final class SearchModel {
   @ObservationIgnored let search: any MangaSearch
@@ -16,7 +16,7 @@ final class SearchModel {
   private(set) var recent: [String]
   /// Goes up with every new question, which starts at the top.
   private(set) var answer = 0
-  /// Opened from the results; the library has its own.
+  /// Opened from Home or from the results; the library has its own.
   var manga: Int32?
   /// Asked to focus the field, which may not be there yet.
   var searching = false
@@ -36,10 +36,10 @@ final class SearchModel {
   }
 
   var path: [SearchStep] {
-    get { open ? [.results] + (manga.map { [.manga($0)] } ?? []) : [] }
+    get { (open ? [.results] : []) + (manga.map { [.manga($0)] } ?? []) }
     set {
-      if newValue.count < 2 { manga = nil }
-      if newValue.isEmpty { search.close() }
+      if newValue.count < path.count { manga = nil }
+      if open, !newValue.contains(.results) { search.close() }
     }
   }
 
@@ -60,7 +60,8 @@ final class SearchModel {
     let reopened = !open
     open = next.params != nil
     guard let params = next.params else {
-      manga = nil
+      // It takes the one opened from it along; one opened from Home stays.
+      if !reopened { manga = nil }
       draft = nil
       return
     }
@@ -77,17 +78,17 @@ extension SearchParams {
   static var all: SearchParams {
     SearchParams(
       text: "", genre: nil, format: nil, status: nil, country: nil, year: nil, years: nil, chapters: nil,
-      volumes: nil, sort: nil)
+      volumes: nil, sort: nil, recommended: false)
   }
 
   /// One given as nil is cleared.
   func with(
-    format: SearchFormat?? = nil, status: Publication?? = nil, country: Country?? = nil, year: KotlinInt?? = nil,
-    sort: SearchSort? = nil
+    genre: String? = nil, format: SearchFormat?? = nil, status: Publication?? = nil, country: Country?? = nil,
+    year: KotlinInt?? = nil, sort: SearchSort? = nil, recommended: Bool? = nil
   ) -> SearchParams {
     doCopy(
-      text: text, genre: genre, format: format ?? self.format, status: status ?? self.status,
+      text: text, genre: genre ?? self.genre, format: format ?? self.format, status: status ?? self.status,
       country: country ?? self.country, year: year ?? self.year, years: years, chapters: chapters, volumes: volumes,
-      sort: sort ?? self.sort)
+      sort: sort ?? self.sort, recommended: recommended ?? self.recommended)
   }
 }

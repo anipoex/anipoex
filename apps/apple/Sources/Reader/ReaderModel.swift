@@ -31,6 +31,11 @@ final class ReaderModel {
     state = next
   }
 
+  /// Without a source to read from, it takes choosing one first.
+  func goOn(_ sources: SourcesModel) {
+    if let chapter = resume?.chapter { reader.open(chapter: chapter.id) } else { sources.choosing = true }
+  }
+
   /// The address of a page's file; nil when it couldn't be had.
   func image(_ index: Int) async -> String? {
     await withCheckedContinuation { done in WatchKt.image(reader, index: Int32(index)) { done.resume(returning: $0) } }

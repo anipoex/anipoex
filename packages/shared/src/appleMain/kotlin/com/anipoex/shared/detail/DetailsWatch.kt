@@ -20,3 +20,7 @@ fun Details.refresh(onDone: () -> Unit) {
 fun Details.readDates(manga: Int, onDone: (ReadDates) -> Unit) {
   MainScope().launch { onDone(readDates(manga)) }
 }
+
+fun Sequels.watch(onChange: (SequelState) -> Unit) {
+  MainScope().launch { state.collect(onChange) }
+}

@@ -50,7 +50,7 @@
                   picked: actions.picked?.contains(item.id), dense: columns >= dense)
               }
               .buttonStyle(.plain)
-              .contentShape(.contextMenuPreview, .rect(cornerRadius: MangaCard.radius))
+              .menuShape(radius: MangaCard.radius)
               .contextMenu { CardMenu(manga: item, actions: actions) }
               .overlay {
                 if focused, cursor == Int(item.id), keyed || cursor != open {

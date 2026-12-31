@@ -46,7 +46,8 @@ struct AnipoexApp: App {
 
   /// Back in front: the library asks again when its last answer is old.
   private func opened() {
-    _ = app.library.library.opened()
+    _ = app.library.library.opened_()
+    if app.page == .home { app.home.home.opened() }
     app.sync.sync.cameBack()
   }
 }

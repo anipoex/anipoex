@@ -29,7 +29,7 @@ struct AdaptiveShell: View {
           case .home: HomePage(app: app, active: true)
           case .extensions: ExtensionsPage(model: app.extensions)
           case .settings:
-            SettingsPage(model: app.session, library: app.library, sources: app.sourceSettings, sync: app.sync)
+            settings
               .pageTitle("Settings")
           case .list(let key): manga(key, landscape: landscape, compact: compact)
           }
@@ -45,10 +45,11 @@ struct AdaptiveShell: View {
           }
           .badge(Int(app.extensions.state.updates))
           Tab("Settings", systemImage: "gearshape", value: Place.settings) {
-            SettingsPage(model: app.session, library: app.library, sources: app.sourceSettings, sync: app.sync)
+            settings
           }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .modifier(ContinueBar(app: app, shown: continues))
       #endif
     }
     .task(id: Kept(panes)) {
@@ -60,6 +61,12 @@ struct AdaptiveShell: View {
     .onChange(of: tab) { before, tab in
       // Each has its own open manga, and the reader goes over the one it was opened from.
       if tab == .home || before == .home { app.reader.reader.close() }
+    }
+    // Nothing of one account may reach the next.
+    .onChange(of: app.session.signedIn) {
+      guard !app.session.signedIn else { return }
+      app.search.manga = nil
+      panes = panes?.closed()
     }
     .onChange(of: app.library.state.lists.map(\.key), follow)
     .onChange(of: app.library.searching) { if app.library.searching { showLibrary() } }
@@ -90,6 +97,7 @@ struct AdaptiveShell: View {
     .sheet(
       isPresented: Binding(get: { app.search.draft != nil }, set: { if !$0 { app.search.filter() } })
     ) { FiltersSheet(model: app.search) }
+    .sheet(isPresented: Bindable(app.home).arranging) { HomeLayoutSheet(model: app.home) }
     .sheet(isPresented: $library.managing) { ManageListsSheet(model: app.library) }
     .sheet(isPresented: $extensions.managing) { ReposSheet(model: app.extensions) }
     .sheet(
@@ -97,7 +105,7 @@ struct AdaptiveShell: View {
         get: { sync.state.connecting != nil }, set: { if !$0 { sync.sync.cancelConnect() } })
     ) { ConnectSheet(model: sync) }
     .modifier(UndoBar(said: $sync.said, bar: tabBar) {})
-    .modifier(UndoBar(said: $library.added, bar: tabBar) { library.unplan() })
+    .modifier(UndoBar(said: $library.done, bar: tabBar) { library.undo() })
     .modifier(UndoBar(said: $reader.said, bar: reader.open ? 0 : tabBar) {})
     // Here, as a change can fail long after its sheet closed.
     .tell($library.problem, when: !app.library.editing && !app.library.managing)
@@ -109,14 +117,28 @@ struct AdaptiveShell: View {
     .font(.app(.body))
   }
 
+  private var settings: some View {
+    SettingsPage(
+      model: app.session, library: app.library, home: app.home, sources: app.sourceSettings, sync: app.sync)
+  }
+
   /// An iPad has its tabs at the top.
   private var tabBar: CGFloat {
     #if os(iOS)
-      width == .compact ? 56 : 0
+      if width != .compact { 0 } else { continues ? 112 : 56 }
     #else
       0
     #endif
   }
+
+  #if os(iOS)
+    /// Whether a page of the open tab leaves going on reading to the tabs' bar.
+    private var continues: Bool {
+      let opened =
+        tab == .home ? app.search.manga != nil : tab == .list("CURRENT") && panes.map { $0.x < $0.width } == true
+      return ContinueBar.fits(width) && opened && app.reader.resume != nil && !app.reader.open
+    }
+  #endif
 
   private var covered: Bool { panes?.covered ?? false }
 

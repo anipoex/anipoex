@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.community.OpenThread
 import com.anipoex.shared.library.Library
+import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.sources.LibraryScan
 import com.anipoex.shared.sources.Said
 import com.anipoex.shared.sources.Sources
@@ -94,6 +95,7 @@ fun AnipoexApp(
     remember(anipoex) {
       anipoex.run { merge(catalog.problems, sources.problems, libraryScan.problems, sync.said, reader.said) }
     }
+  val session by anipoex.session.state.collectAsState()
   ForgetPages(library)
   LifecycleResumeEffect(anipoex) {
     anipoex.library.opened()
@@ -117,22 +119,21 @@ fun AnipoexApp(
           anipoex.panes,
           updates,
           library.selection.active,
+          signedIn = session !is SessionState.SignedOut,
           onAgain = { tabs.tryEmit(Shortcut.Tab) },
-          library = { panes, onChange ->
-            val session by anipoex.session.state.collectAsState()
-            LibraryPane(library, session, panes, onChange)
-          },
+          library = { panes, onChange -> LibraryPane(library, session, panes, onChange) },
           detail = { panes, manga, onChange ->
             DetailPane(detail, panes, manga, onChange)
           },
           home = { compact, manga, onOpen ->
-            val session by anipoex.session.state.collectAsState()
             HomePage(search, home, session, compact, manga, onOpen) { panes, open, onChange ->
               DetailPane(detail, panes, open, onChange)
             }
           },
           extensions = { ExtensionsPage(extensions) },
-          settings = { anipoex.run { SettingsPage(session, this.library, sourceSettings, sync, homeLayout, openSignIn) } },
+          settings = {
+            anipoex.run { SettingsPage(this.session, this.library, sourceSettings, sync, homeLayout, openSignIn) }
+          },
         )
       }
       Problems(

@@ -6,21 +6,23 @@ struct CatalogSearch: ViewModifier {
   let model: SearchModel
   /// What the page already answers; empty on the one it starts from.
   let asked: String
+  let prompt: String
 
   @State private var text: String
   @FocusState private var focused: Bool
   private var placement = PageSearchPlacement()
 
-  init(model: SearchModel, asked: String = "") {
+  init(model: SearchModel, asked: String = "", prompt: String = "Search AniList") {
     self.model = model
     self.asked = asked
+    self.prompt = prompt
     _text = State(initialValue: asked)
   }
 
   func body(content: Content) -> some View {
     content
       .modifier(Leaving(text: $text, focused: focused, asked: asked) { model.search.submit(text: "") })
-      .searchable(text: $text, placement: placement.value, prompt: "Search AniList")
+      .searchable(text: $text, placement: placement.value, prompt: prompt)
       .searchFocused($focused)
       .searchSuggestions { suggestions }
       .autocorrectionDisabled()

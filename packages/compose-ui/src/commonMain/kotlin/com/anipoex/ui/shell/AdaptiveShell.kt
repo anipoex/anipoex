@@ -98,6 +98,7 @@ internal fun AdaptiveShell(
   updates: Int,
   /** The library's floating toolbar takes the bar's place. */
   selecting: Boolean,
+  signedIn: Boolean,
   /** The open tab was pressed once more. */
   onAgain: () -> Unit,
   library: @Composable (Panes, onChange: (Panes) -> Unit) -> Unit,
@@ -126,6 +127,7 @@ internal fun AdaptiveShell(
           savedPanes.write(chosen)
         }
     }
+    LaunchedEffect(signedIn) { if (!signedIn) chosen = chosen.closed() }
     val kept = rememberSaveableStateHolder()
 
     val exploring = rememberTouchExploration()

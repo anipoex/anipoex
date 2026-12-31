@@ -7,6 +7,8 @@ struct DetailPane: View {
   let community: CommunityModel
   let sources: SourcesModel
   let reader: ReaderModel
+  /// Whether its tab is the open one: an iPad keeps the others alive.
+  let active: Bool
   let panes: Panes
   let onChange: (Panes) -> Void
 
@@ -24,7 +26,7 @@ struct DetailPane: View {
       if let page {
         DetailPage(
           library: library, detail: detail, community: community, sources: sources, reader: reader, manga: page,
-          panes: panes, nameOut: $nameOut
+          panes: panes, onChange: onChange, nameOut: $nameOut
         )
         .id(page.id)
       } else if panes.manga != nil, open == nil, lists.failed {
@@ -38,9 +40,7 @@ struct DetailPane: View {
       }
     }
     .modifier(PushedTitle(title: panes.fits ? nil : nameOut ? page?.title ?? "" : ""))
-    .onChange(of: open, initial: true) { if let open { detail.open(open) } }
-    // Another tab can have opened its own meanwhile.
-    .onAppear { if let open { detail.open(open) } }
+    .onChange(of: active ? open : nil, initial: true) { if active, let open { detail.open(open) } }
   }
 }
 
@@ -75,22 +75,30 @@ private struct DetailPage: View {
   let reader: ReaderModel
   let manga: MangaDetail
   let panes: Panes
+  let onChange: (Panes) -> Void
   @Binding var nameOut: Bool
 
   @State private var scroll = Scroll()
+  #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var width
+  #endif
+
+  /// What goes on reading, here unless the tabs have it.
+  private var resume: Resume? {
+    #if os(iOS)
+      if ContinueBar.fits(width) { return nil }
+    #endif
+    return reader.resume
+  }
 
   var body: some View {
     @Bindable var sources = sources
     page.background { Hero(manga: manga, scroll: scroll) }
       .safeAreaInset(edge: .bottom, alignment: .trailing) {
-        if let resume = reader.resume {
-          ResumeButton(resume: resume) {
-            if let chapter = resume.chapter { reader.reader.open(chapter: chapter.id) } else { sources.choosing = true }
-          }
-        }
+        if let resume { ResumeButton(resume: resume) { reader.goOn(sources) } }
       }
       .modifier(
-        UndoBar(said: sources.choosing ? .constant(nil) : $sources.switched, bar: reader.resume == nil ? 0 : 56) {
+        UndoBar(said: sources.choosing ? .constant(nil) : $sources.switched, bar: resume == nil ? 0 : 56) {
           sources.sources.undo()
         })
       #if os(macOS)
@@ -160,9 +168,26 @@ private struct DetailPage: View {
     VStack(alignment: .leading, spacing: 24) {
       header
       TrackingCard(library: library, manga: manga)
+      if detail.sequel.manga?.int32Value == manga.id { sequels }
       about
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  @ViewBuilder private var sequels: some View {
+    if let card = detail.sequel.card {
+      SequelsCard(card: card) {
+        onChange(panes.opened(manga: $0))
+      } onAdd: {
+        library.plan($0.id)
+      } onHide: { sequel in
+        detail.hide(sequel.id)
+        library.tell("Hidden. \(sequel.title) stays under \(card.heading).") { detail.show([sequel.id]) }
+      }
+    }
+    if let hidden = detail.sequel.hidden {
+      HiddenSequelsRow(hidden: hidden) { detail.show(hidden.ids.map(\.int32Value)) }
+    }
   }
 
   /// Filling a Mac's window, the bar has the name; an iPad's has the tabs there.
@@ -364,63 +389,20 @@ private struct DetailCover: View {
 }
 
 private struct TabSwitch: View {
-  @Bindable var detail: DetailModel
+  let detail: DetailModel
 
   var body: some View {
-    #if os(macOS)
-      Segments(name: "Shown", labels: DetailTab.allCases.map(\.title), picked: index)
-    #else
-      Picker("Shown", selection: $detail.tab) {
-        ForEach(DetailTab.allCases, id: \.self) { Text($0.title).tag($0) }
-      }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-    #endif
+    Segments(
+      name: "Shown", labels: DetailTab.allCases.map(\.title),
+      picked: Binding(
+        get: { DetailTab.allCases.firstIndex(of: detail.tab) },
+        set: { if let picked = $0 { detail.tab = DetailTab.allCases[picked] } }))
   }
-
-  #if os(macOS)
-    private var index: Binding<Int> {
-      Binding(
-        get: { DetailTab.allCases.firstIndex(of: detail.tab) ?? 0 }, set: { detail.tab = DetailTab.allCases[$0] })
-    }
-  #endif
 }
 
 extension DetailTab {
   fileprivate var title: String { rawValue.capitalized }
 }
-
-#if os(macOS)
-  /// AppKit's, as the Mac's segmented `Picker` takes no font.
-  private struct Segments: NSViewRepresentable {
-    let name: String
-    let labels: [String]
-    @Binding var picked: Int
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeNSView(context: Context) -> NSSegmentedControl {
-      let control = NSSegmentedControl(
-        labels: labels, trackingMode: .selectOne, target: context.coordinator, action: #selector(Coordinator.pick))
-      control.segmentDistribution = .fillEqually
-      control.setContentHuggingPriority(.defaultLow, for: .horizontal)
-      control.setAccessibilityLabel(name)
-      return control
-    }
-
-    func updateNSView(_ control: NSSegmentedControl, context: Context) {
-      context.coordinator.onPick = { picked = $0 }
-      control.font = .app(.body)
-      control.selectedSegment = picked
-    }
-
-    @MainActor final class Coordinator: NSObject {
-      var onPick: (Int) -> Void = { _ in }
-
-      @objc func pick(_ control: NSSegmentedControl) { onPick(control.selectedSegment) }
-    }
-  }
-#endif
 
 private struct DetailSection<Content: View>: View {
   let title: String
