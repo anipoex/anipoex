@@ -24,3 +24,6 @@ nothing for the site's host). A change applies to every source's
 next lookup, no restart. A host the provider can't resolve (localhost, a LAN name, or the
 provider being down) falls back to the system's DNS. A plain browser runs no extensions,
 so web has no picker.
+
+In the native apps the engine's copy is the only one: they read the choice from it and show it once it
+answers, so it can't differ from the resolver in use. An engine that can't say it offers no picker.

@@ -23,6 +23,6 @@ Reads older than both the 56 days and the streak's end are dropped after each re
 Saved reads without `reads.to` (kept before reads had activity ids) are dropped on load.
 Everything shown from it is worked out on the device ([reading streak](../metrics/reading-streak.md)).
 
-The native apps use the same key for one record, of the last account only and with no genres:
-`{ user, from, to, reads: [{ id, at, chapters }] }`, its times in seconds. Reads older than both the
-14 days and the streak are dropped.
+The native apps keep the last account's only, in two values with times in seconds: `reading-stats`,
+`{ user, from, to, at, reads: [{ id, at, chapters }] }`, and `reading-genres`,
+`{ user, at, total, list: [{ name, chapters }] }`. They stay fresh as long, and drop the same reads.

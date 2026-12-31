@@ -58,8 +58,9 @@ manga, so these always agree and all open offline.
   [custom list](../concepts/custom-list.md) holds its group's entries, matched by name
   without regard to case: AniList capitalizes a group's first letter.
 - The last answer is kept on the device and shown first, then asked again: at launch, on
-  a refresh by hand, and when the app comes to the front with an answer older than 15
-  minutes.
+  a refresh by hand, and when the app opens or comes to the front with an answer older
+  than Settings → Sync says (15 minutes), unless that is off there. It is always asked again when
+  the refresh after an added or removed entry, or a changed custom list, failed.
 - A failure keeps the last known lists: Apple systems say "Couldn't refresh your library"
   until an answer comes, Android and Windows only after a refresh by hand. With nothing
   kept, the page offers Retry. An answer without the lists counts as a failure, and one

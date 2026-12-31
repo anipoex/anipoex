@@ -23,6 +23,7 @@ Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt
 | `library` | Your lists: search, filters, order, how many columns fit, and the text of each card. Also what is selected, your changes to one manga or many, and the custom lists. |
 | `detail` | The page of one manga, the dates your activity says you read it, and the season that follows. |
 | `home` | What Home shows and in which order: what you can go on reading, what to read next, your streak, and what is popular on AniList, each asked for again only when it is old. |
+| `stats` | How much you read in a week or a month against the one before, your genres of all time and what you updated last. Shares the reads with Home's streak. |
 | `search` | AniList's whole catalog: the text, the filters and the order you ask for, what it finds page by page, and the last ten texts you searched for. |
 | `community` | What readers say of a manga: the figures, the reviews and the discussions, with what you write in them. Kept in memory only. |
 | `layout` | How the library and the open manga share the window, and what dragging the divider does. |
@@ -32,7 +33,7 @@ Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt
 | `reader` | A chapter while it is read: its pages, the page each manga was left at, what reaching the end saves and which chapter comes next. Also what the Continue button opens, and where each page sits in the strip on Apple. |
 | `downloads` | The chapters kept to read without a connection: the queue that fetches them, where their files live and the move from one place to another, and which ones each menu would take. |
 | `activity` | All that runs or waits, from the scans, the downloads, the changes not sent and the syncs, in one list with what can be done to each. It keeps nothing: it reads the others and passes on what you ask. |
-| `settings` | The pages of Settings, and in a few words what each is set to. |
+| `settings` | The pages of Settings, and in a few words what each is set to. Also the theme, and when opening the app asks for your list again. |
 | `extensions` | The repositories you trust, what they list and what is installed, with the changes on their way. Also asks the extension engine for sources, manga, chapters and pages: each app hands over its own engine, as each system runs it its own way. |
 | `sync` | Carries your settings, sources, scans and extensions to your other devices through a private GitHub gist, a synced folder or both. Remembers when each thing changed here, so the newest change wins, and connects to GitHub with a code. |
 

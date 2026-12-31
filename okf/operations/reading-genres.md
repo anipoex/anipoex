@@ -24,3 +24,5 @@ query ReadingGenres($userId: Int!) {
 - **Sent** only when the Stats screen shows, at most every 12 hours (all-time figures
   barely move, as with Home's catalog rails): one request.
 - **Never cached** and **silent**: kept in [reading stats](../stores/reading-stats.md).
+
+The native apps ask it the same way, only when their Stats screen shows.

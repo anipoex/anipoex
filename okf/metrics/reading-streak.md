@@ -43,5 +43,5 @@ read, the five entries most recently updated in the viewer's list (from the cach
 [MangaList](../operations/manga-list.md) collection, no request of its own), and a link
 to the viewer's full stats on AniList.
 
-The native apps show Home's card with the same figures. It opens nothing yet, as they have no Stats
-screen.
+The native apps show the same card and the same Stats screen, opened from the card or from Settings,
+whose row says the streak.

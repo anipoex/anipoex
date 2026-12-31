@@ -16,3 +16,5 @@ Section `theme` of [settings](settings.md).
 
 `default` is the app icon's violet; `ink` is black and white. `mode` (the painted light or dark) is computed, not stored: `system` follows the OS
 and re-reads it when it flips.
+
+The native apps read and write the same section, so the choice syncs with the earlier apps.
