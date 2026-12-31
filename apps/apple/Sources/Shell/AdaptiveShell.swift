@@ -16,6 +16,7 @@ struct AdaptiveShell: View {
     @Bindable var extensions = app.extensions
     @Bindable var sync = app.sync
     @Bindable var reader = app.reader
+    @Bindable var downloads = app.downloads
     GeometryReader { window in
       let compact = PanesKt.isCompact(
         windowWidth: Int32(window.size.width), windowHeight: Int32(window.size.height))
@@ -91,7 +92,7 @@ struct AdaptiveShell: View {
     .sheet(isPresented: $sources.choosing) {
       sources.sources.stopTitles(source: nil)
     } content: {
-      SourcesSheet(model: app.sources)
+      SourcesSheet(model: app.sources, stored: app.downloads.state.stored)
     }
     .offsetSheet(app.sources, when: !sources.choosing)
     .sheet(
@@ -105,8 +106,14 @@ struct AdaptiveShell: View {
         get: { sync.state.connecting != nil }, set: { if !$0 { sync.sync.cancelConnect() } })
     ) { ConnectSheet(model: sync) }
     .modifier(UndoBar(said: $sync.said, bar: tabBar) {})
+    .modifier(UndoBar(said: $downloads.said, bar: tabBar) {})
     .modifier(UndoBar(said: $library.done, bar: tabBar) { library.undo() })
     .modifier(UndoBar(said: $reader.said, bar: reader.open ? 0 : tabBar) {})
+    .ask($downloads.asking) {
+      downloads.downloads.answer(yes: false)
+    } onConfirm: {
+      downloads.downloads.answer(yes: true)
+    }
     // Here, as a change can fail long after its sheet closed.
     .tell($library.problem, when: !app.library.editing && !app.library.managing)
     .tell($library.scanProblem, when: !app.library.editing && !app.library.managing)
@@ -119,7 +126,8 @@ struct AdaptiveShell: View {
 
   private var settings: some View {
     SettingsPage(
-      model: app.session, library: app.library, home: app.home, sources: app.sourceSettings, sync: app.sync)
+      model: app.session, library: app.library, home: app.home, sources: app.sourceSettings, sync: app.sync,
+      downloads: app.downloads)
   }
 
   /// An iPad has its tabs at the top.

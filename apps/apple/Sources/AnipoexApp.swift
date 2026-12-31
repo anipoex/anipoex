@@ -48,6 +48,7 @@ struct AnipoexApp: App {
   private func opened() {
     _ = app.library.library.opened_()
     if app.page == .home { app.home.home.opened() }
+    app.downloads.downloads.opened()
     app.sync.sync.cameBack()
   }
 }

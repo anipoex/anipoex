@@ -14,6 +14,7 @@ final class AppModel {
   let community: CommunityModel
   let sources: SourcesModel
   let reader: ReaderModel
+  let downloads: DownloadsModel
   let sourceSettings: SourceSettingsModel
   let sync: SyncModel
   let panes: SavedPanes
@@ -36,11 +37,13 @@ final class AppModel {
       clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE, folder: folder.path(percentEncoded: false),
       engine: AppEngine(), folders: BookmarkedFolders.shared, deviceName: deviceName, deviceKind: deviceKind)
     session = SessionModel(session: anipoex.session)
-    library = LibraryModel(library: anipoex.library, scan: anipoex.libraryScan, options: anipoex.listOptions)
+    library = LibraryModel(
+      library: anipoex.library, scan: anipoex.libraryScan, downloads: anipoex.downloads, options: anipoex.listOptions)
     detail = DetailModel(details: anipoex.details, sequels: anipoex.sequels)
     community = CommunityModel(reviews: anipoex.reviews, threads: anipoex.threads, openThread: anipoex.openThread)
     sources = SourcesModel(sources: anipoex.sources)
     reader = ReaderModel(reader: anipoex.reader)
+    downloads = DownloadsModel(downloads: anipoex.downloads)
     sourceSettings = SourceSettingsModel(settings: anipoex.sourceSettings)
     sync = SyncModel(sync: anipoex.sync)
     panes = anipoex.panes

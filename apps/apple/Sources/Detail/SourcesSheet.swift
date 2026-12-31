@@ -4,6 +4,8 @@ import SwiftUI
 /// Every source, the best to read from first; a tap chooses it and closes.
 struct SourcesSheet: View {
   @Bindable var model: SourcesModel
+  /// How many chapters are downloaded from each.
+  let stored: [String: KotlinInt]
 
   @State private var search = ""
   /// The title to search, while one is.
@@ -151,7 +153,10 @@ struct SourcesSheet: View {
         Section {
           if sources.isEmpty { Text("No sources").foregroundStyle(.secondary) }
           ForEach(sources, id: \.source.id) { row in
-            SourceLine(row: row, model: model, failure: $failure, excluding: $excluding) {
+            SourceLine(
+              row: row, stored: stored[row.source.id]?.int32Value ?? 0, model: model, failure: $failure,
+              excluding: $excluding
+            ) {
               model.sources.choose(source: row.source.id)
               dismiss()
             }
@@ -341,6 +346,7 @@ private struct SectionName: View {
 
 private struct SourceLine: View {
   let row: SourceRow
+  let stored: Int32
   let model: SourcesModel
   @Binding var failure: Failure?
   @Binding var excluding: SourceRow?
@@ -353,6 +359,7 @@ private struct SourceLine: View {
         if row.challenged { Image(systemName: "cloud.fill").font(.caption).foregroundStyle(.orange) }
         Badge(text: row.status.label, tone: row.status.tone)
         if let chapter = row.status.chapter { Badge(text: chapter) }
+        DownloadsMark(count: stored)
         ForEach([row.status.age?.compact, row.earlier].compactMap { $0 }, id: \.self) {
           Text("· \($0)").font(.app(.caption)).foregroundStyle(.secondary).lineLimit(1)
         }
@@ -365,7 +372,7 @@ private struct SourceLine: View {
     #else
       .foregroundStyle(Color(.label), Color(.secondaryLabel))
     #endif
-    .accessibilityLabel(row.spoken)
+    .accessibilityLabel(stored == 0 ? row.spoken : "\(row.spoken), \(stored) downloaded")
     .accessibilityAddTraits(row.chosen ? .isSelected : [])
     .contextMenu { actions.labelStyle(.titleAndIcon) }
     .swipeActions(allowsFullSwipe: false) {

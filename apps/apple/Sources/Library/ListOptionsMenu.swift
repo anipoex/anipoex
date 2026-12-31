@@ -131,6 +131,7 @@ private struct FilterChoices: View {
     }
     tri("Unread", "sparkles", options.unread) { options.with(unread: $0) }
     tri("Started", "book", options.started) { options.with(started: $0) }
+    tri("Downloaded", "arrow.down.circle", options.downloaded) { options.with(downloaded: $0) }
     tri("Completed", "flag.checkered", options.completed) { options.with(completed: $0) }
   }
 

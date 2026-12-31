@@ -95,6 +95,10 @@ struct CardMenu: View {
           Section { Button("Select", systemImage: "checkmark.circle") { actions.toggle(manga.id) } }
           Section(manga.title) { ScanButtons { actions.model.scan.scan(manga: manga.id, everything: $0) } }
             .disabled(manga.scanning)
+          Section("Download") {
+            BatchDownloads(
+              manga: [KotlinInt(int: manga.id)], stored: manga.downloaded > 0, downloads: actions.model.downloads)
+          }
         }
         Section {
           ShareLink(item: url)
@@ -145,6 +149,10 @@ struct CardMenu: View {
           ListsMenu(model: model, picked: picked)
           Section { ScanButtons { model.scan.start(everything: $0, manga: model.selection.picked) } }
             .disabled(picked.count == 0)
+          Menu("Downloads", systemImage: "arrow.down.circle") {
+            BatchDownloads(manga: model.selection.picked, stored: true, downloads: model.downloads)
+          }
+          .disabled(picked.count == 0)
           Section {
             Button("Remove from list", systemImage: "trash", role: .destructive) {
               asking = SelectionKt.leavingLibrary(count: picked.count)
@@ -177,6 +185,13 @@ struct CardMenu: View {
         .menuIndicator(.hidden)
         .disabled(picked.count == 0)
         .help("Scan")
+        Menu("Downloads", systemImage: "arrow.down.circle") {
+          BatchDownloads(manga: model.selection.picked, stored: true, downloads: model.downloads)
+            .labelStyle(.titleAndIcon)
+        }
+        .menuIndicator(.hidden)
+        .disabled(picked.count == 0)
+        .help("Downloads")
         RemoveButton(model: model, count: picked.count)
       }
       ToolbarItem { SelectMenu(title: "Select more", model: model, shown: shown) }

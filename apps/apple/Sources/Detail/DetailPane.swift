@@ -7,6 +7,7 @@ struct DetailPane: View {
   let community: CommunityModel
   let sources: SourcesModel
   let reader: ReaderModel
+  let downloads: DownloadsModel
   /// Whether its tab is the open one: an iPad keeps the others alive.
   let active: Bool
   let panes: Panes
@@ -25,8 +26,8 @@ struct DetailPane: View {
     Group {
       if let page {
         DetailPage(
-          library: library, detail: detail, community: community, sources: sources, reader: reader, manga: page,
-          panes: panes, onChange: onChange, nameOut: $nameOut
+          library: library, detail: detail, community: community, sources: sources, reader: reader,
+          downloads: downloads, manga: page, panes: panes, onChange: onChange, nameOut: $nameOut
         )
         .id(page.id)
       } else if panes.manga != nil, open == nil, lists.failed {
@@ -73,6 +74,7 @@ private struct DetailPage: View {
   let community: CommunityModel
   let sources: SourcesModel
   let reader: ReaderModel
+  let downloads: DownloadsModel
   let manga: MangaDetail
   let panes: Panes
   let onChange: (Panes) -> Void
@@ -136,7 +138,7 @@ private struct DetailPage: View {
 
   @ViewBuilder private var rows: some View {
     if detail.tab == .chapters {
-      ChapterRows(model: sources, reader: reader, total: manga.total)
+      ChapterRows(model: sources, reader: reader, downloads: downloads, manga: manga.id, total: manga.total)
     } else {
       CommunityRows(community: community, manga: manga.id, discussing: detail.tab == .discussions)
     }

@@ -8,7 +8,10 @@ struct SettingsPage: View {
   let home: HomeModel
   let sources: SourceSettingsModel
   let sync: SyncModel
+  let downloads: DownloadsModel
   @State private var choosing = false
+  /// Whose folder: a page can have one picker only.
+  @State private var forDownloads = false
 
   var body: some View {
     Form {
@@ -44,11 +47,19 @@ struct SettingsPage: View {
           Text(home.layout.note).font(.app(.footnote)).foregroundStyle(Color.secondary)
         }
       }
-      SyncSettingsSections(model: sync) { choosing = true }
+      SyncSettingsSections(model: sync) { choose(forDownloads: false) }
+      DownloadSettingsSection(model: downloads) { choose(forDownloads: true) }
       SourceSettingsSections(model: sources)
     }
     .formStyle(.grouped)
-    .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder], onCompletion: sync.use)
+    .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) {
+      if forDownloads { downloads.use($0) } else { sync.use($0) }
+    }
+  }
+
+  private func choose(forDownloads: Bool) {
+    self.forDownloads = forDownloads
+    choosing = true
   }
 }
 

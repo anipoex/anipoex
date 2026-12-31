@@ -47,7 +47,7 @@ private struct FoundManga: View {
     GeometryReader { page in
       DetailPane(
         library: app.library, detail: app.detail, community: app.community, sources: app.sources, reader: app.reader,
-        active: active,
+        downloads: app.downloads, active: active,
         // Always a page of its own, however wide.
         panes: Panes(
           width: Int32(page.size.width), compact: true, manga: KotlinInt(int: manga), shown: .detail, library: nil)

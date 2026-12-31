@@ -6,6 +6,7 @@ import Shared
 final class LibraryModel: Searchable {
   @ObservationIgnored let library: any Library
   @ObservationIgnored let scan: any LibraryScan
+  @ObservationIgnored let downloads: any Downloads
   @ObservationIgnored private let saved: SavedListOptions
   private(set) var state: LibraryState
   private(set) var options: ListOptions
@@ -40,9 +41,10 @@ final class LibraryModel: Searchable {
   /// The first manga on screen of each list, for the view that shows it next.
   @ObservationIgnored var tops: [String: Int] = [:]
 
-  init(library: any Library, scan: any LibraryScan, options: SavedListOptions) {
+  init(library: any Library, scan: any LibraryScan, downloads: any Downloads, options: SavedListOptions) {
     self.library = library
     self.scan = scan
+    self.downloads = downloads
     saved = options
     state = library.state.value as! LibraryState
     self.options = options.state.value as! ListOptions
@@ -98,12 +100,12 @@ final class LibraryModel: Searchable {
 
 extension ListOptions {
   func with(
-    unread: Tri? = nil, started: Tri? = nil, completed: Tri? = nil, density: Int32? = nil,
-    title: TitlePosition? = nil, narrowAsRows: Bool? = nil
+    unread: Tri? = nil, started: Tri? = nil, completed: Tri? = nil, downloaded: Tri? = nil,
+    density: Int32? = nil, title: TitlePosition? = nil, narrowAsRows: Bool? = nil
   ) -> ListOptions {
     doCopy(
       unread: unread ?? self.unread, started: started ?? self.started, completed: completed ?? self.completed,
       sort: sort, ascending: ascending, density: density ?? self.density, title: title ?? self.title,
-      narrowAsRows: narrowAsRows ?? self.narrowAsRows)
+      narrowAsRows: narrowAsRows ?? self.narrowAsRows, downloaded: downloaded ?? self.downloaded)
   }
 }

@@ -25,7 +25,17 @@ struct MangaCard: View {
           }
         }
         .overlay(alignment: .topTrailing) {
-          Group { if let picked { PickMark(picked: picked) } else { NewsMark(manga: manga) } }.padding(8)
+          Group {
+            if let picked {
+              PickMark(picked: picked)
+            } else {
+              VStack(alignment: .trailing, spacing: 4) {
+                NewsMark(manga: manga)
+                DownloadsMark(count: manga.downloaded)
+              }
+            }
+          }
+          .padding(8)
         }
         .overlay(alignment: .bottom) {
           if title == .split { progress.padding(8) } else if title == .over { over }
@@ -238,6 +248,21 @@ struct NewsMark: View {
   }
 }
 
+/// How many chapters are downloaded; the number goes when it is too long.
+struct DownloadsMark: View {
+  let count: Int32
+
+  var body: some View {
+    if count > 0 {
+      HStack(spacing: 2) {
+        Image(systemName: "arrow.down").imageScale(.small)
+        if let text = DownloadsKt.badge(count: count) { Text(text) }
+      }
+      .modifier(CornerMark(tone: .info))
+    }
+  }
+}
+
 struct PickMark: View {
   let picked: Bool
 
@@ -266,6 +291,7 @@ struct MangaRow: View {
         Text(about).font(.app(.callout)).foregroundStyle(.secondary).lineLimit(1)
       }
       Spacer(minLength: 0)
+      DownloadsMark(count: manga.downloaded)
       NewsMark(manga: manga)
     }
     .accessibilityElement()

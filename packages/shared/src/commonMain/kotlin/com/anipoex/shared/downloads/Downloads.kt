@@ -89,6 +89,10 @@ enum class DownloadStatus(
   Here("Downloaded:", listOf(DownloadAction.Delete), listOf(DownloadAction.DeleteAll)),
   Cloud("In the cloud:", listOf(DownloadAction.Delete), listOf(DownloadAction.DeleteAll));
 
+  /** Where the chapter's title is already said. */
+  val label
+    get() = said.removeSuffix(":")
+
   /** For the button of a chapter called [title]. */
   fun spoken(title: String) = "$said $title"
 }
