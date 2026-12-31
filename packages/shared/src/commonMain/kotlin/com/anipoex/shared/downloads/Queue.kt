@@ -63,6 +63,10 @@ internal data class QueueState(
   val offline: Boolean = false,
 )
 
+/** The keys of the next chapter of each source: none is before them. */
+internal fun firstOfItsSource(items: List<QueuedChapter>): Set<String> =
+  items.filter { it.step == DownloadStep.Queued }.distinctBy { it.source }.mapTo(HashSet()) { it.key }
+
 /**
  * One chapter at a time from each source, and the sources together. Call it
  * from the main thread: a stopped chapter ends the page it is fetching.
@@ -138,6 +142,15 @@ internal class DownloadQueue(
 
   /** One that was paused or failed. */
   fun resume(key: String) = retry { it.key == key && it.step != DownloadStep.Running }
+
+  /** Before the one of its source that was just before it: the sources don't wait for each other. */
+  fun moveUp(key: String) = mutableState.update { now ->
+    val at = now.items.indexOfFirst { it.key == key && it.step == DownloadStep.Queued }
+    val to =
+      now.items.take(maxOf(at, 0)).indexOfLast { it.source == now.items[at].source && it.step == DownloadStep.Queued }
+    if (to < 0) now
+    else now.copy(items = now.items.toMutableList().apply { this[at] = now.items[to]; this[to] = now.items[at] })
+  }
 
   fun retryFailed() = retry { it.step == DownloadStep.Failed }
 

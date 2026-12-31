@@ -1,5 +1,8 @@
 package com.anipoex.shared
 
+import com.anipoex.shared.activity.Activity
+import com.anipoex.shared.activity.EngineActivity
+import com.anipoex.shared.activity.Named
 import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.anilist.cacheFile
 import com.anipoex.shared.community.AniListOpenThread
@@ -43,6 +46,7 @@ import com.anipoex.shared.search.AniListSearch
 import com.anipoex.shared.search.MangaSearch
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.TokenStore
+import com.anipoex.shared.settings.SettingsIndex
 import com.anipoex.shared.sources.BETWEEN_CHANGES
 import com.anipoex.shared.sources.EngineLibraryScan
 import com.anipoex.shared.sources.EngineSources
@@ -146,7 +150,7 @@ class Anipoex(
       installed::readIcons,
     )
   val sources: Sources = engineSources
-  val libraryScan: LibraryScan =
+  private val scans =
     EngineLibraryScan(
       engineSources,
       reading = { lists.ids(ListStatus.Reading.key).toList() },
@@ -154,6 +158,7 @@ class Anipoex(
       slowAfter = { sourceSettings.state.value.slowSkip.takeIf { it > 0 }?.seconds },
       scope,
     )
+  val libraryScan: LibraryScan = scans
 
   val listOptions = SavedListOptions(saved, settings)
 
@@ -177,19 +182,24 @@ class Anipoex(
       saved, scope, onListed,
     )
 
+  private val downloadQueue = DownloadQueue(extensions, shelf, sourceFiles, saved, scope)
+
+  /** One that is open can be on no list. */
+  private fun titleOf(manga: Int) =
+    lists.work(manga)?.title ?: details.state.value.manga?.takeIf { it.id == manga }?.title
+
   private val stored =
     EngineDownloads(
       extensions,
       shelf,
-      DownloadQueue(extensions, shelf, sourceFiles, saved, scope),
+      downloadQueue,
       places,
       sourceStore,
       sourceFiles,
       installed.installed,
       engineSources.state,
       details.state,
-      // One that is open can be on no list.
-      titleOf = { id -> lists.work(id)?.title ?: details.state.value.manga?.takeIf { it.id == id }?.title },
+      ::titleOf,
       progressOf = { lists.tracking(it)?.progress ?: 0 },
       scope,
     )
@@ -220,6 +230,13 @@ class Anipoex(
         installed.follow(stamps.now(installed.wanted).stamps.filterValues { it.deletedAt != null }.keys)
       },
     )
+  val activity: Activity =
+    EngineActivity(
+      scans, engineSources, sourceStore.scans, downloadQueue, library.state, sync.state,
+      named = { Named(titleOf(it), lists.work(it)?.cover) },
+      retry = { lists.retry(it) }, lists::discard, stored::act, scope,
+    )
+  val settingsIndex = SettingsIndex(activity, homeLayout, sync, sourceSettings, downloads, scope)
   val panes = SavedPanes(saved)
 
   init {

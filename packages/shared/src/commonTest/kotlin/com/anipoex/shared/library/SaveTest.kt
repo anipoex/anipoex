@@ -95,7 +95,7 @@ class SaveTest {
 
     val job = app.edit { copy(status = ListStatus.Paused) }!!
     assertEquals(mapOf("Reading" to 1, "Paused" to 1), app.counts())
-    assertEquals(listOf(Waiting(1, "Manga 1", false)), app.library.state.value.waiting)
+    assertEquals(listOf(Waiting(1, "Manga 1", false, "Paused")), app.library.state.value.waiting)
 
     answer.complete(saved(entry(1, "PAUSED")))
     job.join()

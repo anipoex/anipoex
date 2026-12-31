@@ -19,6 +19,7 @@ import com.anipoex.shared.tracking.Relisting
 import com.anipoex.shared.tracking.ScoreScale
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.shared.tracking.edits
+import com.anipoex.shared.tracking.says
 import com.apollographql.apollo.exception.ApolloException
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -71,7 +72,13 @@ data class LibraryState(
 )
 
 /** A manga whose change is still to be sent; when [refused], only if the user says so. */
-data class Waiting(val manga: Int, val title: String, val refused: Boolean)
+data class Waiting(
+  val manga: Int,
+  val title: String,
+  val refused: Boolean,
+  /** What it does, as "Chapter 12 → 14 · Score 8". */
+  val change: String = "",
+)
 
 private val FRESH = 15.minutes
 
@@ -522,7 +529,9 @@ internal class AniListLibrary(
           names = lists?.names.orEmpty(),
           waiting =
             pending.all.map { (manga, change) ->
-              Waiting(manga, (kept(manga)?.work ?: added[manga])?.title.orEmpty(), change.refused)
+              val before = kept(manga)
+              val title = (before?.work ?: added[manga])?.title.orEmpty()
+              Waiting(manga, title, change.refused, change.says(before?.form, lists?.scale))
             },
         )
   }

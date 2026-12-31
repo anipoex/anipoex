@@ -144,6 +144,23 @@ class QueueTest {
   }
 
   @Test
+  fun aChapterMovesPastTheOneOfItsSourceBefore() = test {
+    val queue = queue()
+    queue.pauseAll()
+    queue.add(listOf(chapter(1), chapter(1, "b"), chapter(2), chapter(3)))
+    fun order() = queue.state.value.items.map { it.source to it.chapter.number.toInt() }
+    queue.moveUp(chapter(3).key)
+    assertEquals(listOf("a" to 1, "b" to 1, "a" to 3, "a" to 2), order())
+    queue.moveUp(chapter(3).key)
+    val first = listOf("a" to 3, "b" to 1, "a" to 1, "a" to 2)
+    assertEquals(first, order())
+    queue.moveUp(chapter(3).key)
+    queue.moveUp(chapter(1, "b").key)
+    queue.moveUp("gone")
+    assertEquals(first, order())
+  }
+
+  @Test
   fun chaptersDownloadInTheirOrder() = test {
     val queue = queue()
     queue.add(listOf(chapter(1), chapter(2)))

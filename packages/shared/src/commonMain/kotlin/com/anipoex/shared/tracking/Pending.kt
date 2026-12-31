@@ -83,6 +83,22 @@ internal data class Pending(
   val resave: Boolean = false,
 )
 
+/** What it does to the entry as AniList has it, [before]; null for one it doesn't have. */
+internal fun Pending.says(before: TrackingForm?, scale: ScoreScale?): String {
+  if (remove) return "Removed from list"
+  val after = edits.over(before ?: TrackingForm()).let { read?.over(it) ?: it }
+  return listOfNotNull(
+    "Added to list".takeIf { add && before == null },
+    after.status?.label.takeIf { after.status != before?.status },
+    (if (before == null) "Chapter ${after.progress}" else "Chapter ${before.progress} → ${after.progress}")
+      .takeIf { after.progress != (before?.progress ?: 0) },
+    edits.score?.let { "Score ${scale?.label(it) ?: it}" },
+    "Start date".takeIf { after.startedAt != before?.startedAt },
+    "Finish date".takeIf { after.completedAt != before?.completedAt },
+    "Custom lists".takeIf { edits.lists != null },
+  ).joinToString(" · ")
+}
+
 /** The custom list [from] about to be called [to], or deleted when that is null. */
 @Serializable
 internal data class Relisting(

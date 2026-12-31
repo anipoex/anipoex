@@ -1,0 +1,69 @@
+package com.anipoex.shared.settings
+
+import com.anipoex.shared.activity.Activity
+import com.anipoex.shared.downloads.DownloadPlace
+import com.anipoex.shared.downloads.Downloads
+import com.anipoex.shared.downloads.SaveTo
+import com.anipoex.shared.home.HomeLayout
+import com.anipoex.shared.home.SavedHomeLayout
+import com.anipoex.shared.sources.SourceOptions
+import com.anipoex.shared.sources.SourceSettings
+import com.anipoex.shared.sync.Sync
+import com.anipoex.shared.sync.SyncState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+
+enum class SettingsGroup(val title: String) {
+  Status("Status"),
+  General("General"),
+  Sources("Sources");
+
+  val pages
+    get() = SettingsPage.entries.filter { it.group == this }
+}
+
+/** The account's is opened by the index's first row, in no group. */
+enum class SettingsPage(val title: String, val group: SettingsGroup? = null, val note: String? = null) {
+  Account("Account"),
+  Activity("Activity", SettingsGroup.Status, "Scans, downloads and changes waiting to be sent"),
+  Home("Home", SettingsGroup.General),
+  Sync("Sync", SettingsGroup.General),
+  Sources("Sources", SettingsGroup.Sources),
+  Downloads("Downloads", SettingsGroup.Sources),
+}
+
+/** What each page is set to, for its row in the index. */
+class SettingsIndex
+internal constructor(
+  activity: Activity,
+  layout: SavedHomeLayout,
+  sync: Sync,
+  sources: SourceSettings,
+  downloads: Downloads,
+  scope: CoroutineScope,
+) {
+  val values: StateFlow<Map<SettingsPage, String>> =
+    combine(activity.label, layout.state, sync.state, sources.state, downloads.place, ::values)
+      .stateIn(scope, SharingStarted.WhileSubscribed(), emptyMap())
+}
+
+internal fun values(
+  activity: String,
+  layout: HomeLayout,
+  sync: SyncState,
+  sources: SourceOptions,
+  place: DownloadPlace,
+): Map<SettingsPage, String> =
+  mapOf(
+    SettingsPage.Activity to activity,
+    SettingsPage.Home to (layout.preset?.label ?: "Custom"),
+    SettingsPage.Sync to
+      listOfNotNull("GitHub".takeIf { sync.account != null }, "Folder".takeIf { sync.folder != null })
+        .joinToString(" · ")
+        .ifEmpty { "Off" },
+    SettingsPage.Sources to sources.languages.joinToString { it.name },
+    SettingsPage.Downloads to (place.folder?.takeIf { place.saveTo == SaveTo.Folder } ?: place.saveTo.label),
+  )
