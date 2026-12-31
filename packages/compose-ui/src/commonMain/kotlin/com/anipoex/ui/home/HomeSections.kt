@@ -214,7 +214,7 @@ private fun <T> Rail(state: LazyListState, all: List<T>, key: (T) -> Any, card: 
 @Composable
 private fun Mangas(all: List<MangaItem>, search: SearchModel, rail: LazyListState, onOpen: (Int) -> Unit) {
   val options by search.options.state.collectAsState()
-  val actions = CardActions(Selection(), emptyList(), scan = null, onSelect = {}, search::adding, onOpen)
+  val actions = CardActions(Selection(), emptyList(), scan = null, onSelect = {}, search::adding, onOpen = onOpen)
   Rail(rail, all, { it.id }) { manga ->
     Actionable(manga, actions, Modifier.width(COVER_WIDTH)) { onMenu ->
       MangaCard(manga, options.title, marked = null, onMenu = onMenu, dense = true) { onOpen(manga.id) }

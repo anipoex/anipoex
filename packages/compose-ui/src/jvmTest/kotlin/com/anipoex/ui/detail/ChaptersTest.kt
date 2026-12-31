@@ -35,6 +35,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipeDown
+import com.anipoex.shared.downloads.DownloadAction
+import com.anipoex.shared.downloads.DownloadPick
+import com.anipoex.shared.downloads.DownloadStatus
+import com.anipoex.shared.downloads.DownloadsState
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.sources.Notice
 import com.anipoex.shared.sources.Remedy
@@ -43,6 +47,7 @@ import com.anipoex.shared.sources.Rail
 import com.anipoex.shared.sources.RailCard
 import com.anipoex.shared.sources.TitleQuery
 import com.anipoex.shared.sources.Said
+import com.anipoex.ui.downloads.FakeDownloads
 import com.anipoex.ui.Problems
 import com.anipoex.ui.community.FakeOpenThread
 import com.anipoex.ui.community.FakeReviews
@@ -59,12 +64,24 @@ class ChaptersTest {
   private val sources = FakeSources()
   private val details = OnePage()
   private val reader = FakeReader()
+  private val downloads = FakeDownloads()
   private val links = mutableListOf<String>()
 
   private fun app(width: Int = 412, check: ComposeUiTest.() -> Unit) = runSkikoComposeUiTest(Size(width.toFloat(), 1600f)) {
     val library = OneManga(null)
     val thread = FakeOpenThread()
-    val model = DetailModel(library, details, FakeReviews(), FakeThreads(), thread, sources, reader, FakeSequels()) { _, _ -> }
+    val model =
+      DetailModel(
+        library,
+        details,
+        FakeReviews(),
+        FakeThreads(),
+        thread,
+        sources,
+        reader,
+        downloads,
+        FakeSequels(),
+      ) { _, _ -> }
     val handler =
       object : UriHandler {
         override fun openUri(uri: String) {
@@ -564,7 +581,7 @@ class ChaptersTest {
       waitForIdle()
       onNodeWithText("Sources (2)").assertExists()
     }
-    assertEquals(emptyList(), reader.asked)
+    assertEquals(emptyList<String>(), reader.asked)
   }
 
   @Test
@@ -592,5 +609,62 @@ class ChaptersTest {
       onNodeWithText("Clear page progress").assertDoesNotExist()
     }
     assertEquals("clearPage", reader.asked.first())
+  }
+
+  @Test
+  fun aChaptersButtonDoesWhatComesNext() {
+    sources.choose("A")
+    app {
+      press("Download Chapter 3")
+      downloads.mark("/3", DownloadStatus.Running)
+      downloads.mark("/2", DownloadStatus.Paused, done = 0.5)
+      downloads.mark("/1", DownloadStatus.Failed, problem = "Page 2 of 9: Gone")
+      waitForIdle()
+      press("Downloading Chapter 3")
+      press("Download paused: Chapter 2")
+      press("Download failed: Chapter 1")
+      assertEquals(listOf("Download /3", "Pause /3", "Resume /2", "Retry /1"), downloads.asked)
+      assertEquals(emptyList<String>(), reader.asked)
+      onNodeWithText("Chapter 1").performTouchInput { longClick() }
+      waitForIdle()
+      onNodeWithText("Page 2 of 9: Gone").assertIsDisplayed()
+      onNodeWithText("Cancel all downloads").performClick()
+      waitForIdle()
+      assertEquals("CancelAll", downloads.asked.last())
+    }
+  }
+
+  @Test
+  fun aDownloadedChaptersButtonOpensItsMenu() {
+    sources.choose("A")
+    downloads.mark("/3", DownloadStatus.Here)
+    app {
+      press("Downloaded: Chapter 3")
+      onNodeWithText("Delete all downloads").assertIsDisplayed()
+      tap("Delete download")
+      assertEquals(listOf("Delete /3"), downloads.asked)
+    }
+  }
+
+  @Test
+  fun theMangasMenuHasThePicks() {
+    sources.choose("A")
+    downloads.state.value =
+      DownloadsState(picks = mapOf(DownloadPick.All to 2), actions = listOf(DownloadAction.DeleteAll))
+    app {
+      press("Download chapters")
+      onNodeWithText("Next chapter").assertIsNotEnabled()
+      tap("All")
+      press("Download chapters")
+      tap("Delete all downloads")
+      assertEquals(listOf("download 1 All", "DeleteAll"), downloads.asked)
+    }
+  }
+
+  @Test
+  fun aSourceSaysHowManyAreDownloaded() = app {
+    downloads.state.value = DownloadsState(stored = mapOf("A" to 12))
+    tap("Choose a source")
+    onNodeWithContentDescription("Source A, EN, 3 new, chapter 3, 2 hours ago, 12 downloaded").assertIsDisplayed()
   }
 }

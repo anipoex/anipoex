@@ -46,6 +46,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.anipoex.shared.downloads.DownloadStatus
+import com.anipoex.shared.downloads.Downloads
+import com.anipoex.shared.downloads.DownloadsState
 import com.anipoex.shared.reader.Reader
 import com.anipoex.shared.reader.Resume
 import com.anipoex.shared.sources.ChapterRow
@@ -57,6 +60,9 @@ import com.anipoex.shared.sources.Sources
 import com.anipoex.shared.sources.SourcesState
 import com.anipoex.shared.sources.Tone
 import com.anipoex.shared.sources.isRead
+import com.anipoex.ui.downloads.DownloadButton
+import com.anipoex.ui.downloads.DownloadsMenu
+import com.anipoex.ui.downloads.choices
 import com.anipoex.ui.library.GUTTER
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.arrow_drop_down
@@ -70,9 +76,13 @@ import com.anipoex.ui.shell.ActionGroup
 import com.anipoex.ui.shell.ActionMenu
 import com.anipoex.ui.shell.Choice
 import com.anipoex.ui.shell.Message
+import com.anipoex.ui.shell.Titled
 import com.anipoex.ui.shell.open
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
+
+/** What is downloaded of [manga], and what changes it. */
+internal class DownloadList(val manga: Int, val state: DownloadsState, val model: Downloads)
 
 /** Those of the chosen source, in its order; [total] is AniList's count, and [seasons] those shown open. */
 internal fun LazyListScope.chapters(
@@ -81,6 +91,7 @@ internal fun LazyListScope.chapters(
   sources: Sources,
   reader: Reader,
   resume: Resume?,
+  downloads: DownloadList,
   seasons: Set<SeasonPart>,
   onSeason: (SeasonPart) -> Unit,
   onOffset: (String) -> Unit,
@@ -96,19 +107,30 @@ internal fun LazyListScope.chapters(
         overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.labelLarge,
       )
-      SourceButton(state, sources, onOffset, onChoose)
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        if (state.chosen != null) DownloadsMenu(downloads.manga, downloads.state, downloads.model)
+        SourceButton(state, sources, onOffset, onChoose)
+      }
     }
   }
   if (state.next.isNotEmpty()) {
-    season("Next season", SeasonPart.Next, state.next, SeasonPart.Next in seasons, reader, onSeason)
+    season("Next season", SeasonPart.Next, state.next, SeasonPart.Next in seasons, reader, downloads, onSeason)
     item("chapters-apart", "apart") { Spacer(Modifier.height(APART)) }
   }
   itemsIndexed(state.chapters, { _, it -> "chapter-${it.id}" }, { _, _ -> "chapter" }) { index, it ->
-    Chapter(it, isRead(state.progress, it.number), index, state.chapters.size, reader, resume)
+    Chapter(it, isRead(state.progress, it.number), index, state.chapters.size, reader, downloads, resume)
   }
   if (state.earlier.isNotEmpty()) {
     if (state.chapters.isNotEmpty()) item("chapters-before", "apart") { Spacer(Modifier.height(APART)) }
-    season("Earlier seasons", SeasonPart.Earlier, state.earlier, SeasonPart.Earlier in seasons, reader, onSeason)
+    season(
+      "Earlier seasons",
+      SeasonPart.Earlier,
+      state.earlier,
+      SeasonPart.Earlier in seasons,
+      reader,
+      downloads,
+      onSeason,
+    )
   }
   state.notice?.let { item("chapters-notice", "notice") { Said(it, state, sources, onChoose) } }
   if (state.loading) item("chapters-loading", "loading") { Loading() }
@@ -124,6 +146,7 @@ private fun LazyListScope.season(
   chapters: List<ChapterRow>,
   open: Boolean,
   reader: Reader,
+  downloads: DownloadList,
   onToggle: (SeasonPart) -> Unit,
 ) {
   val count = if (open) chapters.size + 1 else 1
@@ -149,7 +172,7 @@ private fun LazyListScope.season(
   }
   if (open)
     itemsIndexed(chapters, { _, it -> "chapter-${it.id}" }, { _, _ -> "chapter" }) { index, it ->
-      Chapter(it, read = part == SeasonPart.Earlier, index + 1, count, reader)
+      Chapter(it, read = part == SeasonPart.Earlier, index + 1, count, reader, downloads)
     }
 }
 
@@ -177,7 +200,7 @@ private fun LazyItemScope.Loading() {
   Box(Modifier.fillParentMaxHeight().fillMaxWidth().padding(GUTTER), Alignment.TopCenter) { LoadingIndicator() }
 }
 
-/** A tap opens it; the one with a page kept has a menu to forget it. */
+/** A tap opens it; a long press or a right click, its menu. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LazyItemScope.Chapter(
@@ -186,23 +209,31 @@ private fun LazyItemScope.Chapter(
   index: Int,
   count: Int,
   reader: Reader,
+  downloads: DownloadList,
   resume: Resume? = null,
 ) {
   val dim = if (read) Modifier.alpha(0.64f) else Modifier
   val page = resume?.page?.takeIf { resume.reading == chapter.id }
   val about = listOfNotNull(chapter.date.ifEmpty { null }, page).joinToString(" · ")
   var menu by remember { mutableStateOf(false) }
-  val onMenu = { menu = true }.takeIf { page != null }
-  Box(Modifier.animateItem().then(if (onMenu == null) Modifier else Modifier.onRightClick(onMenu))) {
+  val onMenu = { menu = true }
+  val mark = downloads.state.mark(chapter.id)
+  Box(Modifier.animateItem().onRightClick(onMenu)) {
     SegmentedListItem(
       onClick = { reader.open(chapter.id) },
       shapes = ListItemDefaults.segmentedShapes(index, count),
       modifier = Modifier.semantics { role = Role.Button },
       onLongClick = onMenu,
-      onLongClickLabel = "Show actions".takeIf { onMenu != null },
+      onLongClickLabel = "Show actions",
       // An empty slot still takes a line and lifts the title off centre.
       supportingContent = if (about.isEmpty()) null else ({ Text(about, dim) }),
-      trailingContent = if (resume?.chapter?.id == chapter.id) ({ Pill("Next", Tone.Good) }) else null,
+      trailingContent = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          if (resume?.chapter?.id == chapter.id) Pill("Next", Tone.Good)
+          val stored = mark.status == DownloadStatus.Here || mark.status == DownloadStatus.Cloud
+          DownloadButton(chapter, mark, downloads.model, onMenu.takeIf { stored || page != null })
+        }
+      },
       colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
       Row(dim, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
@@ -212,7 +243,14 @@ private fun LazyItemScope.Chapter(
       }
     }
     val clear = Choice("Clear page progress", Res.drawable.cancel) { reader.clearPage() }
-    ActionMenu(menu, { menu = false }, listOf(clear))
+    val own = downloads.model.choices(mark.status.actions, chapter.id)
+    ActionMenu(
+      menu,
+      { menu = false },
+      if (page == null) emptyList() else listOf(clear),
+      mark.problem?.let { Titled(it, own) } ?: own,
+      downloads.model.choices(mark.status.more),
+    )
   }
 }
 

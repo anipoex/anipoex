@@ -44,6 +44,7 @@ import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.session.Viewer
 import com.anipoex.shared.sources.Said
+import com.anipoex.ui.downloads.FakeDownloads
 import com.anipoex.ui.Problems
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.community.FakeOpenThread
@@ -59,6 +60,7 @@ class SelectTest {
   private var panes by mutableStateOf(Panes(412, compact = true))
 
   private val scan = FakeScan()
+  private val downloads = FakeDownloads()
   private val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
   private val system = DirectNavigationEventInput()
   private val owner =
@@ -68,7 +70,7 @@ class SelectTest {
 
   private fun app(count: Int = 12, check: ComposeUiTest.(FakeLibrary) -> Unit) = runComposeUiTest {
     val library = FakeLibrary(count)
-    val model = LibraryModel(library, SavedListOptions(NoMemory()), scan, shortcuts) {}
+    val model = LibraryModel(library, SavedListOptions(NoMemory()), scan, downloads, shortcuts) {}
     setContent {
       Box(Modifier.requiredSize(panes.width.dp, 800.dp)) {
         CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
@@ -123,6 +125,26 @@ class SelectTest {
     waitForIdle()
     onNodeWithText("Select").assertIsDisplayed()
     assertNull(panes.manga)
+  }
+
+  @Test
+  fun aCardDownloadsFromItsMenu() = app {
+    card(2).performTouchInput { longClick() }
+    waitForIdle()
+    onNodeWithText("Delete downloads").assertDoesNotExist()
+    tap("Unread")
+    assertEquals(listOf("download 2 Unread"), downloads.asked)
+  }
+
+  @Test
+  fun thePickedOnesDownloadAndDelete() = app {
+    select(2)
+    card(3).performClick()
+    press("Downloads")
+    tap("Next chapter")
+    press("Downloads")
+    tap("Delete downloads")
+    assertEquals(listOf("download 2, 3 Next", "delete 2, 3"), downloads.asked)
   }
 
   @Test

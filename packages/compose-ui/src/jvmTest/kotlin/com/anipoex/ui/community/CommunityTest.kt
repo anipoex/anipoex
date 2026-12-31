@@ -31,6 +31,7 @@ import com.anipoex.shared.community.ThreadSort
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.tracking.ListStatus
+import com.anipoex.ui.downloads.FakeDownloads
 import com.anipoex.ui.detail.FakeSources
 import com.anipoex.ui.detail.DetailModel
 import com.anipoex.ui.detail.DetailPane
@@ -57,7 +58,18 @@ class CommunityTest {
 
   private fun app(width: Int = 412, community: Community? = null, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
     val page = MangaDetail(1, "Name", null, null, null, null, null, null, null, null, emptyList(), emptyList(), null, 40, community)
-    val model = DetailModel(OneManga(null), OnePage(page), reviews, threads, FakeOpenThread(), FakeSources(), FakeReader(), FakeSequels()) { _, _ -> }
+    val model =
+      DetailModel(
+        OneManga(null),
+        OnePage(page),
+        reviews,
+        threads,
+        FakeOpenThread(),
+        FakeSources(),
+        FakeReader(),
+        FakeDownloads(),
+        FakeSequels(),
+      ) { _, _ -> }
     val handler =
       object : UriHandler {
         override fun openUri(uri: String) {

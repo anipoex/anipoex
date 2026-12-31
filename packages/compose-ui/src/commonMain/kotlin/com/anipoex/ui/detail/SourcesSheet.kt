@@ -83,6 +83,7 @@ import com.anipoex.shared.sources.TitleQuery
 import com.anipoex.shared.sources.Tone
 import com.anipoex.shared.sources.resettingExclusions
 import com.anipoex.ui.community.Avatar
+import com.anipoex.ui.downloads.DownloadsBadge
 import com.anipoex.ui.library.GUTTER
 import com.anipoex.ui.library.WavyProgress
 import com.anipoex.ui.library.shade
@@ -119,7 +120,14 @@ import org.jetbrains.compose.resources.painterResource
 /** Every source, the best to read from first; a tap chooses it and closes. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SourcesSheet(sources: Sources, messages: Messages, onOffset: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun SourcesSheet(
+  sources: Sources,
+  /** How many chapters are downloaded from each. */
+  stored: Map<String, Int>,
+  messages: Messages,
+  onOffset: (String) -> Unit,
+  onDismiss: () -> Unit,
+) {
   val state by sources.state.collectAsState()
   val search = rememberTextFieldState()
   val focus = remember { FocusRequester() }
@@ -177,7 +185,8 @@ internal fun SourcesSheet(sources: Sources, messages: Messages, onOffset: (Strin
               { it.scanning },
               { it.chosen },
             ) { it, index, of ->
-              SourceLine(it, sources, index, of, Modifier.animateItem(), { failed = it }, onOffset) {
+              val here = stored[it.source.id] ?: 0
+              SourceLine(it, here, sources, index, of, Modifier.animateItem(), { failed = it }, onOffset) {
                 sources.choose(it.source.id)
                 close()
               }
@@ -374,6 +383,7 @@ private fun ExcludedMenu(state: SourcesState, sources: Sources) {
 @Composable
 private fun SourceLine(
   row: SourceRow,
+  stored: Int,
   sources: Sources,
   index: Int,
   count: Int,
@@ -400,6 +410,7 @@ private fun SourceLine(
           if (row.challenged) Image(painterResource(Res.drawable.cloudflare), null)
           Pill(row.status.label, row.status.tone)
           row.status.chapter?.let { Pill(it) }
+          DownloadsBadge(stored)
           listOfNotNull(row.status.age?.compact, row.earlier).forEach {
             Text(
               "· $it",
@@ -413,7 +424,7 @@ private fun SourceLine(
       onLongClickLabel = "More about ${row.source.baseName}",
       colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
-      SourceName(row.source, row.spoken)
+      SourceName(row.source, if (stored == 0) row.spoken else "${row.spoken}, $stored downloaded")
     }
     ActionMenu(
       menu,

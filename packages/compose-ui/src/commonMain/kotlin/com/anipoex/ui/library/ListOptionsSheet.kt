@@ -73,7 +73,8 @@ internal fun ListOptionsSheet(
           OptionsTab.Filter -> {
             FilterRow("Unread", 0, options.unread) { onChange(options.copy(unread = it)) }
             FilterRow("Started", 1, options.started) { onChange(options.copy(started = it)) }
-            FilterRow("Completed", 2, options.completed) { onChange(options.copy(completed = it)) }
+            FilterRow("Downloaded", 2, options.downloaded) { onChange(options.copy(downloaded = it)) }
+            FilterRow("Completed", 3, options.completed) { onChange(options.copy(completed = it)) }
           }
           OptionsTab.Sort ->
             SortBy.entries.forEach { by ->
@@ -108,7 +109,7 @@ private fun FilterRow(label: String, index: Int, state: Tri, onChange: (Tri) -> 
   val colors = MaterialTheme.colorScheme
   SegmentedListItem(
     onClick = { onChange(state.next) },
-    shapes = ListItemDefaults.segmentedShapes(index, 3),
+    shapes = ListItemDefaults.segmentedShapes(index, 4),
     Modifier.semantics { stateDescription = state.label },
     leadingContent = {
       TriStateCheckbox(

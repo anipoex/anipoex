@@ -34,6 +34,7 @@ import com.anipoex.shared.sources.Said
 import com.anipoex.shared.sources.Sources
 import com.anipoex.ui.detail.DetailModel
 import com.anipoex.ui.detail.DetailPane
+import com.anipoex.ui.downloads.Asking
 import com.anipoex.ui.extensions.ExtensionsModel
 import com.anipoex.ui.extensions.ExtensionsPage
 import com.anipoex.ui.home.HomeModel
@@ -78,13 +79,26 @@ fun AnipoexApp(
 ) {
   val tabs = remember { MutableSharedFlow<Shortcut>(extraBufferCapacity = 1) }
   val asked = remember(shortcuts) { merge(shortcuts, tabs) }
-  val library = remember(anipoex) { anipoex.run { LibraryModel(this.library, listOptions, libraryScan, asked, openSignIn) } }
+  val library = remember(anipoex) {
+    anipoex.run { LibraryModel(this.library, listOptions, libraryScan, downloads, asked, openSignIn) }
+  }
   val search = remember(anipoex) {
     anipoex.run { SearchModel(this.search, this.library, listOptions, asked, openSignIn) }
   }
   val detail = remember(anipoex) {
     anipoex.run {
-      DetailModel(this.library, details, reviews, threads, openThread, sources, reader, sequels, search::tell)
+      DetailModel(
+        this.library,
+        details,
+        reviews,
+        threads,
+        openThread,
+        sources,
+        reader,
+        downloads,
+        sequels,
+        search::tell,
+      )
     }
   }
   val home = remember(anipoex) { anipoex.run { HomeModel(this.home, homeLayout, sequels, reader) } }
@@ -93,12 +107,15 @@ fun AnipoexApp(
   LaunchedEffect(anipoex) { anipoex.catalog.check() }
   val others =
     remember(anipoex) {
-      anipoex.run { merge(catalog.problems, sources.problems, libraryScan.problems, sync.said, reader.said) }
+      anipoex.run {
+        merge(catalog.problems, sources.problems, libraryScan.problems, sync.said, reader.said, downloads.said)
+      }
     }
   val session by anipoex.session.state.collectAsState()
   ForgetPages(library)
   LifecycleResumeEffect(anipoex) {
     anipoex.library.opened()
+    anipoex.downloads.opened()
     anipoex.sync.cameBack()
     onPauseOrDispose {}
   }
@@ -132,7 +149,9 @@ fun AnipoexApp(
           },
           extensions = { ExtensionsPage(extensions) },
           settings = {
-            anipoex.run { SettingsPage(this.session, this.library, sourceSettings, sync, homeLayout, openSignIn) }
+            anipoex.run {
+              SettingsPage(this.session, this.library, sourceSettings, sync, downloads, homeLayout, openSignIn)
+            }
           },
         )
       }
@@ -146,6 +165,7 @@ fun AnipoexApp(
         detail.messages,
         search.added,
       )
+      Asking(anipoex.downloads)
     }
   }
 }

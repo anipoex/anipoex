@@ -73,6 +73,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.anipoex.shared.layout.Panes
+import com.anipoex.shared.downloads.Downloads
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.MangaList
@@ -117,6 +118,7 @@ internal class LibraryModel(
   val library: Library,
   val options: SavedListOptions,
   val scan: LibraryScan,
+  val downloads: Downloads,
   val shortcuts: Flow<Shortcut>,
   val openSignIn: () -> Unit,
 ) {
@@ -310,6 +312,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
       SelectToolbar(
         model.library,
         model.scan,
+        model.downloads,
         model.selection.picked,
         state.revision,
         { managing = true },

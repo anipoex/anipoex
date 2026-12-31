@@ -30,6 +30,9 @@ enum class SaveTo(val label: String, internal val stored: String) {
   Device("This device", "device"),
 }
 
+const val DOWNLOADS_NOTE =
+  "Cloud apps may keep only a placeholder: mark the folder to stay downloaded to read offline."
+
 /** Where the chapters go. */
 data class DownloadPlace(
   val saveTo: SaveTo = SaveTo.Sync,
@@ -40,7 +43,10 @@ data class DownloadPlace(
   val offer: Confirm? = null,
   /** What to say while they move. */
   val moving: String? = null,
-)
+) {
+  val detail
+    get() = folder ?: note ?: "Only this app sees them"
+}
 
 internal fun chapters(count: Int) = "$count ${if (count == 1) "chapter" else "chapters"}"
 

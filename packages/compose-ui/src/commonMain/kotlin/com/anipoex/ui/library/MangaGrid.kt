@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.TitlePosition
+import com.anipoex.ui.downloads.DownloadsBadge
 import com.anipoex.ui.shell.ListEnd
 import kotlinx.coroutines.delay
 
@@ -150,7 +152,14 @@ internal fun MangaRows(
             )
           },
           trailingContent =
-            if (it.unread == null && !it.scanning) null else ({ NewsBadge(it, Modifier.clearAndSetSemantics {}) }),
+            if (it.unread == null && !it.scanning && it.downloaded == 0) null
+            else
+              ({
+                Row(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                  DownloadsBadge(it.downloaded)
+                  NewsBadge(it)
+                }
+              }),
           onLongClick = onMenu,
           onLongClickLabel = "Show actions",
           colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),

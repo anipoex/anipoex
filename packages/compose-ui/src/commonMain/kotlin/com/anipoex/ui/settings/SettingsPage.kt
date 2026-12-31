@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.anipoex.shared.downloads.Downloads
 import com.anipoex.shared.home.SavedHomeLayout
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.session.Session
@@ -47,6 +48,7 @@ internal fun SettingsPage(
   library: Library,
   sources: SourceSettings,
   sync: Sync,
+  downloads: Downloads,
   homeLayout: SavedHomeLayout,
   openSignIn: () -> Unit,
 ) {
@@ -55,6 +57,9 @@ internal fun SettingsPage(
   val options by sources.state.collectAsState()
   val synced by sync.state.collectAsState()
   val pickFolder = rememberFolderPicker { sync.useFolder(it) }
+  val place by downloads.place.collectAsState()
+  val queue by downloads.queue.collectAsState()
+  val pickDownloads = rememberFolderPicker { downloads.keepFolder(it) }
   var arranging by rememberSaveable { mutableStateOf(false) }
   if (arranging) HomeLayoutSheet(homeLayout) { arranging = false }
   // Changing many manga offline leaves as many waiting.
@@ -78,6 +83,7 @@ internal fun SettingsPage(
       )
     }
     syncSettings(synced, sync, pickFolder)
+    downloadSettings(place, queue, downloads, pickDownloads)
     sourceSettings(options, sources::setAutoPick, sources::setSlowSkip, sources::move)
   }
   synced.connecting?.let { ConnectSheet(it, onRetry = { sync.connect() }, onDismiss = sync::cancelConnect) }

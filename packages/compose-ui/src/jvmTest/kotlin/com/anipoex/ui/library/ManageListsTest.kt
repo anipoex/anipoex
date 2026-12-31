@@ -27,6 +27,7 @@ import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.session.Viewer
+import com.anipoex.ui.downloads.FakeDownloads
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableJob
@@ -40,7 +41,7 @@ class ManageListsTest {
 
   private fun app(vararg names: String, check: ComposeUiTest.(FakeLibrary) -> Unit) = runComposeUiTest {
     val library = FakeLibrary(12, names.toList())
-    model = LibraryModel(library, SavedListOptions(NoMemory()), FakeScan(), emptyFlow()) {}
+    model = LibraryModel(library, SavedListOptions(NoMemory()), FakeScan(), FakeDownloads(), emptyFlow()) {}
     setContent {
       Box(Modifier.requiredSize(panes.width.dp, 800.dp)) {
         LibraryPane(model, SessionState.SignedIn(Viewer(7, "Reader", null)), panes) { panes = it }

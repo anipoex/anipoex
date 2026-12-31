@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Selection
 import com.anipoex.shared.library.TitlePosition
+import com.anipoex.ui.downloads.DownloadsBadge
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -54,6 +55,14 @@ class MangaGridTest {
       onNodeWithText("0").assertExists()
       onNodeWithText("7").assertDoesNotExist()
     }
+  }
+
+  @Test
+  fun aCardCountsItsDownloads() = runComposeUiTest {
+    setContent { Column { listOf(0, 7, 100).forEach { DownloadsBadge(it) } } }
+    onNodeWithText("7").assertExists()
+    onNodeWithText("0").assertDoesNotExist()
+    onNodeWithText("100").assertDoesNotExist()
   }
 
   /** Between columns and between rows. */

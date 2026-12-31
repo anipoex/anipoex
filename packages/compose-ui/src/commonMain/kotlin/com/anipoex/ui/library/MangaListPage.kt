@@ -83,7 +83,10 @@ internal fun MangaListPage(
   val beside = panes.fits && panes.x < panes.width && !model.selection.active
   val marked = { id: Int -> if (beside) id == panes.manga else null }
   val ids = remember(shown) { shown.manga.map { it.id } }
-  val actions = CardActions(model.selection, ids, model.scan, { model.selection = it }) { onChange(panes.opened(it)) }
+  val actions =
+    CardActions(model.selection, ids, model.scan, { model.selection = it }, downloads = model.downloads) {
+      onChange(panes.opened(it))
+    }
   val chips = rememberLazyListState()
   val header = @Composable { if (shown.genres.isNotEmpty()) GenreChips(shown.genres, genre, chips) { genre = it } }
   if (shown.manga.isEmpty())

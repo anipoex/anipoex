@@ -61,6 +61,7 @@ import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.shared.sources.ScanProgress
+import com.anipoex.ui.downloads.FakeDownloads
 import com.anipoex.ui.Shortcut
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -179,7 +180,7 @@ class LibraryPaneTest {
 
   private fun app(library: FakeLibrary = FakeLibrary(2_000), check: ComposeUiTest.(FakeLibrary) -> Unit) =
     runComposeUiTest {
-      val model = LibraryModel(library, options, scan, shortcuts) {}
+      val model = LibraryModel(library, options, scan, FakeDownloads(), shortcuts) {}
       setContent {
         Box(Modifier.requiredSize(panes.width.dp, 800.dp)) { LibraryPane(model, session, panes) { panes = it } }
       }
@@ -285,7 +286,7 @@ class LibraryPaneTest {
   @Test
   fun anotherAccountStartsAfresh() = runComposeUiTest {
     val library = FakeLibrary(30)
-    val model = LibraryModel(library, options, scan, shortcuts) {}
+    val model = LibraryModel(library, options, scan, FakeDownloads(), shortcuts) {}
     var away by mutableStateOf(false)
     setContent {
       val kept = rememberSaveableStateHolder()
@@ -390,7 +391,7 @@ class LibraryPaneTest {
   @Test
   fun signingOutForgetsThePages() = runComposeUiTest {
     val library = FakeLibrary(3)
-    val model = LibraryModel(library, options, scan, shortcuts) {}
+    val model = LibraryModel(library, options, scan, FakeDownloads(), shortcuts) {}
     model.pages["CURRENT"] = MangaPage(emptyList(), emptyList(), library.manga)
     setContent { ForgetPages(model) }
     waitForIdle()

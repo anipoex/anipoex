@@ -13,6 +13,9 @@ enum class DownloadPick(val label: String, internal val most: Int = Int.MAX_VALU
   All("All"),
 }
 
+/** Those for many manga at once. */
+val batchPicks = listOf(DownloadPick.Next, DownloadPick.Unread, DownloadPick.All)
+
 /** The oldest first: one for each number of this season, and none of those [stored], by their hash. */
 internal fun pick(chapters: List<ChapterRow>, pick: DownloadPick, read: Int, stored: Set<String>): List<ChapterRow> {
   val own = chapters.filter { it.part == SeasonPart.This }

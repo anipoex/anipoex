@@ -18,10 +18,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
+import com.anipoex.shared.downloads.Downloads
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Selection
 import com.anipoex.shared.library.mangaUrl
 import com.anipoex.shared.sources.LibraryScan
+import com.anipoex.ui.downloads.batch
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.add
 import com.anipoex.ui.resources.content_copy
@@ -43,6 +45,7 @@ internal class CardActions(
   val onSelect: (Selection) -> Unit,
   /** What adds a manga to the lists; null for one already there. */
   val add: (MangaItem) -> (() -> Unit)? = { null },
+  val downloads: Downloads? = null,
   val onOpen: (Int) -> Unit,
 ) {
   /** Null while nothing is being selected. */
@@ -130,6 +133,7 @@ private fun CardMenu(manga: MangaItem, actions: CardActions, onClose: () -> Unit
     actions.scan?.let { scan ->
       Titled(manga.title, scanChoices(!manga.scanning) { scan.scan(manga.id, everything = it) })
     }.orEmpty(),
+    actions.downloads?.batch(setOf(manga.id), "Download", manga.downloaded > 0).orEmpty(),
     listOf(
       if (share != null) Choice("Share", Res.drawable.share) { share(url) }
       else Choice("Copy link", Res.drawable.content_copy) { clipboard.setText(AnnotatedString(url)) },

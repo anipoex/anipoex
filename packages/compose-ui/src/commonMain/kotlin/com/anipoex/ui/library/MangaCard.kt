@@ -58,6 +58,7 @@ import com.anipoex.shared.library.TitlePosition
 import com.anipoex.shared.sources.Tone
 import com.anipoex.ui.detail.fill
 import com.anipoex.ui.detail.ink
+import com.anipoex.ui.downloads.DownloadsBadge
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.close
@@ -108,7 +109,12 @@ internal fun MangaCard(
       }
       if (picked ?: marked == true) Box(Modifier.fillMaxSize().border(3.dp, MaterialTheme.colorScheme.primary, COVER))
       val corner = Modifier.align(Alignment.TopEnd).padding(INSET)
-      if (picked == null) NewsBadge(manga, corner) else PickMark(picked, corner)
+      if (picked != null) PickMark(picked, corner)
+      else
+        Column(corner, Arrangement.spacedBy(4.dp), Alignment.End) {
+          NewsBadge(manga)
+          DownloadsBadge(manga.downloaded)
+        }
       manga.stats?.let { Standing(it, dense, Modifier.align(Alignment.TopCenter).padding(INSET)) }
     }
     if (title != TitlePosition.Over) {

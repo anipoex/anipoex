@@ -62,7 +62,7 @@ internal fun Results(model: SearchModel, state: SearchState, grid: LazyGridState
   var filtering by rememberSaveable { mutableStateOf(false) }
 
   val ids = remember(found.items) { found.items.map { it.id } }
-  val actions = CardActions(Selection(), ids, scan = null, onSelect = {}, model::adding, onOpen)
+  val actions = CardActions(Selection(), ids, scan = null, onSelect = {}, model::adding, onOpen = onOpen)
   val chips = rememberLazyListState()
   val header =
     @Composable {

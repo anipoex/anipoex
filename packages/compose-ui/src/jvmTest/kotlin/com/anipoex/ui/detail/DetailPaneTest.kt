@@ -64,6 +64,7 @@ import com.anipoex.shared.tracking.ReadDates
 import com.anipoex.shared.tracking.ScoreScale
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.shared.tracking.today
+import com.anipoex.ui.downloads.FakeDownloads
 import com.anipoex.ui.community.FakeOpenThread
 import com.anipoex.ui.community.FakeReviews
 import com.anipoex.ui.community.FakeThreads
@@ -186,7 +187,17 @@ class DetailPaneTest {
   private val told = mutableListOf<Pair<String, () -> Unit>>()
 
   private fun model(library: OneManga) =
-    DetailModel(library, details, reviews, threads, FakeOpenThread(), FakeSources(), FakeReader(), sequels) { it, undo ->
+    DetailModel(
+      library,
+      details,
+      reviews,
+      threads,
+      FakeOpenThread(),
+      FakeSources(),
+      FakeReader(),
+      FakeDownloads(),
+      sequels,
+    ) { it, undo ->
       told += it to undo
     }
 

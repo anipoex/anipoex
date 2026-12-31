@@ -104,8 +104,6 @@ data class DownloadMark(
   val problem: String? = null,
 )
 
-private val NONE = DownloadMark()
-
 /** Of the manga whose page is open. */
 data class DownloadsState(
   /** By [ChapterRow.id], those of the chosen source that have something to show. */
@@ -117,10 +115,13 @@ data class DownloadsState(
   /** What else its menu offers. */
   val actions: List<DownloadAction> = emptyList(),
 ) {
-  fun mark(chapter: String): DownloadMark = marks[chapter] ?: NONE
+  fun mark(chapter: String): DownloadMark = marks[chapter] ?: DownloadMark()
 
   fun has(pick: DownloadPick) = (picks[pick] ?: 0) > 0
 }
+
+/** For a small badge, which has no room for more. */
+fun badge(count: Int): String? = "$count".takeIf { count < 100 }
 
 /** The whole queue in a line. */
 data class QueueLine(val text: String, val actions: List<DownloadAction>)

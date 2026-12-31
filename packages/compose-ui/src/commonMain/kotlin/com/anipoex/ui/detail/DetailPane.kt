@@ -71,6 +71,7 @@ import com.anipoex.shared.detail.Details
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.detail.Sequels
 import com.anipoex.shared.detail.TitleRow
+import com.anipoex.shared.downloads.Downloads
 import com.anipoex.shared.layout.PanePreset
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.Library
@@ -123,6 +124,7 @@ internal class DetailModel(
   val openThread: OpenThread,
   val sources: Sources,
   val reader: Reader,
+  val downloads: Downloads,
   val sequels: Sequels,
   /** Tells what was done, with a way to undo it. */
   val tell: (what: String, undo: () -> Unit) -> Unit,
@@ -192,6 +194,7 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   val sources by model.sources.state.collectAsState()
   val resume by model.reader.resume.collectAsState()
   val sequels by model.sequels.state.collectAsState()
+  val downloads by model.downloads.state.collectAsState()
   if (tab == Tab.Discussions) LaunchedEffect(manga.id) { model.threads.open(manga.id) }
 
   // Out of the layouts below: a rotation or a resize must not close them.
@@ -202,7 +205,7 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   var counting by rememberSaveable { mutableStateOf<String?>(null) }
   var seasons by rememberSaveable { mutableStateOf(emptySet<SeasonPart>()) }
   if (choosing)
-    SourcesSheet(model.sources, model.messages, { counting = it }) {
+    SourcesSheet(model.sources, downloads.stored, model.messages, { counting = it }) {
       choosing = false
       model.sources.stopTitles()
     }
@@ -254,6 +257,7 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
           model.sources,
           model.reader,
           resume,
+          DownloadList(manga.id, downloads, model.downloads),
           seasons,
           { seasons = if (it in seasons) seasons - it else seasons + it },
           { counting = it },

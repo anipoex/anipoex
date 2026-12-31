@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.anipoex.shared.downloads.Downloads
 import com.anipoex.shared.library.Held
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.Selection
@@ -36,11 +37,13 @@ import com.anipoex.shared.library.leavingLibrary
 import com.anipoex.shared.sources.LibraryScan
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.today
+import com.anipoex.ui.downloads.batch
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.delete
 import com.anipoex.ui.resources.deselect
+import com.anipoex.ui.resources.download
 import com.anipoex.ui.resources.edit
 import com.anipoex.ui.resources.edit_note
 import com.anipoex.ui.resources.flip
@@ -80,6 +83,7 @@ internal fun manageLists(open: () -> Unit) = Choice("Manage lists…", Res.drawa
 internal fun SelectToolbar(
   library: Library,
   scan: LibraryScan,
+  downloads: Downloads,
   manga: Set<Int>,
   revision: Int,
   onManage: () -> Unit,
@@ -133,6 +137,9 @@ internal fun SelectToolbar(
     }
     Menu(Res.drawable.travel_explore, "Scan", some) { close ->
       ActionGroup(scanChoices { scan.start(everything = it, manga) }, close)
+    }
+    Menu(Res.drawable.download, "Downloads", some) { close ->
+      ActionGroup(downloads.batch(manga, null, stored = true), close)
     }
     IconButton({ removing = true }, enabled = some) { Icon(painterResource(Res.drawable.delete), "Remove from list") }
   }
