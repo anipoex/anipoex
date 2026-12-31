@@ -41,8 +41,9 @@ pushed until the target took it. GitHub limits writes per user, across every dev
 asks to wait, the gist isn't tried again until the time it gives (a few minutes when it gives
 none), and a folder keeps syncing meanwhile.
 
-The native apps sync with the gist only, for now. They keep `{ lastSync, devices }` and no
-hashes: each sync compares its file with the one on the gist. This device is among the devices
+The native apps sync with the same gist and folder. They keep `{ lastSync, devices, folderSync }`
+(`folderSync`: when the folder last synced) and no hashes: each sync compares its file with the
+one on the target. This device is among the devices
 from its first sync, a change is sent as the app leaves the screen or closes (it waits 5 seconds at most), and without a connection it
 tries again every minute, saying what waits ("Waiting for connection · 2 pins"). They can forget
 a device of the earlier apps only when another device also has its records of the tables they
@@ -66,5 +67,7 @@ changed since it last read them. On iOS it is picked with the Files picker (iClo
 bookmark iOS gives for it keeps the access across launches; reads wait for iCloud to
 download a file, and, as on Android, the folder is read on the usual triggers. A plain
 browser doesn't offer folders. The folder is kept per device in
-[settings](settings.md) `device.folder`. Stopping takes this device's files out of it the
+[settings](settings.md) `device.folder`. The native apps on a computer look at the folder every
+5 seconds while in front instead of watching it, and on Apple systems a bookmark finds the
+folder again after it is moved. Stopping takes this device's files out of it the
 same way disconnecting the gist does: only when another device's files carry every record.
