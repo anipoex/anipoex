@@ -1,5 +1,7 @@
 package com.anipoex.shared.sync
 
+import com.anipoex.shared.downloads.ChapterFolder
+
 /** In the folder the user picks: what else it holds isn't the sync's. */
 const val SYNC_FOLDER = "sync"
 
@@ -30,6 +32,9 @@ interface Folders {
 
   /** Only what it reads later can fail. */
   fun open(location: String): SharedFolder
+
+  /** The downloaded chapters in the same folder, or in another one. */
+  fun chapters(location: String): ChapterFolder
 
   /** It isn't used anymore. [next] is instead, and can be the same one with a new name. */
   fun close(location: String, next: String? = null) = Unit

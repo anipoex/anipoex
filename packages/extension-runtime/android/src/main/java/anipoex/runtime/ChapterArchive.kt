@@ -102,6 +102,7 @@ object ChapterArchive {
     fun unpackCached(open: () -> InputStream, dir: File): List<File> {
         cached(dir)?.let { return it }
         val files = open().use { unpack(it, dir) }
+        check(files.isNotEmpty()) { "The file has no pages" }
         // Last, so an interrupted extraction is redone.
         File(dir, DONE).createNewFile()
         return files

@@ -42,6 +42,8 @@ private val SUPPORTED_LIBS = setOf(1.4f, 1.6f)
 class ExtensionHost(dataDir: File) {
     private val extensionsDir = File(dataDir, "exts")
     private val pageCache = PageCache(File(dataDir, "cache/pages"))
+    /** Apart: a long download would push out the pages being read. */
+    private val stagedCache = PageCache(File(dataDir, "cache/staged"), limit = 50)
     private val staging = File(dataDir, "cache/staging")
     private val packed = File(dataDir, "cache/packed")
     private val unpacked = File(dataDir, "cache/unpacked")
@@ -226,7 +228,7 @@ class ExtensionHost(dataDir: File) {
     suspend fun stagePage(sourceId: String, url: String, imageUrl: String, index: Int, stage: String, name: String) {
         val dir = File(staging, ChapterArchive.checkId(stage))
         ChapterArchive.checkId(name)
-        val page = pageCache.fetch(source(sourceId) as HttpSource, url, imageUrl, index)
+        val page = stagedCache.fetch(source(sourceId) as HttpSource, url, imageUrl, index)
         ChapterArchive.stage(File(URI(page["uri"] as String)), page["type"] as String?, dir, name)
     }
 

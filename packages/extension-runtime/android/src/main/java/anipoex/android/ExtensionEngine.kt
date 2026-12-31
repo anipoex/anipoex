@@ -52,6 +52,8 @@ private const val ICON_FILE = ".v2.png"
 class ExtensionEngine(private val app: Application) {
   private val extensionsDir get() = File(app.filesDir, "exts")
   private val pageCache by lazy { PageCache(File(app.cacheDir, "pages")) }
+  /** Apart: a long download would push out the pages being read. */
+  private val stagedCache by lazy { PageCache(File(app.cacheDir, "staged"), limit = 50) }
   private val staging by lazy { File(app.cacheDir, "staging") }
   private val packed by lazy { File(app.cacheDir, "packed") }
   private val unpacked by lazy { File(app.cacheDir, "unpacked") }
@@ -135,7 +137,7 @@ class ExtensionEngine(private val app: Application) {
   suspend fun stagePage(sourceId: String, url: String, imageUrl: String, index: Int, stage: String, name: String) {
     val dir = File(staging, ChapterArchive.checkId(stage))
     ChapterArchive.checkId(name)
-    val page = pageCache.fetch(source(sourceId) as HttpSource, url, imageUrl, index)
+    val page = stagedCache.fetch(source(sourceId) as HttpSource, url, imageUrl, index)
     withContext(Dispatchers.IO) {
       ChapterArchive.stage(File(java.net.URI(page["uri"] as String)), page["type"] as String?, dir, name)
     }
@@ -157,7 +159,8 @@ class ExtensionEngine(private val app: Application) {
   suspend fun unpack(uri: String, key: String) = withContext(Dispatchers.IO) {
     val dir = File(unpacked, ChapterArchive.checkId(key))
     val parsed = Uri.parse(uri)
-    require(parsed.path.orEmpty().endsWith(".cbz")) { "Not a CBZ" }
+    // A cloud app's address can be anything.
+    require(parsed.scheme == "content" || parsed.path.orEmpty().endsWith(".cbz")) { "Not a CBZ" }
     val files = ChapterArchive.unpackCached({
       if (parsed.scheme == "content") {
         checkNotNull(app.contentResolver.openInputStream(parsed)) { "Can't open $uri" }

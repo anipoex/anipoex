@@ -132,6 +132,14 @@ class ChapterArchiveTest {
     }
 
     @Test
+    fun aFileWithoutPagesIsNotKept() {
+        val dir = File(tmp, "u")
+        assertFailsWith<IllegalStateException> { ChapterArchive.unpackCached({ "broken".byteInputStream() }, dir) }
+        assertNull(ChapterArchive.cached(dir))
+        assertEquals(1, ChapterArchive.unpackCached({ zip("p1.jpg" to "1").inputStream() }, dir).size)
+    }
+
+    @Test
     fun unpackNaturalOrder() {
         val data = zip("p2.jpg" to "2", "p10.jpg" to "10", "p1.jpg" to "1")
         assertEquals(listOf("p1.jpg", "p2.jpg", "p10.jpg"), ChapterArchive.unpack(data.inputStream(), File(tmp, "d")).map { it.name })

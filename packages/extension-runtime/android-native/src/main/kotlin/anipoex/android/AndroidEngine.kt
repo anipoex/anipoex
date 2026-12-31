@@ -51,6 +51,14 @@ class AndroidEngine(app: Application) : Engine {
         engine.chapters(text("sourceId"), text("mangaUrl"), text("title"), optional("memo"))
       "pages" -> engine.pages(text("sourceId"), text("chapterUrl"), optional("memo"))
       "image" -> engine.image(text("sourceId"), text("url"), text("imageUrl"), number("index"))
+      "stagePage" ->
+        engine.stagePage(
+          text("sourceId"), text("url"), text("imageUrl"), number("index"), text("stage"), text("name"),
+        )
+      "pack" -> engine.pack(text("stage"), text("comicInfo"))
+      "dropStage" -> engine.dropStage(text("stage"))
+      "unpack" -> engine.unpack(text("uri"), text("key"))
+      "unpacked" -> engine.unpacked(text("key"))
       else -> error("Unknown method $method")
     }
   }

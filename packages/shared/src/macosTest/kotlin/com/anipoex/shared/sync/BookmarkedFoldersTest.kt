@@ -1,12 +1,16 @@
 package com.anipoex.shared.sync
 
+import com.anipoex.shared.downloads.address
+import com.anipoex.shared.downloads.file
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import okio.FileNotFoundException
 import okio.FileSystem
 import okio.SYSTEM
 import platform.Foundation.NSURL
@@ -72,5 +76,43 @@ class BookmarkedFoldersTest {
     disk.createDirectory(path / "sync")
     disk.write(path / "sync" / ".$name.icloud") {}
     assertEquals(listOf(name), BookmarkedFolders.open(location()).list().map { it.name })
+  }
+
+  private val chapter = "downloads/Title [21]/Source A [1234]/Chapter 1 [00000001].cbz"
+
+  private fun packed(): String {
+    val file = base / "packed ñ.cbz"
+    disk.write(file) { writeUtf8("pages") }
+    return file.address()
+  }
+
+  @Test
+  fun chaptersGoIntoTheSameFolder() {
+    val chapters = BookmarkedFolders.chapters(location())
+    assertEquals(emptyList(), chapters.list())
+    chapters.put(chapter, packed())
+    chapters.put(chapter, packed())
+    assertEquals(listOf(chapter to true), chapters.list().map { it.path to it.local })
+    assertEquals("pages", disk.read(chapters.open(chapter).file()) { readUtf8() })
+    disk.atomicMove(path, base / "Moved")
+    assertEquals(listOf(chapter), chapters.list().map { it.path })
+    chapters.remove(chapter)
+    assertEquals(emptyList(), disk.list(base / "Moved" / "downloads"))
+  }
+
+  @Test
+  fun aChapterOnlyInTheCloudIsListedAndDeleted() {
+    val chapters = BookmarkedFolders.chapters(location())
+    val folder = path / "downloads" / "Title [21]" / "Source A [1234]"
+    disk.createDirectories(folder)
+    disk.write(folder / ".Chapter 1 [00000001].cbz.icloud") {}
+    assertEquals(listOf(chapter to false), chapters.list().map { it.path to it.local })
+    chapters.remove(chapter)
+    assertEquals(emptyList(), disk.list(path / "downloads"))
+  }
+
+  @Test
+  fun aChapterThatIsGoneDoesNotWaitForTheCloud() {
+    assertFailsWith<FileNotFoundException> { BookmarkedFolders.chapters(location()).open(chapter) }
   }
 }

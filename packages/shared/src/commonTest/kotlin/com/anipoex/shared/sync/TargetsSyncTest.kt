@@ -1,6 +1,7 @@
 package com.anipoex.shared.sync
 
 import com.anipoex.shared.Settings
+import com.anipoex.shared.downloads.FakeChapters
 import com.anipoex.shared.library.MemoryStore
 import com.anipoex.shared.section
 import com.anipoex.shared.sources.Files
@@ -49,6 +50,8 @@ class TargetsSyncTest {
       override fun keep(picked: String) = picked.also { check(it != "Locked") }
 
       override fun open(location: String) = all.getOrPut(location) { FakeFolder() }
+
+      override fun chapters(location: String) = FakeChapters()
 
       override fun name(location: String) = "The $location"
 
