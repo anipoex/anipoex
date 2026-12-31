@@ -6,6 +6,7 @@ struct DetailPane: View {
   let detail: DetailModel
   let community: CommunityModel
   let sources: SourcesModel
+  let reader: ReaderModel
   let panes: Panes
   let onChange: (Panes) -> Void
 
@@ -22,8 +23,8 @@ struct DetailPane: View {
     Group {
       if let page {
         DetailPage(
-          library: library, detail: detail, community: community, sources: sources, manga: page, panes: panes,
-          nameOut: $nameOut
+          library: library, detail: detail, community: community, sources: sources, reader: reader, manga: page,
+          panes: panes, nameOut: $nameOut
         )
         .id(page.id)
       } else if nothing {
@@ -67,6 +68,7 @@ private struct DetailPage: View {
   let detail: DetailModel
   let community: CommunityModel
   let sources: SourcesModel
+  let reader: ReaderModel
   let manga: MangaDetail
   let panes: Panes
   @Binding var nameOut: Bool
@@ -76,7 +78,17 @@ private struct DetailPage: View {
   var body: some View {
     @Bindable var sources = sources
     page.background { Hero(manga: manga, scroll: scroll) }
-      .modifier(UndoBar(said: sources.choosing ? .constant(nil) : $sources.switched) { sources.sources.undo() })
+      .safeAreaInset(edge: .bottom, alignment: .trailing) {
+        if let resume = reader.resume {
+          ResumeButton(resume: resume) {
+            if let chapter = resume.chapter { reader.reader.open(chapter: chapter.id) } else { sources.choosing = true }
+          }
+        }
+      }
+      .modifier(
+        UndoBar(said: sources.choosing ? .constant(nil) : $sources.switched, bar: reader.resume == nil ? 0 : 56) {
+          sources.sources.undo()
+        })
       #if os(macOS)
         .overlay(alignment: .top) { BarBack(scroll: scroll) }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -112,7 +124,7 @@ private struct DetailPage: View {
 
   @ViewBuilder private var rows: some View {
     if detail.tab == .chapters {
-      ChapterRows(model: sources, total: manga.total)
+      ChapterRows(model: sources, reader: reader, total: manga.total)
     } else {
       CommunityRows(community: community, manga: manga.id, discussing: detail.tab == .discussions)
     }
@@ -185,6 +197,28 @@ private struct DetailPage: View {
     if !manga.genres.isEmpty {
       DetailSection("Genres") { Text(manga.genres.joined(separator: " · ")) }
     }
+  }
+}
+
+/// Goes on reading from where it was left.
+private struct ResumeButton: View {
+  let resume: Resume
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 8) {
+        Image(systemName: resume.chapter == nil ? "puzzlepiece.extension" : "play.fill")
+        Text(resume.label).font(.app(.body, .semibold))
+        if let badge = resume.badge { Text(badge).font(.app(.caption, .medium)).opacity(0.8) }
+      }
+      .padding(.horizontal, 4)
+    }
+    .modifier(MainAction())
+    .buttonBorderShape(.capsule)
+    .controlSize(.large)
+    .accessibilityLabel(resume.spoken)
+    .padding(16)
   }
 }
 

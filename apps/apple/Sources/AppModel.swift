@@ -13,6 +13,7 @@ final class AppModel {
   let detail: DetailModel
   let community: CommunityModel
   let sources: SourcesModel
+  let reader: ReaderModel
   let sourceSettings: SourceSettingsModel
   let sync: SyncModel
   let panes: SavedPanes
@@ -33,6 +34,7 @@ final class AppModel {
     detail = DetailModel(details: anipoex.details)
     community = CommunityModel(reviews: anipoex.reviews, threads: anipoex.threads, openThread: anipoex.openThread)
     sources = SourcesModel(sources: anipoex.sources)
+    reader = ReaderModel(reader: anipoex.reader)
     sourceSettings = SourceSettingsModel(settings: anipoex.sourceSettings)
     sync = SyncModel(sync: anipoex.sync)
     panes = anipoex.panes

@@ -15,6 +15,7 @@ struct AdaptiveShell: View {
     @Bindable var sources = app.sources
     @Bindable var extensions = app.extensions
     @Bindable var sync = app.sync
+    @Bindable var reader = app.reader
     GeometryReader { window in
       let compact = PanesKt.isCompact(
         windowWidth: Int32(window.size.width), windowHeight: Int32(window.size.height))
@@ -90,6 +91,7 @@ struct AdaptiveShell: View {
         get: { sync.state.connecting != nil }, set: { if !$0 { sync.sync.cancelConnect() } })
     ) { ConnectSheet(model: sync) }
     .modifier(UndoBar(said: $sync.said, bar: tabBar) {})
+    .modifier(UndoBar(said: $reader.said, bar: reader.open ? 0 : tabBar) {})
     // Here, as a change can fail long after its sheet closed.
     .tell($library.problem, when: !app.library.editing && !app.library.managing)
     .tell($library.scanProblem, when: !app.library.editing && !app.library.managing)

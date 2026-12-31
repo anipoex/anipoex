@@ -26,7 +26,7 @@ struct EmptyPage<Actions: View>: View {
   }
 }
 
-private struct MainAction: ViewModifier {
+struct MainAction: ViewModifier {
   func body(content: Content) -> some View {
     if #available(iOS 26, macOS 26, *) {
       content.buttonStyle(.glassProminent)

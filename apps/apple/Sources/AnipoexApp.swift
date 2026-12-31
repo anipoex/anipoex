@@ -16,7 +16,7 @@ struct AnipoexApp: App {
     #if os(macOS)
       Window("Anipoex Next", id: "main") {
         AdaptiveShell(app: app).frame(minWidth: 640, minHeight: 480)
-          .onAppear { quitting.sync = app.sync }
+          .onAppear { quitting.app = app }
           // The scene's phase stays active behind other apps.
           .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             opened()
@@ -35,7 +35,11 @@ struct AnipoexApp: App {
       WindowGroup { AdaptiveShell(app: app) }
         .onChange(of: phase) {
           if phase == .active { opened() }
-          if phase == .background { app.sync.left() }
+          if phase == .background {
+            // First, so that what it keeps is sent too.
+            app.reader.reader.left()
+            app.sync.left()
+          }
         }
     #endif
   }
@@ -51,14 +55,15 @@ struct AnipoexApp: App {
   /// Quits once what waits is sent, or after a few seconds.
   @MainActor
   private final class Quitting: NSObject, NSApplicationDelegate {
-    var sync: SyncModel?
+    var app: AppModel?
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-      guard let sync else { return .terminateNow }
-      self.sync = nil
+      guard let app else { return .terminateNow }
+      self.app = nil
       sender.hide(nil)
       // The first answer ends the app, so the other never comes.
-      WatchKt.left(sync.sync) { sender.reply(toApplicationShouldTerminate: true) }
+      app.reader.reader.left()
+      WatchKt.left(app.sync.sync) { sender.reply(toApplicationShouldTerminate: true) }
       Task {
         try? await Task.sleep(for: .seconds(5))
         sender.reply(toApplicationShouldTerminate: true)

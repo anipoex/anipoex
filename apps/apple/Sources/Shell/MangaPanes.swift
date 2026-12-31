@@ -28,13 +28,15 @@ struct MangaPanes: View {
     // The system's own stack brings the swipe back when only one pane fits.
     NavigationStack {
       Group {
-        if panes.fits { sideBySide } else { library(onChange) }
+        if panes.fits { sideBySide.opensReader(app.reader, when: panes.fits) } else { library(onChange) }
       }
       .pageTitle(title)
       #if os(iOS)
         .toolbarTitleDisplayMode(panes.fits ? .inlineLarge : height == .regular ? .large : .inline)
       #endif
-      .navigationDestination(item: pushed) { _ in detail(onChange) }
+      .navigationDestination(item: pushed) { _ in
+        detail(onChange).opensReader(app.reader, when: !panes.fits)
+      }
     }
   }
 
@@ -66,8 +68,8 @@ struct MangaPanes: View {
 
   private func detail(_ onChange: @escaping (Panes) -> Void) -> some View {
     DetailPane(
-      library: app.library, detail: app.detail, community: app.community, sources: app.sources, panes: panes,
-      onChange: onChange)
+      library: app.library, detail: app.detail, community: app.community, sources: app.sources, reader: app.reader,
+      panes: panes, onChange: onChange)
   }
 
   private var pushed: Binding<Int?> {

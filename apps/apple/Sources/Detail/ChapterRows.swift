@@ -5,6 +5,7 @@ import SwiftUI
 /// rows have a section of their own.
 struct ChapterRows: View {
   let model: SourcesModel
+  let reader: ReaderModel
   /// How many AniList says there are.
   let total: KotlinInt?
 
@@ -21,13 +22,14 @@ struct ChapterRows: View {
       .listRowBackground(Color.clear)
       .listRowSeparator(.hidden)
     }
-    SeasonGroup(title: "Next season", chapters: model.next, read: false)
+    SeasonGroup(title: "Next season", chapters: model.next, read: false, reader: reader)
     Section {
       ForEach(model.chapters, id: \.id) {
-        ChapterLine(chapter: $0, read: ChaptersKt.isRead(progress: read, number: $0.number))
+        ChapterLine(
+          chapter: $0, read: ChaptersKt.isRead(progress: read, number: $0.number), reader: reader, resume: reader.resume)
       }
     }
-    SeasonGroup(title: "Earlier seasons", chapters: model.earlier, read: true)
+    SeasonGroup(title: "Earlier seasons", chapters: model.earlier, read: true, reader: reader)
     Section {
       Group {
         if let notice = state.notice {
@@ -64,6 +66,7 @@ private struct SeasonGroup: View {
   let title: String
   let chapters: [ChapterRow]
   let read: Bool
+  let reader: ReaderModel
 
   @State private var open = false
 
@@ -88,7 +91,7 @@ private struct SeasonGroup: View {
         .accessibilityValue(open ? "Expanded" : "Collapsed")
         .accessibilityAddTraits(.isHeader)
         .listRowBackground(Color.detailRow)
-        if open { ForEach(chapters, id: \.id) { ChapterLine(chapter: $0, read: read) } }
+        if open { ForEach(chapters, id: \.id) { ChapterLine(chapter: $0, read: read, reader: reader) } }
       }
       #if os(iOS)
         .listSectionSpacing(8)
@@ -97,22 +100,45 @@ private struct SeasonGroup: View {
   }
 }
 
+/// The one with a page kept has a menu to forget it.
 private struct ChapterLine: View {
   let chapter: ChapterRow
   let read: Bool
+  let reader: ReaderModel
+  var resume: Resume?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      HStack(spacing: 6) {
-        if read { Image(systemName: "checkmark").font(.caption).foregroundStyle(.tint).accessibilityLabel("Read") }
-        Text(chapter.title).font(.app(.callout)).lineLimit(1)
+    let page = resume?.reading == chapter.id ? resume?.page : nil
+    if page == nil {
+      row(page)
+    } else {
+      row(page).contextMenu {
+        Button("Clear page progress", systemImage: "xmark.circle") { reader.reader.clearPage() }
       }
-      if !chapter.date.isEmpty { Text(chapter.date).font(.app(.caption)).foregroundStyle(.secondary) }
     }
-    .opacity(read ? 0.64 : 1)
-    .padding(.vertical, 4)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityElement(children: .combine)
+  }
+
+  private func row(_ page: String?) -> some View {
+    let about = [chapter.date, page ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+    return Button {
+      reader.reader.open(chapter: chapter.id)
+    } label: {
+      HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 2) {
+          HStack(spacing: 6) {
+            if read { Image(systemName: "checkmark").font(.caption).foregroundStyle(.tint).accessibilityLabel("Read") }
+            Text(chapter.title).font(.app(.callout)).lineLimit(1)
+          }
+          if !about.isEmpty { Text(about).font(.app(.caption)).foregroundStyle(.secondary) }
+        }
+        .opacity(read ? 0.64 : 1)
+        Spacer(minLength: 0)
+        if resume?.chapter?.id == chapter.id { Badge(text: "Next", tone: .good) }
+      }
+      .padding(.vertical, 4)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
     .listRowBackground(Color.detailRow)
   }
 }
