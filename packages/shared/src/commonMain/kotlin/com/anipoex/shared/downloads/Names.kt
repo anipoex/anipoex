@@ -11,7 +11,7 @@ private const val MAX_NAME = 120
 private const val MAX_BYTES = 200
 private const val FORBIDDEN = "/\\:*?\"<>|"
 private val SPACES = Regex("\\s+")
-private val ID = Regex("\\[([^\\]]*)\\]")
+private val ID = Regex("\\[([^\\[\\]]*)\\]")
 private val HASH = Regex("[0-9a-f]{8}")
 
 /** FNV-1a, as the Expo app names its files: a renamed chapter is still the same one. */

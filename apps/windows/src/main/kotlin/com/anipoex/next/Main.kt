@@ -30,6 +30,7 @@ import java.io.File
 import java.io.IOException
 import java.net.BindException
 import java.net.URI
+import java.security.Security
 import javax.swing.SwingUtilities
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -37,6 +38,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 fun main() {
+  // Java keeps an address for 30 seconds: without a connection it would look like there is one.
+  Security.setProperty("networkaddress.cache.ttl", "0")
   val saved = SavedFile(File(appData, "options.properties"))
   val anipoex =
     Anipoex(

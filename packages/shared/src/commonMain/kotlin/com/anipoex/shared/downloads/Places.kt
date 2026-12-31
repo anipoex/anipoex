@@ -17,6 +17,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import okio.FileSystem
+import okio.SYSTEM
 
 // The Expo app's names, in the section that isn't synced.
 private const val DEVICE = "device"
@@ -161,7 +163,8 @@ internal class Places(
         withContext(worker) { missing(open(from), open(to)).size }
       } catch (cancelled: CancellationException) {
         throw cancelled
-      } catch (_: Exception) {
+      } catch (failed: Exception) {
+        mutableSaid.tryEmit("Couldn't look for downloads to move: ${failed.message}")
         0
       }
     // It changed again meanwhile.
@@ -211,7 +214,8 @@ internal class Places(
   fun move(): Job {
     if (state.value.offer == null) return scope.launch {}
     val from = open(before)
-    val to = open(root)
+    val target = root
+    val to = open(target)
     mutableState.update { it.copy(offer = null, moving = "Moving downloads…") }
     return scope.launch {
       try {
@@ -239,8 +243,14 @@ internal class Places(
       } finally {
         moving = null
         mutableState.update { it.copy(moving = null) }
-        stay()
-        onChange()
+      }
+      withContext(worker) { runCatching { FileSystem.SYSTEM.delete(copy.file()) } }
+      onChange()
+      if (root == target) stay()
+      else {
+        // It changed meanwhile: what moved is where nobody looks now.
+        before = target
+        offer(target, root)
       }
     }.also { moving = it }
   }

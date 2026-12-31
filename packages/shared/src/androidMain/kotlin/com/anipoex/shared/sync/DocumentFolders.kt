@@ -75,6 +75,16 @@ private class Documents(private val resolver: ContentResolver, private val tree:
 
   fun folder(parent: Uri, name: String): Uri = create(parent, name, Document.MIME_TYPE_DIR)
 
+  /** Null when the app that has the folder can't. */
+  fun rename(document: Uri, name: String): Uri? =
+    try {
+      DocumentsContract.renameDocument(resolver, document, name)
+    } catch (_: FileNotFoundException) {
+      null
+    }
+
+  fun name(document: Uri) = resolver.nameOf(document)
+
   fun file(parent: Uri, name: String, type: String, write: (OutputStream) -> Unit): Uri = create(parent, name, type, write)
 
   private fun create(folder: Uri, name: String, type: String, write: ((OutputStream) -> Unit)? = null): Uri {
@@ -143,10 +153,14 @@ private class DocumentFolder(private val documents: Documents) : SharedFolder {
   }
 }
 
-/** [list] finds every folder and file by its path, and the rest keeps them up to date. */
+/**
+ * [list] finds every folder and file by its path, and the rest keeps them up to
+ * date. One at a time: a move works beside the queue.
+ */
 private class DocumentChapters(private val documents: Documents) : ChapterFolder {
-  @Volatile private var known = emptyMap<String, Uri>()
+  private var known = emptyMap<String, Uri>()
 
+  @Synchronized
   override fun list(): List<StoredFile> {
     val found = mutableMapOf<String, Uri>()
     fun walk(folder: Uri, path: String, depth: Int) {
@@ -170,7 +184,8 @@ private class DocumentChapters(private val documents: Documents) : ChapterFolder
     return found.keys.filter(::isDownload).map { StoredFile(it, local = true) }
   }
 
-  /** The system can't rename a file into the place of another: a copy that fails is deleted. */
+  /** Copied with another name first: one cut short would look downloaded. */
+  @Synchronized
   override fun put(path: String, from: String): String {
     if (known.isEmpty()) list()
     var parent = documents.root
@@ -183,28 +198,38 @@ private class DocumentChapters(private val documents: Documents) : ChapterFolder
       parent = known[at] ?: documents.folder(parent, part).also { known = known + (at to it) }
     }
     val name = path.substringAfterLast('/')
-    val file = "$at/$name"
-    known[file]?.let {
+    val half = "$name.tmp"
+    documents.entries(parent).find { it.name == half }?.let { documents.delete(it.uri) }
+    val copied = copy(parent, half, from)
+    val old = "$at/$name"
+    known[old]?.let {
       documents.delete(it)
-      known = known - file
+      known = known - old
     }
-    val made =
-      documents.file(parent, name, "application/octet-stream") { to ->
-        File(URI(from)).inputStream().use { it.copyTo(to) }
-      }
+    val made = documents.rename(copied, name) ?: copy(parent, name, from).also { documents.delete(copied) }
+    // An app that still lists the old one calls this one "… (1)".
+    val file = "$at/${documents.name(made) ?: name}"
     known = known + (file to made)
     return file
   }
 
+  private fun copy(parent: Uri, name: String, from: String) =
+    documents.file(parent, name, "application/octet-stream") { to ->
+      File(URI(from)).inputStream().use { it.copyTo(to) }
+    }
+
   private fun sameId(path: String, part: String) = idOf(part)?.let { it == idOf(path.substringAfterLast('/')) } == true
 
+  @Synchronized
   override fun open(path: String): String = (known[path] ?: throw FileNotFoundException(path)).toString()
 
+  @Synchronized
   override fun take(path: String, copy: String): String {
     documents.copy(known[path] ?: throw FileNotFoundException(path), File(URI(copy)))
     return copy
   }
 
+  @Synchronized
   override fun remove(path: String) {
     var at = path
     documents.delete(known[at] ?: return)

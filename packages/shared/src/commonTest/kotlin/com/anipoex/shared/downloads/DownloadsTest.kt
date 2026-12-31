@@ -198,7 +198,7 @@ class DownloadsTest {
     assertEquals(DownloadMark(DownloadStatus.Paused, done = 1 / 3.0), downloads.state.value.mark("/c/1"))
     assertEquals("Page 2 of 3: Gone", downloads.state.value.mark("/c/2").problem)
     assertEquals(
-      QueueLine("Paused · 1 chapter left · 1 failed", listOf(DownloadAction.RetryFailed, DownloadAction.CancelAll)),
+      QueueLine("1 paused · 1 failed", listOf(DownloadAction.RetryFailed, DownloadAction.CancelAll)),
       downloads.queue.value,
     )
     downloads.act(DownloadAction.CancelManga)

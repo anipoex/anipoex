@@ -267,21 +267,22 @@ internal class EngineDownloads(
   private fun line(now: QueueState): QueueLine? {
     if (now.items.isEmpty()) return null
     val failed = now.items.count { it.step == DownloadStep.Failed }
-    val left = now.items.size - failed
-    val going = now.items.any { it.step == DownloadStep.Queued || it.step == DownloadStep.Running }
+    val paused = now.items.count { it.step == DownloadStep.Paused }
+    val left = now.items.size - failed - paused
     val doing =
       when {
-        now.paused || !going -> "Paused"
+        now.paused -> "Paused"
         now.offline -> "Waiting for a connection"
         else -> "Downloading"
       }
     return QueueLine(
       listOfNotNull(
         "$doing · ${chapters(left)} left".takeIf { left > 0 },
+        "$paused paused".takeIf { paused > 0 },
         "$failed failed".takeIf { failed > 0 },
       ).joinToString(" · "),
       listOfNotNull(
-        (if (now.paused) DownloadAction.ResumeAll else DownloadAction.PauseAll).takeIf { going },
+        (if (now.paused) DownloadAction.ResumeAll else DownloadAction.PauseAll).takeIf { left > 0 },
         DownloadAction.RetryFailed.takeIf { failed > 0 },
         DownloadAction.CancelAll,
       ),

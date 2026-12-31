@@ -28,8 +28,8 @@ import platform.Foundation.NSFileCoordinatorWritingOptions
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSThread
 import platform.Foundation.NSURL
-import platform.Foundation.NSURLUbiquitousItemDownloadingStatusCurrent
 import platform.Foundation.NSURLUbiquitousItemDownloadingStatusKey
+import platform.Foundation.NSURLUbiquitousItemDownloadingStatusNotDownloaded
 import platform.Foundation.base64EncodedStringWithOptions
 import platform.Foundation.create
 
@@ -167,7 +167,7 @@ private class BookmarkedChapters(private val bookmark: Bookmark) : ChapterFolder
     }
   }
 
-  /** One in no cloud has no status. */
+  /** One in no cloud has no status, and an old copy is still the chapter. */
   private fun Path.isHere(): Boolean = memScoped {
     if (name != name.downloaded() || !FileSystem.SYSTEM.exists(this@isHere)) {
       return !FileSystem.SYSTEM.exists(stub()) && name == name.downloaded()
@@ -176,6 +176,6 @@ private class BookmarkedChapters(private val bookmark: Bookmark) : ChapterFolder
     // A new address each time: one keeps the first answer.
     NSURL.fileURLWithPath("${this@isHere}")
       .getResourceValue(status.ptr, NSURLUbiquitousItemDownloadingStatusKey, null)
-    status.value.let { it == null || it == NSURLUbiquitousItemDownloadingStatusCurrent }
+    status.value != NSURLUbiquitousItemDownloadingStatusNotDownloaded
   }
 }

@@ -49,6 +49,8 @@ class NamesTest {
     assertEquals("a1b2c3d4", idOf("Cap. 12 [vol 2] [a1b2c3d4].cbz"))
     assertEquals("a1b2c3d4", idOf("Cap. 12 [a1b2c3d4] (1).cbz"))
     assertNull(idOf("notes.txt"))
+    // A title can open one and never close it.
+    assertEquals("21", idOf("Title [Official [21]"))
   }
 
   @Test

@@ -248,8 +248,25 @@ class PlacesTest {
     assertEquals(emptyList(), folders.closed.toList())
     first.join()
     runCurrent()
+    assertEquals(mapOf<String, String?>(path(1) to "1"), folders.all["Cloud"]!!.files.toMap())
+    // They are where nobody looks now, so it asks again.
+    assertEquals("Move 1 downloaded chapter to this device?", places.now.offer?.title)
+    assertEquals(emptyList(), folders.closed.toList())
+    places.move().join()
+    runCurrent()
+    assertEquals(mapOf<String, String?>(path(1) to "1"), device.files.toMap())
     assertNull(places.now.offer)
     assertEquals(listOf<Pair<String, String?>>("Cloud" to null), folders.closed.toList())
-    assertEquals(mapOf<String, String?>(path(1) to "1"), folders.all["Cloud"]!!.files.toMap())
+  }
+
+  @Test
+  fun aFolderThatCannotBeReadIsSaid() = runTest {
+    device.files[path(1)] = "1"
+    folders.chapters("Cloud").broken = true
+    val places = places()
+    places.syncFolder("Cloud")
+    runCurrent()
+    assertNull(places.now.offer)
+    assertEquals(listOf("Couldn't look for downloads to move: The folder is gone"), said)
   }
 }

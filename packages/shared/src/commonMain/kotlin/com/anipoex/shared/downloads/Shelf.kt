@@ -48,7 +48,8 @@ internal class Shelf(private val roots: () -> List<ChapterFolder>, private val w
       null
     }
 
-  private fun show(now: Map<ChapterFolder, List<StoredFile>>) {
+  /** Every file has its name read: too much for the main thread with thousands. */
+  private suspend fun show(now: Map<ChapterFolder, List<StoredFile>>) = withContext(worker) {
     listed = now
     val files = now.flatMap { (folder, files) -> files.map { folder to it } }
     mutableState.update {
