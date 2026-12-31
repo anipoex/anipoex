@@ -81,3 +81,24 @@ cut to 120 characters.
   `downloads/`, and the user's files there stay. One move runs at a time.
 - **Reading**: the reader opens a chapter from the current root, then the device's own
   storage, and unpacks it to a cache of the last 3 chapters read.
+
+# In the native apps
+
+They keep the same files, found by the same ids, so a chapter one app downloaded is
+downloaded for the other when both use the same folder. `downloadsIn` and `downloadsFolder`
+keep their names and values. The queue, under its same key, is each app's own.
+
+What differs:
+
+- **No background time yet**: the queue goes on only while the system lets the app run.
+- **The connection**: a page that fails with no connection sends its chapter back to the
+  queue, which tries again every 15 seconds. With one, the first page
+  that fails is asked again with fresh addresses; the next failure ends the chapter, with the
+  source's reason.
+- **Changing the place asks first**: the chapters already downloaded move only if the user
+  says so, and it asks again if the place changes while they move. Those left behind stay on disk, and count again once their folder is chosen.
+  The device's own are always looked at.
+- **Read again** when the app comes to the front after 5 minutes.
+- **More than 50 chapters** at once, with *All*, are asked about.
+- The whole queue, chapter by chapter, comes with Activity: until then Settings shows it in
+  one line, with pause, resume, retry and cancel.
