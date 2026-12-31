@@ -37,6 +37,7 @@ private const val MANUAL = "source-manual-matches"
 private const val CHALLENGED = "source-challenged"
 private const val SEASONS = "prequels"
 private const val OFFSETS = "chapter-offsets"
+private const val SEEN = "seen-reach"
 
 private val format = Json { ignoreUnknownKeys = true }
 
@@ -61,6 +62,8 @@ internal data class Kept(
   val seasons: Map<String, Season> = emptyMap(),
   /** What the user says a page counts before the manga, 0 too. */
   val offsets: Map<String, Map<String, Int>> = emptyMap(),
+  /** Only this device's: each one tells its own user. */
+  val seen: Map<String, Seen> = emptyMap(),
 ) {
   fun match(manga: Int) = readMatch(matches["$manga"])
 
@@ -101,6 +104,7 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
         Kept(
           probes = read(PROBES), excluded = read(EXCLUSIONS), pins = read(PINS),
           manual = read(MANUAL), challenged = read(CHALLENGED), seasons = read(SEASONS), offsets = read(OFFSETS),
+          seen = read(SEEN),
         )
       mutableState.updateAndGet { read.copy(matches = it.matches) }
     }
@@ -113,7 +117,11 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     write(CHALLENGED) { it.challenged }
     write(SEASONS) { it.seasons }
     write(OFFSETS) { it.offsets }
+    write(SEEN, { rest() }) { it.seen }
   }
+
+  /** For what decides which chapters count. */
+  private inline fun edit(change: (Kept) -> Kept) = mutableState.update { change(it).forgettingSeen(it) }
 
   /** All but [Kept.matches] is read from files. */
   suspend fun loaded() {
@@ -122,7 +130,7 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
 
   /** Null forgets it. */
   fun keepMatch(manga: Int, match: JsonElement?) {
-    mutableState.update {
+    edit {
       it.copy(matches = if (match == null) it.matches - "$manga" else it.matches + ("$manga" to match))
     }
     writeMatches()
@@ -135,10 +143,15 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     mutableState.update { it.copy(probes = it.probes + ("$manga" to it.probes(manga) + (source to probe))) }
   }
 
+  fun saw(manga: Int, seen: Seen?) = mutableState.update {
+    if (it.seen["$manga"] == seen) it
+    else it.copy(seen = if (seen == null) it.seen - "$manga" else it.seen + ("$manga" to seen))
+  }
+
   /** The page the user wants for [source]; null forgets it. */
   suspend fun keepManual(manga: Int, source: String, match: ManualMatch?) {
     loaded()
-    mutableState.update {
+    edit {
       val pages = if (match == null) it.manual(manga) - source else it.manual(manga) + (source to match)
       it.copy(manual = it.manual + ("$manga" to pages))
     }
@@ -148,7 +161,7 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
   suspend fun keepSeason(manga: Int, chain: Chain) {
     loaded()
     val now = chain.season.takeIf { it.prequels.isNotEmpty() || it.sequel == true }
-    mutableState.update {
+    edit {
       val stored = it.season(manga)
       val ids = chain.season.prequels.map(Prequel::id) + listOfNotNull(chain.stoppedAt)
       val further = chain.stoppedAt != null && stored?.prequels.orEmpty().map(Prequel::id).take(ids.size) == ids
@@ -163,9 +176,9 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
   /** Null goes back to the automatic one. */
   suspend fun keepOffset(manga: Int, source: String, offset: Int?) {
     loaded()
-    mutableState.update {
+    edit {
       val own = it.offsets(manga)
-      if (own[source] == offset) return@update it
+      if (own[source] == offset) return@edit it
       val now = if (offset == null) own - source else own + (source to offset)
       it.copy(offsets = if (now.isEmpty()) it.offsets - "$manga" else it.offsets + ("$manga" to now))
     }
@@ -176,7 +189,7 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     val before = state.value.judged(manga)
     val after = change(before)
     if (after != before)
-      mutableState.update {
+      edit {
         val pins = if (after.pins == before.pins) it.pins else it.pins + ("$manga" to after.pins)
         it.copy(excluded = it.excluded + ("$manga" to after.excluded), pins = pins)
       }
@@ -285,7 +298,7 @@ internal class SourceStore(private val saved: Saved, private val files: Files, p
     override suspend fun write(seen: Map<String, T>, changes: Map<String, T?>): Set<String> {
       loaded()
       var taken = emptyMap<String, T?>()
-      mutableState.update { kept ->
+      edit { kept ->
         val now = records(kept)
         taken = changes.filterKeys { ('/' in it) == bySource && now[it] == seen[it] }
         if (taken.isEmpty()) kept else kept.put(taken)

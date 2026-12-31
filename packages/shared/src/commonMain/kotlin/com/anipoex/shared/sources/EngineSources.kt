@@ -328,7 +328,13 @@ internal class EngineSources(
   }
 
   /** What a scan of a manga did; [pick] undoes the source it chose, which [said] names. */
-  internal class Scanned(val end: ScanEnd, val pick: Before? = null, val said: Said? = null)
+  internal class Scanned(
+    val end: ScanEnd,
+    val pick: Before? = null,
+    val said: Said? = null,
+    /** The chapter after which its news starts; null with none. */
+    val grew: Int? = null,
+  )
 
   /** Reads the manga's sources and may choose the best, whichever page is open. */
   internal suspend fun scan(
@@ -341,16 +347,20 @@ internal class EngineSources(
     store.loaded()
     val titles = titles(manga, rows)
     val sources = offered(installed.value, match(manga)?.sourceId)
+    val before = store.state.value
     val end = scanner.scan(manga, titles, sources, only, run, onLeft)
-    if (end != ScanEnd.Read) return Scanned(end)
+    if (end == ScanEnd.Recent || end == ScanEnd.Nothing) return Scanned(end)
+    val growth = store.state.value.growth(manga, sources.map { it.id }, progressOf(manga), before)
+    store.saw(manga, growth.seen)
+    if (end == ScanEnd.Offline) return Scanned(end, grew = growth.since)
     val hosts = attempt { inTime(HOSTS_TIME) { engine.challengedHosts() } }.getOrDefault(emptyList())
     val asked = sources.filter { it.home != null && hosts.any { host -> sameSite(host, it.home) } }
     store.challenge(asked.map { it.id }, clock())
     val last = store.state.value.matches["$manga"]
-    val (source, match) = pick(manga, titles) ?: return Scanned(end)
+    val (source, match) = pick(manga, titles) ?: return Scanned(end, grew = growth.since)
     val unread = store.state.value.probes(manga)[source.id]?.unread(progressOf(manga)) ?: 0
     val more = if (unread > 0) " · +$unread" else ""
-    return Scanned(end, Before(manga, last, match), Said("Now reading from ${source.name}$more", "Undo pick"))
+    return Scanned(end, Before(manga, last, match), Said("Now reading from ${source.name}$more", "Undo pick"), growth.since)
   }
 
   internal fun stop(manga: Int) = scanner.stop(manga)
@@ -366,12 +376,13 @@ internal class EngineSources(
     return store.state.value.probes(manga).values.maxOfOrNull { it.updatedAt } ?: 0
   }
 
+  private fun offered(manga: Int) = offered(installed.value, match(manga)?.sourceId).map { it.id }
+
   /** Whether any source it can be read from has chapters past the progress, not only the chosen one. */
   internal fun hasNew(manga: Int): Boolean {
     val kept = store.state.value
     val probes = kept.counted(manga)
-    val sources = offered(installed.value, kept.match(manga)?.sourceId).map { it.id }
-    return readable(sources, kept.judged(manga), probes).any { probes.getValue(it).unread(progressOf(manga)) > 0 }
+    return readable(offered(manga), kept.judged(manga), probes).any { probes.getValue(it).unread(progressOf(manga)) > 0 }
   }
 
   override fun stop(source: String) {
@@ -440,6 +451,7 @@ internal class EngineSources(
     store.state.value.count(page.manga, page.source.id, page.at?.title.orEmpty(), listed, clock())
 
   private suspend fun landed(manga: Int, source: String) {
+    store.state.value.run { store.saw(manga, raised(manga, offered(manga), progressOf(manga))) }
     search.reread(manga, source)
     val at = files.chapters(manga, source)?.manga
     val kept = store.state.value
