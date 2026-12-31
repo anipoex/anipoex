@@ -10,6 +10,9 @@ import com.anipoex.shared.community.Reviews
 import com.anipoex.shared.community.Threads
 import com.anipoex.shared.detail.AniListDetails
 import com.anipoex.shared.detail.Details
+import com.anipoex.shared.detail.SequelMarks
+import com.anipoex.shared.detail.Sequels
+import com.anipoex.shared.detail.SourceSequels
 import com.anipoex.shared.detail.titleRows
 import com.anipoex.shared.extensions.Catalog
 import com.anipoex.shared.extensions.Engine
@@ -139,10 +142,15 @@ class Anipoex(
       sourceFiles,
       positions,
     )
+  private val sequelMarks = SequelMarks(saved)
+  private val sourceSequels =
+    SourceSequels(aniList, session, lists, sourceStore, sequelMarks, details.state, scope)
+  val sequels: Sequels = sourceSequels
   val homeLayout = SavedHomeLayout(settings)
   val home: Home =
     AniListHome(
-      aniList, session, lists, homeLayout, continues.cards(library.state), readNext, saved, scope, onListed,
+      aniList, session, lists, homeLayout, continues.cards(library.state), readNext, sourceSequels.suggested,
+      saved, scope, onListed,
     )
 
   val reader: Reader =
@@ -150,7 +158,7 @@ class Anipoex(
       extensions, positions, details.state, engineSources.state, lists, lists::keepRead, details::open, scope,
     )
 
-  private val synced = sourceStore.tables + settings.table + installed.wanted + positions
+  private val synced = sourceStore.tables + settings.table + installed.wanted + positions + sequelMarks
   private val stamps = Stamps(Files(folder.toPath() / "sync"), synced, scope)
   val sync: Sync =
     TargetsSync(

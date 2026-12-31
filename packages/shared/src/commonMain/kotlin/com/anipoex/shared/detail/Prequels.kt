@@ -7,6 +7,7 @@ import com.anipoex.shared.anilist.graphql.type.MediaFormat
 import com.anipoex.shared.anilist.graphql.type.MediaRelation
 import com.anipoex.shared.anilist.graphql.type.MediaStatus
 import com.anipoex.shared.anilist.graphql.type.MediaType
+import com.anipoex.shared.library.work
 import com.anipoex.shared.sources.Prequel
 import com.anipoex.shared.sources.Season
 import kotlin.time.Instant
@@ -18,7 +19,7 @@ private const val DEPTH = 3
 internal class Chain(val season: Season, val stoppedAt: Int? = null)
 
 /** Its first possible day in ms; none without a year. */
-private fun DateParts.day(): Long? {
+internal fun DateParts.day(): Long? {
   val year = year ?: return null
   fun two(part: Int?) = "${part ?: 1}".padStart(2, '0')
   return Instant.parseOrNull("$year-${two(month)}-${two(day)}T00:00:00Z")?.toEpochMilliseconds()
@@ -36,6 +37,13 @@ private fun MangaPrequels.prequel(start: Long?) =
     val from = it.startDate?.dateParts?.day()
     start == null || from == null || from <= start
   }
+
+/** The first to begin after the manga did; one from before is a spin-off. */
+internal fun MangaPrequels.sequel(start: Long?): Sequel? =
+  each(MediaRelation.SEQUEL)
+    .map { Sequel(it.mangaWork.work(), it.startDate?.dateParts?.day()) }
+    .filter { start == null || it.start == null || it.start >= start }
+    .minByOrNull { it.start ?: Long.MAX_VALUE }
 
 private fun MangaPrequels.Node.prequel(): Prequel? {
   val total = chapters?.takeIf { it > 0 } ?: return null

@@ -124,6 +124,7 @@ class HomeTest {
   private fun section(operation: String, variables: Map<String, JsonElement>): SectionId? =
     when (operation) {
       "Genres" -> Genres
+      "ReadingActivity" -> SectionId.Reading
       "HomeActivity" -> if ("following" in variables) Following else Global
       "MangaSearch" ->
         when {
@@ -164,7 +165,8 @@ class HomeTest {
     val readNext = ReadNext(client, library, details.state, inside)
     val home =
       AniListHome(
-        client, session, library, layouts, continues, readNext, saved, inside, { listed = listed + it },
+        client, session, library, layouts, continues, readNext, flowOf(emptyList()), saved, inside,
+        { listed = listed + it },
       ) { now }
     return App(home, session, library, details, running)
   }
@@ -342,6 +344,45 @@ class HomeTest {
     app.home.opened()
     assertEquals(listOf(50), app.settled().the<HomeSection.ReadNext>(SectionId.Because).items.map { it.manga.id })
     assertEquals(emptyList(), asked)
+  }
+
+  private fun reads(vararg ago: Int) =
+    json(
+      200,
+      """{"data":{"Page":{"__typename":"Page","pageInfo":{"__typename":"PageInfo","hasNextPage":false},"activities":[${
+        ago.joinToString {
+          """{"__typename":"ListActivity","id":${900 - it},"status":"read chapter","progress":"1 - 2",
+          "createdAt":${now.epochSeconds - it * 86_400}}"""
+        }
+      }]}}}""",
+    )
+
+  @Test
+  fun theReadingCardComesFromTheViewersOwnReads() = test {
+    answers = { if (it == SectionId.Reading) reads(0, 1, 2) else usual(it) }
+    only(SectionId.Reading)
+    open().run {
+      home.opened()
+      assertEquals("3 days", settled().the<HomeSection.Reading>(SectionId.Reading).card.streak)
+      close()
+    }
+    // Ten minutes on it is asked again, and until it answers the last one shows.
+    now += 11.minutes
+    answers = { offline() }
+    val app = open()
+    app.home.opened()
+    assertEquals("3 days", app.settled().the<HomeSection.Reading>(SectionId.Reading).card.streak)
+    asks.first { it.size == 2 }
+  }
+
+  @Test
+  fun anotherAccountsReadsAreNotShown() = test {
+    saved.write("reading-stats", """{"user":8,"from":0,"to":0,"reads":[]}""")
+    answers = { offline() }
+    only(SectionId.Reading)
+    val app = open()
+    app.home.opened()
+    assertEquals(emptyList(), app.home.state.first { it.failed }.sections)
   }
 
   @Test

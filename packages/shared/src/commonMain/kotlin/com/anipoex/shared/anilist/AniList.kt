@@ -17,6 +17,7 @@ import com.anipoex.shared.anilist.graphql.MangaSearchQuery
 import com.anipoex.shared.anilist.graphql.MangaThreadsQuery
 import com.anipoex.shared.anilist.graphql.OneThreadQuery
 import com.anipoex.shared.anilist.graphql.PrequelsQuery
+import com.anipoex.shared.anilist.graphql.ReadingActivityQuery
 import com.anipoex.shared.anilist.graphql.SaveThreadCommentMutation
 import com.anipoex.shared.anilist.graphql.SaveThreadMutation
 import com.anipoex.shared.anilist.graphql.SaveTrackingMutation
@@ -44,8 +45,10 @@ import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.detail.detail
 import com.anipoex.shared.detail.readDates
 import com.anipoex.shared.home.Activity
+import com.anipoex.shared.home.Logged
 import com.anipoex.shared.home.Recommendation
 import com.anipoex.shared.home.activity
+import com.anipoex.shared.home.logged
 import com.anipoex.shared.home.read
 import com.anipoex.shared.library.Collection
 import com.anipoex.shared.library.Entry
@@ -128,6 +131,8 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
   suspend fun knownRecommendations(manga: Int): List<Recommendation>? =
     known(KnownRecommendationsQuery(manga))?.Media?.mangaRecommendations?.read()
 
+  suspend fun knownPrequels(manga: Int): MangaPrequels? = known(PrequelsQuery(manga))?.Media?.mangaPrequels
+
   /** Asked once: from then on, what the cache has. */
   suspend fun prequels(token: String, manga: Int): MangaPrequels? =
     answer(client.query(PrequelsQuery(manga)).fetchPolicy(FetchPolicy.CacheFirst), token).Media?.mangaPrequels
@@ -148,6 +153,16 @@ internal class AniList(cache: NormalizedCacheFactory, engine: HttpEngine = Defau
   suspend fun genres(token: String): List<String> = ask(GenresQuery(), token).read()
 
   suspend fun knownGenres(): List<String>? = known(GenresQuery())?.read()
+
+  /** What [user] did between two times in seconds, both left out, the newest first; and whether there is more. */
+  suspend fun logged(token: String, user: Int, since: Long, until: Long): Pair<List<Logged>, Boolean> {
+    val page = pass(ReadingActivityQuery(user = user, since = since.toInt(), until = until.toInt()), token).Page
+    val activities =
+      page?.activities.orEmpty().mapNotNull { it?.onListActivity }.map {
+        logged(it.id, it.createdAt.toLong(), it.status, it.progress)
+      }
+    return activities to (page?.pageInfo?.hasNextPage == true)
+  }
 
   /** Past the ones that come with the manga. Never kept, like the pages below. */
   suspend fun reviews(token: String, manga: Int, page: Int): Page<Review> {

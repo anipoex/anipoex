@@ -16,7 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 
-private fun date(year: Int?, month: Int? = null, day: Int? = null) =
+internal fun date(year: Int?, month: Int? = null, day: Int? = null) =
   """{"__typename":"FuzzyDate","year":$year,"month":$month,"day":$day}"""
 
 internal fun related(
@@ -27,9 +27,11 @@ internal fun related(
   end: String = date(null),
   type: String = "MANGA",
   format: String = "MANGA",
+  status: String = "FINISHED",
 ) =
   """{"__typename":"MediaEdge","relationType":"$relation","node":{"__typename":"Media","id":$id,"type":"$type",
-  "format":"$format","chapters":$chapters,"status":"FINISHED","title":{"__typename":"MediaTitle",
+  "format":"$format","chapters":$chapters,"status":"$status","genres":[],
+  "coverImage":{"__typename":"MediaCoverImage","large":"$id.jpg","extraLarge":null,"color":null},"title":{"__typename":"MediaTitle",
   "userPreferred":"Romaji $id","romaji":"Romaji $id","english":null,"native":"Native $id"},
   "synonyms":["Alt $id"],"startDate":$start,"endDate":$end}}"""
 

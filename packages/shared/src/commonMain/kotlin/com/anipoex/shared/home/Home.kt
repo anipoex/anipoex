@@ -4,6 +4,7 @@ import com.anipoex.shared.Ago
 import com.anipoex.shared.Saved
 import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.anilist.graphql.HomeActivityQuery
+import com.anipoex.shared.detail.SeasonCard
 import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.ListOptions
@@ -13,7 +14,9 @@ import com.anipoex.shared.library.work
 import com.anipoex.shared.search.SearchParams
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.timeAgo
+import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.ListStatus
+import com.anipoex.shared.tracking.localDay
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -84,6 +87,14 @@ sealed interface HomeSection {
     override val id = SectionId.Continue
   }
 
+  data class Seasons(val items: List<SeasonCard>) : HomeSection {
+    override val id = SectionId.Seasons
+  }
+
+  data class Reading(val card: ReadingCard) : HomeSection {
+    override val id = SectionId.Reading
+  }
+
   data class Genres(val names: List<String>) : HomeSection {
     override val id = SectionId.Genres
   }
@@ -120,30 +131,44 @@ internal class AniListHome(
   layout: SavedHomeLayout,
   continues: Flow<List<ContinueCard>?>,
   readNext: ReadNext,
+  seasons: Flow<List<SeasonCard>?>,
   saved: Saved,
   scope: CoroutineScope,
   /** Told which of the manga shown AniList has in the user's lists. */
   onListed: (List<Int>) -> Unit = {},
   private val now: () -> Instant = Clock.System::now,
 ) : Home {
-  private val shown = MutableStateFlow(false)
+  /** The day Home last opened, so what goes by days follows; null until it first does. */
+  private val shown = MutableStateFlow<Day?>(null)
 
   /** What the device worked out; a null is on its way. */
-  private class Own(val continues: List<ContinueCard>?, val suggestions: List<Suggestion>?)
+  private class Own(
+    val continues: List<ContinueCard>?,
+    val suggestions: List<Suggestion>?,
+    val seasons: List<SeasonCard>?,
+    val today: Day?,
+  )
 
   /** Nothing is read from the disk for a Home that doesn't show it. */
   @OptIn(ExperimentalCoroutinesApi::class)
   private fun <T> Flow<T?>.whileShown(id: SectionId, layout: SavedHomeLayout): Flow<T?> =
-    combine(shown, layout.state) { shown, layout -> shown && id in layout.visible }
+    combine(shown, layout.state) { shown, layout -> shown != null && id in layout.visible }
       .distinctUntilChanged()
       .flatMapLatest { if (it) this else flowOf(null) }
 
   private val suggestions =
     readNext.suggestions.whileShown(SectionId.Because, layout).stateIn(scope, SharingStarted.Eagerly, null)
-  private val own = combine(continues.whileShown(SectionId.Continue, layout), suggestions, ::Own)
+  private val own =
+    combine(
+      continues.whileShown(SectionId.Continue, layout),
+      suggestions,
+      seasons.whileShown(SectionId.Seasons, layout),
+      shown,
+      ::Own,
+    )
 
   private val wanted =
-    combine(layout.state, suggestions, ::wanted)
+    combine(layout.state, suggestions, session.state) { layout, suggestions, _ -> wanted(layout, suggestions) }
       .stateIn(scope, SharingStarted.Eagerly, wanted(layout.state.value, null))
   private val feed = HomeFeed(aniList, session, wanted, saved, scope, onListed, now)
 
@@ -155,7 +180,14 @@ internal class AniListHome(
       .stateIn(scope, SharingStarted.Eagerly, HomeState())
 
   private fun wanted(layout: HomeLayout, suggestions: List<Suggestion>?) =
-    layout.visible.filter { it in FEED && (it != SectionId.Because || suggestions?.isEmpty() == true) }
+    layout.visible.filter {
+      when (it) {
+        SectionId.Because -> suggestions?.isEmpty() == true
+        // It is asked for by the viewer's id.
+        SectionId.Reading -> session.viewer != null
+        else -> it in FEED
+      }
+    }
 
   private fun state(layout: HomeLayout, feed: Feed, lists: LibraryState, own: Own): HomeState {
     val shown =
@@ -164,6 +196,7 @@ internal class AniListHome(
           SectionId.Continue ->
             if (own.continues == null) HomeSection.Waiting(it)
             else own.continues.ifEmpty { null }?.let(HomeSection::Continue)
+          SectionId.Seasons -> own.seasons?.ifEmpty { null }?.let(HomeSection::Seasons)
           SectionId.Because -> readNext(feed, lists, own.suggestions)
           SectionId.Planning -> planning(lists)
           in FEED -> feed.section(it)
@@ -202,6 +235,7 @@ internal class AniListHome(
     when (val answer = answers[id]) {
       null -> if (id in failed) null else HomeSection.Waiting(id)
       is Answer.Found -> answer.items.take(CARDS).ifEmpty { null }?.let { HomeSection.Mangas(id, it, answer.params) }
+      is Answer.Log -> HomeSection.Reading(answer.log.card(now().epochSeconds))
       is Answer.Names -> answer.names.ifEmpty { null }?.let(HomeSection::Genres)
       is Answer.Done -> {
         // AniList's own page of whom the user follows has the user too.
@@ -212,7 +246,7 @@ internal class AniListHome(
     }
 
   override fun opened() {
-    shown.value = true
+    shown.value = localDay(now().epochSeconds)
     feed.opened()
   }
 

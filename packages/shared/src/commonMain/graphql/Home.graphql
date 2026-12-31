@@ -25,3 +25,26 @@ query HomeActivity($following: Boolean) {
 query Genres {
   GenreCollection
 }
+
+# By time, not by page: a read meanwhile would move them.
+query ReadingActivity($user: Int!, $since: Int!, $until: Int!) {
+  Page(perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    activities(
+      userId: $user
+      type: MANGA_LIST
+      createdAt_greater: $since
+      createdAt_lesser: $until
+      sort: ID_DESC
+    ) {
+      ... on ListActivity {
+        id
+        status
+        progress
+        createdAt
+      }
+    }
+  }
+}
