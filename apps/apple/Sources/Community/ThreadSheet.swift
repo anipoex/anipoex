@@ -24,7 +24,7 @@ struct ThreadSheet: View {
                 model.seeFresh()
                 withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(ThreadEnd.id, anchor: .bottom) }
               }
-              .buttonStyle(.borderedProminent)
+              .onAccent().buttonStyle(.borderedProminent)
               .buttonBorderShape(.capsule)
               .padding(.bottom, 16)
             }

@@ -12,7 +12,7 @@ struct TrackingCard: View {
         Button { library.editing = true } label: { summary(form) }.buttonStyle(.plain)
       } else {
         Button { library.editing = true } label: { Text("Add to list").font(.app(.body)).frame(maxWidth: .infinity) }
-          .buttonStyle(.borderedProminent)
+          .onAccent().buttonStyle(.borderedProminent)
           .controlSize(.large)
       }
       if let waiting = library.state.waiting.first(where: { $0.manga == manga.id }) {

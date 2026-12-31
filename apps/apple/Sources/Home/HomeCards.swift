@@ -19,7 +19,7 @@ struct ContinueItem: View {
           .clipShape(.rect(cornerRadius: 10))
           .overlay {
             Image(systemName: reads ? "play.fill" : "info").font(.system(size: 12, weight: .bold))
-              .foregroundStyle(.white)
+              .foregroundStyle(Accent.shared.ink)
               .frame(width: 28, height: 28)
               .background(.tint, in: .circle)
           }

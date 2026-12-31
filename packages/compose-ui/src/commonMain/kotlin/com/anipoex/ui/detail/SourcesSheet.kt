@@ -2,7 +2,6 @@ package com.anipoex.ui.detail
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,6 +109,7 @@ import com.anipoex.ui.shell.ActionMenu
 import com.anipoex.ui.shell.AdaptiveSheet
 import com.anipoex.ui.shell.Ask
 import com.anipoex.ui.shell.Choice
+import com.anipoex.ui.shell.LocalDark
 import com.anipoex.ui.shell.Message
 import com.anipoex.ui.shell.Messages
 import com.anipoex.ui.shell.SearchField
@@ -571,7 +571,7 @@ internal fun SourceTile(source: SourceItem, size: Dp = 40.dp, scanning: Boolean 
       size = size,
       shape = RoundedCornerShape(size * 0.3f),
       letters = source.initials,
-      fill = shade(source.tint(isSystemInDarkTheme())) ?: MaterialTheme.colorScheme.primaryContainer,
+      fill = shade(source.tint(LocalDark.current)) ?: MaterialTheme.colorScheme.primaryContainer,
       ink = MaterialTheme.colorScheme.onSurface,
     )
     if (scanning) ContainedLoadingIndicator(Modifier.size(size * 0.8f))
@@ -588,9 +588,9 @@ internal val Tone.fill
   get() =
     when (this) {
       Tone.Neutral -> MaterialTheme.colorScheme.surfaceContainerHighest
-      Tone.Good -> if (isSystemInDarkTheme()) Color(0xFF7BDB8F) else Color(0xFF1B7F3B)
-      Tone.Info -> if (isSystemInDarkTheme()) Color(0xFF9CCAFF) else Color(0xFF0B61A4)
-      Tone.Warning -> if (isSystemInDarkTheme()) Color(0xFFFFB86B) else Color(0xFF8A5100)
+      Tone.Good -> if (LocalDark.current) Color(0xFF7BDB8F) else Color(0xFF1B7F3B)
+      Tone.Info -> if (LocalDark.current) Color(0xFF9CCAFF) else Color(0xFF0B61A4)
+      Tone.Warning -> if (LocalDark.current) Color(0xFFFFB86B) else Color(0xFF8A5100)
       Tone.Bad -> MaterialTheme.colorScheme.error
     }
 
@@ -600,5 +600,5 @@ internal val Tone.ink
     when (this) {
       Tone.Neutral -> MaterialTheme.colorScheme.onSurface
       Tone.Bad -> MaterialTheme.colorScheme.onError
-      else -> if (isSystemInDarkTheme()) Color(0xFF10201A) else Color.White
+      else -> if (LocalDark.current) Color(0xFF10201A) else Color.White
     }

@@ -3,7 +3,6 @@ package com.anipoex.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +69,7 @@ import com.anipoex.ui.resources.star_filled
 import com.anipoex.ui.resources.visibility_off
 import com.anipoex.ui.shell.ActionMenu
 import com.anipoex.ui.shell.Choice
+import com.anipoex.ui.shell.LocalDark
 import org.jetbrains.compose.resources.painterResource
 
 internal val COVER_WIDTH = 112.dp
@@ -232,7 +232,7 @@ internal fun GenreTile(genre: String, index: Int, onClick: () -> Unit) {
     Arrangement.spacedBy(6.dp),
     Alignment.CenterHorizontally,
   ) {
-    val fill = shade(genreTint(genre, isSystemInDarkTheme())) ?: MaterialTheme.colorScheme.primaryContainer
+    val fill = shade(genreTint(genre, LocalDark.current)) ?: MaterialTheme.colorScheme.primaryContainer
     Box(Modifier.size(GENRE_TILE).background(fill, shapes[index % shapes.size].toShape()), Alignment.Center) {
       Text(genre.take(2), style = MaterialTheme.typography.titleMedium)
     }

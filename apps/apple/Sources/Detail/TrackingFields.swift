@@ -231,7 +231,7 @@ struct ChapterCount: View {
     }
     HStack(spacing: 12) {
       step("One chapter less", "minus", to: count - 1).buttonStyle(.bordered).disabled(count <= 0)
-      step("One chapter more", "plus", to: count + 1).buttonStyle(.borderedProminent)
+      step("One chapter more", "plus", to: count + 1).onAccent().buttonStyle(.borderedProminent)
         .disabled(max.map { count >= $0 } ?? false)
     }
   }

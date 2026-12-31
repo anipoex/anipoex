@@ -69,7 +69,8 @@
       } label: {
         Text(day, format: .dateTime.day())
           .font(.app(.title3, chosen || today ? .semibold : .regular)).monospacedDigit()
-          .foregroundStyle(chosen ? AnyShapeStyle(.white) : today ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+          .foregroundStyle(
+            chosen ? AnyShapeStyle(Accent.shared.ink) : today ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
           .frame(width: Self.cell, height: Self.cell)
           .background { if chosen { Circle().fill(.tint) } }
           .contentShape(.circle)

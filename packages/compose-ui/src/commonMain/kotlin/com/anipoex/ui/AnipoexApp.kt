@@ -1,6 +1,5 @@
 package com.anipoex.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -11,9 +10,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,9 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
-import com.anipoex.shared.activity.unsent
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.activity.ActivityFilter
+import com.anipoex.shared.activity.unsent
 import com.anipoex.shared.community.OpenThread
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.session.SessionState
@@ -61,8 +59,12 @@ import com.anipoex.ui.settings.SettingsPlace
 import com.anipoex.ui.settings.SettingsPlaceSaver
 import com.anipoex.ui.shell.AdaptiveShell
 import com.anipoex.ui.shell.Destination
+import com.anipoex.ui.shell.LocalDark
 import com.anipoex.ui.shell.MangaOver
 import com.anipoex.ui.shell.Messages
+import com.anipoex.ui.shell.SystemBars
+import com.anipoex.ui.shell.colors
+import com.anipoex.ui.shell.isDark
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -128,7 +130,10 @@ fun AnipoexApp(
   val others =
     remember(anipoex) {
       anipoex.run {
-        merge(catalog.problems, sources.problems, libraryScan.problems, sync.said, reader.said, downloads.said)
+        merge(
+          catalog.problems, sources.problems, libraryScan.problems, sync.said, reader.said, downloads.said,
+          dns.problems,
+        )
       }
     }
   val session by anipoex.session.state.collectAsState()
@@ -146,55 +151,60 @@ fun AnipoexApp(
       anipoex.sync.left()
     }
   }
-  MaterialExpressiveTheme(
-    if (isSystemInDarkTheme()) darkColorScheme() else expressiveLightColorScheme(),
-    typography = Typography(appFont()),
-  ) {
-    Surface(Modifier.fillMaxSize()) {
-      ReaderLayer(anipoex.reader) {
-        AdaptiveShell(
-          anipoex.panes,
-          destination,
-          { destination = it },
-          {
-            when (it) {
-              Destination.Extensions -> updates to if (updates == 1) "1 update" else "$updates updates"
-              Destination.Settings -> unsent to unsent(unsent)
-              else -> null
-            }?.takeIf { (count) -> count > 0 }
-          },
+  val theme by anipoex.theme.state.collectAsState()
+  val dark = theme.mode.isDark()
+  SystemBars(dark)
+  CompositionLocalProvider(LocalDark provides dark) {
+    MaterialExpressiveTheme(
+      theme.palette.colors(dark),
+      typography = Typography(appFont()),
+    ) {
+      Surface(Modifier.fillMaxSize()) {
+        ReaderLayer(anipoex.reader) {
+          AdaptiveShell(
+            anipoex.panes,
+            destination,
+            { destination = it },
+            {
+              when (it) {
+                Destination.Extensions -> updates to if (updates == 1) "1 update" else "$updates updates"
+                Destination.Settings -> unsent to unsent(unsent)
+                else -> null
+              }?.takeIf { (count) -> count > 0 }
+            },
+            library.selection.active,
+            signedIn = session !is SessionState.SignedOut,
+            onAgain = { tabs.tryEmit(Shortcut.Tab) },
+            library = { panes, onChange -> LibraryPane(library, session, panes, onChange) },
+            detail = { panes, manga, onChange ->
+              DetailPane(detail, panes, manga, onChange)
+            },
+            home = { compact, manga, onOpen ->
+              HomePage(search, home, session, compact, manga, onOpen) { panes, open, onChange ->
+                DetailPane(detail, panes, open, onChange)
+              }
+            },
+            extensions = { ExtensionsPage(extensions) },
+            settings = { compact ->
+              SettingsPane(anipoex, asked, openSignIn, place, { place = it }) { manga, onOpen ->
+                MangaOver(manga, compact, onOpen) { panes, open, onChange -> DetailPane(detail, panes, open, onChange) }
+              }
+            },
+            fromSettings = place.manga,
+          )
+        }
+        Problems(
+          anipoex.library,
+          anipoex.openThread,
+          others,
           library.selection.active,
-          signedIn = session !is SessionState.SignedOut,
-          onAgain = { tabs.tryEmit(Shortcut.Tab) },
-          library = { panes, onChange -> LibraryPane(library, session, panes, onChange) },
-          detail = { panes, manga, onChange ->
-            DetailPane(detail, panes, manga, onChange)
-          },
-          home = { compact, manga, onOpen ->
-            HomePage(search, home, session, compact, manga, onOpen) { panes, open, onChange ->
-              DetailPane(detail, panes, open, onChange)
-            }
-          },
-          extensions = { ExtensionsPage(extensions) },
-          settings = { compact ->
-            SettingsPane(anipoex, asked, openSignIn, place, { place = it }) { manga, onOpen ->
-              MangaOver(manga, compact, onOpen) { panes, open, onChange -> DetailPane(detail, panes, open, onChange) }
-            }
-          },
-          fromSettings = place.manga,
+          anipoex.sources,
+          anipoex.libraryScan,
+          detail.messages,
+          search.added,
         )
+        Asking(anipoex.downloads)
       }
-      Problems(
-        anipoex.library,
-        anipoex.openThread,
-        others,
-        library.selection.active,
-        anipoex.sources,
-        anipoex.libraryScan,
-        detail.messages,
-        search.added,
-      )
-      Asking(anipoex.downloads)
     }
   }
 }

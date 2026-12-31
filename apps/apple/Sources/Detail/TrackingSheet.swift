@@ -74,7 +74,8 @@ struct TrackingSheet: View {
     let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
     return VStack(spacing: 8) {
       row {
-        tile("Status", "bookmark.fill", .accentColor, form.status?.label, .status, fill: .accentColor.opacity(0.15))
+        let accent = Accent.shared.color
+        tile("Status", "bookmark.fill", accent, form.status?.label, .status, fill: accent.opacity(0.15))
         tile("Progress", "book.fill", .green, "\(form.progress)", .progress)
         // Off until the account's scale is known: the same number means other things in each.
         tile("Score", "star.fill", .yellow, form.score > 0 ? scale?.label(score: form.score) : nil, .score)

@@ -50,9 +50,35 @@ struct SyncSettings: View {
           }
         }
       }
+      RefreshSection(model: model)
     }
     .toolbar { ToolbarItem { WhenItSyncs(moments: state.moments) } }
     .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { model.use($0) }
+  }
+}
+
+/// When the list is asked of AniList again.
+private struct RefreshSection: View {
+  let model: SyncModel
+
+  var body: some View {
+    let options = model.refreshes
+    Section("AniList list") {
+      Toggle(isOn: Binding(get: { options.onOpen }, set: { model.refresh.setOnOpen(on: $0) })) {
+        Text("Refresh when opening")
+        Text(options.onOpenNote).font(.app(.footnote)).foregroundStyle(Color.secondary)
+      }
+      if options.onOpen {
+        MenuPicker(
+          title: "Refresh after", note: options.minutesNote, value: options.label,
+          selection: Binding(get: { options.minutes }, set: { model.refresh.setMinutes(minutes: $0) })
+        ) {
+          ForEach(ListRefreshKt.refreshMinutes.map(\.int32Value), id: \.self) {
+            Text(ListRefreshKt.refreshLabel(minutes: $0)).tag($0)
+          }
+        }
+      }
+    }
   }
 }
 
@@ -261,6 +287,7 @@ struct ConnectSheet: View {
 
   private func action(_ title: String, run: @escaping () -> Void) -> some View {
     Button(action: run) { Text(title).font(.app(.body, .medium)).frame(maxWidth: .infinity) }
+      .onAccent()
       .buttonStyle(.borderedProminent)
       .buttonBorderShape(.capsule)
       .controlSize(.large)

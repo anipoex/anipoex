@@ -5,12 +5,19 @@ import SwiftUI
 @MainActor @Observable
 final class SourceSettingsModel {
   @ObservationIgnored let settings: SourceSettings
+  @ObservationIgnored let dns: ExtensionDns
   private(set) var options: SourceOptions
+  /// Nil until the engine says.
+  private(set) var resolver: Dns?
+  var said: Said?
 
-  init(settings: SourceSettings) {
+  init(settings: SourceSettings, dns: ExtensionDns) {
     self.settings = settings
+    self.dns = dns
     options = settings.state.value as! SourceOptions
     settings.watch { [weak self] in self?.options = $0 }
+    dns.watch { [weak self] in self?.resolver = $0 }
+    dns.watchProblems { [weak self] in self?.said = Said(text: $0, undo: nil) }
   }
 }
 
@@ -33,6 +40,16 @@ struct SourceSettingsSections: View {
       ) {
         ForEach(SourceSettingsKt.slowSkips.map(\.int32Value), id: \.self) {
           Text(SourceSettingsKt.slowSkipLabel(seconds: $0)).tag($0)
+        }
+      }
+    }
+    if let resolver = model.resolver {
+      Section("Network") {
+        MenuPicker(
+          title: "DNS", note: ExtensionDnsKt.DNS_NOTE, value: resolver.label,
+          selection: Binding(get: { resolver }, set: { model.dns.set(dns: $0) })
+        ) {
+          ForEach(Dns.entries, id: \.self) { Text($0.label).tag($0) }
         }
       }
     }

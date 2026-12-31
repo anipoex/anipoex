@@ -35,6 +35,7 @@ val extensionRuntime by tasks.registering(Sync::class) {
 compose.desktop.application {
   mainClass = "com.anipoex.next.MainKt"
   nativeDistributions {
+    packageVersion = "0.1.0"
     appResourcesRootDir = layout.dir(extensionRuntime.map { it.destinationDir.parentFile.parentFile })
     // From `suggestRuntimeModules`: the trimmed Java leaves them out.
     modules("java.instrument", "java.sql", "jdk.httpserver", "jdk.unsupported")

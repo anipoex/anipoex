@@ -29,7 +29,10 @@ struct SettingsPane: View {
     case .activity: ActivityPage(app: app)
     case .home: Form { HomeLayoutRows(model: app.home) }
     case .sync: SyncSettings(model: app.sync)
-    case .sources: Form { SourceSettingsSections(model: app.sourceSettings) }
+    case .sources:
+      Form { SourceSettingsSections(model: app.sourceSettings) }.onAppear { app.sourceSettings.dns.opened() }
+    case .appearance: AppearancePage(model: app.theme)
+    case .about: AboutPage(version: app.version)
     case .downloads:
       DownloadSettings(model: app.downloads) { app.settings.showActivity(.downloads) }
     default: EmptyView()

@@ -27,6 +27,7 @@ import com.anipoex.shared.downloads.address
 import com.anipoex.shared.extensions.Catalog
 import com.anipoex.shared.extensions.Engine
 import com.anipoex.shared.extensions.EngineCatalog
+import com.anipoex.shared.extensions.ExtensionDns
 import com.anipoex.shared.extensions.Extensions
 import com.anipoex.shared.extensions.RepoReader
 import com.anipoex.shared.extensions.secureHttp
@@ -46,6 +47,8 @@ import com.anipoex.shared.search.AniListSearch
 import com.anipoex.shared.search.MangaSearch
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.TokenStore
+import com.anipoex.shared.settings.ListRefresh
+import com.anipoex.shared.settings.SavedTheme
 import com.anipoex.shared.settings.SettingsIndex
 import com.anipoex.shared.sources.BETWEEN_CHANGES
 import com.anipoex.shared.sources.EngineLibraryScan
@@ -76,6 +79,9 @@ import okio.Path.Companion.toPath
 
 const val APP_NAME = "Anipoex Next"
 
+const val SOURCE_CODE = "https://github.com/anipoex/anipoex"
+const val RELEASE_NOTES = "$SOURCE_CODE/releases"
+
 /** One per process: Apollo refuses two clients on one file. [folder] is the app's own. */
 class Anipoex(
   store: TokenStore,
@@ -88,6 +94,7 @@ class Anipoex(
   /** What the user's other devices call this one. */
   deviceName: String,
   deviceKind: DeviceKind,
+  val version: String,
 ) {
   private val scope = MainScope()
   private val aniList = AniList(cacheFile(folder))
@@ -95,9 +102,12 @@ class Anipoex(
   val session = Session(store, clientId, aniList, scope)
 
   private val settings = Settings(saved)
+  val theme = SavedTheme(settings)
+  val listRefresh = ListRefresh(settings, saved)
   private val extensions = Extensions(engine)
   private val installed = EngineCatalog(extensions, RepoReader(secureHttp()), saved, scope, settings = settings)
   val catalog: Catalog = installed
+  val dns = ExtensionDns(extensions, scope)
   val sourceSettings = SourceSettings(settings, installed.installed, scope)
   private val sourceFiles = Files(folder.toPath() / "sources")
   private val sourceStore = SourceStore(saved, sourceFiles, scope)
@@ -117,7 +127,7 @@ class Anipoex(
     return shelf.counts.value[manga]?.let { said.copy(downloaded = it) } ?: said
   }
 
-  private val lists = AniListLibrary(aniList, session, saved, scope, news = ::newsOf)
+  private val lists = AniListLibrary(aniList, session, saved, scope, listRefresh, ::newsOf)
   val library: Library = lists
 
   /** Added from another device: until the library has it, its page would offer to add it. */
@@ -240,7 +250,7 @@ class Anipoex(
       ::named,
       retry = { lists.retry(it) }, lists::discard, stored::act, scope,
     )
-  val settingsIndex = SettingsIndex(activity, homeLayout, sync, sourceSettings, downloads, scope)
+  val settingsIndex = SettingsIndex(activity, theme, homeLayout, sync, version, sourceSettings, downloads, scope)
   val panes = SavedPanes(saved)
 
   init {

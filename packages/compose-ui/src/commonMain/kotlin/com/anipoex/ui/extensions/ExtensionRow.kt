@@ -1,6 +1,5 @@
 package com.anipoex.ui.extensions
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -44,6 +43,7 @@ import com.anipoex.ui.resources.more_vert
 import com.anipoex.ui.resources.update
 import com.anipoex.ui.shell.ActionMenu
 import com.anipoex.ui.shell.Choice
+import com.anipoex.ui.shell.LocalDark
 import com.anipoex.ui.shell.open
 import org.jetbrains.compose.resources.painterResource
 
@@ -74,7 +74,7 @@ internal fun ExtensionRow(
         extension.icon,
         shape = RoundedCornerShape(12.dp),
         letters = extension.initials,
-        fill = shade(extension.tint(isSystemInDarkTheme())) ?: colors.primaryContainer,
+        fill = shade(extension.tint(LocalDark.current)) ?: colors.primaryContainer,
         ink = colors.onSurface,
       )
     },

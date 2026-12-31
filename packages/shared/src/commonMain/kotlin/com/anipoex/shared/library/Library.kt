@@ -1,12 +1,14 @@
 package com.anipoex.shared.library
 
 import com.anipoex.shared.Saved
+import com.anipoex.shared.Settings
 import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.anilist.ChangeRefused
 import com.anipoex.shared.anilist.TokenRefused
 import com.anipoex.shared.anilist.wait
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.SessionState
+import com.anipoex.shared.settings.ListRefresh
 import com.anipoex.shared.sources.News
 import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.Edits
@@ -23,7 +25,6 @@ import com.anipoex.shared.tracking.says
 import com.apollographql.apollo.exception.ApolloException
 import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -80,8 +81,6 @@ data class Waiting(
   val change: String = "",
 )
 
-private val FRESH = 15.minutes
-
 private const val NOT_CREATED = "Couldn't create the list"
 private const val NOT_RENAMED = "Couldn't rename the list"
 private const val NOT_DELETED = "Couldn't delete the list"
@@ -92,7 +91,7 @@ interface Library {
 
   fun refresh(): Job
 
-  /** The app came to the front: asks again when the last answer is old. */
+  /** The app came to the front: asks again when the user wants it to. */
   fun opened(): Job?
 
   /** Each genre in the list, sorted. */
@@ -147,6 +146,7 @@ internal class AniListLibrary(
   private val session: Session,
   saved: Saved,
   private val scope: CoroutineScope,
+  private val refresh: ListRefresh = ListRefresh(Settings(saved), saved),
   private val news: (manga: Int, read: Int) -> News = { _, _ -> News() },
   private val now: () -> Instant = Clock.System::now,
 ) : Library {
@@ -176,7 +176,6 @@ internal class AniListLibrary(
   /** What runs for one account, stopped when another opens. */
   private var account = child()
 
-  private var loaded: Instant? = null
   private var load: Job? = null
   private var wake: Job? = null
 
@@ -193,7 +192,6 @@ internal class AniListLibrary(
     account.cancel()
     account = child()
     load = null
-    loaded = null
     collection = null
     added.clear()
     watched.clear()
@@ -204,16 +202,16 @@ internal class AniListLibrary(
     collection = viewer?.let { aniList.knownLibrary(it) }
     pending.all.keys.forEach { learn(it) }
     if (collection != null) show { it.copy(loading = false) }
-    refresh()
+    refreshIfDue()
   }
+
+  /** Never seen, it is asked for whatever the user chose; and what waits goes out after it. */
+  private fun refreshIfDue(): Job? = if (collection == null || pending.waits || refresh.due(now())) refresh() else null
 
   override fun refresh(): Job = load?.takeIf { it.isActive } ?: account.launch { fetch() }.also { load = it }
 
-  override fun opened(): Job? {
-    val age = loaded?.let { now() - it }
-    val old = age == null || age.absoluteValue > FRESH
-    return if (old || pending.waits) refresh() else null
-  }
+  /** While it loads, what the device has isn't known yet. */
+  override fun opened(): Job? = if (state.value.loading) load else refreshIfDue()
 
   override fun genres(list: String): List<String> = shelves[list].flatMap { it.work.genres }.distinct().sorted()
 
@@ -434,7 +432,7 @@ internal class AniListLibrary(
     try {
       val lists = aniList.library(token, viewer.id)
       collection = lists
-      loaded = now()
+      refresh.done(now())
       // One that never got an answer: the names tell.
       pending.relisting?.let { if (it.from in lists.names) pending.relisting = null else pending.relisted() }
       show { it.copy(loading = false, refreshing = false, failed = false) }

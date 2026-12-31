@@ -27,7 +27,7 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 internal fun <T> ChoiceRow(
   title: String,
-  note: String,
+  note: String?,
   icon: DrawableResource,
   values: List<T>,
   value: T,
@@ -38,7 +38,7 @@ internal fun <T> ChoiceRow(
   ListItem(
     headlineContent = { Text(title) },
     Modifier.clickable(role = Role.DropdownList) { open = true },
-    supportingContent = { Text(note) },
+    supportingContent = note?.let { { Text(it) } },
     leadingContent = { Icon(painterResource(icon), null) },
     trailingContent = {
       Text(label(value), style = MaterialTheme.typography.labelLarge)

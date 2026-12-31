@@ -17,6 +17,7 @@ struct AdaptiveShell: View {
     @Bindable var sync = app.sync
     @Bindable var reader = app.reader
     @Bindable var downloads = app.downloads
+    @Bindable var sourceSettings = app.sourceSettings
     GeometryReader { window in
       let compact = PanesKt.isCompact(
         windowWidth: Int32(window.size.width), windowHeight: Int32(window.size.height))
@@ -115,6 +116,7 @@ struct AdaptiveShell: View {
     ) { ConnectSheet(model: sync) }
     .modifier(UndoBar(said: $sync.said, bar: tabBar) {})
     .modifier(UndoBar(said: $downloads.said, bar: tabBar) {})
+    .modifier(UndoBar(said: $sourceSettings.said, bar: tabBar) {})
     .modifier(UndoBar(said: $library.scanned, bar: tabBar) { library.scan.undo() })
     .modifier(UndoBar(said: $library.done, bar: tabBar) { library.undo() })
     .modifier(UndoBar(said: $reader.said, bar: reader.open ? 0 : tabBar) {})
@@ -131,6 +133,7 @@ struct AdaptiveShell: View {
     .tell($extensions.problem, when: !extensions.managing)
     // Last, so that the sheets get it too.
     .font(.app(.body))
+    .modifier(Themed(theme: app.theme.theme))
   }
 
   /// An iPad has its tabs at the top.

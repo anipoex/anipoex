@@ -19,13 +19,16 @@ class SettingsPageTest {
     sync: SyncState = SyncState(),
     place: DownloadPlace = DownloadPlace(),
     layout: HomeLayout = Preset.Discover.layout,
-  ) = values("2 running", layout, sync, languages, place)
+    theme: Theme = Theme(),
+  ) = values("2 running", theme, layout, sync, "0.1.0", languages, place)
 
   @Test
   fun eachPageSaysWhatItIsSetTo() {
     val said = said()
     assertEquals("2 running", said[SettingsPage.Activity])
+    assertEquals("System · Default", said[SettingsPage.Appearance])
     assertEquals("Discover", said[SettingsPage.Home])
+    assertEquals("Version 0.1.0", said[SettingsPage.About])
     assertEquals("Off", said[SettingsPage.Sync])
     assertEquals("English, Spanish", said[SettingsPage.Sources])
     assertEquals("Sync folder", said[SettingsPage.Downloads])
@@ -37,6 +40,7 @@ class SettingsPageTest {
     assertEquals("GitHub · Folder", said(SyncState(account, folder = SyncFolder("Drive")))[SettingsPage.Sync])
     assertEquals("Manga", said(place = DownloadPlace(SaveTo.Folder, "Manga"))[SettingsPage.Downloads])
     assertEquals("This device", said(place = DownloadPlace(SaveTo.Device))[SettingsPage.Downloads])
+    assertEquals("Dark · Moon", said(theme = Theme(ThemeMode.Dark, Palette.Moon))[SettingsPage.Appearance])
     val own = Preset.Discover.layout.run { copy(on = on - on.first()) }
     assertEquals("Custom", said(layout = own)[SettingsPage.Home])
   }
@@ -44,7 +48,7 @@ class SettingsPageTest {
   @Test
   fun thePagesAreInTheirGroups() {
     assertEquals(
-      listOf("Status: Activity", "General: Home, Sync", "Sources: Sources, Downloads"),
+      listOf("Status: Activity", "General: Appearance, Home, Sync, About", "Sources: Sources, Downloads"),
       SettingsGroup.entries.map { group -> "${group.title}: ${group.pages.joinToString { it.title }}" },
     )
   }

@@ -1,5 +1,6 @@
 package com.anipoex.shared.library
 
+import com.anipoex.shared.Settings
 import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.anilist.Device
 import com.anipoex.shared.anilist.FakeAniList
@@ -10,6 +11,7 @@ import com.anipoex.shared.anilist.viewer
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.session.TokenStore
+import com.anipoex.shared.settings.ListRefresh
 import com.anipoex.shared.tracking.Notes
 import com.apollographql.apollo.api.http.HttpResponse
 import kotlin.test.Test
@@ -23,6 +25,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 
 internal class MemoryStore(var token: String?) : TokenStore {
   override fun read() = token
@@ -80,10 +83,13 @@ class LibraryTest {
     fun count(key: String) = library.state.value.lists.first { it.key == key }.count
   }
 
+  private val notes = Notes()
+  private val refresh = ListRefresh(Settings(notes), notes)
+
   private fun TestScope.open(token: String? = "abc"): App {
     val client = AniList(device, aniList)
     val session = Session(MemoryStore(token), "5", client, backgroundScope)
-    return App(session, AniListLibrary(client, session, Notes(), backgroundScope) { now })
+    return App(session, AniListLibrary(client, session, notes, backgroundScope, refresh) { now })
   }
 
   private fun List<MangaList>.counts() = associate { it.title to it.count }
@@ -142,6 +148,7 @@ class LibraryTest {
     reader = { offline() }
     answer = { offline() }
 
+    now += 16.minutes
     val app = open()
     val state = app.library.state.first { it.failed }
 
@@ -200,6 +207,7 @@ class LibraryTest {
 
     reader = { offline() }
     answer = { offline() }
+    now += 16.minutes
     val reopened = open()
     reopened.library.state.first { it.failed }
     assertEquals(2, reopened.count("CURRENT"))
@@ -242,6 +250,40 @@ class LibraryTest {
     now += 2.minutes
     app.library.opened()?.join()
     assertEquals(2, asked())
+  }
+
+  /** Restarted, too: what is known shows, and nothing is asked. */
+  @Test
+  fun theListIsAskedForWhenTheUserWants() = runTest {
+    fun asked() = aniList.asked.count { it == "Library" }
+    open().settled()
+    refresh.setMinutes(60)
+    now += 59.minutes
+    val app = open()
+    // In front all along while what the device has is read.
+    while (app.library.state.value.loading) {
+      app.library.opened()
+      yield()
+    }
+    assertEquals(2, app.count("CURRENT"))
+    app.library.opened()?.join()
+    assertEquals(1, asked())
+
+    now += 2.minutes
+    refresh.setOnOpen(false)
+    app.library.opened()?.join()
+    assertEquals(1, asked())
+    app.library.refresh().join()
+    assertEquals(2, asked())
+  }
+
+  @Test
+  fun aListNeverSeenIsAskedForAnyway() = runTest {
+    refresh.setOnOpen(false)
+    refresh.done(now)
+    val app = open()
+    app.settled()
+    assertEquals(2, app.count("CURRENT"))
   }
 
   @Test

@@ -200,12 +200,12 @@ final class PageView: NativeView {
 
 @MainActor func hosted(_ view: some View) -> NativeView {
   #if os(macOS)
-    let host = NSHostingView(rootView: view)
+    let host = NSHostingView(rootView: view.accented())
     host.sizingOptions = []
     host.safeAreaRegions = []
     return host
   #else
-    let host = UIHostingConfiguration { view }.margins(.all, 0).makeContentView()
+    let host = UIHostingConfiguration { view.accented() }.margins(.all, 0).makeContentView()
     host.insetsLayoutMarginsFromSafeArea = false
     return host
   #endif

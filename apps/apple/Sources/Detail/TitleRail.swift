@@ -144,7 +144,7 @@ private struct MarkBadge: View {
       default: ("checkmark", nil)
       }
     Image(systemName: symbol).font(.system(size: 11, weight: .bold))
-      .foregroundStyle(tone != nil && dark ? .black : .white)
+      .foregroundStyle(tone == nil ? Accent.shared.ink : dark ? .black : .white)
       .frame(width: 24, height: 24)
       .background(tone?.fill(dark: dark).map(AnyShapeStyle.init) ?? AnyShapeStyle(.tint), in: .circle)
       // The card says it. On the Mac it would be a button of its own.

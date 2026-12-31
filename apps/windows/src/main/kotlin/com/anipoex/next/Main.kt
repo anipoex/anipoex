@@ -52,6 +52,8 @@ fun main() {
       PathFolders,
       "Windows PC",
       DeviceKind.Computer,
+      // Only the packaged app has one.
+      System.getProperty("jpackage.app-version") ?: "dev",
     )
   val signIn = LoopbackSignIn()
   val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)

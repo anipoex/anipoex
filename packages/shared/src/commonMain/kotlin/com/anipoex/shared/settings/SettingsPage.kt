@@ -29,8 +29,10 @@ enum class SettingsGroup(val title: String) {
 enum class SettingsPage(val title: String, val group: SettingsGroup? = null, val note: String? = null) {
   Account("Account"),
   Activity("Activity", SettingsGroup.Status, "Scans, downloads and changes waiting to be sent"),
+  Appearance("Appearance", SettingsGroup.General),
   Home("Home", SettingsGroup.General),
   Sync("Sync", SettingsGroup.General),
+  About("About", SettingsGroup.General),
   Sources("Sources", SettingsGroup.Sources),
   Downloads("Downloads", SettingsGroup.Sources),
 }
@@ -39,31 +41,42 @@ enum class SettingsPage(val title: String, val group: SettingsGroup? = null, val
 class SettingsIndex
 internal constructor(
   activity: ActivityMonitor,
+  theme: SavedTheme,
   layout: SavedHomeLayout,
   sync: Sync,
+  version: String,
   sources: SourceSettings,
   downloads: Downloads,
   scope: CoroutineScope,
 ) {
   val values: StateFlow<Map<SettingsPage, String>> =
-    combine(activity.label, layout.state, sync.state, sources.state, downloads.place, ::values)
+    combine(
+        // `combine` takes five at most.
+        combine(activity.label, theme.state, ::Pair), layout.state, sync.state, sources.state, downloads.place,
+      ) { (activity, theme), layout, sync, sources, place ->
+        values(activity, theme, layout, sync, version, sources, place)
+      }
       .stateIn(scope, SharingStarted.WhileSubscribed(), emptyMap())
 }
 
 internal fun values(
   activity: String,
+  theme: Theme,
   layout: HomeLayout,
   sync: SyncState,
+  version: String,
   sources: SourceOptions,
   place: DownloadPlace,
 ): Map<SettingsPage, String> =
   mapOf(
     SettingsPage.Activity to activity,
+    SettingsPage.Appearance to theme.label,
     SettingsPage.Home to (layout.preset?.label ?: "Custom"),
     SettingsPage.Sync to
       listOfNotNull("GitHub".takeIf { sync.account != null }, "Folder".takeIf { sync.folder != null })
         .joinToString(" · ")
         .ifEmpty { "Off" },
+    SettingsPage.About to "Version $version",
     SettingsPage.Sources to sources.languages.joinToString { it.name },
     SettingsPage.Downloads to (place.folder?.takeIf { place.saveTo == SaveTo.Folder } ?: place.saveTo.label),
   )

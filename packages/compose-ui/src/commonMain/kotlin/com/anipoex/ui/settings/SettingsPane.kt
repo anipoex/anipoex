@@ -89,18 +89,31 @@ private fun Page(
       val layout by saved.state.collectAsState()
       PageFrame(page.title, onBack, GUTTER) { homeLayoutRows(layout, saved) }
     }
+    SettingsPage.Appearance -> {
+      val saved = anipoex.theme
+      val theme by saved.state.collectAsState()
+      PageFrame(page.title, onBack) { appearance(theme, saved::set, saved::set) }
+    }
+    SettingsPage.About -> PageFrame(page.title, onBack) { about(anipoex.version) }
     SettingsPage.Sync -> {
       val sync = anipoex.sync
       val state by sync.state.collectAsState()
+      val refresh = anipoex.listRefresh
+      val options by refresh.state.collectAsState()
       val pickFolder = rememberFolderPicker { sync.useFolder(it) }
-      PageFrame(page.title, onBack, actions = { WhenItSyncs(state) }) { syncSettings(state, sync, pickFolder) }
+      PageFrame(page.title, onBack, actions = { WhenItSyncs(state) }) {
+        syncSettings(state, sync, pickFolder)
+        refreshSettings(options, refresh::setOnOpen, refresh::setMinutes)
+      }
       state.connecting?.let { ConnectSheet(it, onRetry = { sync.connect() }, onDismiss = sync::cancelConnect) }
     }
     SettingsPage.Sources -> {
       val sources = anipoex.sourceSettings
       val options by sources.state.collectAsState()
+      val dns by anipoex.dns.state.collectAsState()
+      LaunchedEffect(anipoex) { anipoex.dns.opened() }
       PageFrame(page.title, onBack) {
-        sourceSettings(options, sources::setAutoPick, sources::setSlowSkip, sources::move)
+        sourceSettings(options, dns, sources::setAutoPick, sources::setSlowSkip, anipoex.dns::set, sources::move)
       }
     }
     SettingsPage.Downloads -> {

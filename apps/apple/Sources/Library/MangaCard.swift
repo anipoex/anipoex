@@ -269,7 +269,7 @@ struct PickMark: View {
   var body: some View {
     Image(systemName: picked ? "checkmark.circle.fill" : "circle")
       .font(.title2)
-      .foregroundStyle(.white, picked ? AnyShapeStyle(.tint) : AnyShapeStyle(.white))
+      .foregroundStyle(picked ? Accent.shared.ink : .white, picked ? AnyShapeStyle(.tint) : AnyShapeStyle(.white))
       .background(.black.opacity(0.35), in: .circle)
   }
 }

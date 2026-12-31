@@ -82,13 +82,13 @@ extension FigureKind {
 }
 
 extension ListStatus {
-  fileprivate var color: Color {
+  @MainActor fileprivate var color: Color {
     switch self {
     case .completed: .green
     case .planning: .orange
     case .paused: .gray
     case .dropped: .red
-    default: .accentColor
+    default: Accent.shared.color
     }
   }
 }

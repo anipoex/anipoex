@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import com.anipoex.shared.extensions.Dns
 import com.anipoex.shared.extensions.Language
 import com.anipoex.shared.sources.SourceOptions
 import kotlin.test.Test
@@ -20,7 +21,12 @@ class SourceSettingsTest {
 
   private fun page(vararg languages: Language, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
     setContent {
-      LazyColumn { sourceSettings(SourceOptions(true, languages.toList()), asked::add, asked::add) { code, to -> asked += code to to } }
+      LazyColumn {
+        val options = SourceOptions(true, languages.toList())
+        sourceSettings(options, Dns.System, asked::add, asked::add, asked::add) { code, to ->
+          asked += code to to
+        }
+      }
     }
     check()
   }
@@ -41,6 +47,14 @@ class SourceSettingsTest {
     onNodeWithText("Move to top").performClick()
     waitForIdle()
     assertEquals(listOf<Any>("fr" to 1, "fr" to 0), asked)
+  }
+
+  @Test
+  fun theDnsIsPickedFromItsMenu() = page {
+    onNodeWithText("DNS").performClick()
+    onNodeWithText("Quad9").performClick()
+    waitForIdle()
+    assertEquals(listOf<Any>(Dns.Quad9), asked)
   }
 
   @Test

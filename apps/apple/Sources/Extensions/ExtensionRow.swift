@@ -48,7 +48,7 @@ struct ExtensionRow: View {
         .buttonStyle(.bordered).modifier(Pill()).accessibilityLabel("Install \(item.name)")
     } else if item.hasUpdate {
       Button(app: "Update", font: .app(.callout, .bold)) { _ = model.catalog.update(pkg: item.pkg) }
-        .buttonStyle(.borderedProminent).modifier(Pill()).accessibilityLabel("Update \(item.name)")
+        .onAccent().buttonStyle(.borderedProminent).modifier(Pill()).accessibilityLabel("Update \(item.name)")
     } else {
       RowMenu(title: "Actions for \(item.name)") { actions }
     }
@@ -86,6 +86,7 @@ struct ExtensionCard: View {
     ExtensionRow(item: item, model: model)
       .padding(12)
       .background(.fill.quaternary, in: .rect(cornerRadius: 12))
+      .accented()
   }
 }
 

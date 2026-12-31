@@ -29,7 +29,9 @@ import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.browse_activity
 import com.anipoex.ui.resources.download
 import com.anipoex.ui.resources.home
+import com.anipoex.ui.resources.info
 import com.anipoex.ui.resources.manage_search
+import com.anipoex.ui.resources.palette
 import com.anipoex.ui.resources.person
 import com.anipoex.ui.resources.sync
 import org.jetbrains.compose.resources.painterResource
@@ -39,10 +41,12 @@ private val SettingsPage.icon
     when (this) {
       SettingsPage.Account -> Res.drawable.person
       SettingsPage.Activity -> Res.drawable.browse_activity
+      SettingsPage.Appearance -> Res.drawable.palette
       SettingsPage.Home -> Res.drawable.home
       SettingsPage.Sync -> Res.drawable.sync
       SettingsPage.Sources -> Res.drawable.manage_search
       SettingsPage.Downloads -> Res.drawable.download
+      SettingsPage.About -> Res.drawable.info
     }
 
 /** Every page of Settings with what it is set to; [badge] is of Activity. */

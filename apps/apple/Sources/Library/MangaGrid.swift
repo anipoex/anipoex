@@ -393,6 +393,7 @@ let dense = 4
           .accessibilityAddTraits(marked || picked == true ? [.isButton, .isSelected] : .isButton)
           .accessibilityAction { actions.tap(manga.id) }
           .contextMenu { CardMenu(manga: manga, actions: actions) }
+          .accented()
         }
       }
 

@@ -25,6 +25,7 @@ class App : Application() {
       // As the user named it, not its model code.
       Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL,
       if (resources.configuration.smallestScreenWidthDp < 600) DeviceKind.Phone else DeviceKind.Tablet,
+      packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
     )
   }
 }

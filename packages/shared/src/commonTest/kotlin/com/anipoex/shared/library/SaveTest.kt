@@ -127,7 +127,7 @@ class SaveTest {
 
     lists = { offline() }
     val reopened = open()
-    reopened.library.state.first { it.failed }
+    reopened.settled()
     assertEquals(9, reopened.form()?.progress)
     assertEquals(mapOf("Reading" to 1, "Paused" to 1), reopened.counts())
   }
@@ -308,7 +308,7 @@ class SaveTest {
 
     lists = { offline() }
     val reopened = open()
-    reopened.library.state.first { it.failed }
+    reopened.settled()
     assertEquals(mapOf("Reading" to 1), reopened.counts(), "nor does it come back offline")
   }
 

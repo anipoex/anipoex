@@ -41,7 +41,8 @@ let slideLimit = 500
             // white text would be lost on this one.
             .foregroundStyle(Color(.label), Color(.secondaryLabel))
             .listRowBackground(
-              open == Int(item.id) || actions.picked?.contains(item.id) == true ? Color.accentColor.opacity(0.15) : nil)
+              open == Int(item.id) || actions.picked?.contains(item.id) == true
+                ? Accent.shared.color.opacity(0.15) : nil)
         }
         .listStyle(.plain)
         .environment(\.editMode, .constant(selecting ? .active : .inactive))

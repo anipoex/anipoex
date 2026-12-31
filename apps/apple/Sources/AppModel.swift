@@ -22,6 +22,8 @@ final class AppModel {
   let search: SearchModel
   let home: HomeModel
   let settings: SettingsModel
+  let theme: ThemeModel
+  let version: String
   /// Which page ⌘F and ⌘R are for.
   var page = Page.manga
 
@@ -36,7 +38,8 @@ final class AppModel {
       store: KeychainTokenStore("anilist_access_token"), gitHubStore: KeychainTokenStore("github_access_token"),
       saved: SavedDefaults(),
       clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE, folder: folder.path(percentEncoded: false),
-      engine: AppEngine(), folders: BookmarkedFolders.shared, deviceName: deviceName, deviceKind: deviceKind)
+      engine: AppEngine(), folders: BookmarkedFolders.shared, deviceName: deviceName, deviceKind: deviceKind,
+      version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
     session = SessionModel(session: anipoex.session)
     library = LibraryModel(
       library: anipoex.library, scan: anipoex.libraryScan, downloads: anipoex.downloads, options: anipoex.listOptions)
@@ -45,13 +48,15 @@ final class AppModel {
     sources = SourcesModel(sources: anipoex.sources)
     reader = ReaderModel(reader: anipoex.reader)
     downloads = DownloadsModel(downloads: anipoex.downloads)
-    sourceSettings = SourceSettingsModel(settings: anipoex.sourceSettings)
-    sync = SyncModel(sync: anipoex.sync)
+    sourceSettings = SourceSettingsModel(settings: anipoex.sourceSettings, dns: anipoex.dns)
+    sync = SyncModel(sync: anipoex.sync, refresh: anipoex.listRefresh)
     panes = anipoex.panes
     extensions = ExtensionsModel(catalog: anipoex.catalog)
     search = SearchModel(search: anipoex.search)
     home = HomeModel(home: anipoex.home, layout: anipoex.homeLayout)
     settings = SettingsModel(activity: anipoex.activity, index: anipoex.settingsIndex)
+    theme = ThemeModel(saved: anipoex.theme)
+    version = anipoex.version
     _ = extensions.catalog.check()
   }
 

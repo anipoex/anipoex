@@ -90,7 +90,7 @@ struct ReplyField: View {
         }
         .frame(width: 20, height: 20)
       }
-      .buttonStyle(.borderedProminent)
+      .onAccent().buttonStyle(.borderedProminent)
       .buttonBorderShape(.circle)
       .frame(height: Self.button)
       .disabled(!writing.canSend)

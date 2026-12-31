@@ -10,3 +10,12 @@ fun SettingsIndex.look(onChange: (Map<SettingsPage, String>) -> Unit): () -> Uni
   scope.launch { values.collect(onChange) }
   return { scope.cancel() }
 }
+
+/** Like `Session.watch`. */
+fun SavedTheme.watch(onChange: (Theme) -> Unit) {
+  MainScope().launch { state.collect(onChange) }
+}
+
+fun ListRefresh.watch(onChange: (RefreshOptions) -> Unit) {
+  MainScope().launch { state.collect(onChange) }
+}

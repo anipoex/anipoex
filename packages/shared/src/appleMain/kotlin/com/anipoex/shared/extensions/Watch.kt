@@ -23,3 +23,11 @@ fun Catalog.refresh(onDone: () -> Unit) {
     onDone()
   }
 }
+
+fun ExtensionDns.watch(onChange: (Dns?) -> Unit) {
+  MainScope().launch { state.collect(onChange) }
+}
+
+fun ExtensionDns.watchProblems(onProblem: (String) -> Unit) {
+  MainScope().launch { problems.collect(onProblem) }
+}

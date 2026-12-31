@@ -29,9 +29,9 @@ struct EmptyPage<Actions: View>: View {
 struct MainAction: ViewModifier {
   func body(content: Content) -> some View {
     if #available(iOS 26, macOS 26, *) {
-      content.buttonStyle(.glassProminent)
+      content.onAccent().buttonStyle(.glassProminent)
     } else {
-      content.buttonStyle(.borderedProminent)
+      content.onAccent().buttonStyle(.borderedProminent)
     }
   }
 }

@@ -9,10 +9,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import com.anipoex.shared.extensions.DNS_NOTE
+import com.anipoex.shared.extensions.Dns
 import com.anipoex.shared.sources.SourceOptions
 import com.anipoex.shared.sources.slowSkipLabel
 import com.anipoex.shared.sources.slowSkips
 import com.anipoex.ui.resources.Res
+import com.anipoex.ui.resources.dns
 import com.anipoex.ui.resources.hourglass
 import com.anipoex.ui.resources.manage_search
 import com.anipoex.ui.shell.MoveMenu
@@ -21,8 +24,10 @@ import org.jetbrains.compose.resources.painterResource
 /** How a manga gets its source by itself. */
 internal fun LazyListScope.sourceSettings(
   options: SourceOptions,
+  dns: Dns?,
   onAutoPick: (Boolean) -> Unit,
   onSlowSkip: (seconds: Int) -> Unit,
+  onDns: (Dns) -> Unit,
   onMove: (language: String, to: Int) -> Unit,
 ) {
   item("auto-pick") {
@@ -44,6 +49,10 @@ internal fun LazyListScope.sourceSettings(
       ::slowSkipLabel,
       onSlowSkip,
     )
+  }
+  if (dns != null) {
+    item("network") { Heading("Network") }
+    item("dns") { ChoiceRow("DNS", DNS_NOTE, Res.drawable.dns, Dns.entries, dns, { it.label }, onDns) }
   }
   item("languages") { Heading("Languages") }
   itemsIndexed(options.languages, { _, it -> "language-${it.code}" }) { index, it ->

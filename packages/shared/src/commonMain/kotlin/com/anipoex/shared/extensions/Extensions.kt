@@ -91,6 +91,12 @@ class Extensions(private val engine: Engine) {
   internal suspend fun search(sourceId: String, query: String, page: Int = 1): SearchPage =
     json.decodeFromJsonElement(call("search", "sourceId" to sourceId, "query" to query, "page" to page))
 
+  internal suspend fun dns(): String? = call("getDns").jsonPrimitive.contentOrNull
+
+  internal suspend fun setDns(dns: String) {
+    call("setDns", "dns" to dns)
+  }
+
   /** The hosts that answered with a Cloudflare check since the engine started. */
   internal suspend fun challengedHosts(): List<String> = json.decodeFromJsonElement(call("challengedHosts"))
 
