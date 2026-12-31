@@ -355,6 +355,8 @@ internal class EngineSources(
 
   internal fun stop(manga: Int) = scanner.stop(manga)
 
+  internal fun stop(manga: Int, source: String) = scanner.stop(manga, source)
+
   internal val noSources
     get() = allSources(installed.value).isEmpty()
 

@@ -1,6 +1,7 @@
 package com.anipoex.shared.sources
 
 import com.anipoex.shared.detail.TitleRow
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 
@@ -42,6 +44,40 @@ interface LibraryScan {
   fun undo()
 }
 
+/** One of the queue: [only] some sources, with no time limit, when they are read again. */
+internal data class QueuedManga(
+  val id: Int,
+  val manga: Int,
+  val only: Set<String>? = null,
+  val running: Boolean = false,
+)
+
+/** A slow source and the manga it was left out of. */
+internal data class Skipped(val name: String, val manga: Set<Int>)
+
+internal data class ReadingRun(
+  val startedAt: Long,
+  /** Those that run and those that wait, which go in this order. */
+  val queue: List<QueuedManga>,
+  val done: Int = 0,
+  val withNew: Set<Int> = emptySet(),
+  /** By source. */
+  val skipped: Map<String, Skipped> = emptyMap(),
+) {
+  val progress
+    get() = ScanProgress(done, done + queue.size)
+
+  /** Last, unless it already waits for that [source]. */
+  fun again(manga: Int, source: String, id: Int): ReadingRun {
+    val waiting = queue.find { !it.running && it.manga == manga }
+    return when {
+      waiting == null -> copy(queue = queue + QueuedManga(id, manga, setOf(source)))
+      waiting.only == null -> this
+      else -> copy(queue = queue.map { if (it == waiting) it.copy(only = waiting.only + source) else it })
+    }
+  }
+}
+
 internal class EngineLibraryScan(
   private val sources: EngineSources,
   private val reading: () -> List<Int>,
@@ -50,6 +86,7 @@ internal class EngineLibraryScan(
   /** Null never leaves a source out. */
   private val slowAfter: () -> Duration?,
   private val scope: CoroutineScope,
+  private val clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : LibraryScan {
   private val mutableState = MutableStateFlow<ScanProgress?>(null)
   override val state: StateFlow<ScanProgress?> = mutableState
@@ -60,8 +97,12 @@ internal class EngineLibraryScan(
   private val mutableProblems = MutableSharedFlow<String>(extraBufferCapacity = 4)
   override val problems: Flow<String> = mutableProblems
 
-  /** Of the scan that runs. */
-  private val now = mutableSetOf<Int>()
+  /** Null while none runs, and until its manga are in order. */
+  private val mutableRun = MutableStateFlow<ReadingRun?>(null)
+  val run: StateFlow<ReadingRun?> = mutableRun
+
+  private var limits: Run? = null
+  private var lastId = 0
   private var stopped = false
 
   private var picks = emptyList<Before>()
@@ -77,31 +118,57 @@ internal class EngineLibraryScan(
       try {
         run(all.associateWith { sources.lastRead(it) }.toList().sortedBy { it.second }.map { it.first }, everything)
       } finally {
+        limits = null
+        mutableRun.value = null
         mutableState.value = null
       }
     }
   }
 
+  private fun change(change: (ReadingRun) -> ReadingRun) {
+    val next = change(mutableRun.value ?: return)
+    mutableRun.value = next
+    mutableState.value = next.progress
+  }
+
+  private fun next(): QueuedManga? {
+    val next = mutableRun.value?.queue?.find { !it.running } ?: return null
+    change { run -> run.copy(queue = run.queue.map { if (it.id == next.id) it.copy(running = true) else it }) }
+    return next
+  }
+
   private suspend fun run(manga: List<Int>, everything: Boolean) {
-    val run = Run(everything, slowAfter())
-    val tally = Tally(manga.size)
+    val run = Run(everything, slowAfter(), ::missed)
+    limits = run
+    mutableRun.value = ReadingRun(clock(), manga.map { QueuedManga(++lastId, it) })
+    val tally = Tally()
     val places = Semaphore(MANGA_AT_ONCE)
     coroutineScope {
-      for (id in manga) {
+      val running = mutableListOf<Job>()
+      while (true) {
         places.acquire()
         if (stopped) break
+        var next = next()
+        if (next == null) {
+          places.release()
+          // A slow source can be asked for again while the last ones end.
+          running.joinAll()
+          places.acquire()
+          next = if (stopped) null else next()
+        }
+        val item = next ?: break
         tally.started++
-        now += id
         val tail = Job()
-        launch {
+        running += launch {
           try {
-            val called = titles(id).ifEmpty { return@launch }
-            tally.add(id, sources.scan(id, called, run = run) { if (it <= TAIL) tail.complete() })
+            val called = titles(item.manga).ifEmpty { return@launch }
+            val limits = if (item.only == null) run else Run(everything = true, slowAfter = null)
+            val scan = sources.scan(item.manga, called, item.only, limits) { if (it <= TAIL) tail.complete() }
+            tally.add(item.manga, scan)
           } finally {
             tail.complete()
-            now -= id
             places.release()
-            mutableState.value = ScanProgress(++tally.done, manga.size)
+            change { now -> now.copy(done = now.done + 1, queue = now.queue.filter { it.id != item.id }) }
           }
         }
         tail.join()
@@ -111,6 +178,33 @@ internal class EngineLibraryScan(
     mutableSaid.tryEmit(Said(tally.text(run.slow.values), "Undo picks".takeIf { picks.isNotEmpty() }))
   }
 
+  private fun missed(manga: Int, source: SourceItem) = change {
+    val before = it.skipped[source.id]?.manga.orEmpty()
+    it.copy(skipped = it.skipped + (source.id to Skipped(source.name, before + manga)))
+  }
+
+  fun scanNext(id: Int) = change { run ->
+    val next = run.queue.find { it.id == id && !it.running }
+    if (next == null) run else run.copy(queue = listOf(next) + (run.queue - next))
+  }
+
+  fun removeFromQueue(id: Int) = change { run -> run.copy(queue = run.queue.filterNot { it.id == id && !it.running }) }
+
+  /** Those that run go on. */
+  fun clearQueue() = change { run -> run.copy(queue = run.queue.filter { it.running }) }
+
+  /** Reads it again, or all of them, with no time limit, for the manga it was left out of. */
+  fun retrySkipped(source: String? = null) {
+    if (stopped) return
+    for ((id, missed) in mutableRun.value?.skipped.orEmpty()) {
+      if (source != null && source != id) continue
+      limits?.slow?.remove(id)
+      change { run ->
+        missed.manga.fold(run.copy(skipped = run.skipped - id)) { all, manga -> all.again(manga, id, ++lastId) }
+      }
+    }
+  }
+
   private fun Tally.add(manga: Int, scan: EngineSources.Scanned) {
     if (scan.end == ScanEnd.Recent) recent++
     if (scan.end == ScanEnd.Offline && !stopped) {
@@ -118,18 +212,18 @@ internal class EngineLibraryScan(
       stop()
     }
     scan.pick?.let { picks += it }
-    if (sources.hasNew(manga)) withNew++
+    change { it.copy(withNew = if (sources.hasNew(manga)) it.withNew + manga else it.withNew - manga) }
   }
 
-  private inner class Tally(val total: Int) {
+  private inner class Tally {
     var started = 0
-    var done = 0
     var recent = 0
-    var withNew = 0
     val picks = mutableListOf<Before>()
 
-    fun text(slow: Collection<String>) =
-      listOfNotNull(
+    fun text(slow: Collection<String>): String {
+      val withNew = run.value?.withNew.orEmpty().size
+      val total = started + run.value?.queue.orEmpty().size
+      return listOfNotNull(
           "Stopped at $started of $total".takeIf { stopped },
           if (withNew > 0) "$withNew with new chapters" else "No new chapters",
           "${picks.size} source${if (picks.size == 1) "" else "s"} picked".takeIf { picks.isNotEmpty() },
@@ -137,6 +231,7 @@ internal class EngineLibraryScan(
           "Skipped slow: ${slow.joinToString()}".takeIf { slow.isNotEmpty() },
         )
         .joinToString(" · ")
+    }
   }
 
   override fun scan(manga: Int, everything: Boolean) {
@@ -157,11 +252,12 @@ internal class EngineLibraryScan(
 
   override fun stop() {
     stopped = true
-    now.forEach(sources::stop)
+    mutableRun.value?.queue.orEmpty().filter { it.running }.forEach { sources.stop(it.manga) }
   }
 
   override fun undo() {
-    picks.forEach(sources::undo)
+    // A manga read again can have two.
+    picks.asReversed().forEach(sources::undo)
     picks = emptyList()
   }
 

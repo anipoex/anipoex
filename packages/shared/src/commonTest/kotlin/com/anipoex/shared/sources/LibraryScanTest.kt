@@ -29,13 +29,13 @@ class LibraryScanTest : SourcesSetup() {
   private lateinit var sources: EngineSources
 
   /** Every source has every manga, called M1, M2… */
-  private fun TestScope.scanOf(ids: String): LibraryScan {
+  private fun TestScope.scanOf(ids: String): EngineLibraryScan {
     installed.value = ids.map { extension("$it") }
     for (id in ids) answers["search $id"] = { found(*Array(9) { "M${it + 1}" }) }
     now = 30 * DAY
     sources = open()
     fun titles(manga: Int) = if (signedIn) listOf(TitleRow("Romaji", "M$manga")) else emptyList()
-    val scan = EngineLibraryScan(sources, { reading }, ::titles, { slowAfter }, backgroundScope)
+    val scan = EngineLibraryScan(sources, { reading }, ::titles, { slowAfter }, backgroundScope) { now }
     backgroundScope.async { scan.said.collect(ended::add) }
     backgroundScope.async { scan.problems.collect(said::add) }
     // What is said before anybody listens is lost.
@@ -307,6 +307,152 @@ class LibraryScanTest : SourcesSetup() {
     asked.clear()
     scan.scan(2, everything = true)
     until { asked.count { it.startsWith("chapters") } == 2 }
+  }
+
+  /** Four manga wait for the only source until [gate]. */
+  private fun TestScope.held(gate: CompletableDeferred<Unit>, manga: IntRange): EngineLibraryScan {
+    reading = manga.toList()
+    val scan = scanOf("a")
+    answers["chapters a"] = { gate.await(); chapters(1) }
+    return scan
+  }
+
+  private fun EngineLibraryScan.queued() = run.value?.queue.orEmpty().filterNot { it.running }
+
+  private suspend fun EngineLibraryScan.untilQueued(count: Int) = until { run.value != null && queued().size == count }
+
+  @Test
+  fun theQueueSaysWhatRunsAndWhatWaits() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    val scan = held(gate, 1..6)
+    scan.start()
+    scan.untilQueued(2)
+    assertEquals(listOf(5, 6), scan.queued().map { it.manga })
+    assertEquals(now, scan.run.value?.startedAt)
+    gate.complete(Unit)
+    until { ended.size == 1 }
+    scan.state.first { it == null }
+    assertNull(scan.run.value)
+  }
+
+  @Test
+  fun aQueuedMangaCanGoNextOrLeave() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    val scan = held(gate, 1..7)
+    scan.start()
+    scan.untilQueued(3)
+    val (five, six, seven) = scan.queued()
+    scan.scanNext(seven.id)
+    scan.removeFromQueue(five.id)
+    assertEquals(listOf(seven, six), scan.queued())
+    assertEquals(ScanProgress(0, 6), scan.state.value)
+    val running = scan.run.value!!.queue.first { it.running }
+    scan.scanNext(running.id)
+    scan.removeFromQueue(running.id)
+    assertEquals(listOf(seven, six), scan.queued())
+    assertEquals(ScanProgress(0, 6), scan.state.value)
+    gate.complete(Unit)
+    until { ended.size == 1 }
+    assertEquals("6 with new chapters · 6 sources picked", ended.single().text)
+    assertTrue("/m/M5" !in pages)
+    assertTrue(pages.indexOf("/m/M7") < pages.indexOf("/m/M6"))
+  }
+
+  @Test
+  fun clearingTheQueueLeavesTheRunningOnes() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    val scan = held(gate, 1..6)
+    scan.start()
+    scan.untilQueued(2)
+    scan.clearQueue()
+    gate.complete(Unit)
+    until { ended.size == 1 }
+    assertEquals("4 with new chapters · 4 sources picked", ended.single().text)
+  }
+
+  @Test
+  fun aSlowSourceIsReadAgainForTheMangaItMissed() = runTest {
+    reading = (1..6).toList()
+    slowAfter = 300.milliseconds
+    val scan = scanOf("ab")
+    val slow = CompletableDeferred<Unit>()
+    var first = true
+    answers["chapters b"] = { if (first) { first = false; slow.await() }; chapters(2, 1) }
+    // Keeps the run going past the time limit of the slow one.
+    answers["chapters a"] = { settle(200.milliseconds); chapters(1) }
+    scan.start()
+    until { scan.run.value?.skipped?.get("b")?.manga.orEmpty().size >= 3 }
+    assertEquals("Source b", scan.run.value?.skipped?.get("b")?.name)
+    slow.complete(Unit)
+    scan.retrySkipped("b")
+    assertEquals(emptyMap(), scan.run.value?.skipped)
+    val again = scan.queued().filter { it.only == setOf("b") }
+    assertTrue(again.isNotEmpty())
+    assertEquals(again, scan.queued().takeLast(again.size))
+    scan.retrySkipped("b")
+    assertEquals(again, scan.queued().filter { it.only != null })
+    until { ended.size == 1 }
+    assertEquals("6 with new chapters", ended.single().text.substringBefore(" · "))
+    assertTrue("Skipped slow" !in ended.single().text)
+    for (manga in 1..6) assertEquals(true, probe(manga, "b")?.matched, "$manga")
+  }
+
+  /** Asked for with nothing left in the queue, by a source as slow as before and better than the one chosen. */
+  @Test
+  fun aRetryStillRunsAtTheEndWithNoTimeLimit() = runTest {
+    reading = listOf(1)
+    slowAfter = 150.milliseconds
+    val scan = scanOf("ab")
+    val slow = CompletableDeferred<Unit>()
+    answers["chapters b"] = { slow.await(); settle(300.milliseconds); chapters(5, 4, 3, 2, 1) }
+    backgroundScope.async { scan.run.first { it?.skipped?.containsKey("b") == true }; scan.retrySkipped() }
+    scan.start()
+    until { scan.run.value?.queue.orEmpty().any { it.only != null } || ended.isNotEmpty() }
+    slow.complete(Unit)
+    until { ended.isNotEmpty() }
+    assertEquals("1 with new chapters · 2 sources picked", ended.single().text)
+    assertEquals("b", kept.state.value.match(1)?.sourceId)
+    scan.undo()
+    assertNull(kept.state.value.match(1))
+  }
+
+  @Test
+  fun marksSayHowEachSourceEnded() = runTest {
+    reading = listOf(1)
+    slowAfter = 300.milliseconds
+    val gate = CompletableDeferred<Unit>()
+    val scan = scanOf("abcdef")
+    answers["search b"] = { found("Other") }
+    answers["search c"] = { error("HTTP 500") }
+    answers["search d"] = { CompletableDeferred<String>().await() }
+    answers["search e"] = { gate.await(); found("M1") }
+    answers["search f"] = { gate.await(); found("M1") }
+    scan.start()
+    until { kept.scans.value[1]?.marks?.get("d")?.step == SourceStep.Skipped }
+    val marks = kept.scans.value.getValue(1).marks
+    assertEquals(SourceMark("Source a", SourceStep.Found, 3), marks["a"])
+    assertEquals(SourceStep.NoMatch, marks["b"]?.step)
+    assertEquals(SourceStep.Error, marks["c"]?.step)
+    gate.complete(Unit)
+    until { ended.size == 1 }
+    assertNull(kept.scans.value[1])
+  }
+
+  @Test
+  fun aStoppedSourceSaysSo() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    reading = listOf(1)
+    val scan = scanOf("abcd")
+    for (id in "abcd") answers["search $id"] = { gate.await(); found("M1") }
+    scan.start()
+    until { queries.size == 3 }
+    val marks = kept.scans.value.getValue(1).marks
+    assertEquals(SourceStep.Scanning, marks["a"]?.step)
+    assertEquals(SourceStep.Waiting, marks["d"]?.step)
+    sources.stop(1, "a")
+    until { kept.scans.value[1]?.marks?.get("a")?.step == SourceStep.Stopped }
+    gate.complete(Unit)
+    until { ended.size == 1 }
   }
 
   @Test

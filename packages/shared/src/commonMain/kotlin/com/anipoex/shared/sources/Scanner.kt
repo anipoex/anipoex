@@ -24,14 +24,31 @@ internal const val AT_ONCE = 3
 /** Of a scan of every source. */
 data class ScanProgress(val done: Int, val total: Int)
 
+enum class SourceStep { Waiting, Scanning, Found, NoMatch, Error, Skipped, Stopped }
+
+internal data class SourceMark(val name: String, val step: SourceStep = SourceStep.Waiting, val unread: Int = 0)
+
 /** What runs for a manga: a scan of them all has [progress], one of a single source doesn't. */
-internal data class Scan(val sources: Set<String> = emptySet(), val progress: ScanProgress? = null)
+internal data class Scan(
+  val sources: Set<String> = emptySet(),
+  val progress: ScanProgress? = null,
+  /** Those that ended too, until the last one does. */
+  val marks: Map<String, SourceMark> = emptyMap(),
+) {
+  fun mark(source: String, change: (SourceMark) -> SourceMark) =
+    marks[source]?.let { copy(marks = marks + (source to change(it))) } ?: this
+}
 
 /** How a scan of a manga went. */
 internal enum class ScanEnd { Read, Recent, Nothing, Offline }
 
 /** A scan of many manga, which spares what it can. */
-internal class Run(val everything: Boolean, val slowAfter: Duration?) {
+internal class Run(
+  val everything: Boolean,
+  val slowAfter: Duration?,
+  /** A manga a slow source was left out of. */
+  val onMissed: (manga: Int, source: SourceItem) -> Unit = { _, _ -> },
+) {
   /** The sources left out of the rest for reading too slowly, with their names. */
   val slow = mutableMapOf<String, String>()
 }
@@ -83,17 +100,23 @@ internal class Scanner(
     val wanted =
       sources.filter {
         val asked = if (only != null) it.id in only else !judged.excludes(it.id) || it.id in expired
-        asked && it.id !in now.sources && it.id !in run?.slow.orEmpty()
+        asked && it.id !in now.sources
       }
     val before = store.state.value.probes(manga)
     val sparing = run?.everything == false
-    val targets = wanted.filterNot { sparing && before[it.id].spared(clock()) }
-    if (targets.isEmpty()) return if (wanted.isEmpty()) ScanEnd.Nothing else ScanEnd.Recent
+    val due = wanted.filterNot { sparing && before[it.id].spared(clock()) }
+    val (slow, targets) = due.partition { it.id in run?.slow.orEmpty() }
+    slow.forEach { run?.onMissed?.invoke(manga, it) }
+    if (targets.isEmpty()) return if (wanted.size == slow.size) ScanEnd.Nothing else ScanEnd.Recent
 
     var left = targets.size
     onLeft(left)
     change(manga) {
-      Scan(it.sources + targets.map(SourceItem::id), if (only == null) ScanProgress(0, targets.size) else it.progress)
+      Scan(
+        it.sources + targets.map(SourceItem::id),
+        if (only == null) ScanProgress(0, targets.size) else it.progress,
+        it.marks + targets.associate { source -> source.id to SourceMark(source.name) },
+      )
     }
     val places = Semaphore(AT_ONCE)
     var offline = false
@@ -103,7 +126,12 @@ internal class Scanner(
         for (source in targets) {
           val job = launch {
             places.withPermit {
-              val read = inTurn(manga, source, run) { reader.read(manga, source.id, titles) } ?: return@withPermit
+              val read = inTurn(manga, source, run) { reader.read(manga, source.id, titles) }
+              if (read == null) {
+                mark(manga, source.id, SourceStep.Skipped)
+                run?.onMissed?.invoke(manga, source)
+                return@withPermit
+              }
               if (read is ProbeRead.Failed && !online()) {
                 offline = true
                 every.cancelChildren()
@@ -115,6 +143,11 @@ internal class Scanner(
           running[manga to source.id] = job
           // Not a `finally`: one stopped before it starts never gets there.
           job.invokeOnCompletion {
+            // Of one whose turn hadn't come when its source was found slow.
+            if (it != null && source.id in run?.slow.orEmpty()) {
+              mark(manga, source.id, SourceStep.Skipped)
+              run?.onMissed?.invoke(manga, source)
+            }
             ended(manga, source.id, counted = only == null)
             onLeft(--left)
           }
@@ -140,20 +173,30 @@ internal class Scanner(
     store.record(manga, source.id, probe)
     val chosen = store.state.value.match(manga)?.sourceId
     store.judge(manga) { it.judge(source.id, probe, before, progressOf(manga), chosen, clock()) }
+    val unread = store.state.value.counted(manga)[source.id]?.unread(progressOf(manga)) ?: 0
+    val step = if (probe.errored) SourceStep.Error else if (probe.matched) SourceStep.Found else SourceStep.NoMatch
+    change(manga) { it.mark(source.id) { mark -> mark.copy(step = step, unread = unread) } }
     onLanded(manga, source.id)
   }
+
+  private fun mark(manga: Int, source: String, step: SourceStep) =
+    change(manga) { it.mark(source) { mark -> mark.copy(step = step) } }
 
   private fun ended(manga: Int, source: String, counted: Boolean) {
     running -= manga to source
     change(manga) {
-      Scan(it.sources - source, if (counted) it.progress?.run { copy(done = done + 1) } else it.progress)
+      it.mark(source) { mark -> if (mark.step <= SourceStep.Scanning) mark.copy(step = SourceStep.Stopped) else mark }
+        .copy(
+          sources = it.sources - source,
+          progress = if (counted) it.progress?.run { copy(done = done + 1) } else it.progress,
+        )
     }
   }
 
   private fun change(manga: Int, change: (Scan) -> Scan) =
     store.scans.update {
       val next = change(it[manga] ?: Scan())
-      if (next == Scan()) it - manga else it + (manga to next)
+      if (next.sources.isEmpty() && next.progress == null) it - manga else it + (manga to next)
     }
 
   /**
@@ -171,6 +214,7 @@ internal class Scanner(
     } finally {
       waiting -= place
     }
+    mark(manga, source.id, SourceStep.Scanning)
     val reading =
       scope.async {
         try {
