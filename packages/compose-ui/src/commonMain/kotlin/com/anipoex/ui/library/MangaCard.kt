@@ -201,7 +201,7 @@ private fun Standing(stats: CardStats, dense: Boolean, modifier: Modifier) {
   }
 }
 
-private val Band?.tone
+internal val Band?.tone
   get() =
     when (this) {
       Band.Good -> Tone.Good
@@ -214,7 +214,7 @@ private val Band?.tone
 @Composable
 private fun ProgressBadge(manga: MangaItem, modifier: Modifier = Modifier) {
   val stats = manga.stats
-  if (stats != null && stats.members == null) return
+  if (if (stats == null) manga.progress.isEmpty() else stats.members == null) return
   Badge(
     modifier,
     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,

@@ -42,7 +42,11 @@ import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.anipoex.shared.detail.DetailState
 import com.anipoex.shared.detail.Details
+import com.anipoex.shared.detail.HiddenSequels
 import com.anipoex.shared.detail.MangaDetail
+import com.anipoex.shared.detail.SequelCard
+import com.anipoex.shared.detail.SequelRow
+import com.anipoex.shared.detail.SequelState
 import com.anipoex.shared.detail.TitleRow
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.layout.Shown
@@ -63,6 +67,7 @@ import com.anipoex.shared.tracking.today
 import com.anipoex.ui.community.FakeOpenThread
 import com.anipoex.ui.community.FakeReviews
 import com.anipoex.ui.community.FakeThreads
+import com.anipoex.ui.home.FakeSequels
 import com.anipoex.ui.reader.FakeReader
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -177,12 +182,20 @@ class DetailPaneTest {
   private val reviews = FakeReviews()
   private val threads = FakeThreads()
 
+  private val sequels = FakeSequels()
+  private val told = mutableListOf<Pair<String, () -> Unit>>()
+
+  private fun model(library: OneManga) =
+    DetailModel(library, details, reviews, threads, FakeOpenThread(), FakeSources(), FakeReader(), sequels) { it, undo ->
+      told += it to undo
+    }
+
   private fun app(library: OneManga, width: Int = 412, font: Float = 1f, check: ComposeUiTest.() -> Unit) =
     runComposeUiTest {
       setContent {
         CompositionLocalProvider(LocalDensity provides Density(1f, font)) {
           Box(Modifier.requiredSize(width.dp, 700.dp)) {
-            DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread(), FakeSources(), FakeReader()), Panes(width, compact = true, manga = 1), 1) {}
+            DetailPane(model(library), Panes(width, compact = true, manga = 1), 1) {}
           }
         }
       }
@@ -284,7 +297,7 @@ class DetailPaneTest {
     var width by mutableStateOf(412)
     setContent {
       Box(Modifier.requiredSize(width.dp, 700.dp)) {
-        DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread(), FakeSources(), FakeReader()), Panes(width, compact = true, manga = 1), 1) {}
+        DetailPane(model(library), Panes(width, compact = true, manga = 1), 1) {}
       }
     }
     edit("Status")
@@ -299,7 +312,7 @@ class DetailPaneTest {
     var width by mutableStateOf(412)
     setContent {
       Box(Modifier.requiredSize(width.dp, 700.dp)) {
-        DetailPane(DetailModel(OneManga(reading), details, reviews, threads, FakeOpenThread(), FakeSources(), FakeReader()), Panes(width, compact = true, manga = 1), 1) {}
+        DetailPane(model(OneManga(reading)), Panes(width, compact = true, manga = 1), 1) {}
       }
     }
     tap("12/40")
@@ -339,7 +352,7 @@ class DetailPaneTest {
       }
     val system = owner ?: LocalNavigationEventDispatcherOwner.current!!
     CompositionLocalProvider(LocalWindowInfo provides window, LocalNavigationEventDispatcherOwner provides system) {
-      DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread(), FakeSources(), FakeReader()), Panes(412, compact = true, manga = 1), 1) {}
+      DetailPane(model(library), Panes(412, compact = true, manga = 1), 1) {}
     }
   }
 
@@ -551,9 +564,50 @@ class DetailPaneTest {
   fun aMangaThatIsGoneStillLeadsBack() = runComposeUiTest {
     val library = OneManga(null).apply { state.value = LibraryState() }
     var panes by mutableStateOf(Panes(963, manga = 1, shown = Shown.Detail))
-    setContent { DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread(), FakeSources(), FakeReader()), panes, 1) { panes = it } }
+    setContent { DetailPane(model(library), panes, 1) { panes = it } }
     onNodeWithText("Choose a manga").assertIsDisplayed()
     onNodeWithContentDescription("Back").performClick()
     assertEquals(Shown.Both, panes.shown)
+  }
+
+  @Test
+  fun theNextSeasonIsPlannedOrHidden() {
+    val library = OneManga(null)
+    val next = SequelRow(2, "Two", null, "From chapter 41", "Two, from chapter 41")
+    sequels.state.value = SequelState(1, SequelCard("Next season", listOf(next), next))
+    app(library) {
+      onNodeWithContentDescription("Add Two to Planning").performScrollTo().performClick()
+      assertEquals("Added to Planning", told.last().first)
+      assertEquals(TrackingForm(status = ListStatus.Planning), library.form)
+      told.last().second()
+      assertTrue(library.removed)
+      onNodeWithContentDescription("Hide Two").performClick()
+      assertEquals("Hidden. Two stays under Next season.", told.last().first)
+      told.last().second()
+      assertEquals(listOf("hide 2", "show [2]"), sequels.asked)
+    }
+  }
+
+  @Test
+  fun hiddenSeasonsAreBroughtBackTogether() {
+    sequels.state.value = SequelState(1, hidden = HiddenSequels(listOf(2, 3), listOf("Two", "Three")))
+    app(OneManga(reading)) {
+      onNodeWithContentDescription("Show Two and Three").performScrollTo().performClick()
+      assertEquals(listOf("show [2, 3]"), sequels.asked)
+      // Of the manga open before, until this one's are known.
+      sequels.state.value = sequels.state.value.copy(manga = 9)
+      waitForIdle()
+      onNodeWithContentDescription("Show Two and Three").assertDoesNotExist()
+    }
+  }
+
+  @Test
+  fun aSeasonOpensItsPage() = runComposeUiTest {
+    val next = SequelRow(2, "Two", null, "From chapter 41", "Two, from chapter 41")
+    sequels.state.value = SequelState(1, SequelCard("Next season", listOf(next), null))
+    var panes = Panes(412, compact = true, manga = 1)
+    setContent { DetailPane(model(OneManga(null)), panes, 1) { panes = it } }
+    onNodeWithContentDescription("Two, from chapter 41").performScrollTo().performClick()
+    assertEquals(2, panes.manga)
   }
 }

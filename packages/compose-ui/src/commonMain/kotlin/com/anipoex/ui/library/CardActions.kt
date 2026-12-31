@@ -83,7 +83,11 @@ internal fun Actionable(
 
 /** Taken before the card sees them, or it would open too. */
 @Composable
-private fun Modifier.mouse(onMenu: () -> Unit, onToggle: () -> Unit, onRange: () -> Unit): Modifier {
+internal fun Modifier.mouse(
+  onMenu: () -> Unit,
+  onToggle: (() -> Unit)? = null,
+  onRange: (() -> Unit)? = null,
+): Modifier {
   val menu by rememberUpdatedState(onMenu)
   val toggle by rememberUpdatedState(onToggle)
   val range by rememberUpdatedState(onRange)
@@ -98,8 +102,8 @@ private fun Modifier.mouse(onMenu: () -> Unit, onToggle: () -> Unit, onRange: ()
             event.buttons.isSecondaryPressed -> menu
             keys.isShiftPressed -> range
             keys.isCtrlPressed || keys.isMetaPressed -> toggle
-            else -> continue
-          }
+            else -> null
+          } ?: continue
         event.changes.forEach { it.consume() }
         action()
       }

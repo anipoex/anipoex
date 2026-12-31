@@ -5,6 +5,7 @@ import com.anipoex.shared.Saved
 import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.anilist.graphql.HomeActivityQuery
 import com.anipoex.shared.detail.SeasonCard
+import com.anipoex.shared.extensions.tint
 import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.ListOptions
@@ -101,6 +102,9 @@ sealed interface HomeSection {
 
   data class Activities(override val id: SectionId, val items: List<Activity>) : HomeSection
 }
+
+/** Behind a genre's initials, as an extension's. */
+fun genreTint(genre: String, dark: Boolean) = tint(genre, dark)
 
 data class HomeState(
   val sections: List<HomeSection> = emptyList(),

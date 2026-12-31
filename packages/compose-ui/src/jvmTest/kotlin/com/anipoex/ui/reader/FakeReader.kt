@@ -51,6 +51,14 @@ internal class FakeReader(private val pages: List<suspend () -> String> = emptyL
     asked += "open $chapter"
   }
 
+  /** Whether the source still has what is asked for. */
+  var has = true
+
+  override suspend fun open(manga: Int, chapter: String): Boolean {
+    asked += "open $manga $chapter"
+    return has
+  }
+
   override fun next() {
     asked += "next"
   }

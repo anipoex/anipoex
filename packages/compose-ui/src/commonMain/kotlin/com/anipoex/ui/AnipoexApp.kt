@@ -35,6 +35,7 @@ import com.anipoex.ui.detail.DetailModel
 import com.anipoex.ui.detail.DetailPane
 import com.anipoex.ui.extensions.ExtensionsModel
 import com.anipoex.ui.extensions.ExtensionsPage
+import com.anipoex.ui.home.HomeModel
 import com.anipoex.ui.library.ForgetPages
 import com.anipoex.ui.library.LibraryModel
 import com.anipoex.ui.library.LibraryPane
@@ -77,12 +78,15 @@ fun AnipoexApp(
   val tabs = remember { MutableSharedFlow<Shortcut>(extraBufferCapacity = 1) }
   val asked = remember(shortcuts) { merge(shortcuts, tabs) }
   val library = remember(anipoex) { anipoex.run { LibraryModel(this.library, listOptions, libraryScan, asked, openSignIn) } }
-  val detail = remember(anipoex) {
-    anipoex.run { DetailModel(this.library, details, reviews, threads, openThread, sources, reader) }
-  }
   val search = remember(anipoex) {
     anipoex.run { SearchModel(this.search, this.library, listOptions, asked, openSignIn) }
   }
+  val detail = remember(anipoex) {
+    anipoex.run {
+      DetailModel(this.library, details, reviews, threads, openThread, sources, reader, sequels, search::tell)
+    }
+  }
+  val home = remember(anipoex) { anipoex.run { HomeModel(this.home, homeLayout, sequels, reader) } }
   val extensions = remember(anipoex) { ExtensionsModel(anipoex.catalog, asked) }
   val updates by remember(anipoex) { anipoex.catalog.state.map { it.updates } }.collectAsState(0)
   LaunchedEffect(anipoex) { anipoex.catalog.check() }
@@ -123,12 +127,12 @@ fun AnipoexApp(
           },
           home = { compact, manga, onOpen ->
             val session by anipoex.session.state.collectAsState()
-            HomePage(search, session, compact, manga, onOpen) { panes, open, onChange ->
+            HomePage(search, home, session, compact, manga, onOpen) { panes, open, onChange ->
               DetailPane(detail, panes, open, onChange)
             }
           },
           extensions = { ExtensionsPage(extensions) },
-          settings = { anipoex.run { SettingsPage(session, this.library, sourceSettings, sync, openSignIn) } },
+          settings = { anipoex.run { SettingsPage(session, this.library, sourceSettings, sync, homeLayout, openSignIn) } },
         )
       }
       Problems(

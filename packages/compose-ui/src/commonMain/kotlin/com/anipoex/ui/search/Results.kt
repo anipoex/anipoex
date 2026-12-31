@@ -33,9 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Selection
-import com.anipoex.shared.library.lacks
 import com.anipoex.shared.search.SearchFormat
 import com.anipoex.shared.search.SearchParams
 import com.anipoex.shared.search.SearchState
@@ -63,9 +61,8 @@ internal fun Results(model: SearchModel, state: SearchState, grid: LazyGridState
   val options by model.options.state.collectAsState()
   var filtering by rememberSaveable { mutableStateOf(false) }
 
-  val add = { manga: MangaItem -> if (model.library.lacks(manga)) ({ model.add(manga.id) }) else null }
   val ids = remember(found.items) { found.items.map { it.id } }
-  val actions = CardActions(Selection(), ids, scan = null, onSelect = {}, add, onOpen)
+  val actions = CardActions(Selection(), ids, scan = null, onSelect = {}, model::adding, onOpen)
   val chips = rememberLazyListState()
   val header =
     @Composable {
@@ -73,6 +70,9 @@ internal fun Results(model: SearchModel, state: SearchState, grid: LazyGridState
         ChipRow(chips) {
           items(listOf(null) + SearchFormat.entries) { format ->
             PickChip(format?.label ?: "All", format == params.format) { search.open(params.copy(format = format)) }
+          }
+          item {
+            PickChip("For you", params.recommended) { search.open(params.copy(recommended = !params.recommended)) }
           }
           item { FiltersChip(params.filters.size) { filtering = true } }
           item { SortChip(params, search::open) }
@@ -107,6 +107,16 @@ internal fun Results(model: SearchModel, state: SearchState, grid: LazyGridState
     Column(Modifier.padding(GUTTER, 8.dp)) {
       header()
       when {
+        found.ended && params.recommended ->
+          if (params == SearchParams(recommended = true))
+            Message("Nothing to suggest yet", "Open a manga you read and its suggestions show up here.")
+          else
+            Message(
+              "No recommendations match",
+              if (params.text.isEmpty()) "Try other filters, or turn them off."
+              else "None match “${params.text}”. Try other words or filters.",
+              "Search AniList" to { search.open(params.copy(recommended = false)) },
+            )
         found.ended ->
           Message(
             "Nothing on AniList",

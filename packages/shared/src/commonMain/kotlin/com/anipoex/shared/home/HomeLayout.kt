@@ -1,5 +1,6 @@
 package com.anipoex.shared.home
 
+import com.anipoex.shared.Saved
 import com.anipoex.shared.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -86,6 +87,8 @@ private const val CUSTOM = "custom"
 
 /** What Home shows and in which order, on every device of the user. */
 class SavedHomeLayout internal constructor(private val settings: Settings) {
+  constructor(saved: Saved) : this(Settings(saved))
+
   private val mutableState = MutableStateFlow(read())
   val state: StateFlow<HomeLayout> = mutableState
 

@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +22,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -33,14 +36,17 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.layout.Shown
 import com.anipoex.shared.library.Library
+import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.SavedListOptions
+import com.anipoex.shared.library.lacks
 import com.anipoex.shared.library.plan
 import com.anipoex.shared.library.unplan
 import com.anipoex.shared.search.MangaSearch
-import com.anipoex.shared.search.SearchParams
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.sources.Said
 import com.anipoex.ui.Shortcut
+import com.anipoex.ui.home.HomeModel
+import com.anipoex.ui.home.HomeSections
 import com.anipoex.ui.shell.Message
 import com.anipoex.ui.shell.SearchField
 import kotlinx.coroutines.flow.Flow
@@ -57,19 +63,27 @@ internal class SearchModel(
 ) {
   private val mutableAdded = MutableSharedFlow<Pair<Said, () -> Unit>>(extraBufferCapacity = 1)
 
-  /** What to say of each manga added from a card, and how to undo it. */
+  /** What to say of each manga added or hidden, and how to undo it. */
   val added: Flow<Pair<Said, () -> Unit>> = mutableAdded
 
   fun add(manga: Int) {
     library.plan(manga)
-    mutableAdded.tryEmit(Said("Added to Planning", undo = "Undo") to { library.unplan(manga) })
+    tell("Added to Planning") { library.unplan(manga) }
+  }
+
+  /** What adds a card's manga; null for one already in the lists. */
+  fun adding(manga: MangaItem) = if (library.lacks(manga)) ({ add(manga.id) }) else null
+
+  fun tell(what: String, undo: () -> Unit) {
+    mutableAdded.tryEmit(Said(what, undo = "Undo") to undo)
   }
 }
 
-/** The way into AniList's catalog: its search, what it finds and, over it, the [manga] opened from there. */
+/** The home sections under the search, what it finds and, over them, the [manga] opened from there. */
 @Composable
 internal fun HomePage(
   model: SearchModel,
+  home: HomeModel,
   session: SessionState,
   compact: Boolean,
   manga: Int?,
@@ -78,12 +92,25 @@ internal fun HomePage(
 ) {
   val state by model.search.state.collectAsState()
   val searching = state.params != null
-  // It closes with the account too, and takes the open manga with it.
-  LaunchedEffect(searching) { if (!searching) onOpen(null) }
-  LaunchedEffect(model) {
-    model.shortcuts.collect { if (it == Shortcut.Tab) model.search.close() }
+  // Closed, the search takes the manga opened from it along; so does the account.
+  val searched = remember { booleanArrayOf(searching) }
+  LaunchedEffect(searching, session is SessionState.SignedOut) {
+    if (searched[0] && !searching || session is SessionState.SignedOut) onOpen(null)
+    searched[0] = searching
   }
-  NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = searching) {
+  val list = rememberLazyListState()
+  val open by rememberUpdatedState(manga)
+  LaunchedEffect(model) {
+    model.shortcuts.collect {
+      if (it == Shortcut.Refresh) home.home.opened()
+      if (it != Shortcut.Tab) return@collect
+      if (open != null) onOpen(null)
+      else if (model.search.state.value.params == null) list.animateScrollToItem(0)
+      model.search.close()
+    }
+  }
+  val inside = searching || manga != null
+  NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = inside) {
     if (manga != null) onOpen(null) else model.search.close()
   }
   // The results come back as they were.
@@ -95,17 +122,17 @@ internal fun HomePage(
         session.problem ?: "Sign in to search them.",
         "Sign in" to model.openSignIn,
       )
-    manga != null && searching ->
+    manga != null ->
       BoxWithConstraints {
         val panes = Panes(maxWidth.value.toInt(), compact, manga, Shown.Detail)
-        detail(panes, manga) { onOpen(null) }
+        detail(panes, manga) { next -> onOpen(next.manga.takeIf { it != manga }) }
       }
-    else -> kept.SaveableStateProvider("search") { Search(model, onOpen) }
+    else -> kept.SaveableStateProvider("search") { Search(model, home, list, onOpen) }
   }
 }
 
 @Composable
-private fun Search(model: SearchModel, onOpen: (Int) -> Unit) {
+private fun Search(model: SearchModel, home: HomeModel, list: LazyListState, onOpen: (Int) -> Unit) {
   val search = model.search
   val state by search.state.collectAsState()
   val params = state.params
@@ -128,7 +155,8 @@ private fun Search(model: SearchModel, onOpen: (Int) -> Unit) {
     if (asked[0] != params) grid.requestScrollToItem(0)
     asked[0] = params
   }
-  val scrolled by remember { derivedStateOf { grid.canScrollBackward } }
+  val scrolls = if (params == null) list else grid
+  val scrolled by remember(scrolls) { derivedStateOf { scrolls.canScrollBackward } }
   val focus = LocalFocusManager.current
   // The suggestions count: a press on one takes the focus out of the field.
   var typing by remember { mutableStateOf(false) }
@@ -137,13 +165,14 @@ private fun Search(model: SearchModel, onOpen: (Int) -> Unit) {
   Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
     Column(Modifier.onFocusChanged { typing = it.hasFocus }) {
       val colors = MaterialTheme.colorScheme
-      val tinted = scrolled && state.found.items.isNotEmpty() && !suggesting
+      val tinted = scrolled && (params == null || state.found.items.isNotEmpty()) && !suggesting
       Box(
         Modifier.background(if (tinted) colors.surfaceContainer else colors.surface)
           .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
       ) {
         val back = search::close.takeIf { params != null }
-        SearchField(field, "Search AniList", tinted, request, search::submit, text, back)
+        val hint = if (params?.recommended == true) "Search recommendations" else "Search AniList"
+        SearchField(field, hint, tinted, request, search::submit, text, back)
       }
       if (suggesting)
         Suggestions(search, draft, onForget = {
@@ -158,11 +187,6 @@ private fun Search(model: SearchModel, onOpen: (Int) -> Unit) {
     }
     if (suggesting) return@Column
     if (params != null) Results(model, state, grid, onOpen)
-    else
-      Message(
-        "Every manga on AniList",
-        "Search by title, or browse and narrow it down.",
-        "Browse popular manga" to { search.open(SearchParams()) },
-      )
+    else HomeSections(home, model, list, onOpen)
   }
 }

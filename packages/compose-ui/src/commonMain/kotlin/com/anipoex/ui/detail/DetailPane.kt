@@ -69,10 +69,13 @@ import com.anipoex.shared.community.Threads
 import com.anipoex.shared.detail.DetailState
 import com.anipoex.shared.detail.Details
 import com.anipoex.shared.detail.MangaDetail
+import com.anipoex.shared.detail.Sequels
 import com.anipoex.shared.detail.TitleRow
 import com.anipoex.shared.layout.PanePreset
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.Library
+import com.anipoex.shared.library.plan
+import com.anipoex.shared.library.unplan
 import com.anipoex.shared.reader.Reader
 import com.anipoex.shared.reader.Resume
 import com.anipoex.shared.sources.SeasonPart
@@ -120,6 +123,9 @@ internal class DetailModel(
   val openThread: OpenThread,
   val sources: Sources,
   val reader: Reader,
+  val sequels: Sequels,
+  /** Tells what was done, with a way to undo it. */
+  val tell: (what: String, undo: () -> Unit) -> Unit,
 ) {
   val messages = Messages()
 }
@@ -185,6 +191,7 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
   val threads by model.threads.state.collectAsState()
   val sources by model.sources.state.collectAsState()
   val resume by model.reader.resume.collectAsState()
+  val sequels by model.sequels.state.collectAsState()
   if (tab == Tab.Discussions) LaunchedEffect(manga.id) { model.threads.open(manga.id) }
 
   // Out of the layouts below: a rotation or a resize must not close them.
@@ -213,6 +220,22 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
       Header(manga, manga.community?.let { { figures = true } })
       Tracking(model.library, manga) { tracking = true }
+      if (sequels.manga == manga.id) {
+        sequels.card?.let { card ->
+          SequelCard(
+            card,
+            { onChange(panes.opened(it)) },
+            {
+              model.library.plan(it.id)
+              model.tell("Added to Planning") { model.library.unplan(it.id) }
+            },
+          ) {
+            model.sequels.hide(it.id)
+            model.tell("Hidden. ${it.title} stays under ${card.heading}.") { model.sequels.show(listOf(it.id)) }
+          }
+        }
+        sequels.hidden?.let { HiddenSequels(it) { model.sequels.show(it.ids) } }
+      }
       if (state.failed) Failed(model.details, Modifier.fillMaxWidth())
       manga.synopsis?.let { Synopsis(it) }
       if (manga.genres.isNotEmpty()) Genres(manga.genres)

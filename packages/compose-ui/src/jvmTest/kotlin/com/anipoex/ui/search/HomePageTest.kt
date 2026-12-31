@@ -21,8 +21,11 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -31,6 +34,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runComposeUiTest
@@ -38,6 +42,9 @@ import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.community.Band
 import com.anipoex.shared.community.Paged
+import com.anipoex.shared.home.HomeSection
+import com.anipoex.shared.home.SavedHomeLayout
+import com.anipoex.shared.home.SectionId
 import com.anipoex.shared.library.CardStats
 import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.MangaItem
@@ -57,8 +64,12 @@ import com.anipoex.ui.Problems
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.community.FakeOpenThread
 import com.anipoex.ui.detail.OneManga
+import com.anipoex.ui.home.FakeHome
+import com.anipoex.ui.home.FakeSequels
+import com.anipoex.ui.home.HomeModel
 import com.anipoex.ui.library.MangaCard
 import com.anipoex.ui.library.NoMemory
+import com.anipoex.ui.reader.FakeReader
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -72,6 +83,8 @@ private fun manga(id: Int) =
 @OptIn(ExperimentalTestApi::class)
 class HomePageTest {
   private val search = FakeSearch(Paged((1..30).map(::manga)))
+  private val home =
+    FakeHome(HomeSection.Genres(listOf("Drama")), HomeSection.Mangas(SectionId.New, listOf(manga(1)), null))
   private val library = OneManga(null)
   private val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
   private var session by mutableStateOf<SessionState>(SessionState.SignedIn(Viewer(7, "Reader", null)))
@@ -79,9 +92,10 @@ class HomePageTest {
 
   private fun page(width: Int = 412, test: ComposeUiTest.() -> Unit) = runComposeUiTest {
     val model = SearchModel(search, library, SavedListOptions(NoMemory()), shortcuts) {}
+    val start = HomeModel(home, SavedHomeLayout(NoMemory()), FakeSequels(), FakeReader())
     setContent {
       Box(Modifier.requiredSize(width.dp, 800.dp)) {
-        HomePage(model, session, compact = width < 600, open, { open = it }) { panes, manga, onChange ->
+        HomePage(model, start, session, compact = width < 600, open, { open = it }) { panes, manga, onChange ->
           TextButton({ onChange(panes.back()) }) { Text("Detail of $manga") }
         }
         Problems(library, FakeOpenThread(), added = model.added)
@@ -174,9 +188,9 @@ class HomePageTest {
     find("moon")
     onNodeWithContentDescription("Back").performClick()
     waitForIdle()
-    onNodeWithText("Browse popular manga").performClick()
+    onNodeWithText("Drama", useUnmergedTree = true).performClick()
     waitForIdle()
-    assertEquals(SearchParams(), search.asked.last())
+    assertEquals(SearchParams(genre = "Drama"), search.asked.last())
   }
 
   @Test
@@ -185,7 +199,9 @@ class HomePageTest {
     onNodeWithText("One-shot").performClick()
     waitForIdle()
     assertEquals(SearchParams("moon", format = SearchFormat.OneShot), search.asked.last())
-    onNodeWithContentDescription("Sort: Relevance").performScrollTo().performClick()
+    val sort = hasContentDescription("Sort: Relevance")
+    onAllNodes(hasScrollToNodeAction() and hasAnyDescendant(hasText("One-shot"))).onLast().performScrollToNode(sort)
+    onNode(sort).performClick()
     waitForIdle()
     onNodeWithText("Trending").performClick()
     waitForIdle()
@@ -271,7 +287,7 @@ class HomePageTest {
     waitForIdle()
     shortcuts.tryEmit(Shortcut.Tab)
     waitForIdle()
-    onNodeWithText("Browse popular manga").assertIsDisplayed()
+    onNodeWithText("Browse by genre").assertIsDisplayed()
   }
 
   @Test
@@ -381,6 +397,39 @@ class HomePageTest {
     waitForIdle()
     onNodeWithText("Open on AniList").assertExists()
     onNodeWithText("Add to Planning").assertDoesNotExist()
+  }
+
+  @Test
+  fun aMangaOpenedFromHomeClosesByItself() = page {
+    onNodeWithContentDescription("Spoken 1").performScrollTo().performClick()
+    waitForIdle()
+    onNodeWithText("Detail of 1").performClick()
+    waitForIdle()
+    assertEquals(null, open)
+    onNodeWithText("New this year").assertIsDisplayed()
+    onNodeWithContentDescription("Spoken 1").performClick()
+    waitForIdle()
+    shortcuts.tryEmit(Shortcut.Tab)
+    waitForIdle()
+    assertEquals(null, open)
+  }
+
+  @Test
+  fun recommendationsAreTheirOwnSearch() = page {
+    find("moon")
+    onNodeWithText("For you").performClick()
+    waitForIdle()
+    assertEquals(SearchParams("moon", recommended = true), search.asked.last())
+    search.found = Paged(ended = true)
+    search.open(SearchParams("moon", recommended = true))
+    waitForIdle()
+    onNodeWithText("None match “moon”. Try other words or filters.").assertIsDisplayed()
+    onNodeWithText("Search AniList").performClick()
+    waitForIdle()
+    assertEquals(SearchParams("moon"), search.asked.last())
+    search.open(SearchParams(recommended = true))
+    waitForIdle()
+    onNodeWithText("Nothing to suggest yet").assertIsDisplayed()
   }
 
   @Test

@@ -48,6 +48,7 @@ import com.anipoex.ui.community.FakeOpenThread
 import com.anipoex.ui.community.FakeReviews
 import com.anipoex.ui.community.FakeThreads
 import com.anipoex.shared.reader.Resume
+import com.anipoex.ui.home.FakeSequels
 import com.anipoex.ui.reader.FakeReader
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,7 +64,7 @@ class ChaptersTest {
   private fun app(width: Int = 412, check: ComposeUiTest.() -> Unit) = runSkikoComposeUiTest(Size(width.toFloat(), 1600f)) {
     val library = OneManga(null)
     val thread = FakeOpenThread()
-    val model = DetailModel(library, details, FakeReviews(), FakeThreads(), thread, sources, reader)
+    val model = DetailModel(library, details, FakeReviews(), FakeThreads(), thread, sources, reader, FakeSequels()) { _, _ -> }
     val handler =
       object : UriHandler {
         override fun openUri(uri: String) {

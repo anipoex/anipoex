@@ -1,11 +1,5 @@
 package com.anipoex.ui.detail
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,6 +62,7 @@ import com.anipoex.ui.shell.ActionMenu
 import com.anipoex.ui.shell.Choice
 import com.anipoex.ui.shell.Titled
 import com.anipoex.ui.shell.open
+import com.anipoex.ui.shell.pulse
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
@@ -119,11 +113,8 @@ internal fun TitleRail(
 
 @Composable
 private fun Placeholders() {
-  val alpha by
-    rememberInfiniteTransition()
-      .animateFloat(1f, 0.45f, infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse))
   Row(
-    Modifier.padding(SIDES).graphicsLayer { this.alpha = alpha }.semantics { contentDescription = "Searching" },
+    Modifier.padding(SIDES).pulse().semantics { contentDescription = "Searching" },
     GAP,
   ) {
     repeat(4) { Box(COVER.background(MaterialTheme.colorScheme.surfaceContainerHighest, CORNER)) }
