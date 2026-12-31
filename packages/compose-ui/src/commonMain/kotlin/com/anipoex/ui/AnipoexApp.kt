@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.community.OpenThread
 import com.anipoex.shared.library.Library
@@ -78,12 +79,15 @@ fun AnipoexApp(
   val extensions = remember(anipoex) { ExtensionsModel(anipoex.catalog, asked) }
   val updates by remember(anipoex) { anipoex.catalog.state.map { it.updates } }.collectAsState(0)
   LaunchedEffect(anipoex) { anipoex.catalog.check() }
-  val others = remember(anipoex) { anipoex.run { merge(catalog.problems, sources.problems, libraryScan.problems) } }
+  val others =
+    remember(anipoex) { anipoex.run { merge(catalog.problems, sources.problems, libraryScan.problems, sync.said) } }
   ForgetPages(library)
   LifecycleResumeEffect(anipoex) {
     anipoex.library.opened()
+    anipoex.sync.cameBack()
     onPauseOrDispose {}
   }
+  LifecycleStartEffect(anipoex) { onStopOrDispose { anipoex.sync.left() } }
   MaterialExpressiveTheme(
     if (isSystemInDarkTheme()) darkColorScheme() else expressiveLightColorScheme(),
     typography = Typography(appFont()),
@@ -102,7 +106,7 @@ fun AnipoexApp(
           DetailPane(detail, panes, manga, onChange)
         },
         extensions = { ExtensionsPage(extensions) },
-        settings = { SettingsPage(anipoex.session, anipoex.library, anipoex.sourceSettings, openSignIn) },
+        settings = { anipoex.run { SettingsPage(session, this.library, sourceSettings, sync, openSignIn) } },
       )
       Problems(
         anipoex.library,

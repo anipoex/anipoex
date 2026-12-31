@@ -1,5 +1,6 @@
 package com.anipoex.shared.sync
 
+import com.anipoex.shared.community.Confirm
 import com.anipoex.shared.timeAgo
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -7,8 +8,37 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Minutes between looks at the gist while the app is open; 0 is never. */
-val SYNC_MINUTES = listOf(0, 1, 5, 15)
+const val SYNC_NOTE = "Settings, sources and scans sync across your devices."
+
+/** Over [SyncState.moments]. */
+const val SYNC_HELP = "When it syncs"
+
+const val SYNC_MINUTES_NOTE = "How often an open app looks for changes"
+
+/** Between looks at the gist while the app is open; 0 is never. */
+val syncMinutes = listOf(0, 1, 5, 15)
+
+fun syncMinutesLabel(minutes: Int) = if (minutes == 0) "Off" else "$minutes min"
+
+fun disconnecting() =
+  Confirm(
+    "Disconnect GitHub?",
+    "This device stops syncing, and its files leave the gist once the other devices have its changes. " +
+      "Its data stays here.",
+    confirm = "Disconnect",
+    cancel = "Cancel",
+    destructive = true,
+  )
+
+fun forgetting(device: SyncedDevice) =
+  Confirm(
+    "Forget ${device.title}?",
+    "Its files leave the sync once this device has its changes, so nothing is lost. " +
+      "A device still in use comes back with its next sync.",
+    confirm = "Forget",
+    cancel = "Cancel",
+    destructive = true,
+  )
 
 data class SyncAccount(val login: String, val avatarUrl: String?, val gistUrl: String?)
 
@@ -22,8 +52,8 @@ data class SyncedDevice(
   /** Null from a version that didn't say. */
   val kind: DeviceKind?,
   val current: Boolean,
-  internal val lastChange: Long,
-  internal val older: Boolean,
+  internal val lastChange: Long = 0,
+  internal val older: Boolean = false,
 ) {
   fun detail(): String? = detail(nowMs())
 
@@ -51,6 +81,20 @@ data class SyncState(
   internal val lastSync: Long? = null,
 ) {
   fun status(): String = status(nowMs())
+
+  val moments: String
+    get() {
+      val all =
+        listOfNotNull(
+          "When the app opens or comes back",
+          "A few seconds after a change",
+          "When the connection comes back",
+          "Every $minutes min while it's open".takeIf { minutes > 0 },
+        )
+      return all.joinToString("\n") { "• $it" } +
+        "\n\nEach device writes its own files to the gist, and for each item the newest change wins. " +
+        "A change made offline goes out on the next sync."
+    }
 
   internal fun status(now: Long): String =
     when {

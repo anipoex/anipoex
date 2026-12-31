@@ -27,13 +27,21 @@ import com.anipoex.shared.library.Library
 import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.sources.SourceSettings
+import com.anipoex.shared.sync.Sync
 import com.anipoex.ui.detail.WaitingNote
 
 @Composable
-internal fun SettingsPage(session: Session, library: Library, sources: SourceSettings, openSignIn: () -> Unit) {
+internal fun SettingsPage(
+  session: Session,
+  library: Library,
+  sources: SourceSettings,
+  sync: Sync,
+  openSignIn: () -> Unit,
+) {
   val state by session.state.collectAsState()
   val lists by library.state.collectAsState()
   val options by sources.state.collectAsState()
+  val synced by sync.state.collectAsState()
   // Changing many manga offline leaves as many waiting.
   LazyColumn(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).widthIn(max = 640.dp).fillMaxWidth()) {
     item { Account(state, openSignIn, session::signOut) }
@@ -45,8 +53,10 @@ internal fun SettingsPage(session: Session, library: Library, sources: SourceSet
         WaitingNote(it, library, Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp))
       }
     }
+    syncSettings(synced, sync)
     sourceSettings(options, sources::setAutoPick, sources::setSlowSkip, sources::move)
   }
+  synced.connecting?.let { ConnectSheet(it, onRetry = { sync.connect() }, onDismiss = sync::cancelConnect) }
 }
 
 @Composable
