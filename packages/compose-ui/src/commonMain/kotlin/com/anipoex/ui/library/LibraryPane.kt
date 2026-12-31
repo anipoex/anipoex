@@ -127,6 +127,14 @@ internal class LibraryModel(
   var selection by mutableStateOf(Selection())
 }
 
+@Composable
+internal fun LibraryFailed(library: Library) =
+  Message(
+    "Couldn't load your library",
+    "Check your connection and try again.",
+    "Retry" to { library.refresh() },
+  )
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LibraryPane(model: LibraryModel, session: SessionState, panes: Panes, onChange: (Panes) -> Unit) {
@@ -136,12 +144,7 @@ internal fun LibraryPane(model: LibraryModel, session: SessionState, panes: Pane
     state.lists.isNotEmpty() ->
       key((session as? SessionState.SignedIn)?.viewer?.id) { Lists(model, state, panes, onChange) }
     state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
-    state.failed ->
-      Message(
-        "Couldn't load your library",
-        "Check your connection and try again.",
-        "Retry" to { model.library.refresh() },
-      )
+    state.failed -> LibraryFailed(model.library)
     else ->
       Message(
         "Your library lives in AniList",

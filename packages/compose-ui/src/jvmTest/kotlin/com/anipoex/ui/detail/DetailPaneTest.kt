@@ -120,7 +120,12 @@ internal class OneManga(var form: TrackingForm?, scale: ScoreScale? = ScoreScale
     return listProblem
   }
 
-  override fun refresh(): Job = Job()
+  var refreshed = false
+
+  override fun refresh(): Job {
+    refreshed = true
+    return Job()
+  }
 
   override fun opened() = null
 
@@ -336,6 +341,18 @@ class DetailPaneTest {
     CompositionLocalProvider(LocalWindowInfo provides window, LocalNavigationEventDispatcherOwner provides system) {
       DetailPane(DetailModel(library, details, reviews, threads, FakeOpenThread(), FakeSources(), FakeReader()), Panes(412, compact = true, manga = 1), 1) {}
     }
+  }
+
+  /** The search can open a manga before the lists ever loaded. */
+  @Test
+  fun aMangaWithoutTheListsSaysWhy() {
+    val library = OneManga(null)
+    library.state.value = LibraryState(failed = true)
+    app(library) {
+      onNodeWithText("Couldn't load your library").assertExists()
+      tap("Retry")
+    }
+    assertTrue(library.refreshed)
   }
 
   @Test

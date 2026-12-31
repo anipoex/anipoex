@@ -84,6 +84,7 @@ import com.anipoex.ui.community.discussions
 import com.anipoex.ui.community.reviews
 import com.anipoex.ui.library.Cover
 import com.anipoex.ui.library.GUTTER
+import com.anipoex.ui.library.LibraryFailed
 import com.anipoex.ui.library.color
 import com.anipoex.ui.library.icon
 import com.anipoex.ui.resources.Res
@@ -137,6 +138,7 @@ internal fun DetailPane(model: DetailModel, panes: Panes, manga: Int?, onChange:
   Column {
     TopAppBar({}, navigationIcon = { Back(panes, onChange) }, actions = { if (manga != null) Sizes(panes, onChange) })
     when {
+      manga != null && open == null && lists.failed -> LibraryFailed(model.library)
       open == null && !(manga != null && lists.loading) ->
         Message("Choose a manga", "Its details open here.")
       detail.failed -> Failed(model.details)

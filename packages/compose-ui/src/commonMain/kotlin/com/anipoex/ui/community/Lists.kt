@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -231,8 +232,7 @@ private val ThreadSort.icon
       ThreadSort.Popular -> Res.drawable.local_fire_department
     }
 
-/** Asks for the next page when it shows, and says why there isn't one. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** [NextPage], also for a list with nothing yet. */
 @Composable
 internal fun LazyItemScope.ListEnd(
   list: Paged<*>,
@@ -252,21 +252,40 @@ internal fun LazyItemScope.ListEnd(
         "Try again" to { onMore(true) },
         modifier = whole,
       )
-    list.failed || list.paused ->
-      Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.Center, Alignment.CenterVertically) {
-        if (list.failed)
-          Text(
-            "Couldn't load more $what",
-            Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        TextButton({ onMore(true) }) { Text(if (list.failed) "Try again" else "Load more") }
-      }
-    else -> {
-      LaunchedEffect(list.items.size, list.loading) { if (!list.loading) onMore(false) }
-      // As tall as the page at first: a shorter one would scroll back when the tab changes.
-      val room = if (list.items.isEmpty()) Modifier.fillParentMaxHeight() else Modifier
-      Box(room.fillMaxWidth().padding(GUTTER), Alignment.TopCenter) { LoadingIndicator() }
+    // As tall as the page at first: a shorter one would scroll back when the tab changes.
+    else -> NextPage(list, what, if (list.items.isEmpty()) Modifier.fillParentMaxHeight() else Modifier, onMore)
+  }
+}
+
+/** After what was read: loads the next page as it shows, or offers to. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun NextPage(list: Paged<*>, what: String, modifier: Modifier = Modifier, onMore: (tapped: Boolean) -> Unit) {
+  if (list.ended) return
+  if (list.failed || list.paused)
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.Center, Alignment.CenterVertically) {
+      if (list.failed)
+        Text(
+          "Couldn't load more $what",
+          Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      TextButton({ onMore(true) }) { Text(if (list.failed) "Try again" else "Load more") }
     }
+  else {
+    val read = list.items.size
+    // A lazy list keeps this alive for a while after a page pushes it out of view.
+    var shownAfter by remember { mutableStateOf<Int?>(null) }
+    val due = shownAfter == read && !list.loading
+    LaunchedEffect(read, due) { if (due) onMore(false) }
+    val placed =
+      Modifier.layout { measurable, constraints ->
+        val spinner = measurable.measure(constraints)
+        layout(spinner.width, spinner.height) {
+          spinner.place(0, 0)
+          shownAfter = read
+        }
+      }
+    Box(placed.then(modifier).fillMaxWidth().padding(GUTTER), Alignment.TopCenter) { LoadingIndicator() }
   }
 }

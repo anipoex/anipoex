@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -56,10 +57,13 @@ import kotlinx.coroutines.delay
 
 internal val GUTTER = 16.dp
 
+/** From these columns on, a cover is short of room for its badges. */
+private const val DENSE = 4
+
 /** The floating toolbar and the gaps around it. */
 internal val SELECT_TOOLBAR = 88.dp
 
-/** [header] scrolls with the list. */
+/** [header] and [end] scroll with the list. */
 @Composable
 internal fun MangaGrid(
   manga: List<MangaItem>,
@@ -69,6 +73,7 @@ internal fun MangaGrid(
   marked: (Int) -> Boolean?,
   actions: CardActions,
   state: LazyGridState,
+  end: @Composable () -> Unit = {},
   header: @Composable () -> Unit,
 ) {
   var focused by remember { mutableIntStateOf(0) }
@@ -94,12 +99,15 @@ internal fun MangaGrid(
     itemsIndexed(manga, { _, it -> it.id }, contentType = { _, _ -> "manga" }) { index, it ->
       Box(Modifier.animateItem(placementSpec = move).onFocusChanged { if (it.hasFocus) focused = index }) {
         Actionable(it, actions, Modifier) { onMenu ->
-          MangaCard(it, title, marked(it.id), actions.picked(it.id), onMenu) { actions.tap(it.id) }
+          MangaCard(it, title, marked(it.id), actions.picked(it.id), onMenu, columns >= DENSE) { actions.tap(it.id) }
         }
       }
     }
     item("end", { GridItemSpan(maxLineSpan) }, "end") {
-      ListEnd(if (actions.selection.active) SELECT_TOOLBAR else 0.dp)
+      Column {
+        end()
+        ListEnd(if (actions.selection.active) SELECT_TOOLBAR else 0.dp)
+      }
     }
   }
 }

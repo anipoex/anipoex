@@ -8,9 +8,14 @@ import com.anipoex.shared.anilist.json
 import com.anipoex.shared.anilist.offline
 import com.anipoex.shared.anilist.viewer
 import com.anipoex.shared.community.Band
+import com.anipoex.shared.library.AniListLibrary
 import com.anipoex.shared.library.CardStats
+import com.anipoex.shared.library.FakeAccount
 import com.anipoex.shared.library.MemoryStore
 import com.anipoex.shared.session.Session
+import com.anipoex.shared.tracking.ListStatus
+import com.anipoex.shared.tracking.Notes
+import com.anipoex.shared.tracking.TrackingForm
 import com.apollographql.apollo.api.http.HttpResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -179,4 +184,24 @@ class MangaSearchTest {
     assertTrue(search.settled().found.failed)
     assertEquals(0, asked)
   }
+
+  @Test
+  fun aFoundMangaGoesIntoTheLists() =
+    runTest(timeout = 10.seconds) {
+      val account = FakeAccount(emptyList(), 1..2)
+      account.instead = { operation, _ -> if (operation == "MangaSearch") found(listOf(50)) else null }
+      val client = AniList(Device(), account.aniList)
+      session = Session(MemoryStore("abc"), "5", client, backgroundScope)
+      val library = AniListLibrary(client, session, Notes(), backgroundScope)
+      val search = AniListSearch(client, session, Memory(), backgroundScope)
+      library.state.first { it.lists.isNotEmpty() && !it.refreshing }
+      search.open(SearchParams("moon"))
+      search.settled()
+      assertNull(library.tracking(50))
+      library.save(50, TrackingForm(), TrackingForm(status = ListStatus.Planning))!!.join()
+      library.state.first { it.waiting.isEmpty() }
+      assertEquals(ListStatus.Planning, library.tracking(50)?.status)
+      assertEquals("PLANNING", account.rows.getValue(50).status)
+      assertTrue(50 in library.ids("PLANNING"))
+    }
 }

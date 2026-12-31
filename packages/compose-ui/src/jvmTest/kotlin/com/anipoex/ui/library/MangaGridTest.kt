@@ -86,7 +86,7 @@ class MangaGridTest {
     return onNodeWithContentDescription("Spoken 4").fetchSemanticsNode().positionInRoot
   }
 
-  private val still = CardActions(Selection(), emptyList(), FakeScan(), {}, {})
+  private val still = CardActions(Selection(), emptyList(), FakeScan(), {}) {}
 
   private fun list(
     rows: Boolean,

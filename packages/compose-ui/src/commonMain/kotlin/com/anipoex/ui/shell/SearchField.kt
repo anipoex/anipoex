@@ -40,7 +40,10 @@ import com.anipoex.ui.resources.close
 import com.anipoex.ui.resources.search
 import org.jetbrains.compose.resources.painterResource
 
-/** A page's search, with its [actions] beside it until something is typed there. Leaving it puts [rest] back. */
+/**
+ * A page's search, with its [actions] beside it until something is typed there.
+ * Leaving it puts [rest] back; [onBack] leaves what it found.
+ */
 @Composable
 internal fun SearchField(
   field: TextFieldState,
@@ -49,12 +52,13 @@ internal fun SearchField(
   request: FocusRequester,
   onSearch: (String) -> Unit = {},
   rest: String = "",
-  actions: @Composable RowScope.() -> Unit,
+  onBack: (() -> Unit)? = null,
+  actions: @Composable RowScope.() -> Unit = {},
 ) {
   val interaction = remember { MutableInteractionSource() }
   val focused by interaction.collectIsFocusedAsState()
   Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-    Field(field, placeholder, tinted, request, interaction, focused, onSearch, rest, Modifier.weight(1f))
+    Field(field, placeholder, tinted, request, interaction, focused, onSearch, rest, onBack, Modifier.weight(1f))
     AnimatedVisibility(!focused) { Row(content = actions) }
   }
 }
@@ -70,6 +74,7 @@ private fun Field(
   focused: Boolean,
   onSearch: (String) -> Unit,
   rest: String,
+  onBack: (() -> Unit)?,
   modifier: Modifier,
 ) {
   val focus = LocalFocusManager.current
@@ -109,6 +114,8 @@ private fun Field(
           IconButton(::close, Modifier.focusProperties { canFocus = false }) {
             Icon(painterResource(Res.drawable.arrow_back), "Close search")
           }
+        } else if (onBack != null) {
+          IconButton(onBack) { Icon(painterResource(Res.drawable.arrow_back), "Back") }
         } else {
           Icon(painterResource(Res.drawable.search), null)
         }

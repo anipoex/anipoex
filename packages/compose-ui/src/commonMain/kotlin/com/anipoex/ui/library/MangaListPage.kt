@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -91,7 +92,7 @@ internal fun MangaListPage(
       Nothing(search, genre, options.filtered, { model.options.set(options.unfiltered()) }) { genre = null }
     }
   else if (asRows) MangaRows(shown.manga, panes.x, marked, actions, rows, header)
-  else MangaGrid(shown.manga, panes.x, options.columns(panes.x), options.title, marked, actions, grid, header)
+  else MangaGrid(shown.manga, panes.x, options.columns(panes.x), options.title, marked, actions, grid, header = header)
 }
 
 @Composable
@@ -121,8 +122,17 @@ private fun Nothing(
 
 @Composable
 internal fun GenreChips(genres: List<String>, chosen: String?, state: LazyListState, onChoose: (String?) -> Unit) {
+  ChipRow(state) {
+    items(listOf(null) + genres) { genre ->
+      PickChip(genre ?: "All genres", genre == chosen) { onChoose(genre) }
+    }
+  }
+}
+
+/** Out to the pane's edges, past the grid's own padding. */
+@Composable
+internal fun ChipRow(state: LazyListState = rememberLazyListState(), chips: LazyListScope.() -> Unit) {
   LazyRow(
-    // Out to the pane's edges, past the grid's own padding.
     Modifier.layout { measurable, constraints ->
       val gutter = GUTTER.roundToPx()
       val width = constraints.maxWidth + gutter * 2
@@ -132,9 +142,6 @@ internal fun GenreChips(genres: List<String>, chosen: String?, state: LazyListSt
     state,
     contentPadding = PaddingValues(horizontal = GUTTER),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    items(listOf(null) + genres) { genre ->
-      PickChip(genre ?: "All genres", genre == chosen) { onChoose(genre) }
-    }
-  }
+    content = chips,
+  )
 }

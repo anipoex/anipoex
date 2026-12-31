@@ -11,6 +11,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,6 +27,8 @@ internal fun <T> Choices(
   label: (T) -> String,
   icon: ((T) -> DrawableResource)? = null,
   enabled: (T) -> Boolean = { true },
+  /** For a [label] too short to be read out. */
+  spoken: ((T) -> String)? = null,
   onChange: (T) -> Unit,
 ) {
   Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
@@ -33,7 +36,10 @@ internal fun <T> Choices(
       ToggleButton(
         checked = it == chosen,
         onCheckedChange = { _ -> onChange(it) },
-        Modifier.weight(1f).semantics { role = Role.RadioButton },
+        Modifier.weight(1f).semantics {
+          role = Role.RadioButton
+          spoken?.let { say -> contentDescription = say(it) }
+        },
         enabled = enabled(it),
         // The width is shared out, so the usual sides only cut long names.
         contentPadding = PaddingValues(horizontal = 4.dp),

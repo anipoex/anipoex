@@ -23,6 +23,7 @@ import com.anipoex.shared.library.Selection
 import com.anipoex.shared.library.mangaUrl
 import com.anipoex.shared.sources.LibraryScan
 import com.anipoex.ui.resources.Res
+import com.anipoex.ui.resources.add
 import com.anipoex.ui.resources.content_copy
 import com.anipoex.ui.resources.open_in_new
 import com.anipoex.ui.resources.select_check_box
@@ -37,8 +38,11 @@ import com.anipoex.ui.shell.rememberShare
 internal class CardActions(
   val selection: Selection,
   val shown: List<Int>,
-  val scan: LibraryScan,
+  /** Null in the catalog, whose cards aren't selected nor scanned. */
+  val scan: LibraryScan?,
   val onSelect: (Selection) -> Unit,
+  /** What adds a manga to the lists; null for one already there. */
+  val add: (Int) -> (() -> Unit)? = { null },
   val onOpen: (Int) -> Unit,
 ) {
   /** Null while nothing is being selected. */
@@ -109,10 +113,15 @@ private fun CardMenu(manga: MangaItem, actions: CardActions, onClose: () -> Unit
   ActionMenu(
     true,
     onClose,
-    listOf(
-      Choice("Select", Res.drawable.select_check_box) { actions.onSelect(Selection().started(manga.id)) }
+    listOfNotNull(
+      actions.scan?.let {
+        Choice("Select", Res.drawable.select_check_box) { actions.onSelect(Selection().started(manga.id)) }
+      },
+      actions.add(manga.id)?.let { Choice("Add to Planning", Res.drawable.add, pick = it) },
     ),
-    Titled(manga.title, scanChoices(!manga.scanning) { actions.scan.scan(manga.id, everything = it) }),
+    actions.scan?.let { scan ->
+      Titled(manga.title, scanChoices(!manga.scanning) { scan.scan(manga.id, everything = it) })
+    }.orEmpty(),
     listOf(
       if (share != null) Choice("Share", Res.drawable.share) { share(url) }
       else Choice("Copy link", Res.drawable.content_copy) { clipboard.setText(AnnotatedString(url)) },

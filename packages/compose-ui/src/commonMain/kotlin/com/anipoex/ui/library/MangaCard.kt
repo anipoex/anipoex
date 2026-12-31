@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -42,12 +43,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
+import com.anipoex.shared.community.Band
+import com.anipoex.shared.library.CardStats
 import com.anipoex.shared.library.MangaItem
 import com.anipoex.shared.library.Publication
 import com.anipoex.shared.library.TitlePosition
@@ -57,10 +61,14 @@ import com.anipoex.ui.detail.ink
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.check
 import com.anipoex.ui.resources.close
+import com.anipoex.ui.resources.group
 import com.anipoex.ui.resources.hourglass
 import com.anipoex.ui.resources.pause
 import com.anipoex.ui.resources.play_arrow
 import com.anipoex.ui.resources.sports_score
+import com.anipoex.ui.resources.star_filled
+import com.anipoex.ui.resources.trending_up
+import com.anipoex.ui.resources.trophy
 import org.jetbrains.compose.resources.painterResource
 
 private val COVER = RoundedCornerShape(12.dp)
@@ -79,6 +87,8 @@ internal fun MangaCard(
   marked: Boolean?,
   picked: Boolean? = null,
   onMenu: (() -> Unit)? = null,
+  /** The score goes without its "%". */
+  dense: Boolean = false,
   onClick: () -> Unit,
 ) {
   Column(
@@ -90,7 +100,7 @@ internal fun MangaCard(
   ) {
     Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(COVER)) {
       Cover(manga.cover, manga.color, Modifier.fillMaxSize())
-      StatusBadge(manga.publication, Modifier.align(Alignment.TopStart).padding(INSET))
+      if (manga.stats == null) StatusBadge(manga.publication, Modifier.align(Alignment.TopStart).padding(INSET))
       when (title) {
         TitlePosition.Below -> {}
         TitlePosition.Split -> ProgressBadge(manga, Modifier.align(Alignment.BottomCenter).padding(INSET))
@@ -99,6 +109,7 @@ internal fun MangaCard(
       if (picked ?: marked == true) Box(Modifier.fillMaxSize().border(3.dp, MaterialTheme.colorScheme.primary, COVER))
       val corner = Modifier.align(Alignment.TopEnd).padding(INSET)
       if (picked == null) NewsBadge(manga, corner) else PickMark(picked, corner)
+      manga.stats?.let { Standing(it, dense, Modifier.align(Alignment.TopCenter).padding(INSET)) }
     }
     if (title != TitlePosition.Over) {
       Text(
@@ -158,14 +169,59 @@ internal fun PickMark(picked: Boolean, modifier: Modifier = Modifier) {
   else Box(base.background(Color.Black.copy(alpha = 0.4f)).border(2.dp, Color.White, CircleShape))
 }
 
+/** The rank and the score, in the cover's top corners. Short of room, the rank loses its icon, then goes. */
+@Composable
+private fun Standing(stats: CardStats, dense: Boolean, modifier: Modifier) {
+  val tone = stats.band.tone
+  Layout(
+    {
+      Badge(Modifier.border(1.dp, tone.ink, CircleShape), tone.fill, tone.ink) {
+        Icon(painterResource(Res.drawable.star_filled), null, Modifier.padding(end = 2.dp).size(10.dp))
+        Text(stats.score?.let { if (dense) it.removeSuffix("%") else it } ?: "–")
+      }
+      val icon = if (stats.rated) Res.drawable.trophy else Res.drawable.trending_up
+      stats.rank?.let { rank ->
+        listOf(icon, null).forEach { shown ->
+          Badge(containerColor = Tone.Neutral.fill, contentColor = Tone.Neutral.ink) {
+            if (shown != null) Icon(painterResource(shown), null, Modifier.padding(end = 2.dp).size(10.dp))
+            Text(rank)
+          }
+        }
+      }
+    },
+    modifier.fillMaxWidth(),
+  ) { measurables, constraints ->
+    val badges = measurables.map { it.measure(Constraints()) }
+    val score = badges.first()
+    val room = constraints.maxWidth - score.width - INSET.roundToPx() / 2
+    layout(constraints.maxWidth, badges.maxOf { it.height }) {
+      score.place(constraints.maxWidth - score.width, 0)
+      badges.drop(1).find { it.width <= room }?.place(0, 0)
+    }
+  }
+}
+
+private val Band?.tone
+  get() =
+    when (this) {
+      Band.Good -> Tone.Good
+      Band.Fair -> Tone.Warning
+      Band.Poor -> Tone.Bad
+      null -> Tone.Neutral
+    }
+
+/** How far the user read or, in the catalog, how many readers have it. */
 @Composable
 private fun ProgressBadge(manga: MangaItem, modifier: Modifier = Modifier) {
+  val stats = manga.stats
+  if (stats != null && stats.members == null) return
   Badge(
     modifier,
     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     contentColor = MaterialTheme.colorScheme.onSurface,
   ) {
-    Text(manga.progress, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (stats != null) Icon(painterResource(Res.drawable.group), null, Modifier.padding(end = 2.dp).size(10.dp))
+    Text(stats?.members ?: manga.progress, maxLines = 1, overflow = TextOverflow.Ellipsis)
   }
 }
 

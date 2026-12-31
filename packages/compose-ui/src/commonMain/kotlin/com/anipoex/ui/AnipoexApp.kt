@@ -44,6 +44,8 @@ import com.anipoex.ui.resources.maple_mono_bold
 import com.anipoex.ui.resources.maple_mono_medium
 import com.anipoex.ui.resources.maple_mono_regular
 import com.anipoex.ui.resources.maple_mono_semibold
+import com.anipoex.ui.search.HomePage
+import com.anipoex.ui.search.SearchModel
 import com.anipoex.ui.settings.SettingsPage
 import com.anipoex.ui.shell.AdaptiveShell
 import com.anipoex.ui.shell.Messages
@@ -76,6 +78,9 @@ fun AnipoexApp(
   val library = remember(anipoex) { anipoex.run { LibraryModel(this.library, listOptions, libraryScan, asked, openSignIn) } }
   val detail = remember(anipoex) {
     anipoex.run { DetailModel(this.library, details, reviews, threads, openThread, sources, reader) }
+  }
+  val search = remember(anipoex) {
+    anipoex.run { SearchModel(this.search, this.library, listOptions, asked, openSignIn) }
   }
   val extensions = remember(anipoex) { ExtensionsModel(anipoex.catalog, asked) }
   val updates by remember(anipoex) { anipoex.catalog.state.map { it.updates } }.collectAsState(0)
@@ -114,6 +119,12 @@ fun AnipoexApp(
           },
           detail = { panes, manga, onChange ->
             DetailPane(detail, panes, manga, onChange)
+          },
+          home = { compact, manga, onOpen ->
+            val session by anipoex.session.state.collectAsState()
+            HomePage(search, session, compact, manga, onOpen) { panes, open, onChange ->
+              DetailPane(detail, panes, open, onChange)
+            }
           },
           extensions = { ExtensionsPage(extensions) },
           settings = { anipoex.run { SettingsPage(session, this.library, sourceSettings, sync, openSignIn) } },
