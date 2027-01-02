@@ -7,6 +7,7 @@ final class LibraryModel: Searchable {
   @ObservationIgnored let library: any Library
   @ObservationIgnored let scan: any LibraryScan
   @ObservationIgnored let downloads: any Downloads
+  @ObservationIgnored private let tracker: any Tracker
   @ObservationIgnored private let saved: SavedListOptions
   private(set) var state: LibraryState
   private(set) var options: ListOptions
@@ -43,10 +44,14 @@ final class LibraryModel: Searchable {
   /// The first manga on screen of each list, for the view that shows it next.
   @ObservationIgnored var tops: [String: Int] = [:]
 
-  init(library: any Library, scan: any LibraryScan, downloads: any Downloads, options: SavedListOptions) {
+  init(
+    library: any Library, scan: any LibraryScan, downloads: any Downloads, options: SavedListOptions,
+    tracker: any Tracker
+  ) {
     self.library = library
     self.scan = scan
     self.downloads = downloads
+    self.tracker = tracker
     saved = options
     state = library.state.value as! LibraryState
     self.options = options.state.value as! ListOptions
@@ -71,6 +76,11 @@ final class LibraryModel: Searchable {
     // Read so that every answer and change is seen.
     _ = state.revision
     return library.tracking(manga: manga)
+  }
+
+  /// What to ask before the picked ones leave the library.
+  func leaving(_ count: Int32) -> Confirm {
+    SelectionKt.leavingLibrary(count: count, note: tracker.removalNote(manga: selection.picked))
   }
 
   func lacks(_ manga: MangaItem) -> Bool {

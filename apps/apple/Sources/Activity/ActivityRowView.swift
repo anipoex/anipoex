@@ -4,7 +4,8 @@ import SwiftUI
 /// A tap shows what it has inside or, without any, opens its manga.
 struct ActivityRowView: View {
   let row: ActivityRow
-  let activity: any ActivityMonitor
+  let act: (ActivityAction) -> Void
+  let toggle: () -> Void
   let open: (Int32) -> Void
   let openSync: () -> Void
 
@@ -14,7 +15,7 @@ struct ActivityRowView: View {
         content.padding(.leading, 16)
       } else if let manga = row.manga?.int32Value {
         Button {
-          if row.open == nil { open(manga) } else { toggle() }
+          if row.open == nil { open(manga) } else { withAnimation(.default, toggle) }
         } label: {
           content.contentShape(.rect)
         }
@@ -90,7 +91,7 @@ struct ActivityRowView: View {
       if let shown = row.open?.boolValue {
         let inside = row.marks.isEmpty ? "chapters" : "sources"
         Button(shown ? "Hide \(inside)" : "Show \(inside)", systemImage: shown ? "chevron.up" : "chevron.down") {
-          toggle()
+          withAnimation(.default, toggle)
         }
       }
     }
@@ -102,10 +103,6 @@ struct ActivityRowView: View {
       }
     }
   }
-
-  private func act(_ action: ActivityAction) { activity.act(action: action, row: row.id) }
-
-  private func toggle() { withAnimation { activity.toggle(row: row.id) } }
 }
 
 /// How each source goes, at a glance; the line below says it in words.
@@ -160,6 +157,8 @@ extension ActivityAction {
     case .resume, .resumeall: "play"
     case .cancel, .cancelmanga, .cancelall: "xmark.circle"
     case .discard: "trash"
+    case .signin: "person.crop.circle"
+    case .choose: "square.and.pencil"
     default: "arrow.clockwise"
     }
   }

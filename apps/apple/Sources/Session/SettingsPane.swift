@@ -25,7 +25,7 @@ struct SettingsPane: View {
 
   @ViewBuilder private func content(_ page: SettingsPage) -> some View {
     switch page {
-    case .account: AccountPage(model: app.session)
+    case .account: AccountPage(model: app.session, tracker: app.tracker)
     case .activity: ActivityPage(app: app)
     case .home: Form { HomeLayoutRows(model: app.home) }
     case .sync: SyncSettings(model: app.sync)
@@ -43,16 +43,22 @@ struct SettingsPane: View {
 
 private struct AccountPage: View {
   let model: SessionModel
+  let tracker: TrackerModel
+  @State private var asking: Confirm?
+  /// What the question is about.
+  @State private var signOut = {}
 
   var body: some View {
     Form {
       if let signedIn = model.state as? SessionStateSignedIn {
         LabeledContent {
-          Button(app: "Sign out") { model.session.signOut() }
+          Button(app: "Sign out") { leave { model.session.signOut() } }
         } label: {
           Text(signedIn.viewer?.name ?? "Signed in")
           Text("AniList").font(.app(.footnote))
         }
+        // What is sent there is what AniList has.
+        SiteAccountSection(model: tracker) { leave { tracker.tracker.signOut() } }
       } else {
         LabeledContent("Sign in to see your library") {
           SignInButton(model: model)
@@ -62,6 +68,14 @@ private struct AccountPage: View {
         }
       }
     }
+    .ask($asking) { signOut() }
+  }
+
+  /// Asks first when something would be lost.
+  private func leave(_ signOut: @escaping () -> Void) {
+    self.signOut = signOut
+    asking = tracker.state.leaving()
+    if asking == nil { signOut() }
   }
 }
 

@@ -11,6 +11,10 @@ targets:
       - path: ../../packages/compose-ui/src/commonMain/composeResources/font
         type: folder
         buildPhase: resources
+      - path: ../../packages/compose-ui/src/commonMain/composeResources/drawable
+        name: logos
+        includes: [anilist.png, mangaupdates.png]
+        buildPhase: resources
     configFiles: { Debug: Signing.xcconfig, Release: Signing.xcconfig }
     dependencies:
       - target: ExtensionHost

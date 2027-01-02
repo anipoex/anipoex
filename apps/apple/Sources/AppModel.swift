@@ -24,6 +24,7 @@ final class AppModel {
   let home: HomeModel
   let settings: SettingsModel
   let theme: ThemeModel
+  let tracker: TrackerModel
   let stats: StatsModel
   let version: String
   let notices: Notices
@@ -54,8 +55,10 @@ final class AppModel {
       notifier: notifications)
     session = SessionModel(session: anipoex.session)
     library = LibraryModel(
-      library: anipoex.library, scan: anipoex.libraryScan, downloads: anipoex.downloads, options: anipoex.listOptions)
-    detail = DetailModel(details: anipoex.details, sequels: anipoex.sequels)
+      library: anipoex.library, scan: anipoex.libraryScan, downloads: anipoex.downloads, options: anipoex.listOptions,
+      tracker: anipoex.tracker)
+    tracker = TrackerModel(tracker: anipoex.tracker)
+    detail = DetailModel(details: anipoex.details, sequels: anipoex.sequels, tracker: tracker)
     community = CommunityModel(reviews: anipoex.reviews, threads: anipoex.threads, openThread: anipoex.openThread)
     sources = SourcesModel(sources: anipoex.sources)
     reader = ReaderModel(reader: anipoex.reader)

@@ -7,11 +7,18 @@ struct TrackingSheet: View {
   let detail: DetailModel
   let manga: MangaDetail
 
-  @State private var field: TrackingField?
+  @State private var step: Step?
   @State private var removing = false
   @State private var problem: String?
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var textSize
+
+  private enum Step: Hashable {
+    case field(TrackingField)
+    case link, signIn
+  }
+
+  private var tracker: TrackerModel { detail.tracker }
 
   var body: some View {
     let tracked = library.tracking(manga.id)
@@ -19,6 +26,7 @@ struct TrackingSheet: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 12) {
           grid(tracked ?? TrackingForm.empty)
+          LinkRow(model: tracker, manga: manga, listed: tracked != nil) { step = .signIn }
           if let problem { Text(problem).foregroundStyle(.red) }
         }
         .padding(16)
@@ -41,10 +49,27 @@ struct TrackingSheet: View {
           }
         #endif
       }
-      .navigationDestination(item: $field) { field in
-        TrackingFieldPage(library: library, detail: detail, manga: manga, field: field) { problem = nil }
+      .navigationDestination(item: $step) { step in
+        switch step {
+        case .field(let field):
+          TrackingFieldPage(library: library, detail: detail, manga: manga, field: field) { problem = nil }
+        case .link: SeriesPage(model: tracker)
+        case .signIn: SiteSignInPage(model: tracker) { self.step = nil }
+        }
       }
     }
+    .asksLink(tracker)
+    .task(id: tracker.searching) {
+      if tracker.searching {
+        step = .link
+      } else if step == .link {
+        // Just linked: iOS ignores a page that closes while the question still does.
+        try? await Task.sleep(for: .milliseconds(600))
+        if !Task.isCancelled { step = nil }
+      }
+    }
+    .onChange(of: step) { before, _ in if before == .link { tracker.closeLink() } }
+    .onDisappear(perform: tracker.closeLink)
     .alert("Remove from list?", isPresented: $removing) {
       Button("Remove", role: .destructive) {
         _ = library.library.remove(manga: manga.id)
@@ -52,7 +77,8 @@ struct TrackingSheet: View {
       }
       Button("Cancel", role: .cancel) {}
     } message: {
-      Text("This action cannot be undone.")
+      let note = tracker.tracker.removalNote(manga: [KotlinInt(int: manga.id)])
+      Text(["This action cannot be undone.", note].compactMap { $0 }.joined(separator: " "))
     }
     #if os(macOS)
       .frame(width: 440, height: 460)
@@ -94,7 +120,7 @@ struct TrackingSheet: View {
     _ name: String, _ symbol: String, _ color: Color, _ value: String?, _ field: TrackingField,
     fill: Color = .primary.opacity(0.06)
   ) -> some View {
-    Button { self.field = field } label: {
+    Button { step = .field(field) } label: {
       VStack(alignment: .leading, spacing: 6) {
         HStack(spacing: 5) {
           Image(systemName: symbol).foregroundStyle(color)

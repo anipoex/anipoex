@@ -155,7 +155,7 @@ struct CardMenu: View {
           .disabled(picked.count == 0)
           Section {
             Button("Remove from list", systemImage: "trash", role: .destructive) {
-              asking = SelectionKt.leavingLibrary(count: picked.count, note: nil)
+              asking = model.leaving(picked.count)
             }
             .disabled(picked.count == 0)
           }
@@ -279,7 +279,7 @@ private struct ListsMenu: View {
     @State private var asking: Confirm?
 
     var body: some View {
-      Button("Remove from list", systemImage: "trash") { asking = SelectionKt.leavingLibrary(count: count, note: nil) }
+      Button("Remove from list", systemImage: "trash") { asking = model.leaving(count) }
         .disabled(count == 0)
         .help("Remove from list")
         .ask($asking) { model.library.remove(manga_: model.selection.picked) }

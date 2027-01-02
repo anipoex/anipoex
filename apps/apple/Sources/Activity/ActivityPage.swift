@@ -49,11 +49,7 @@ struct ActivityPage: View {
         ForEach(state.groups, id: \.section) { group in
           Section {
             ForEach(group.rows, id: \.id) { row in
-              ActivityRowView(row: row, activity: activity) {
-                // One left open in the library would come up over this manga.
-                app.reader.close()
-                app.settings.manga = $0
-              } openSync: {
+              ActivityRowView(row: row, act: { act($0, row) }, toggle: { activity.toggle(row: row.id) }, open: open) {
                 app.settings.path.append(.page(.sync))
               }
             }
@@ -76,6 +72,23 @@ struct ActivityPage: View {
       .listStyle(.inset)
     #endif
     .animation(.default, value: state.groups.map(\.section))
+  }
+
+  private func open(_ manga: Int32) {
+    // One left open in the library would come up over this manga.
+    app.reader.close()
+    app.settings.manga = manga
+  }
+
+  private func act(_ action: ActivityAction, _ row: ActivityRow) {
+    switch action {
+    case .signin: app.tracker.signingIn = true
+    case .choose:
+      guard let manga = row.manga?.int32Value else { return }
+      open(manga)
+      app.tracker.asked = manga
+    default: app.settings.activity.act(action: action, row: row.id)
+    }
   }
 }
 

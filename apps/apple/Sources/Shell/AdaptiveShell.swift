@@ -18,6 +18,7 @@ struct AdaptiveShell: View {
     @Bindable var reader = app.reader
     @Bindable var downloads = app.downloads
     @Bindable var sourceSettings = app.sourceSettings
+    @Bindable var tracker = app.tracker
     GeometryReader { window in
       let compact = PanesKt.isCompact(
         windowWidth: Int32(window.size.width), windowHeight: Int32(window.size.height))
@@ -79,6 +80,11 @@ struct AdaptiveShell: View {
       app.library.followsScan = false
       showActivity(.scans)
     }
+    .onChange(of: tracker.asked != nil && tracker.asked == app.detail.state.manga?.id) { _, here in
+      guard here else { return }
+      tracker.asked = nil
+      app.library.editing = true
+    }
     .onChange(of: app.library.searching) { if app.library.searching { showLibrary() } }
     .onChange(of: app.library.query) { if !app.library.query.isEmpty { showLibrary() } }
     // Here, as a rotation makes the detail's views again and would close it.
@@ -108,6 +114,7 @@ struct AdaptiveShell: View {
       isPresented: Binding(get: { app.search.draft != nil }, set: { if !$0 { app.search.filter() } })
     ) { FiltersSheet(model: app.search) }
     .sheet(isPresented: Bindable(app.home).arranging) { HomeLayoutSheet(model: app.home) }
+    .sheet(isPresented: $tracker.signingIn) { SiteSignInSheet(model: tracker) }
     .sheet(isPresented: $library.managing) { ManageListsSheet(model: app.library) }
     .sheet(isPresented: $extensions.managing) { ReposSheet(model: app.extensions) }
     .sheet(

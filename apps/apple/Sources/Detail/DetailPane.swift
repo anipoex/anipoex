@@ -169,7 +169,7 @@ private struct DetailPage: View {
   private var facts: some View {
     VStack(alignment: .leading, spacing: 24) {
       header
-      TrackingCard(library: library, manga: manga)
+      TrackingCard(library: library, tracker: detail.tracker, manga: manga)
       if detail.sequel.manga?.int32Value == manga.id { sequels }
       about
     }

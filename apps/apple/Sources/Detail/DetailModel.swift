@@ -8,6 +8,7 @@ enum DetailTab: String, CaseIterable { case chapters, discussions, reviews }
 final class DetailModel {
   @ObservationIgnored private let details: any Details
   @ObservationIgnored private let sequels: any Sequels
+  let tracker: TrackerModel
   private(set) var state: DetailState
   /// What follows the open manga.
   private(set) var sequel: SequelState
@@ -15,9 +16,10 @@ final class DetailModel {
   var tab = DetailTab.chapters
   @ObservationIgnored private var opened: Int32?
 
-  init(details: any Details, sequels: any Sequels) {
+  init(details: any Details, sequels: any Sequels, tracker: TrackerModel) {
     self.details = details
     self.sequels = sequels
+    self.tracker = tracker
     sequel = sequels.state.value as! SequelState
     state = details.state.value as! DetailState
     DetailsWatchKt.watch(details) { [weak self] in self?.state = $0 }
