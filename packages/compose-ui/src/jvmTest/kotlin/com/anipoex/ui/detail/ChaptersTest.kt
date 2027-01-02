@@ -15,23 +15,23 @@ import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.performImeAction
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipeDown
@@ -40,21 +40,22 @@ import com.anipoex.shared.downloads.DownloadPick
 import com.anipoex.shared.downloads.DownloadStatus
 import com.anipoex.shared.downloads.DownloadsState
 import com.anipoex.shared.layout.Panes
+import com.anipoex.shared.reader.Resume
 import com.anipoex.shared.sources.Notice
-import com.anipoex.shared.sources.Remedy
-import com.anipoex.shared.sources.ScanProgress
 import com.anipoex.shared.sources.Rail
 import com.anipoex.shared.sources.RailCard
-import com.anipoex.shared.sources.TitleQuery
+import com.anipoex.shared.sources.Remedy
 import com.anipoex.shared.sources.Said
-import com.anipoex.ui.downloads.FakeDownloads
+import com.anipoex.shared.sources.ScanProgress
+import com.anipoex.shared.sources.TitleQuery
 import com.anipoex.ui.Problems
 import com.anipoex.ui.community.FakeOpenThread
 import com.anipoex.ui.community.FakeReviews
 import com.anipoex.ui.community.FakeThreads
-import com.anipoex.shared.reader.Resume
+import com.anipoex.ui.downloads.FakeDownloads
 import com.anipoex.ui.home.FakeSequels
 import com.anipoex.ui.reader.FakeReader
+import com.anipoex.ui.trackers.FakeTracker
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -81,6 +82,7 @@ class ChaptersTest {
         reader,
         downloads,
         FakeSequels(),
+        FakeTracker(),
       ) { _, _ -> }
     val handler =
       object : UriHandler {

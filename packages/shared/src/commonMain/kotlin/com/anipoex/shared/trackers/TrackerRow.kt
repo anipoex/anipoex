@@ -2,26 +2,24 @@ package com.anipoex.shared.trackers
 
 import com.anipoex.shared.community.Confirm
 import com.anipoex.shared.library.Waiting
+import com.anipoex.shared.sources.Tone
 import com.anipoex.shared.sync.plural
 import com.anipoex.shared.timeAgo
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** Amber waits for something, red failed or can't go. */
-enum class TrackerTone { None, Warning, Error }
-
 enum class TrackerKind(
   /** Of the row's text. */
-  val tone: TrackerTone = TrackerTone.None,
+  val tone: Tone = Tone.Neutral,
   /** Over the logo. */
-  val mark: TrackerTone = tone,
+  val mark: Tone = tone,
 ) {
   Unlinked,
   SignedOut,
-  Expired(TrackerTone.Error),
-  Differs(TrackerTone.Warning),
-  Failed(TrackerTone.Error),
-  Waiting(mark = TrackerTone.Warning),
+  Expired(Tone.Bad),
+  Differs(Tone.Warning),
+  Failed(Tone.Bad),
+  Waiting(mark = Tone.Warning),
   Sending,
   Sent,
   Linked,
@@ -58,37 +56,53 @@ data class TrackerLogos(
   val label: String,
 )
 
-@ConsistentCopyVisibility
-data class TrackerState
-internal constructor(
-  internal val account: SiteAccount.State = SiteAccount.State(),
-  /** The sign-in is on its way. */
-  val signingIn: Boolean = false,
-  /** Why the last sign-in failed. */
-  val problem: String? = null,
-  internal val series: Map<Int, String> = emptyMap(),
-  internal val waiting: Map<Int, Send> = emptyMap(),
-  internal val sent: Map<Int, Long> = emptyMap(),
-  internal val sending: Set<Int> = emptySet(),
-) {
+interface TrackerState {
   /** Null while nobody is signed in. */
-  val name
-    get() = account.user?.name
+  val name: String?
 
   /** The site ended the session of [name]: what waits needs a new one. */
-  val expired
+  val expired: Boolean
+
+  /** The sign-in is on its way. */
+  val signingIn: Boolean
+
+  /** Why the last sign-in failed. */
+  val problem: String?
+
+  /** What to ask before signing out, of it or of AniList; null when nothing is lost. */
+  fun leaving(): Confirm?
+
+  /** Null shows no row. [listed] is whether the manga is on the user's lists. */
+  fun row(manga: Int, listed: Boolean): TrackerRow?
+
+  /** [unsent] are the changes AniList doesn't have. */
+  fun logos(manga: Int, unsent: List<Waiting>): TrackerLogos
+}
+
+internal data class SiteState(
+  val account: SiteAccount.State = SiteAccount.State(),
+  override val signingIn: Boolean = false,
+  override val problem: String? = null,
+  val series: Map<Int, String> = emptyMap(),
+  val waiting: Map<Int, Send> = emptyMap(),
+  val sent: Map<Int, Long> = emptyMap(),
+  val sending: Set<Int> = emptySet(),
+) : TrackerState {
+  override val name
+    get() = account.user?.name
+
+  override val expired
     get() = name != null && account.token == null
 
   /** What the site can take now. */
-  internal val toSend
+  val toSend
     get() = if (account.token == null) emptyMap() else waiting.filterValues { it.error == null }
 
   /** What needs the user first. */
-  internal val stuck
+  val stuck
     get() = waiting - toSend.keys
 
-  /** What to ask before signing out, of it or of AniList; null when nothing is lost. */
-  fun leaving(): Confirm? =
+  override fun leaving(): Confirm? =
     if (waiting.isEmpty()) null
     else
       Confirm(
@@ -99,10 +113,9 @@ internal constructor(
         destructive = true,
       )
 
-  /** Null shows no row. [listed] is whether the manga is on the user's lists. */
-  fun row(manga: Int, listed: Boolean): TrackerRow? = row(manga, listed, Clock.System.now().toEpochMilliseconds())
+  override fun row(manga: Int, listed: Boolean) = row(manga, listed, Clock.System.now().toEpochMilliseconds())
 
-  internal fun row(manga: Int, listed: Boolean, now: Long): TrackerRow? {
+  fun row(manga: Int, listed: Boolean, now: Long): TrackerRow? {
     val linked = series[manga]
     if (linked == null && !(listed && name != null)) return null
     val kind = kind(manga)
@@ -159,8 +172,7 @@ internal constructor(
     }
   }
 
-  /** [unsent] are the changes AniList doesn't have. */
-  fun logos(manga: Int, unsent: List<Waiting>): TrackerLogos {
+  override fun logos(manga: Int, unsent: List<Waiting>): TrackerLogos {
     val aniList =
       when (unsent.find { it.manga == manga }?.refused) {
         true -> TrackerKind.Failed
@@ -190,11 +202,12 @@ internal constructor(
     }
 }
 
-/** What to ask before unlinking a manga. */
-fun unlinking(): Confirm =
+/** What to ask before unlinking a manga; only when [signedIn] can it also be [UNLINK_AND_REMOVE]. */
+fun unlinking(signedIn: Boolean): Confirm =
   Confirm(
     "Unlink from $SITE?",
-    "Your saves of this manga stop going there. Your rating there stays.",
+    if (signedIn) "Your saves of this manga stop going there. Your rating there stays."
+    else "Your list there stays as it is.",
     confirm = "Unlink",
     cancel = "Cancel",
     destructive = true,

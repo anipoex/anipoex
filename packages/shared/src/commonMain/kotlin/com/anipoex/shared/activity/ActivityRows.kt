@@ -16,7 +16,7 @@ import com.anipoex.shared.timeAgo
 import com.anipoex.shared.trackers.DIFFERS
 import com.anipoex.shared.trackers.SITE
 import com.anipoex.shared.trackers.Send
-import com.anipoex.shared.trackers.TrackerState
+import com.anipoex.shared.trackers.SiteState
 
 enum class ActivityFilter(val title: String) {
   All("All"),
@@ -152,7 +152,7 @@ internal data class Underway(
   val queue: QueueState = QueueState(),
   val progress: Map<String, Double> = emptyMap(),
   val waiting: List<Waiting> = emptyList(),
-  val tracker: TrackerState = TrackerState(),
+  val tracker: SiteState = SiteState(),
   val sync: SyncState = SyncState(),
   val offline: Boolean = false,
 ) {

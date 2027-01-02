@@ -193,7 +193,7 @@ class Anipoex(
 
   val connection =
     Connection(
-      inFront, { library.state.value.waiting.count { !it.refused } + tracker.state.value.toSend.size }, scope,
+      inFront, { library.state.value.waiting.count { !it.refused } + mangaUpdates.state.value.toSend.size }, scope,
     )
 
   private val sequelMarks = SequelMarks(saved)
@@ -307,7 +307,7 @@ class Anipoex(
     )
   val activity: ActivityMonitor =
     EngineActivity(
-      scans, engineSources, sourceStore.scans, downloadQueue, library.state, tracker.state, sync.state,
+      scans, engineSources, sourceStore.scans, downloadQueue, library.state, mangaUpdates.state, sync.state,
       ::named,
       retry = { manga, onSite -> if (onSite) mangaUpdates.sender.retry(manga) else lists.retry(manga) },
       discard = { manga, onSite -> if (onSite) sends.discard(manga) else lists.discard(manga) },

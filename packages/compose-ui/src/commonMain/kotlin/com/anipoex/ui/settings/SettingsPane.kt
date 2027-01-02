@@ -1,5 +1,7 @@
 package com.anipoex.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
@@ -11,10 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -24,13 +30,18 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.anipoex.shared.Anipoex
 import com.anipoex.shared.activity.ActivityFilter
+import com.anipoex.shared.community.Confirm
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.settings.SettingsPage
+import com.anipoex.shared.trackers.SITE
+import com.anipoex.shared.trackers.TrackerState
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.activity.ActivityPage
 import com.anipoex.ui.home.homeLayoutRows
 import com.anipoex.ui.library.GUTTER
+import com.anipoex.ui.shell.Ask
 import com.anipoex.ui.stats.StatsPage
+import com.anipoex.ui.trackers.SignInSheet
 import kotlinx.coroutines.flow.Flow
 
 /** The index and what is open over it. */
@@ -41,6 +52,8 @@ internal fun SettingsPane(
   openSignIn: () -> Unit,
   place: SettingsPlace,
   onPlace: (SettingsPlace) -> Unit,
+  /** Opens its tracking sheet once its page is there. */
+  onChoose: (manga: Int) -> Unit,
   detail: @Composable (manga: Int, onOpen: (Int?) -> Unit) -> Unit,
 ) {
   val session by anipoex.session.state.collectAsState()
@@ -66,7 +79,13 @@ internal fun SettingsPane(
       if (it == SettingsPage.Activity) anipoex.activity.filter(ActivityFilter.All)
       push(it)
     }
-  } else kept.SaveableStateProvider(page) { Page(page, anipoex, openSignIn, push, open, back) }
+  } else kept.SaveableStateProvider(page) {
+    val choose = { manga: Int ->
+      onChoose(manga)
+      open(manga)
+    }
+    Page(page, anipoex, openSignIn, push, open, choose, back)
+  }
 }
 
 @Composable
@@ -76,15 +95,37 @@ private fun Page(
   openSignIn: () -> Unit,
   onPage: (SettingsPage) -> Unit,
   onOpen: (manga: Int) -> Unit,
+  onChoose: (manga: Int) -> Unit,
   onBack: () -> Unit,
 ) {
   when (page) {
     SettingsPage.Account -> {
       val session by anipoex.session.state.collectAsState()
-      PageFrame(page.title, onBack) { item("account") { Account(session, openSignIn, anipoex.session::signOut) } }
+      val site by anipoex.tracker.state.collectAsState()
+      var leaving by remember { mutableStateOf<Leaving?>(null) }
+      var signingIn by remember { mutableStateOf(false) }
+      fun leave(signOut: () -> Unit) = site.leaving()?.let { leaving = Leaving(it, signOut) } ?: signOut()
+      PageFrame(page.title, onBack) {
+        item("account") { Account(session, openSignIn) { leave(anipoex.session::signOut) } }
+        // What is sent there is what AniList has.
+        if (session is SessionState.SignedIn) {
+          item("also") { Heading("Also send saves to") }
+          item("site") { SiteAccount(site, { signingIn = true }) { leave(anipoex.tracker::signOut) } }
+        }
+      }
+      if (signingIn) SignInSheet(anipoex.tracker) { signingIn = false }
+      leaving?.let {
+        Ask(it.ask, { leaving = null }) {
+          leaving = null
+          it.signOut()
+        }
+      }
     }
     SettingsPage.Activity ->
-      ActivityPage(anipoex.activity, { anipoex.libraryScan.start() }, onOpen, { onPage(SettingsPage.Sync) }, onBack)
+      ActivityPage(
+        anipoex.activity, anipoex.tracker, { anipoex.libraryScan.start() }, onOpen, onChoose,
+        { onPage(SettingsPage.Sync) }, onBack,
+      )
     SettingsPage.Home -> {
       val saved = anipoex.homeLayout
       val layout by saved.state.collectAsState()
@@ -141,6 +182,36 @@ internal fun Heading(text: String) =
     Modifier.padding(16.dp, 24.dp, 16.dp, 8.dp).semantics { heading() },
     style = MaterialTheme.typography.titleMedium,
   )
+
+private class Leaving(val ask: Confirm, val signOut: () -> Unit)
+
+/** The user's account on MangaUpdates. */
+@Composable
+internal fun SiteAccount(state: TrackerState, onSignIn: () -> Unit, onSignOut: () -> Unit) {
+  val name = state.name
+  ListItem(
+    headlineContent = { Text(SITE) },
+    supportingContent = {
+      Text(
+        when {
+          name == null -> "Your saves can go to your list there too"
+          state.expired -> "Sign in again as $name to send what waits"
+          else -> "Signed in as $name"
+        },
+        color = MaterialTheme.colorScheme.run { if (state.expired) error else onSurfaceVariant },
+      )
+    },
+    trailingContent = {
+      // A lapsed one can be given up too.
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (name != null) OutlinedButton(onSignOut, spoken("Sign out of $SITE")) { Text("Sign out") }
+        if (name == null || state.expired) Button(onSignIn, spoken("Sign in to $SITE")) { Text("Sign in") }
+      }
+    },
+  )
+}
+
+private fun spoken(label: String) = Modifier.semantics { contentDescription = label }
 
 @Composable
 private fun Account(state: SessionState, onSignIn: () -> Unit, onSignOut: () -> Unit) {

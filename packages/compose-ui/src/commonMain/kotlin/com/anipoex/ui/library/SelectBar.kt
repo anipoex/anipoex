@@ -35,6 +35,7 @@ import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.Selection
 import com.anipoex.shared.library.leavingLibrary
 import com.anipoex.shared.sources.LibraryScan
+import com.anipoex.shared.trackers.Tracker
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.today
 import com.anipoex.ui.downloads.batch
@@ -84,6 +85,7 @@ internal fun SelectToolbar(
   library: Library,
   scan: LibraryScan,
   downloads: Downloads,
+  tracker: Tracker,
   manga: Set<Int>,
   revision: Int,
   onManage: () -> Unit,
@@ -144,7 +146,7 @@ internal fun SelectToolbar(
     IconButton({ removing = true }, enabled = some) { Icon(painterResource(Res.drawable.delete), "Remove from list") }
   }
   if (removing)
-    Ask(leavingLibrary(picked.count), { removing = false }) {
+    Ask(leavingLibrary(picked.count, tracker.removalNote(manga)), { removing = false }) {
       removing = false
       library.remove(manga)
     }

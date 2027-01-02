@@ -39,7 +39,7 @@ internal class MangaUpdatesTracker(
   private val linker = Linker(site, account, links, sends, sender, library, scope)
   private val signIn = MutableStateFlow(SignIn())
 
-  override val state: StateFlow<TrackerState> =
+  override val state: StateFlow<SiteState> =
     combine(
         combine(account.state, signIn, ::Pair),
         links.changes,
@@ -47,12 +47,12 @@ internal class MangaUpdatesTracker(
         sends.sent,
         sender.sending,
       ) { (account, signIn), _, waiting, sent, sending ->
-        TrackerState(account, signIn.busy, signIn.problem, links.all, waiting, sent, sending)
+        SiteState(account, signIn.busy, signIn.problem, links.all, waiting, sent, sending)
       }
       .stateIn(
         scope,
         SharingStarted.Eagerly,
-        TrackerState(account.state.value, series = links.all, waiting = sends.waiting.value, sent = sends.sent.value),
+        SiteState(account.state.value, series = links.all, waiting = sends.waiting.value, sent = sends.sent.value),
       )
 
   private val mutableSearch = MutableStateFlow<LinkSearch?>(null)

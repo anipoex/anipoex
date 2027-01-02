@@ -19,6 +19,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,14 +31,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.anipoex.shared.activity.ActivityMonitor
 import com.anipoex.shared.activity.ActivityAction
 import com.anipoex.shared.activity.ActivityEmpty
 import com.anipoex.shared.activity.ActivityFilter
 import com.anipoex.shared.activity.ActivityGroup
+import com.anipoex.shared.activity.ActivityMonitor
 import com.anipoex.shared.activity.ActivityState
 import com.anipoex.shared.activity.ActivityStatus
 import com.anipoex.shared.activity.StatusKind
+import com.anipoex.shared.trackers.Tracker
 import com.anipoex.ui.library.GUTTER
 import com.anipoex.ui.resources.Res
 import com.anipoex.ui.resources.cloud_off
@@ -47,18 +52,36 @@ import com.anipoex.ui.shell.Action
 import com.anipoex.ui.shell.Ask
 import com.anipoex.ui.shell.Message
 import com.anipoex.ui.shell.PickChip
+import com.anipoex.ui.trackers.SignInSheet
 import org.jetbrains.compose.resources.painterResource
 
 /** All that runs or waits: scans, downloads, changes and syncs. */
 @Composable
 internal fun ActivityPage(
-  activity: ActivityMonitor,
+  monitor: ActivityMonitor,
+  tracker: Tracker,
   onScan: () -> Unit,
   onOpen: (manga: Int) -> Unit,
+  onChoose: (manga: Int) -> Unit,
   onSync: () -> Unit,
   onBack: () -> Unit,
 ) {
-  val state by activity.state.collectAsState()
+  val state by monitor.state.collectAsState()
+  var signingIn by remember { mutableStateOf(false) }
+  val choose by rememberUpdatedState(onChoose)
+  val activity =
+    remember(monitor) {
+      object : ActivityMonitor by monitor {
+        override fun act(action: ActivityAction, row: String?) {
+          when (action) {
+            ActivityAction.SignIn -> signingIn = true
+            ActivityAction.Choose -> row?.substringAfterLast('/')?.toIntOrNull()?.let(choose)
+            else -> monitor.act(action, row)
+          }
+        }
+      }
+    }
+  if (signingIn) SignInSheet(tracker) { signingIn = false }
   val asked by activity.asking.collectAsState()
   asked?.let { Ask(it, { activity.answer(false) }) { activity.answer(true) } }
   PageFrame(

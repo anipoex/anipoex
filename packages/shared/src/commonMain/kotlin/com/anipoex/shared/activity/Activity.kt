@@ -8,7 +8,7 @@ import com.anipoex.shared.sources.EngineLibraryScan
 import com.anipoex.shared.sources.EngineSources
 import com.anipoex.shared.sources.Scan
 import com.anipoex.shared.sync.SyncState
-import com.anipoex.shared.trackers.TrackerState
+import com.anipoex.shared.trackers.SiteState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -54,7 +54,7 @@ internal class EngineActivity(
   private val scans: StateFlow<Map<Int, Scan>>,
   private val queue: DownloadQueue,
   library: StateFlow<LibraryState>,
-  tracker: StateFlow<TrackerState>,
+  tracker: StateFlow<SiteState>,
   sync: StateFlow<SyncState>,
   named: (manga: Int) -> Named?,
   /** A change for AniList, or the one for the other site. */

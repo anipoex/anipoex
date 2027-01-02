@@ -2,6 +2,7 @@ package com.anipoex.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,6 +47,7 @@ import com.anipoex.shared.detail.Details
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.LibraryState
+import com.anipoex.shared.trackers.Tracker
 import com.anipoex.shared.tracking.TrackingField
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.ui.library.GUTTER
@@ -58,6 +61,14 @@ import com.anipoex.ui.resources.more_vert
 import com.anipoex.ui.resources.star
 import com.anipoex.ui.shell.AdaptiveSheet
 import com.anipoex.ui.shell.Ask
+import com.anipoex.ui.trackers.AskLink
+import com.anipoex.ui.trackers.LinkActions
+import com.anipoex.ui.trackers.LinkRow
+import com.anipoex.ui.trackers.SeriesPicker
+import com.anipoex.ui.trackers.SignInForm
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -66,6 +77,7 @@ import org.jetbrains.compose.resources.painterResource
 internal fun TrackingSheet(
   library: Library,
   details: Details,
+  tracker: Tracker,
   manga: MangaDetail,
   onDismiss: () -> Unit,
 ) {
@@ -77,24 +89,72 @@ internal fun TrackingSheet(
   var problem by remember { mutableStateOf<String?>(null) }
   LaunchedEffect(library) { library.problems.collect { problem = it } }
 
-  val back = { editing = null }
+  val site by tracker.state.collectAsState()
+  val search by tracker.search.collectAsState()
+  val choice by tracker.choice.collectAsState()
+  var signingIn by remember { mutableStateOf(false) }
+  var said by remember { mutableStateOf<String?>(null) }
+  LaunchedEffect(tracker) {
+    tracker.linked.collectLatest {
+      said = it
+      delay(4.seconds)
+      said = null
+    }
+  }
+  DisposableEffect(tracker) {
+    onDispose {
+      tracker.closeSearch()
+      tracker.closeChoice()
+    }
+  }
+
+  val back = {
+    editing = null
+    signingIn = false
+    tracker.closeSearch()
+    tracker.closeChoice()
+  }
   fun save(next: TrackingForm) {
     problem = null
     library.save(manga.id, form, next)
     back()
   }
 
+  choice?.question?.let { AskLink(it, tracker::closeChoice, tracker::keep) }
   AdaptiveSheet(onDismiss) { close ->
     NavigationBackHandler(
       rememberNavigationEventState(NavigationEventInfo.None),
-      isBackEnabled = editing != null,
+      isBackEnabled = editing != null || signingIn || search != null,
       onBackCompleted = back,
     )
+    val open = search
+    if (signingIn) return@AdaptiveSheet SignInForm(tracker, back)
+    if (open != null) return@AdaptiveSheet SeriesPicker(tracker, open, choice, back)
     when (editing) {
       null ->
-        Overview(manga.title, form, state, problem, removable = tracked != null, onEdit = { editing = it }) {
-          library.remove(manga.id)
-          close()
+        Overview(
+          manga.title,
+          form,
+          state,
+          problem,
+          removable = tracked != null,
+          note = tracker.removalNote(setOf(manga.id)),
+          onEdit = { editing = it },
+          onRemove = {
+            library.remove(manga.id)
+            close()
+          },
+        ) {
+          val actions =
+            LinkActions(
+              signIn = { signingIn = true },
+              choose = { tracker.choose(manga.id, manga.title) },
+              send = { tracker.sendNow(manga.id) },
+              change = { tracker.openSearch(manga.id, manga.title) },
+              unlink = { tracker.unlink(manga.id, it) },
+            )
+          val top = Modifier.padding(top = 12.dp)
+          LinkRow(site, manga.id, tracked != null, choice?.note ?: said, choice?.failed == true, actions, top)
         }
       TrackingField.Status -> StatusField(form, manga, details, back, ::save)
       TrackingField.Progress -> ProgressField(form, manga, details, back, ::save)
@@ -108,17 +168,19 @@ internal fun TrackingSheet(
 
 /** The entry's fields as a connected group, under the title and its menu. */
 @Composable
-private fun Overview(
+private fun ColumnScope.Overview(
   title: String,
   form: TrackingForm,
   state: LibraryState,
   problem: String?,
   removable: Boolean,
+  note: String?,
   onEdit: (TrackingField) -> Unit,
   onRemove: () -> Unit,
+  below: @Composable () -> Unit,
 ) {
   val none = "–"
-  SheetTitle(title) { MoreActions(removable, onRemove) }
+  SheetTitle(title) { MoreActions(removable, note, onRemove) }
   Column(
     Modifier.verticalScroll(rememberScrollState()).padding(start = GUTTER, end = GUTTER, bottom = GUTTER),
     Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -145,6 +207,7 @@ private fun Overview(
         onEdit(TrackingField.Lists)
       }
     }
+    below()
     problem?.let {
       Text(
         it,
@@ -197,7 +260,7 @@ private fun RowScope.Cell(
 }
 
 @Composable
-private fun MoreActions(removable: Boolean, onRemove: () -> Unit) {
+private fun MoreActions(removable: Boolean, note: String?, onRemove: () -> Unit) {
   var open by remember { mutableStateOf(false) }
   var asking by remember { mutableStateOf(false) }
   IconButton({ open = true }) {
@@ -217,11 +280,13 @@ private fun MoreActions(removable: Boolean, onRemove: () -> Unit) {
       }
     }
   }
-  if (asking)
-    Ask(Confirm("Remove from list?", "This action cannot be undone.", "Remove", "Cancel"), { asking = false }) {
+  if (asking) {
+    val text = listOfNotNull("This action cannot be undone.", note).joinToString(" ")
+    Ask(Confirm("Remove from list?", text, "Remove", "Cancel"), { asking = false }) {
       asking = false
       onRemove()
     }
+  }
 }
 
 @Composable

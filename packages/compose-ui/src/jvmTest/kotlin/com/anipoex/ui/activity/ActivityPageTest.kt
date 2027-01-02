@@ -18,12 +18,14 @@ import com.anipoex.shared.activity.ActivityFigure
 import com.anipoex.shared.activity.StatusKind
 import com.anipoex.shared.community.Confirm
 import com.anipoex.shared.sources.SourceStep
+import com.anipoex.ui.trackers.FakeTracker
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class ActivityPageTest {
   private val activity = FakeActivity()
+  private val tracker = FakeTracker()
   private val opened = mutableListOf<Any>()
 
   private val running =
@@ -40,7 +42,11 @@ class ActivityPageTest {
   private fun page(state: ActivityState, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
     activity.state.value = state
     setContent {
-      ActivityPage(activity, { opened += "scan" }, { opened += it }, { opened += "sync" }) { opened += "back" }
+      ActivityPage(
+        activity, tracker, { opened += "scan" }, { opened += it }, { opened += "choose $it" }, { opened += "sync" },
+      ) {
+        opened += "back"
+      }
     }
     waitForIdle()
     check()
@@ -169,5 +175,23 @@ class ActivityPageTest {
     waitForIdle()
     tap("Discard")
     assertEquals(listOf("answer true"), activity.asked)
+  }
+
+  @Test
+  fun aChangeForTheOtherSiteLeadsToWhatSendsIt() {
+    fun row(manga: Int, action: ActivityAction) =
+      ActivityRow("send/mangaupdates/$manga", "Manga $manga", "Line", manga, problem = true, actions = listOf(action))
+    val rows = listOf(row(3, ActivityAction.Choose), row(4, ActivityAction.SignIn), row(5, ActivityAction.Send))
+    page(groups(ActivityGroup(ActivitySection.Unsent, "Not sent", rows))) {
+      actions("Manga 3")
+      tap("Choose")
+      assertEquals(listOf<Any>("choose 3"), opened)
+      actions("Manga 5")
+      tap("Retry")
+      assertEquals(listOf("Send send/mangaupdates/5"), activity.asked)
+      actions("Manga 4")
+      tap("Sign in")
+      onNodeWithText("Sign in to MangaUpdates").assertExists()
+    }
   }
 }

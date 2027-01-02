@@ -20,8 +20,8 @@ import com.anipoex.shared.sync.SyncAccount
 import com.anipoex.shared.sync.SyncState
 import com.anipoex.shared.trackers.Send
 import com.anipoex.shared.trackers.SiteAccount
+import com.anipoex.shared.trackers.SiteState
 import com.anipoex.shared.trackers.SiteUser
-import com.anipoex.shared.trackers.TrackerState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -39,7 +39,7 @@ class ActivityActionsTest : SourcesSetup() {
   private val gate = CompletableDeferred<Unit>()
   private val library = MutableStateFlow(LibraryState())
   private val sync = MutableStateFlow(SyncState())
-  private val tracker = MutableStateFlow(TrackerState())
+  private val tracker = MutableStateFlow(SiteState())
   private val seen = MutableStateFlow<Boolean?>(null)
   private val did = mutableListOf<String>()
   private var looks = 0
@@ -189,7 +189,7 @@ class ActivityActionsTest : SourcesSetup() {
   fun theOtherSitesWaitCountsOnlyWhenItCantGoOut() = runTest {
     setUp()
     val account = SiteAccount.State(SiteUser("Reader", 7), "mu-1")
-    tracker.value = TrackerState(account, waiting = mapOf(1 to Send(1, "9"), 2 to Send(2, "8", error = "no")))
+    tracker.value = SiteState(account, waiting = mapOf(1 to Send(1, "9"), 2 to Send(2, "8", error = "no")))
     activity.badge.first { it == 1 }
     seen.value = false
     activity.badge.first { it == 2 }

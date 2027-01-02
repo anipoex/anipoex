@@ -18,8 +18,8 @@ import com.anipoex.shared.sync.SyncState
 import com.anipoex.shared.trackers.DIFFERS
 import com.anipoex.shared.trackers.Send
 import com.anipoex.shared.trackers.SiteAccount
+import com.anipoex.shared.trackers.SiteState
 import com.anipoex.shared.trackers.SiteUser
-import com.anipoex.shared.trackers.TrackerState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -196,7 +196,7 @@ class ActivityTest {
   }
 
   private fun site(vararg waiting: Pair<Int, Send>, token: String? = "mu-1") =
-    TrackerState(SiteAccount.State(SiteUser("Reader", 7), token), waiting = mapOf(*waiting))
+    SiteState(SiteAccount.State(SiteUser("Reader", 7), token), waiting = mapOf(*waiting))
 
   @Test
   fun whatWaitsForTheOtherSiteHasItsOwnRows() {
@@ -218,7 +218,7 @@ class ActivityTest {
 
   @Test
   fun whatCantGoThereSaysWhatSendsIt() {
-    fun rows(tracker: TrackerState) =
+    fun rows(tracker: SiteState) =
       Underway(tracker = tracker).show().rows(ActivitySection.Unsent).map { it.line to it.actions }
     assertEquals(
       listOf(

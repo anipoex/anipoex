@@ -1,6 +1,7 @@
 package com.anipoex.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,26 +26,30 @@ import androidx.compose.ui.unit.dp
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.Waiting
+import com.anipoex.shared.trackers.Tracker
+import com.anipoex.shared.trackers.TrackerLogos
 import com.anipoex.shared.tracking.ScoreScale
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.ui.library.GUTTER
 import com.anipoex.ui.library.WavyProgress
+import com.anipoex.ui.trackers.Logos
 
 /** Sums the entry up, or invites one. */
 @Composable
-internal fun Tracking(library: Library, manga: MangaDetail, onEdit: () -> Unit) {
+internal fun Tracking(library: Library, tracker: Tracker, manga: MangaDetail, onEdit: () -> Unit) {
   val state by library.state.collectAsState()
+  val site by tracker.state.collectAsState()
   val form = remember(manga.id, state.revision) { library.tracking(manga.id) }
 
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     if (form == null) Button(onEdit, Modifier.fillMaxWidth()) { Text("Add to list") }
-    else Card(form, manga.total, state.scale, onEdit)
+    else Card(form, manga.total, state.scale, site.logos(manga.id, state.waiting), onEdit)
     state.waiting.find { it.manga == manga.id }?.let { WaitingNote(it, library) }
   }
 }
 
 @Composable
-private fun Card(form: TrackingForm, total: Int?, scale: ScoreScale?, onClick: () -> Unit) {
+private fun Card(form: TrackingForm, total: Int?, scale: ScoreScale?, logos: TrackerLogos, onClick: () -> Unit) {
   Surface(
     onClick,
     Modifier.fillMaxWidth().semantics { role = Role.Button },
@@ -52,12 +57,16 @@ private fun Card(form: TrackingForm, total: Int?, scale: ScoreScale?, onClick: (
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
   ) {
     Column(Modifier.padding(GUTTER), Arrangement.spacedBy(12.dp)) {
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(form.status?.label.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        if (total == null) Logos(logos)
         Text(if (total == null) "${form.progress}" else "${form.progress}/$total", style = MaterialTheme.typography.titleMedium)
       }
       total?.let {
-        WavyProgress((form.progress.toFloat() / it).coerceAtMost(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+          Box(Modifier.weight(1f)) { WavyProgress((form.progress.toFloat() / it).coerceAtMost(1f)) }
+          Logos(logos)
+        }
       }
       if (scale != null && form.score > 0)
         Text(

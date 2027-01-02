@@ -1,6 +1,7 @@
 package com.anipoex.shared.trackers
 
 import com.anipoex.shared.library.Waiting
+import com.anipoex.shared.sources.Tone
 import com.anipoex.shared.trackers.TrackerAction.Change
 import com.anipoex.shared.trackers.TrackerAction.Choose
 import com.anipoex.shared.trackers.TrackerAction.Open
@@ -15,14 +16,14 @@ private const val NOW = 1_000_000_000L
 
 class TrackerRowTest {
   private val reader = SiteUser("Reader", 7)
-  private val linked = TrackerState(SiteAccount.State(reader, "mu-1"), series = mapOf(1 to "9"))
+  private val linked = SiteState(SiteAccount.State(reader, "mu-1"), series = mapOf(1 to "9"))
   private val unlinked = linked.copy(series = emptyMap())
   private val expired = linked.copy(account = SiteAccount.State(reader))
   private val signedOut = linked.copy(account = SiteAccount.State())
 
-  private fun TrackerState.waiting(error: String? = null) = copy(waiting = mapOf(1 to Send(1, "9", error = error)))
+  private fun SiteState.waiting(error: String? = null) = copy(waiting = mapOf(1 to Send(1, "9", error = error)))
 
-  private fun TrackerState.says(listed: Boolean = true) = row(1, listed, NOW)?.text
+  private fun SiteState.says(listed: Boolean = true) = row(1, listed, NOW)?.text
 
   @Test
   fun eachStateHasItsText() {
@@ -54,16 +55,16 @@ class TrackerRowTest {
 
   @Test
   fun onlyWhatWaitsForTheUserIsColored() {
-    fun TrackerState.tone() = row(1, true, NOW)?.kind?.tone
-    assertEquals(TrackerTone.Warning, linked.waiting(DIFFERS).tone())
-    assertEquals(TrackerTone.Error, linked.waiting("no").tone())
-    assertEquals(TrackerTone.Error, expired.tone())
-    for (quiet in listOf(linked, linked.waiting(), unlinked, signedOut)) assertEquals(TrackerTone.None, quiet.tone())
+    fun SiteState.tone() = row(1, true, NOW)?.kind?.tone
+    assertEquals(Tone.Warning, linked.waiting(DIFFERS).tone())
+    assertEquals(Tone.Bad, linked.waiting("no").tone())
+    assertEquals(Tone.Bad, expired.tone())
+    for (quiet in listOf(linked, linked.waiting(), unlinked, signedOut)) assertEquals(Tone.Neutral, quiet.tone())
   }
 
   @Test
   fun itsMenuHasWhatItCanDo() {
-    fun TrackerState.actions(listed: Boolean = true) = row(1, listed, NOW)?.actions
+    fun SiteState.actions(listed: Boolean = true) = row(1, listed, NOW)?.actions
     assertEquals(listOf(SendNow, Open, Change, Unlink), linked.actions())
     assertEquals(listOf(Open, Change, Unlink), linked.actions(listed = false))
     assertEquals(listOf(Open, Change, Unlink), linked.copy(sending = setOf(1)).actions())
@@ -86,7 +87,7 @@ class TrackerRowTest {
     val base = "Tracked on AniList and MangaUpdates"
     val waits = listOf(Waiting(1, "Example", refused = false))
     val refused = listOf(Waiting(1, "Example", refused = true))
-    fun TrackerState.label(waiting: List<Waiting> = emptyList()) = logos(1, waiting).label
+    fun SiteState.label(waiting: List<Waiting> = emptyList()) = logos(1, waiting).label
     assertEquals("Tracked on AniList", unlinked.label())
     assertEquals(base, linked.label())
     assertEquals("$base, MangaUpdates waiting to send", linked.waiting().label())
@@ -102,9 +103,9 @@ class TrackerRowTest {
 
   @Test
   fun aLogoIsMarkedOnlyWithSomethingToTell() {
-    assertEquals(TrackerTone.None, linked.logos(1, emptyList()).site?.mark)
-    assertEquals(TrackerTone.Warning, linked.waiting().logos(1, emptyList()).site?.mark)
-    assertEquals(TrackerTone.Error, expired.logos(1, emptyList()).site?.mark)
+    assertEquals(Tone.Neutral, linked.logos(1, emptyList()).site?.mark)
+    assertEquals(Tone.Warning, linked.waiting().logos(1, emptyList()).site?.mark)
+    assertEquals(Tone.Bad, expired.logos(1, emptyList()).site?.mark)
     assertNull(unlinked.logos(1, emptyList()).site)
   }
 

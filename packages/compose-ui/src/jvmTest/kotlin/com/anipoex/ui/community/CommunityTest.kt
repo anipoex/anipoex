@@ -12,13 +12,13 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.community.Band
@@ -31,15 +31,16 @@ import com.anipoex.shared.community.ThreadSort
 import com.anipoex.shared.detail.MangaDetail
 import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.tracking.ListStatus
-import com.anipoex.ui.downloads.FakeDownloads
-import com.anipoex.ui.detail.FakeSources
 import com.anipoex.ui.detail.DetailModel
 import com.anipoex.ui.detail.DetailPane
+import com.anipoex.ui.detail.FakeSources
 import com.anipoex.ui.detail.OneManga
 import com.anipoex.ui.detail.OnePage
-import kotlin.math.abs
+import com.anipoex.ui.downloads.FakeDownloads
 import com.anipoex.ui.home.FakeSequels
 import com.anipoex.ui.reader.FakeReader
+import com.anipoex.ui.trackers.FakeTracker
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -69,6 +70,7 @@ class CommunityTest {
         FakeReader(),
         FakeDownloads(),
         FakeSequels(),
+        FakeTracker(),
       ) { _, _ -> }
     val handler =
       object : UriHandler {

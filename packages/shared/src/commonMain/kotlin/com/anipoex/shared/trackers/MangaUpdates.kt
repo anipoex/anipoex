@@ -12,7 +12,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
-internal const val SITE = "MangaUpdates"
+const val SITE = "MangaUpdates"
 
 private const val PER_PAGE = 25
 

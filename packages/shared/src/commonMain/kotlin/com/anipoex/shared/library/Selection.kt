@@ -42,10 +42,11 @@ data class PickedList(val name: String, val held: Held)
 data class Picked(val count: Int, val status: ListStatus?, val lists: List<PickedList>)
 
 /** Asked before removing [count] manga at once. */
-fun leavingLibrary(count: Int) =
+/** [note] is what else goes, if anything. */
+fun leavingLibrary(count: Int, note: String? = null) =
   Confirm(
     "Remove $count manga from your list?",
-    "Their progress, score and dates on AniList go too.",
+    listOfNotNull("Their progress, score and dates on AniList go too.", note).joinToString(" "),
     confirm = "Remove",
     cancel = "Cancel",
     destructive = true,

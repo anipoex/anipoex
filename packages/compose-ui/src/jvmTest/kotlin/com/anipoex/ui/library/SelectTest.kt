@@ -23,8 +23,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -44,10 +44,11 @@ import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.session.Viewer
 import com.anipoex.shared.sources.Said
-import com.anipoex.ui.downloads.FakeDownloads
 import com.anipoex.ui.Problems
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.community.FakeOpenThread
+import com.anipoex.ui.downloads.FakeDownloads
+import com.anipoex.ui.trackers.FakeTracker
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -61,6 +62,7 @@ class SelectTest {
 
   private val scan = FakeScan()
   private val downloads = FakeDownloads()
+  private val tracker = FakeTracker()
   private val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 1)
   private val system = DirectNavigationEventInput()
   private val owner =
@@ -72,7 +74,7 @@ class SelectTest {
 
   private fun app(count: Int = 12, check: ComposeUiTest.(FakeLibrary) -> Unit) = runComposeUiTest {
     val library = FakeLibrary(count)
-    val model = LibraryModel(library, SavedListOptions(NoMemory()), scan, downloads, shortcuts) {}
+    val model = LibraryModel(library, SavedListOptions(NoMemory()), scan, downloads, tracker, shortcuts) {}
     setContent {
       Box(Modifier.requiredSize(panes.width.dp, 800.dp)) {
         CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {

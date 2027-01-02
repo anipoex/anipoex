@@ -81,6 +81,7 @@ import com.anipoex.shared.reader.Reader
 import com.anipoex.shared.reader.Resume
 import com.anipoex.shared.sources.SeasonPart
 import com.anipoex.shared.sources.Sources
+import com.anipoex.shared.trackers.Tracker
 import com.anipoex.ui.community.FiguresSheet
 import com.anipoex.ui.community.NewThreadSheet
 import com.anipoex.ui.community.ThreadSheet
@@ -126,10 +127,14 @@ internal class DetailModel(
   val reader: Reader,
   val downloads: Downloads,
   val sequels: Sequels,
+  val tracker: Tracker,
   /** Tells what was done, with a way to undo it. */
   val tell: (what: String, undo: () -> Unit) -> Unit,
 ) {
   val messages = Messages()
+
+  /** The manga whose tracking sheet opens with its page. */
+  var editing by mutableStateOf<Int?>(null)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -216,13 +221,18 @@ private fun Page(model: DetailModel, state: DetailState, manga: MangaDetail, pan
       model.openThread.open(it)
     }
   ThreadSheet(model.openThread)
-  if (tracking) TrackingSheet(model.library, model.details, manga) { tracking = false }
+  LaunchedEffect(model.editing) {
+    if (model.editing != manga.id) return@LaunchedEffect
+    tracking = true
+    model.editing = null
+  }
+  if (tracking) TrackingSheet(model.library, model.details, model.tracker, manga) { tracking = false }
   if (figures) manga.community?.let { FiguresSheet(it) { figures = false } }
 
   val facts: @Composable () -> Unit = {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
       Header(manga, manga.community?.let { { figures = true } })
-      Tracking(model.library, manga) { tracking = true }
+      Tracking(model.library, model.tracker, manga) { tracking = true }
       if (sequels.manga == manga.id) {
         sequels.card?.let { card ->
           SequelCard(

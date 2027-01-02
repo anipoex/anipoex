@@ -70,6 +70,7 @@ import com.anipoex.ui.community.FakeReviews
 import com.anipoex.ui.community.FakeThreads
 import com.anipoex.ui.home.FakeSequels
 import com.anipoex.ui.reader.FakeReader
+import com.anipoex.ui.trackers.FakeTracker
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -184,6 +185,7 @@ class DetailPaneTest {
   private val threads = FakeThreads()
 
   private val sequels = FakeSequels()
+  private val tracker = FakeTracker()
   private val told = mutableListOf<Pair<String, () -> Unit>>()
 
   private fun model(library: OneManga) =
@@ -197,6 +199,7 @@ class DetailPaneTest {
       FakeReader(),
       FakeDownloads(),
       sequels,
+      tracker,
     ) { it, undo ->
       told += it to undo
     }
@@ -254,6 +257,27 @@ class DetailPaneTest {
       waitForIdle()
       assertTrue(light() >= open, "step $it")
     }
+  }
+
+  @Test
+  fun aPageAskedForWithItsSheetOpensItOnce() = runComposeUiTest {
+    val model = model(OneManga(reading)).apply { editing = 1 }
+    setContent {
+      Box(Modifier.requiredSize(412.dp, 700.dp)) { DetailPane(model, Panes(412, compact = true, manga = 1), 1) {} }
+    }
+    waitForIdle()
+    onNodeWithText("Custom lists").assertIsDisplayed()
+    assertNull(model.editing)
+  }
+
+  @Test
+  fun removingSaysItLeavesTheOtherSiteToo() = app(OneManga(reading)) {
+    tracker.note = "It also leaves your other list."
+    tap("12/40")
+    onNodeWithContentDescription("More actions").performClick()
+    waitForIdle()
+    tap("Remove from list")
+    onNodeWithText("This action cannot be undone. It also leaves your other list.").assertIsDisplayed()
   }
 
   @Test

@@ -57,12 +57,13 @@ import com.anipoex.shared.library.TitlePosition
 import com.anipoex.shared.library.Tri
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.session.Viewer
+import com.anipoex.shared.sources.ScanProgress
 import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.TrackingForm
-import com.anipoex.shared.sources.ScanProgress
-import com.anipoex.ui.downloads.FakeDownloads
 import com.anipoex.ui.Shortcut
+import com.anipoex.ui.downloads.FakeDownloads
+import com.anipoex.ui.trackers.FakeTracker
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -180,7 +181,7 @@ class LibraryPaneTest {
 
   private fun app(library: FakeLibrary = FakeLibrary(2_000), check: ComposeUiTest.(FakeLibrary) -> Unit) =
     runComposeUiTest {
-      val model = LibraryModel(library, options, scan, FakeDownloads(), shortcuts) {}
+      val model = LibraryModel(library, options, scan, FakeDownloads(), FakeTracker(), shortcuts) {}
       setContent {
         Box(Modifier.requiredSize(panes.width.dp, 800.dp)) { LibraryPane(model, session, panes) { panes = it } }
       }
@@ -286,7 +287,7 @@ class LibraryPaneTest {
   @Test
   fun anotherAccountStartsAfresh() = runComposeUiTest {
     val library = FakeLibrary(30)
-    val model = LibraryModel(library, options, scan, FakeDownloads(), shortcuts) {}
+    val model = LibraryModel(library, options, scan, FakeDownloads(), FakeTracker(), shortcuts) {}
     var away by mutableStateOf(false)
     setContent {
       val kept = rememberSaveableStateHolder()
@@ -391,7 +392,7 @@ class LibraryPaneTest {
   @Test
   fun signingOutForgetsThePages() = runComposeUiTest {
     val library = FakeLibrary(3)
-    val model = LibraryModel(library, options, scan, FakeDownloads(), shortcuts) {}
+    val model = LibraryModel(library, options, scan, FakeDownloads(), FakeTracker(), shortcuts) {}
     model.pages["CURRENT"] = MangaPage(emptyList(), emptyList(), library.manga)
     setContent { ForgetPages(model) }
     waitForIdle()

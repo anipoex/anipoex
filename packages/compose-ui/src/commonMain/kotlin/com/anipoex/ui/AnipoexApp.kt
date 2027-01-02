@@ -103,7 +103,8 @@ fun AnipoexApp(
   val library = remember(anipoex) {
     anipoex.run {
       LibraryModel(
-        this.library, listOptions, libraryScan, downloads, asked, { openActivity(ActivityFilter.Scans) }, openSignIn,
+        this.library, listOptions, libraryScan, downloads, tracker, asked, { openActivity(ActivityFilter.Scans) },
+        openSignIn,
       )
     }
   }
@@ -122,6 +123,7 @@ fun AnipoexApp(
         reader,
         downloads,
         sequels,
+        tracker,
         search::tell,
       )
     }
@@ -213,7 +215,8 @@ fun AnipoexApp(
             },
             extensions = { ExtensionsPage(extensions) },
             settings = { compact ->
-              SettingsPane(anipoex, asked, openSignIn, place, { place = it }) { manga, onOpen ->
+              val choose = { manga: Int -> detail.editing = manga }
+              SettingsPane(anipoex, asked, openSignIn, place, { place = it }, choose) { manga, onOpen ->
                 MangaOver(manga, compact, onOpen) { panes, open, onChange -> DetailPane(detail, panes, open, onChange) }
               }
             },

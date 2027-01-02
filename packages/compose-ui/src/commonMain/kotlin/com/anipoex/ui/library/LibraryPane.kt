@@ -72,8 +72,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.downloads.Downloads
+import com.anipoex.shared.layout.Panes
 import com.anipoex.shared.library.Library
 import com.anipoex.shared.library.LibraryState
 import com.anipoex.shared.library.MangaList
@@ -81,6 +81,7 @@ import com.anipoex.shared.library.SavedListOptions
 import com.anipoex.shared.library.Selection
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.sources.LibraryScan
+import com.anipoex.shared.trackers.Tracker
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.ui.Shortcut
 import com.anipoex.ui.resources.Res
@@ -119,6 +120,7 @@ internal class LibraryModel(
   val options: SavedListOptions,
   val scan: LibraryScan,
   val downloads: Downloads,
+  val tracker: Tracker,
   val shortcuts: Flow<Shortcut>,
   /** What the scans are doing, on its own page. */
   val openActivity: () -> Unit = {},
@@ -316,6 +318,7 @@ private fun Lists(model: LibraryModel, state: LibraryState, panes: Panes, onChan
         model.library,
         model.scan,
         model.downloads,
+        model.tracker,
         model.selection.picked,
         state.revision,
         { managing = true },
