@@ -2,22 +2,12 @@ package com.anipoex.shared.reader
 
 import com.anipoex.shared.Saved
 import com.anipoex.shared.sources.isRead
-import com.anipoex.shared.sync.SyncTable
-import com.anipoex.shared.sync.changed
+import com.anipoex.shared.sync.SavedTable
 import kotlin.time.Clock
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.encodeToJsonElement
 
 // The Expo app's name and shape.
 private const val KEY = "reading-positions"
-
-// An old record can have an empty offset.
-private val lenient = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
 /** How far down its last page a manga on no list counts as read. */
 private const val END = 0.9
@@ -51,12 +41,9 @@ internal data class Position(
 
 /** One for each manga, until its chapter is read. By the manga's key: AniList's id, or the Expo app's own. */
 internal class Positions(
-  private val saved: Saved,
+  saved: Saved,
   private val clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },
-) : SyncTable<Position> {
-  override val name = KEY
-  override val changes = MutableStateFlow(stored())
-
+) : SavedTable<Position>(saved, KEY, Position.serializer()) {
   operator fun get(manga: Int) = changes.value["$manga"]
 
   fun keep(manga: Int, position: Position) {
@@ -73,35 +60,4 @@ internal class Positions(
     put { it - "$manga" }
     return before
   }
-
-  private fun put(change: (Map<String, Position>) -> Map<String, Position>) =
-    saved.write(KEY, lenient.encodeToString(changes.updateAndGet(change)))
-
-  private fun stored(): Map<String, Position> =
-    try {
-      val all = saved.read(KEY)?.let { lenient.decodeFromString<Map<String, JsonElement>>(it) }.orEmpty()
-      all.mapNotNull { (key, value) -> decode(value)?.let { key to it } }.toMap()
-    } catch (_: IllegalArgumentException) {
-      emptyMap()
-    }
-
-  override suspend fun read() = changes.value
-
-  override suspend fun write(seen: Map<String, Position>, changes: Map<String, Position?>): Set<String> {
-    var taken = emptyMap<String, Position?>()
-    put { now ->
-      taken = changes.filterKeys { now[it] == seen[it] }
-      now.changed(taken)
-    }
-    return taken.keys
-  }
-
-  override fun encode(value: Position) = lenient.encodeToJsonElement(value)
-
-  override fun decode(json: JsonElement): Position? =
-    try {
-      lenient.decodeFromJsonElement<Position>(json)
-    } catch (_: IllegalArgumentException) {
-      null
-    }
 }
