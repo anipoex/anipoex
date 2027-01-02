@@ -56,10 +56,12 @@ Two stores:
 
 ## In the native apps
 
-The detail's card, the row that brings the hidden ones back and Home's *New seasons* are the same.
-The marks are too, and sync with the earlier apps' in both directions. What differs:
+The detail's card, the row that brings the hidden ones back, Home's *New seasons* and the notice
+of a scan are the same. The marks are too, and sync with the earlier apps' in both directions.
+What differs:
 
-- No notice yet, and no scan asks for a detail: Home asks for a few itself
+- Home and each scan on screen ask for up to three missing details
   ([Prequels](../operations/prequels.md)), so the *asked* store isn't kept.
+- Windows shows no notice of a new season.
 - Opening a sequel from the card replaces the open manga: the way back is to the page it was
   opened from, not to the manga before.

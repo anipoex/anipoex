@@ -43,7 +43,14 @@ The native apps keep them in one JSON file with every manga's, so a scan writes 
 seconds and once more as it ends: an app killed midway loses at most that. They scan one manga from
 its source sheet or its card, 3 sources at once, and all of Reading or a selection with the rules
 above. Their Activity retries a skipped source, reorders the queue and stops a manga or one of its sources.
-On a phone or tablet nothing keeps the scan running once the app is in the background. When a source fails and the device has no connection, the scan stops there, says so once and
+
+Off screen, a scan goes on. Android keeps it with a notification that shows its progress and a
+Stop button, up to 6 hours a day since Android 15. An iPhone or iPad shows it in a Live Activity and gives it
+about half a minute, or as long as it lets a task the user started run since iOS 26; then the
+Live Activity says it paused, and the scan goes on when the app is opened. Mac and Windows don't
+limit it, and show its progress on the app's icon.
+
+When a source fails and the device has no connection, the scan stops there, says so once and
 writes nothing for that source.
 
 `key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so

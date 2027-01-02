@@ -41,3 +41,12 @@ device that can't notify (the desktop app) must not move a phone's.
 
 `key` is the [manga key](../concepts/manga-key.md): an AniList manga's is its id, so
 records stored before keys read unchanged.
+
+## In the native apps
+
+The same rules, key and shape, and never synced. Android, iPhone, iPad and Mac show a notification per manga, at most the 20 with the
+newest chapters of a scan. A tap opens the manga, and opening its page takes the notification
+away. A scan of one manga notifies only while the app is off screen: on screen, its card
+already says it. Windows has no notification per manga, only how a scan or the downloads ended
+while the window was behind. Where the system denies them, a scan moves the seen reach all the
+same.

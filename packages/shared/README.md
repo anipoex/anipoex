@@ -32,12 +32,13 @@ Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt
 | `sources` | Where a manga is read from: finds it in one source or scans them all, numbers the chapters as AniList does, even on a page that counts on from an earlier season, and keeps them. Also searches a title you type and remembers the page you choose. From that come which source is ahead, which are left out, the one picked for you and the new chapters your library shows. |
 | `reader` | A chapter while it is read: its pages, the page each manga was left at, what reaching the end saves and which chapter comes next. Also what the Continue button opens, and where each page sits in the strip on Apple. |
 | `downloads` | The chapters kept to read without a connection: the queue that fetches them, where their files live and the move from one place to another, and which ones each menu would take. |
-| `activity` | All that runs or waits, from the scans, the downloads, the changes not sent and the syncs, in one list with what can be done to each. It keeps nothing: it reads the others and passes on what you ask. |
+| `activity` | All that runs or waits, from the scans, the downloads, the changes not sent and the syncs, in one list with what can be done to each. It keeps nothing: it reads the others and passes on what you ask. Also what each system shows of the work that goes on outside the app. |
+| `notices` | What a scan found that is news to you, as the notifications each system shows, and the page one opens when it is pressed. |
 | `settings` | The pages of Settings, and in a few words what each is set to. Also the theme, and when opening the app asks for your list again. |
 | `extensions` | The repositories you trust, what they list and what is installed, with the changes on their way. Also asks the extension engine for sources, manga, chapters and pages: each app hands over its own engine, as each system runs it its own way. |
 | `sync` | Carries your settings, sources, scans and extensions to your other devices through a private GitHub gist, a synced folder or both. Remembers when each thing changed here, so the newest change wins, and connects to GitHub with a code. |
 
-The few files beside `App.kt` are what several folders need. How long ago something was is always `timeAgo`: "5m" in a row of figures, "5m ago" in a sentence and "5 minutes ago" for a screen reader.
+The few files beside `App.kt` are what several folders need, such as `Connection`, which knows whether AniList can be reached and says when that changes. How long ago something was is always `timeAgo`: "5m" in a row of figures, "5m ago" in a sentence and "5 minutes ago" for a screen reader.
 
 What a list entry, a status or a tracking rule *means* is in [okf/](../../okf/index.md).
 
@@ -84,7 +85,7 @@ sequenceDiagram
 | A question to AniList | A `.graphql` in `commonMain/graphql` and a function in `AniList.kt` that returns one of our types: the generated ones stay inside the package |
 | Files of the app, hashes or gzip | `commonMain`, with [Okio](https://square.github.io/okio/), which Apollo already brings |
 | The same small thing, with another API on each system | `expect` in `commonMain` and an `actual` per system: one in `javaMain` when Android and Windows can share it |
-| Something the app has to hand over: secure storage, a folder the user picked, the engine | An interface in `commonMain`, like `TokenStore`, `Saved` or `Engine` |
+| Something the app has to hand over: secure storage, a folder the user picked, the engine | An interface in `commonMain`, like `TokenStore`, `Saved`, `Engine` or `Notifier` |
 | A state Swift has to follow | A `watch` in `appleMain`, since Swift can't collect a flow |
 | Anything drawn | Not here |
 

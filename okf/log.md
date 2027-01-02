@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2027-01-02
+
+* **The native apps tell of new chapters and go on off screen**: a notification per manga and per new season a scan finds, from what each device had seen; scans and downloads that go on with the app off screen, for as long as each system lets them, with their progress outside it; and the notice of a lost connection. Updated [Seen reach](stores/seen-reach.md), [Next seasons](stores/next-seasons.md), [Source probes](stores/source-probes.md), [Downloads](stores/downloads.md), [Settings](stores/settings.md) and [Offline](concepts/offline.md).
+
 ## 2026-12-31
 
 * **The native apps have Stats and the rest of the settings**: the week or the month against the one before, the top genres and the last updates, from Home's streak or Settings; the theme and its palettes, which sync with the earlier apps; how often opening the app fetches the list; and the extensions' DNS, which only their engine keeps. Updated [Reading stats](stores/reading-stats.md), [Reading streak](metrics/reading-streak.md), [ReadingActivity](operations/reading-activity.md), [ReadingGenres](operations/reading-genres.md), [Theme](stores/theme.md), [Extension DNS](stores/extension-dns.md), [Settings](stores/settings.md) and [MangaList](operations/manga-list.md).

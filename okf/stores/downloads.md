@@ -90,7 +90,9 @@ keep their names and values. The queue, under its same key, is each app's own.
 
 What differs:
 
-- **No background time yet**: the queue goes on only while the system lets the app run.
+- **Off screen** the queue goes on with the same limits as a scan ([Source probes](source-probes.md)).
+  When the system takes its time back, the chapter under way returns to the queue, which goes on
+  by itself once the app is on screen. It isn't the user's pause, and isn't stored.
 - **The connection**: a page that fails with no connection sends its chapter back to the
   queue, which tries again every 15 seconds. With one, the first page
   that fails is asked again with fresh addresses; the next failure ends the chapter, with the
@@ -100,5 +102,5 @@ What differs:
   The device's own are always looked at.
 - **Read again** when the app comes to the front after 5 minutes.
 - **More than 50 chapters** at once, with *All*, are asked about.
-- The whole queue, chapter by chapter, comes with Activity: until then Settings shows it in
-  one line, with pause, resume, retry and cancel.
+- The whole queue, chapter by chapter, is in Activity; Settings shows it in one line, with pause,
+  resume, retry and cancel.

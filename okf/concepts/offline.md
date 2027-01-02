@@ -58,3 +58,12 @@ last time it was asked. Either failing makes it offline.
 
 Pending changes are sent (see [Pending entries](../stores/pending-progress.md)), the sync
 runs and downloads resume. Several returns in a row share one run.
+
+# In the native apps
+
+- **Online means AniList can be reached**: no system tells them without a permission or a library,
+  so they look every 15 seconds, while the app is on screen or a download waits. A source that
+  fails asks for a look at once.
+- **The notice** says the same, after the same 3 seconds, and its "View" opens Activity on what
+  waits to be sent. It doesn't say "offline" when a scan that stopped for it already did.
+- **When it returns**, the changes that wait are sent, the sync runs and the downloads go on.
