@@ -191,7 +191,10 @@ class Anipoex(
     if (inFront) downloadQueue.unsuspend()
   }
 
-  val connection = Connection(inFront, { library.state.value.waiting.count { !it.refused } }, scope)
+  val connection =
+    Connection(
+      inFront, { library.state.value.waiting.count { !it.refused } + tracker.state.value.toSend.size }, scope,
+    )
 
   private val sequelMarks = SequelMarks(saved)
 
@@ -304,9 +307,11 @@ class Anipoex(
     )
   val activity: ActivityMonitor =
     EngineActivity(
-      scans, engineSources, sourceStore.scans, downloadQueue, library.state, sync.state,
+      scans, engineSources, sourceStore.scans, downloadQueue, library.state, tracker.state, sync.state,
       ::named,
-      retry = { lists.retry(it) }, lists::discard, stored::act, scope, connection.online,
+      retry = { manga, onSite -> if (onSite) mangaUpdates.sender.retry(manga) else lists.retry(manga) },
+      discard = { manga, onSite -> if (onSite) sends.discard(manga) else lists.discard(manga) },
+      stored::act, scope, connection.online, connection.seen,
     )
   val ongoing =
     OngoingWork(

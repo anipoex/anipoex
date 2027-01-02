@@ -18,6 +18,10 @@ import com.anipoex.shared.sources.SourcesSetup
 import com.anipoex.shared.sources.found
 import com.anipoex.shared.sync.SyncAccount
 import com.anipoex.shared.sync.SyncState
+import com.anipoex.shared.trackers.Send
+import com.anipoex.shared.trackers.SiteAccount
+import com.anipoex.shared.trackers.SiteUser
+import com.anipoex.shared.trackers.TrackerState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -35,6 +39,8 @@ class ActivityActionsTest : SourcesSetup() {
   private val gate = CompletableDeferred<Unit>()
   private val library = MutableStateFlow(LibraryState())
   private val sync = MutableStateFlow(SyncState())
+  private val tracker = MutableStateFlow(TrackerState())
+  private val seen = MutableStateFlow<Boolean?>(null)
   private val did = mutableListOf<String>()
   private var looks = 0
   private lateinit var sources: EngineSources
@@ -54,9 +60,10 @@ class ActivityActionsTest : SourcesSetup() {
     queue.pauseAll()
     activity =
       EngineActivity(
-        scan, sources, kept.scans, queue, library, sync, { Named("Manga $it", null) },
-        retry = { did += "retry $it" }, discard = { did += "discard $it" }, downloads = { did += "$it" }, backgroundScope,
-        connection.online,
+        scan, sources, kept.scans, queue, library, tracker, sync, { Named("Manga $it", null) },
+        retry = { manga, onSite -> did += "retry $manga" + if (onSite) " there" else "" },
+        discard = { manga, onSite -> did += "discard $manga" + if (onSite) " there" else "" },
+        downloads = { did += "$it" }, backgroundScope, connection.online, seen,
       )
   }
 
@@ -164,6 +171,32 @@ class ActivityActionsTest : SourcesSetup() {
     assertEquals(2, activity.badge.value)
     sync.value = SyncState(account = SyncAccount("user", null, null), waiting = "2 pins · 1 setting")
     activity.badge.first { it == 3 }
+  }
+
+  @Test
+  fun aChangeForTheOtherSiteIsOnlyItsOwn() = runTest {
+    setUp()
+    activity.act(ActivityAction.Send, "send/mangaupdates/7")
+    activity.act(ActivityAction.Discard, "send/mangaupdates/7")
+    activity.answer(true)
+    assertEquals(listOf("retry 7 there", "discard 7 there"), did)
+    activity.act(ActivityAction.Discard, "send/7")
+    activity.answer(true)
+    assertEquals("discard 7", did.last())
+  }
+
+  @Test
+  fun theOtherSitesWaitCountsOnlyWhenItCantGoOut() = runTest {
+    setUp()
+    val account = SiteAccount.State(SiteUser("Reader", 7), "mu-1")
+    tracker.value = TrackerState(account, waiting = mapOf(1 to Send(1, "9"), 2 to Send(2, "8", error = "no")))
+    activity.badge.first { it == 1 }
+    seen.value = false
+    activity.badge.first { it == 2 }
+    seen.value = true
+    activity.badge.first { it == 1 }
+    tracker.value = tracker.value.copy(account = account.copy(token = null))
+    activity.badge.first { it == 2 }
   }
 
   @Test

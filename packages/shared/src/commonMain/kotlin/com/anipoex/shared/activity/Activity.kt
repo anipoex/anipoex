@@ -8,6 +8,7 @@ import com.anipoex.shared.sources.EngineLibraryScan
 import com.anipoex.shared.sources.EngineSources
 import com.anipoex.shared.sources.Scan
 import com.anipoex.shared.sync.SyncState
+import com.anipoex.shared.trackers.TrackerState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -53,24 +54,28 @@ internal class EngineActivity(
   private val scans: StateFlow<Map<Int, Scan>>,
   private val queue: DownloadQueue,
   library: StateFlow<LibraryState>,
+  tracker: StateFlow<TrackerState>,
   sync: StateFlow<SyncState>,
   named: (manga: Int) -> Named?,
-  private val retry: (manga: Int) -> Unit,
-  private val discard: (manga: Int) -> Unit,
+  /** A change for AniList, or the one for the other site. */
+  private val retry: (manga: Int, onSite: Boolean) -> Unit,
+  private val discard: (manga: Int, onSite: Boolean) -> Unit,
   /** For what asks first. */
   private val downloads: (DownloadAction) -> Unit,
   scope: CoroutineScope,
   online: Flow<Boolean>,
+  /** The last answer of [online], which asks for none. */
+  seen: StateFlow<Boolean?>,
 ) : ActivityMonitor {
   private val underway =
     combine(
       combine(scans, scan.run, scan.state.map { it != null }.distinctUntilChanged(), ::Triple),
       combine(queue.state, queue.progress, ::Pair),
-      library.map { it.waiting }.distinctUntilChanged(),
+      combine(library.map { it.waiting }.distinctUntilChanged(), tracker, ::Pair),
       sync,
       online.map { !it }.onStart { emit(false) }.distinctUntilChanged(),
-    ) { (scans, run, reading), (queue, progress), waiting, sync, offline ->
-      Underway(scans, run, reading, queue, progress, waiting, sync, offline)
+    ) { (scans, run, reading), (queue, progress), (waiting, tracker), sync, offline ->
+      Underway(scans, run, reading, queue, progress, waiting, tracker, sync, offline)
     }
 
   private val filter = MutableStateFlow(ActivityFilter.All)
@@ -85,13 +90,16 @@ internal class EngineActivity(
     underway.map { it.label() }.stateIn(scope, SharingStarted.WhileSubscribed(), "")
 
   override val badge: StateFlow<Int> =
-    combine(library, sync) { library, sync ->
-        library.waiting.size + if (sync.account != null && sync.waiting.isNotEmpty()) 1 else 0
+    combine(library, tracker, sync, seen) { library, tracker, sync, online ->
+        // With a connection, one waits there only the few seconds after each save.
+        val there = if (online == false) tracker.waiting else tracker.stuck
+        library.waiting.size + there.size + if (sync.account != null && sync.waiting.isNotEmpty()) 1 else 0
       }
       .stateIn(scope, SharingStarted.Eagerly, 0)
 
   /** The manga whose change the user may give up on. */
   private var leaving = 0
+  private var leavingSite = false
   private val mutableAsking = MutableStateFlow<Confirm?>(null)
   override val asking: StateFlow<Confirm?> = mutableAsking
 
@@ -103,7 +111,9 @@ internal class EngineActivity(
 
   override fun act(action: ActivityAction, row: String?) {
     // Without its section; one that left finds nothing.
-    val id = row.orEmpty().substringAfter('/')
+    val rowId = row.orEmpty().substringAfter('/')
+    val onSite = rowId.startsWith(ON_SITE)
+    val id = rowId.removePrefix(ON_SITE)
     val manga = id.substringBefore('/').toIntOrNull() ?: 0
     when (action) {
       ActivityAction.StopManga -> sources.stop(manga)
@@ -127,9 +137,12 @@ internal class EngineActivity(
       ActivityAction.PauseAll -> queue.pauseAll()
       ActivityAction.ResumeAll -> queue.resumeAll()
       ActivityAction.RetryFailed -> queue.retryFailed()
-      ActivityAction.Send -> retry(manga)
+      ActivityAction.Send -> retry(manga, onSite)
+      ActivityAction.SignIn,
+      ActivityAction.Choose -> {}
       ActivityAction.Discard -> {
         leaving = manga
+        leavingSite = onSite
         mutableAsking.value = DISCARDING
       }
     }
@@ -138,6 +151,6 @@ internal class EngineActivity(
   override fun answer(yes: Boolean) {
     if (mutableAsking.value == null) return
     mutableAsking.value = null
-    if (yes) discard(leaving)
+    if (yes) discard(leaving, leavingSite)
   }
 }

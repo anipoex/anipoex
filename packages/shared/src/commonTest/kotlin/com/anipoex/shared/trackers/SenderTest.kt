@@ -232,10 +232,8 @@ class SenderTest {
 
   @Test
   fun unlinkedDiscardedOrSignedOutMeanwhileNothingIsWritten() = test {
-    for ((at, drop) in
-      
-      listOf<TrackedApp.() -> Unit>({ links.unlink(MANGA) }, { sends.discard(MANGA) }, { account.leave() })
-        .withIndex()) {
+    val drops = listOf<TrackedApp.() -> Unit>({ links.unlink(MANGA) }, { sends.discard(MANGA) }, { account.leave() })
+    for ((at, drop) in drops.withIndex()) {
       val app = open()
       app.read(6 + at)
       web.answer = {

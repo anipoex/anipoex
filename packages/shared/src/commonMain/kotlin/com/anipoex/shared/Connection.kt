@@ -49,6 +49,9 @@ internal constructor(
       }
       .shareIn(scope, SharingStarted.WhileSubscribed())
 
+  /** [online] without looking. */
+  internal val seen: StateFlow<Boolean?> = last
+
   /** While it is collected, the connection is looked at again and again. */
   internal val online: Flow<Boolean> = merge(last.filterNotNull(), looks)
 

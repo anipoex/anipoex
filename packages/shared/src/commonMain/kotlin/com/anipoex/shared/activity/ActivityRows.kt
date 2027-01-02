@@ -13,6 +13,10 @@ import com.anipoex.shared.sources.SourceMark
 import com.anipoex.shared.sources.SourceStep
 import com.anipoex.shared.sync.SyncState
 import com.anipoex.shared.timeAgo
+import com.anipoex.shared.trackers.DIFFERS
+import com.anipoex.shared.trackers.SITE
+import com.anipoex.shared.trackers.Send
+import com.anipoex.shared.trackers.TrackerState
 
 enum class ActivityFilter(val title: String) {
   All("All"),
@@ -54,6 +58,10 @@ enum class ActivityAction(val label: String, val destructive: Boolean = false, v
   ResumeAll("Resume"),
   RetryFailed("Retry all"),
   Send("Retry"),
+  /** Opens the account's page. */
+  SignIn("Sign in"),
+  /** Opens the tracking sheet, which asks which values to keep. */
+  Choose("Choose"),
   Discard("Discard", true),
 }
 
@@ -86,6 +94,9 @@ data class ActivityRow(
 }
 
 private const val SYNC = "sync/"
+
+/** Before the manga, in the id of a change for the other site. */
+internal const val ON_SITE = "mangaupdates/"
 
 data class ActivityGroup(
   val section: ActivitySection,
@@ -141,10 +152,11 @@ internal data class Underway(
   val queue: QueueState = QueueState(),
   val progress: Map<String, Double> = emptyMap(),
   val waiting: List<Waiting> = emptyList(),
+  val tracker: TrackerState = TrackerState(),
   val sync: SyncState = SyncState(),
   val offline: Boolean = false,
 ) {
-  private val sending = waiting.count { !it.refused }
+  private val sending = waiting.count { !it.refused } + tracker.toSend.size
   private val downloading =
     queue.items.count { it.step == DownloadStep.Queued || it.step == DownloadStep.Running }
 
@@ -208,6 +220,22 @@ internal data class Underway(
         "send/$manga", title.ifEmpty { title(manga) }, line, manga, cover(manga), problem = this.refused,
         actions = actions.toList(),
       )
+    fun Send.row(manga: Int, line: String, vararg actions: ActivityAction) =
+      ActivityRow(
+        "send/$ON_SITE$manga", title ?: title(manga), line, manga, cover(manga), problem = manga in tracker.stuck,
+        actions = actions.toList() + ActivityAction.Discard,
+      )
+    val sendsThere = tracker.toSend.map { (manga, send) ->
+      send.row(manga, if (send.remove) "Remove from your $SITE list" else "Send to $SITE")
+    }
+    val stuckThere = tracker.stuck.map { (manga, send) ->
+      val error = send.error.orEmpty()
+      when {
+        tracker.expired -> send.row(manga, "Sign in to $SITE again", ActivityAction.SignIn)
+        error == DIFFERS -> send.row(manga, error, ActivityAction.Choose)
+        else -> send.row(manga, if (SITE in error) error else "$SITE: $error", ActivityAction.Send)
+      }
+    }
     val groups =
       listOf(
           group(ActivitySection.Running, "Running · ${scans.size}", running),
@@ -215,11 +243,13 @@ internal data class Underway(
           ActivityGroup(ActivitySection.Downloads, "Downloads · ${shelves.size}", downloads, queueActions()),
           group(ActivitySection.Skipped, "Skipped as slow", skipped, ActivityAction.RetrySources),
           group(
-            ActivitySection.Entries, "To send · ${sends.size}", sends.map { it.row(it.change, ActivityAction.Discard) }
+            ActivitySection.Entries, "To send · ${sends.size + sendsThere.size}",
+            sends.map { it.row(it.change, ActivityAction.Discard) } + sendsThere,
           ),
           group(
             ActivitySection.Unsent, "Not sent",
-            refused.map { it.row("AniList didn't accept this change", ActivityAction.Send, ActivityAction.Discard) },
+            refused.map { it.row("AniList didn't accept this change", ActivityAction.Send, ActivityAction.Discard) } +
+              stuckThere,
           ),
           group(ActivitySection.Sync, "Sync", syncs()),
         )
@@ -228,7 +258,7 @@ internal data class Underway(
       mapOf(
         ActivityFilter.Scans to scans.size + next.size,
         ActivityFilter.Downloads to shelves.size,
-        ActivityFilter.Send to waiting.size,
+        ActivityFilter.Send to waiting.size + tracker.waiting.size,
         ActivityFilter.Sync to syncs().size,
       )
     val status = status()
@@ -312,7 +342,7 @@ internal data class Underway(
       sending > 0 ->
         ActivityStatus(
           StatusKind.Sending, "Sending $sending change${if (sending == 1) "" else "s"}",
-          "With no answer from AniList, they are tried again."
+          "With no answer, they are tried again."
         )
       queue.paused && downloading > 0 ->
         ActivityStatus(StatusKind.Paused, "Downloads paused", "Paused by you", ActivityAction.ResumeAll)

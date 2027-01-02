@@ -45,12 +45,14 @@ import com.anipoex.ui.resources.book_2
 import com.anipoex.ui.resources.cancel
 import com.anipoex.ui.resources.check_circle
 import com.anipoex.ui.resources.delete
+import com.anipoex.ui.resources.edit_note
 import com.anipoex.ui.resources.error
 import com.anipoex.ui.resources.hourglass
 import com.anipoex.ui.resources.keyboard_arrow_down
 import com.anipoex.ui.resources.keyboard_arrow_up
 import com.anipoex.ui.resources.more_vert
 import com.anipoex.ui.resources.pause
+import com.anipoex.ui.resources.person
 import com.anipoex.ui.resources.play_arrow
 import com.anipoex.ui.resources.refresh
 import com.anipoex.ui.resources.remove
@@ -94,6 +96,8 @@ private val ActivityAction.icon
       ActivityAction.CancelManga,
       ActivityAction.CancelAll -> Res.drawable.cancel
       ActivityAction.Discard -> Res.drawable.delete
+      ActivityAction.SignIn -> Res.drawable.person
+      ActivityAction.Choose -> Res.drawable.edit_note
     }
 
 /** A tap shows what it has inside or, without any, opens its manga. */

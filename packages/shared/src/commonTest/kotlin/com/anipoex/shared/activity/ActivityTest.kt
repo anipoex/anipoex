@@ -15,6 +15,11 @@ import com.anipoex.shared.sources.SourceStep
 import com.anipoex.shared.sync.SyncAccount
 import com.anipoex.shared.sync.SyncFolder
 import com.anipoex.shared.sync.SyncState
+import com.anipoex.shared.trackers.DIFFERS
+import com.anipoex.shared.trackers.Send
+import com.anipoex.shared.trackers.SiteAccount
+import com.anipoex.shared.trackers.SiteUser
+import com.anipoex.shared.trackers.TrackerState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -188,6 +193,51 @@ class ActivityTest {
     assertEquals("Manga 6", refused.title)
     assertEquals("AniList didn't accept this change", refused.line)
     assertEquals(listOf(ActivityAction.Send, ActivityAction.Discard), refused.actions)
+  }
+
+  private fun site(vararg waiting: Pair<Int, Send>, token: String? = "mu-1") =
+    TrackerState(SiteAccount.State(SiteUser("Reader", 7), token), waiting = mapOf(*waiting))
+
+  @Test
+  fun whatWaitsForTheOtherSiteHasItsOwnRows() {
+    val tracker = site(1 to Send(1, "9"), 6 to Send(2, "8", remove = true, title = "Gone"))
+    val now = Underway(waiting = listOf(Waiting(1, "One", false, "Chapter 1 → 2")), tracker = tracker).show()
+    assertEquals(
+      listOf(
+        Triple("send/1", "One", "Chapter 1 → 2"),
+        Triple("send/mangaupdates/1", "Manga 1", "Send to MangaUpdates"),
+        Triple("send/mangaupdates/6", "Gone", "Remove from your MangaUpdates list"),
+      ),
+      now.rows(ActivitySection.Entries).map { Triple(it.id, it.title, it.line) },
+    )
+    assertEquals(listOf(ActivityAction.Discard), now.rows(ActivitySection.Entries).last().actions)
+    assertEquals(3, now.counts[ActivityFilter.Send])
+    assertEquals("Sending 3 changes", now.status?.title)
+    assertEquals("With no answer, they are tried again.", now.status?.line)
+  }
+
+  @Test
+  fun whatCantGoThereSaysWhatSendsIt() {
+    fun rows(tracker: TrackerState) =
+      Underway(tracker = tracker).show().rows(ActivitySection.Unsent).map { it.line to it.actions }
+    assertEquals(
+      listOf(
+        DIFFERS to listOf(ActivityAction.Choose, ActivityAction.Discard),
+        "MangaUpdates: No such series" to listOf(ActivityAction.Send, ActivityAction.Discard),
+        "MangaUpdates answered 400" to listOf(ActivityAction.Send, ActivityAction.Discard),
+      ),
+      rows(
+        site(
+          1 to Send(1, "9", error = DIFFERS),
+          2 to Send(2, "8", error = "No such series"),
+          3 to Send(3, "7", error = "MangaUpdates answered 400"),
+        )
+      ),
+    )
+    val signIn = "Sign in to MangaUpdates again" to listOf(ActivityAction.SignIn, ActivityAction.Discard)
+    val expired = site(1 to Send(1, "9"), 2 to Send(2, "8", error = DIFFERS), token = null)
+    assertEquals(listOf(signIn, signIn), rows(expired))
+    assertNull(Underway(tracker = expired).show().status)
   }
 
   @Test

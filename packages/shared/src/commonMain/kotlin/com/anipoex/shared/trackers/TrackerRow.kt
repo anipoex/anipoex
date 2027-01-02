@@ -79,6 +79,14 @@ internal constructor(
   val expired
     get() = name != null && account.token == null
 
+  /** What the site can take now. */
+  internal val toSend
+    get() = if (account.token == null) emptyMap() else waiting.filterValues { it.error == null }
+
+  /** What needs the user first. */
+  internal val stuck
+    get() = waiting - toSend.keys
+
   /** What to ask before signing out, of it or of AniList; null when nothing is lost. */
   fun leaving(): Confirm? =
     if (waiting.isEmpty()) null
