@@ -11,7 +11,6 @@ import com.anipoex.shared.sources.ReadingRun
 import com.anipoex.shared.sources.Scan
 import com.anipoex.shared.sources.SourceMark
 import com.anipoex.shared.sources.SourceStep
-import com.anipoex.shared.sources.numberText
 import com.anipoex.shared.sync.SyncState
 import com.anipoex.shared.timeAgo
 
@@ -283,9 +282,8 @@ internal data class Underway(
         DownloadStep.Paused -> ActivityAction.Resume
         DownloadStep.Failed -> ActivityAction.Retry
       }
-    val name = chapter.name.ifEmpty { if (chapter.number < 0) "Chapter" else "Chapter ${numberText(chapter.number)}" }
     return ActivityRow(
-      "chapter/$key", name, line, progress = if (step == DownloadStep.Running) progress[key] ?: 0.0 else null,
+      "chapter/$key", called, line, progress = if (step == DownloadStep.Running) progress[key] ?: 0.0 else null,
       child = true, problem = step == DownloadStep.Failed, actions = listOfNotNull(own, ActivityAction.Cancel),
     )
   }

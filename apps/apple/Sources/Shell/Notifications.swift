@@ -53,9 +53,9 @@ final class Notifications: NSObject, @preconcurrency Notifier, UNUserNotificatio
 
   func clear(id: String) { center.removeDeliveredNotifications(withIdentifiers: [id]) }
 
-  func ended(text: String) {
-    let content = content(NoticesKt.SCAN_ENDED, text, link: OpeningActivity(filter: .scans).link)
-    center.add(UNNotificationRequest(identifier: "scan-ended", content: content, trigger: nil))
+  func ended(work: Work, text: String) {
+    let content = content(work.ended, text, link: work.link)
+    center.add(UNNotificationRequest(identifier: "ended-\(work.name)", content: content, trigger: nil))
   }
 
   private func content(_ title: String, _ body: String, link address: String) -> UNMutableNotificationContent {

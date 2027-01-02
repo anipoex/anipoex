@@ -1,18 +1,16 @@
 package com.anipoex.next
 
 import com.anipoex.shared.APP_NAME
-import com.anipoex.shared.activity.ActivityFilter
+import com.anipoex.shared.activity.Work
 import com.anipoex.shared.notices.Notice
 import com.anipoex.shared.notices.Notifier
-import com.anipoex.shared.notices.Opening
-import com.anipoex.shared.notices.SCAN_ENDED
 import java.awt.AWTException
 import java.awt.Color
 import java.awt.SystemTray
 import java.awt.TrayIcon
 import java.awt.image.BufferedImage
 
-/** Java gives Windows only a message from the tray, one at a time: how each scan ended. */
+/** Java gives Windows only a message from the tray, one at a time: how a scan or the downloads ended. */
 class TrayNotices(private val open: (link: String) -> Unit) : Notifier {
   private var icon: TrayIcon? = null
 
@@ -29,19 +27,19 @@ class TrayNotices(private val open: (link: String) -> Unit) : Notifier {
 
   override fun openSettings() = Unit
 
-  override fun ended(text: String) {
+  override fun ended(work: Work, text: String) {
     if (!SystemTray.isSupported()) return
     gone()
     // The message goes with its icon, so that stays until the window is back.
     val next = TrayIcon(picture(SystemTray.getSystemTray().trayIconSize.width), APP_NAME)
-    next.addActionListener { open(Opening.Activity(ActivityFilter.Scans).link) }
+    next.addActionListener { open(work.link) }
     try {
       SystemTray.getSystemTray().add(next)
     } catch (_: AWTException) {
       return
     }
     icon = next
-    next.displayMessage(SCAN_ENDED, text, TrayIcon.MessageType.NONE)
+    next.displayMessage(work.ended, text, TrayIcon.MessageType.NONE)
   }
 
   fun gone() {

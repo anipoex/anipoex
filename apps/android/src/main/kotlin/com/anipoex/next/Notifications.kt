@@ -8,16 +8,16 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.anipoex.shared.activity.ActivityFilter
+import com.anipoex.shared.activity.Ongoing
+import com.anipoex.shared.activity.Work
 import com.anipoex.shared.notices.Notice
 import com.anipoex.shared.notices.Notifier
-import com.anipoex.shared.notices.Opening
-import com.anipoex.shared.notices.SCAN_ENDED
 import com.anipoex.shared.notices.groupOf
 import com.anipoex.ui.library.coverBitmap
 import kotlin.time.Duration.Companion.seconds
@@ -31,10 +31,12 @@ private const val NEWS = "new_chapters"
 private const val WORK = "work"
 private const val GROUP = "new-chapters"
 private const val SUMMARY = "summary-$GROUP"
-private const val ENDED = "scan-ended"
 
 private const val OPEN = "com.anipoex.next.OPEN"
 private const val LINK = "link"
+
+/** Of a progress bar. */
+private const val PARTS = 1000
 
 /** What a pressed notification opens. Opened again from the recent apps, the intent is an old one. */
 val Intent.link: String?
@@ -79,10 +81,7 @@ class Notifications(private val context: Context) : Notifier {
 
   override fun show(notices: List<Notice>) {
     scope.launch {
-      val side = context.resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width)
-      val covers =
-        notices.map { async { it.cover?.let { url -> withTimeoutOrNull(5.seconds) { context.coverBitmap(url, side) } } } }
-          .awaitAll()
+      val covers = notices.map { async { cover(it.cover) } }.awaitAll()
       // Before its children: with the shade open, Android broke the group otherwise.
       group(notices)
       notices.zip(covers) { notice, cover ->
@@ -97,6 +96,11 @@ class Notifications(private val context: Context) : Notifier {
         post(notice.id, built)
       }
     }
+  }
+
+  suspend fun cover(url: String?): Bitmap? {
+    val side = context.resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width)
+    return url?.let { withTimeoutOrNull(5.seconds) { context.coverBitmap(it, side) } }
   }
 
   private val shown
@@ -129,11 +133,26 @@ class Notifications(private val context: Context) : Notifier {
     group(emptyList(), gone = id)
   }
 
-  override fun ended(text: String) =
-    post(
-      ENDED,
-      builder(WORK, Opening.Activity(ActivityFilter.Scans).link).setContentTitle(SCAN_ENDED).setContentText(text),
-    )
+  override fun ended(work: Work, text: String) =
+    post("ended-$work", builder(WORK, work.link).setContentTitle(work.ended).setContentText(text))
+
+  /** Of [WorkService], whose button [stop] is. */
+  fun ongoing(now: Ongoing, cover: Bitmap?, stop: PendingIntent): Notification {
+    val built =
+      builder(WORK, now.link)
+        .setContentTitle(now.title)
+        .setContentText(now.text)
+        .setSubText(now.note)
+        .setLargeIcon(cover)
+        .setProgress(PARTS, ((now.progress ?: 0.0) * PARTS).toInt(), now.progress == null)
+        .addAction(0, now.action, stop)
+        .setAutoCancel(false)
+        .setOngoing(true)
+        .setSilent(true)
+        // The system waits 10 s to show it otherwise.
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+    return built.build()
+  }
 
   override fun openSettings() {
     val page =

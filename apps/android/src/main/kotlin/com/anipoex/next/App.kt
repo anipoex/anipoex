@@ -12,6 +12,7 @@ import com.anipoex.shared.sync.DocumentFolders
 class App : Application() {
   val folders by lazy { DocumentFolders(this) }
   val notifications by lazy { Notifications(this) }
+  val work by lazy { BackgroundWork(this) }
 
   // Outlives the activity, which can be recreated while the browser is in front.
   val anipoex by lazy {

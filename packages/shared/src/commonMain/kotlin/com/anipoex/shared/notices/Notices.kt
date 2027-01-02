@@ -3,6 +3,7 @@ package com.anipoex.shared.notices
 import com.anipoex.shared.Saved
 import com.anipoex.shared.activity.ActivityFilter
 import com.anipoex.shared.activity.Named
+import com.anipoex.shared.activity.Work
 import com.anipoex.shared.detail.SequelNews
 import com.anipoex.shared.sources.NewRange
 import com.anipoex.shared.sources.ScanNews
@@ -14,9 +15,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 private const val KEY = "device.newChapterNotifications"
-
-/** Title of what [Notifier.ended] says. */
-const val SCAN_ENDED = "Scanned Reading"
 
 /** One of the system's, which replaces the one it has with that [id]. */
 data class Notice(
@@ -47,8 +45,8 @@ interface Notifier {
 
   fun clear(id: String)
 
-  /** How a scan of Reading ended while the app was off screen. */
-  fun ended(text: String)
+  /** How [work] ended while the app was off screen. */
+  fun ended(work: Work, text: String)
 
   fun openSettings()
 }
@@ -157,7 +155,11 @@ internal constructor(
     // On screen, a manga's own card says it.
     val notices = if (on && (text != null || !inFront.value)) noticesOf(grown, scanned) else emptyList()
     if (notices.isNotEmpty()) notifier.show(notices)
-    else if (text != null && !inFront.value) notifier.ended(text)
+    else if (text != null) ended(Work.Scan, text)
+  }
+
+  internal fun ended(work: Work, text: String) {
+    if (!inFront.value) notifier.ended(work, text)
   }
 
   private suspend fun noticesOf(grown: Map<Int, Int>, scanned: List<Int>): List<Notice> {

@@ -26,6 +26,11 @@ class MainActivity : ComponentActivity() {
     setContent { AnipoexApp(app.anipoex, openSignIn = signIn::open) }
   }
 
+  override fun onStart() {
+    super.onStart()
+    app.work.inFront()
+  }
+
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     open(intent)

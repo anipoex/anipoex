@@ -2,6 +2,7 @@ package com.anipoex.shared.notices
 
 import com.anipoex.shared.activity.ActivityFilter
 import com.anipoex.shared.activity.Named
+import com.anipoex.shared.activity.Work
 import com.anipoex.shared.detail.SequelNews
 import com.anipoex.shared.detail.SequelNotice
 import com.anipoex.shared.sources.NewRange
@@ -35,8 +36,8 @@ private class FakeNotifier(override val perManga: Boolean = true) : Notifier {
     cleared += id
   }
 
-  override fun ended(text: String) {
-    endings += text
+  override fun ended(work: Work, text: String) {
+    endings += "${work.ended}: $text"
   }
 
   override fun openSettings() {}
@@ -158,12 +159,21 @@ class NoticesTest {
     val notices = open()
     inFront.value = false
     notices.reading(1, text = "No new chapters")
-    assertEquals(listOf("No new chapters"), notifier.endings)
+    assertEquals(listOf("Scanned Reading: No new chapters"), notifier.endings)
     ranges[1] = NewRange(1, 1, 0)
     notices.reading(1, text = "1 with new chapters")
     assertEquals(1, notifier.endings.size)
     notices.tell(emptyMap(), listOf(1), null)
     assertEquals(1, notifier.endings.size)
+  }
+
+  @Test
+  fun downloadsSayHowTheyEndedOnlyOffScreen() = runTest {
+    val notices = open()
+    notices.ended(Work.Downloads, "2 chapters downloaded")
+    inFront.value = false
+    notices.ended(Work.Downloads, "1 failed")
+    assertEquals(listOf("Downloads: 1 failed"), notifier.endings)
   }
 
   @Test
@@ -174,7 +184,7 @@ class NoticesTest {
     notices.begins()
     inFront.value = false
     notices.reading(1, text = "1 with new chapters")
-    assertEquals(listOf("1 with new chapters"), notifier.endings)
+    assertEquals(listOf("Scanned Reading: 1 with new chapters"), notifier.endings)
     assertTrue(notifier.shown.isEmpty())
     assertEquals(0, notifier.asked)
     assertNull(notices.state.value)

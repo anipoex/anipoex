@@ -318,7 +318,7 @@ class QueueTest {
     settle { stored().size == 2 }
     assertEquals(listOf(1, 2), stored())
     assertEquals(1, engine.asked.count { it == "/a/1 001" })
-    assertEquals(QueueState(), queue.state.value)
+    assertEquals(QueueState(done = 2), queue.state.value)
   }
 
   @Test
@@ -335,6 +335,45 @@ class QueueTest {
     connection.check()
     settle { stored().size == 1 }
     assertEquals(listOf(1), stored())
+  }
+
+  @Test
+  fun letGoItComesBackWhereItWas() = test {
+    lateinit var queue: DownloadQueue
+    engine.onPage = { _, page -> if (page == 1 && !queue.state.value.suspended) queue.suspend() }
+    queue = queue()
+    queue.add(listOf(chapter(1), chapter(2)))
+    settle { queue.state.value.suspended }
+    settle()
+    assertEquals(listOf(1 to DownloadStep.Queued, 2 to DownloadStep.Queued), queue.steps())
+    assertEquals(false, queue.state.value.paused)
+    assertNull(saved.read("downloads-paused"))
+    engine.onPage = { _, _ -> }
+    queue.unsuspend()
+    settle { stored().size == 2 }
+    assertEquals(1, engine.asked.count { it == "/a/1 001" })
+    assertEquals(2, queue.state.value.done)
+  }
+
+  @Test
+  fun aPauseByTheUserOutlastsBeingLetGo() = test {
+    val queue = queue()
+    queue.pauseAll()
+    queue.add(listOf(chapter(1)))
+    queue.suspend()
+    queue.unsuspend()
+    settle()
+    assertEquals(listOf(1 to DownloadStep.Queued), queue.steps())
+    assertTrue(queue.state.value.paused)
+  }
+
+  @Test
+  fun aCancelledOneIsNotDone() = test {
+    val queue = queue()
+    queue.pauseAll()
+    queue.add(listOf(chapter(1)))
+    queue.cancel(setOf(chapter(1).key))
+    assertEquals(0, queue.state.value.done)
   }
 
   @Test

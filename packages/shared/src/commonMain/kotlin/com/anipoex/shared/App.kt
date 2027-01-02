@@ -3,6 +3,8 @@ package com.anipoex.shared
 import com.anipoex.shared.activity.ActivityMonitor
 import com.anipoex.shared.activity.EngineActivity
 import com.anipoex.shared.activity.Named
+import com.anipoex.shared.activity.OngoingWork
+import com.anipoex.shared.activity.Work
 import com.anipoex.shared.anilist.AniList
 import com.anipoex.shared.anilist.cacheFile
 import com.anipoex.shared.community.AniListOpenThread
@@ -164,6 +166,7 @@ class Anipoex(
 
   fun front(inFront: Boolean) {
     this.inFront.value = inFront
+    if (inFront) downloadQueue.unsuspend()
   }
 
   val connection = Connection(inFront, { library.state.value.waiting.count { !it.refused } }, scope)
@@ -280,6 +283,11 @@ class Anipoex(
       scans, engineSources, sourceStore.scans, downloadQueue, library.state, sync.state,
       ::named,
       retry = { lists.retry(it) }, lists::discard, stored::act, scope, connection.online,
+    )
+  val ongoing =
+    OngoingWork(
+      sourceStore.scans, scans, downloadQueue, ::named, act = { activity.act(it) },
+      ended = { notices.ended(Work.Downloads, it) }, scope,
     )
   val settingsIndex = SettingsIndex(activity, stats, theme, homeLayout, sync, version, sourceSettings, downloads, scope)
   val panes = SavedPanes(saved)

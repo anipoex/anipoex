@@ -5,6 +5,7 @@ import com.anipoex.shared.Saved
 import com.anipoex.shared.extensions.Chapter
 import com.anipoex.shared.extensions.Extensions
 import com.anipoex.shared.sources.Files
+import com.anipoex.shared.sources.numberText
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +52,9 @@ internal data class QueuedChapter(
   val key
     get() = "$shelf/$hash"
 
+  val called
+    get() = chapter.name.ifEmpty { if (chapter.number < 0) "Chapter" else "Chapter ${numberText(chapter.number)}" }
+
   /** As the engine takes its folders' names. */
   val stage
     get() = key.replace('/', '-')
@@ -62,6 +66,10 @@ internal data class QueueState(
   val paused: Boolean = false,
   /** Until the connection is back. */
   val offline: Boolean = false,
+  /** Until the app is back: the system gives it no more time. */
+  val suspended: Boolean = false,
+  /** Since the app started. */
+  val done: Int = 0,
 )
 
 /** The keys of the next chapter of each source: none is before them. */
@@ -166,8 +174,24 @@ internal class DownloadQueue(
 
   fun pauseAll() {
     pauses(true)
+    letGo()
+  }
+
+  private fun letGo() {
     change({ it.step == DownloadStep.Running }) { it.copy(step = DownloadStep.Queued) }
     mutableProgress.value = emptyMap()
+  }
+
+  /** Unlike the user's pause, it isn't stored. */
+  fun suspend() {
+    mutableState.update { it.copy(suspended = true) }
+    letGo()
+  }
+
+  fun unsuspend() {
+    if (!state.value.suspended) return
+    mutableState.update { it.copy(suspended = false) }
+    start()
   }
 
   fun resumeAll() {
@@ -216,7 +240,7 @@ internal class DownloadQueue(
   }
 
   private fun next(source: String) =
-    state.value.takeIf { !it.paused && !it.offline }?.items?.find { it.source == source && it.step == DownloadStep.Queued }
+    state.value.takeIf { !it.paused && !it.offline && !it.suspended }?.items?.find { it.source == source && it.step == DownloadStep.Queued }
 
   private suspend fun download(item: QueuedChapter) {
     val key = item.key
@@ -246,7 +270,10 @@ internal class DownloadQueue(
         drop(item)
       }
     }
-    mutableState.update { now -> now.copy(items = now.items.filter { it.key != key }) }
+    mutableState.update { now ->
+      val left = now.items.filter { it.key != key }
+      now.copy(items = left, done = now.done + now.items.size - left.size)
+    }
     mutableProgress.update { it - key }
   }
 
