@@ -35,11 +35,18 @@ struct AnipoexApp: App {
         }
       }
     #else
-      WindowGroup { AdaptiveShell(app: app) }
+      WindowGroup {
+        // Of a pressed Live Activity.
+        AdaptiveShell(app: app).onOpenURL { app.notices.open(link: String($0.path().dropFirst())) }
+      }
         .onChange(of: phase) {
-          if phase == .active { opened() }
+          if phase == .active {
+            opened()
+            app.offScreen.back()
+          }
           if phase == .background {
             app.front(false)
+            app.offScreen.left()
             // First, so that what it keeps is sent too.
             app.reader.reader.left()
             app.sync.left()

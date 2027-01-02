@@ -20,3 +20,7 @@ fun ActivityMonitor.watchBadge(onChange: (Int) -> Unit) {
 fun ActivityMonitor.watchAsking(onChange: (Confirm?) -> Unit) {
   MainScope().launch { asking.collect(onChange) }
 }
+
+fun OngoingWork.watch(onChange: (List<Ongoing>) -> Unit) {
+  MainScope().launch { state.collect(onChange) }
+}

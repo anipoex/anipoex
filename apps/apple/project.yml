@@ -7,12 +7,15 @@ targets:
     supportedDestinations: [iOS, macOS]
     sources:
       - Sources
+      - LiveActivities/OngoingAttributes.swift
       - path: ../../packages/compose-ui/src/commonMain/composeResources/font
         type: folder
         buildPhase: resources
     configFiles: { Debug: Signing.xcconfig, Release: Signing.xcconfig }
     dependencies:
       - target: ExtensionHost
+      - target: LiveActivities
+        destinationFilters: [iOS]
       # Opened by JvmHost.m when the first extension runs, not at launch.
       - framework: ../../packages/extension-runtime/ios/Frameworks/AnipoexJDK.xcframework
         link: false
@@ -44,6 +47,28 @@ targets:
       - name: Copy the extension engine
         script: sh "$SRCROOT/scripts/copy-runtime.sh"
         basedOnDependencyAnalysis: false
+  LiveActivities:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: LiveActivities
+        excludes: [Info.plist]
+      - Sources/Shell/AppFont.swift
+      - path: ../../packages/compose-ui/src/commonMain/composeResources/font
+        type: folder
+        buildPhase: resources
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.anipoex.next.activities
+      # iOS asks for the app's own.
+      MARKETING_VERSION: 0.1.0
+      CURRENT_PROJECT_VERSION: 1
+      SWIFT_VERSION: "6.0"
+      ARCHS: arm64
+      TARGETED_DEVICE_FAMILY: "1,2"
+      GENERATE_INFOPLIST_FILE: true
+      INFOPLIST_FILE: LiveActivities/Info.plist
+      INFOPLIST_KEY_CFBundleDisplayName: Anipoex Next
+      SKIP_INSTALL: true
   # The runtime's hosts, shared with the Expo app, are Swift 5.
   ExtensionHost:
     type: library.static

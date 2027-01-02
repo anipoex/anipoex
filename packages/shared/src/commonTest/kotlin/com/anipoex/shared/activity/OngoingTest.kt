@@ -120,6 +120,14 @@ class OngoingTest {
   }
 
   @Test
+  fun theWholeOfTheDownloadsIsNotTheirChapters() {
+    downloads(chapter(1, DownloadStep.Running), chapter(2), done = 3)
+    val said = downloads(chapter(2, DownloadStep.Running), done = 4).said().single()
+    assertEquals(0.5, said.progress)
+    assertEquals(0.75, said.whole)
+  }
+
+  @Test
   fun aFailedOneTriedAgainNoLongerCounts() {
     downloads(chapter(1), done = 0)
     downloads(chapter(1, DownloadStep.Failed))

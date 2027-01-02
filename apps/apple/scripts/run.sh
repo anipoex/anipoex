@@ -38,5 +38,5 @@ stop() { [ "$system" = mac ] && pkill -f "$mac"; }
 if [ "$kind" = Release ]; then
   launch && wait
 else
-  on_save Sources ExtensionHost project.yml ../../packages/shared/src
+  on_save Sources LiveActivities ExtensionHost project.yml ../../packages/shared/src
 fi

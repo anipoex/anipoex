@@ -28,6 +28,7 @@ import com.anipoex.ui.AnipoexApp
 import com.anipoex.ui.Shortcut
 import java.awt.Desktop
 import java.awt.Dimension
+import java.awt.Taskbar
 import java.io.File
 import java.io.IOException
 import java.net.BindException
@@ -36,6 +37,8 @@ import java.security.Security
 import javax.swing.SwingUtilities
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -90,6 +93,10 @@ fun main() {
           anipoex.notices.open(it)
         }
       }
+      LaunchedEffect(Unit) {
+        anipoex.ongoing.state.map { now -> now.firstNotNullOfOrNull { it.whole } }.distinctUntilChanged()
+          .collect(window::showInTaskbar)
+      }
       LifecycleResumeEffect(Unit) {
         tray.gone()
         onPauseOrDispose {}
@@ -97,6 +104,15 @@ fun main() {
       AnipoexApp(anipoex, openSignIn = { signIn.start(anipoex.session) }, shortcuts = shortcuts)
     }
   }
+}
+
+/** A bar on the app's icon; null takes it away. */
+private fun java.awt.Window.showInTaskbar(progress: Double?) {
+  if (!Taskbar.isTaskbarSupported()) return
+  val taskbar = Taskbar.getTaskbar()
+  if (!taskbar.isSupported(Taskbar.Feature.PROGRESS_STATE_WINDOW)) return
+  taskbar.setWindowProgressState(this, if (progress == null) Taskbar.State.OFF else Taskbar.State.NORMAL)
+  if (progress != null) taskbar.setWindowProgressValue(this, (progress * 100).toInt())
 }
 
 private val KeyEvent.shortcut

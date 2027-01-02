@@ -28,6 +28,7 @@ final class AppModel {
   let version: String
   let notices: Notices
   let front: (Bool) -> Void
+  let offScreen: OffScreen
   /// Of the connection, when it goes or comes back.
   var said: Said?
   /// What a notification, or a notice in the app, asked for.
@@ -70,6 +71,7 @@ final class AppModel {
     version = anipoex.version
     notices = anipoex.notices
     front = { anipoex.front(inFront: $0) }
+    offScreen = OffScreen(anipoex.ongoing)
     notifications.open = { [notices] in notices.open(link: $0) }
     notices.watchOpening { [weak self] in self?.opened = $0 }
     anipoex.connection.watchSaid { [weak self] in self?.said = $0 }

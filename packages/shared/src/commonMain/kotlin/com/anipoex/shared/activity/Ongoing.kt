@@ -38,6 +38,8 @@ data class Ongoing(
   /** The button for `OngoingWork.stop`. */
   val action: String,
   val link: String = work.link,
+  /** Of all the work, where the system has only a bar. */
+  val whole: Double? = progress,
 )
 
 /** What the downloads did since they started. */
@@ -114,14 +116,17 @@ private fun Underway.downloading(tally: Tally, named: (manga: Int) -> Named?): O
   if (queue.paused || queue.suspended) return null
   val left = queue.items.filter { it.left }
   val current = left.find { it.step == DownloadStep.Running } ?: left.firstOrNull() ?: return null
+  val fraction = progress[current.key] ?: 0.0
+  val total = tally.done + tally.failed + left.size
   return Ongoing(
     Work.Downloads,
     "${current.title} · ${current.called}",
     if (queue.offline) "Waiting for a connection"
-    else "${tally.done} of ${tally.done + tally.failed + left.size} downloaded",
-    progress = progress[current.key] ?: 0.0,
+    else "${tally.done} of $total downloaded",
+    progress = fraction,
     cover = named(current.manga)?.cover ?: current.cover,
     action = "Pause",
+    whole = (tally.done + fraction) / total,
   )
 }
 

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSExtension</key>
+  <dict>
+    <key>NSExtensionPointIdentifier</key>
+    <string>com.apple.widgetkit-extension</string>
+  </dict>
+  <key>UIAppFonts</key>
+  <array>
+    <string>font/maple_mono_regular.ttf</string>
+    <string>font/maple_mono_medium.ttf</string>
+    <string>font/maple_mono_semibold.ttf</string>
+    <string>font/maple_mono_bold.ttf</string>
+  </array>
+</dict>
+</plist>

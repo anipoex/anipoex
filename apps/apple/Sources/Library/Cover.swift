@@ -99,6 +99,14 @@ func coverFile(_ url: String) async -> URL? {
   return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
 }
 
+#if os(iOS)
+  /// Small enough to travel inside a Live Activity's state.
+  func smallCover(_ url: String) async -> Data? {
+    guard let image = await load(url, headers: [:], pixels: 128).map(UIImage.init(cgImage:)) else { return nil }
+    return [0.6, 0.4, 0.2].lazy.compactMap { image.jpegData(compressionQuality: $0) }.first { $0.count < 2000 }
+  }
+#endif
+
 extension Color {
   init?(hex: String) {
     guard let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
