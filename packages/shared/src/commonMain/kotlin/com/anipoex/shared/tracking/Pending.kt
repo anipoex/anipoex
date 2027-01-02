@@ -115,7 +115,9 @@ private val FRESH = Edits(progress = 0, score = 0.0, startedAt = FuzzyDay(), com
 
 /** The changes one account is waiting to send, by manga, kept on the device. */
 internal class PendingChanges(private val saved: Saved) {
-  private var viewer: Int? = null
+  var viewer: Int? = null
+    private set
+
   var all: Map<Int, Pending> = emptyMap()
     private set
 

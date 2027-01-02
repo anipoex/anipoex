@@ -25,6 +25,7 @@ internal class FakeAccount(var names: List<String>, manga: Iterable<Int>) {
     var progress: Int = 5,
     var held: Set<Int> = emptySet(),
     var finished: Int? = null,
+    var score: Double = 0.0,
   )
 
   val rows = manga.associateWith { Row() }.toMutableMap()
@@ -55,6 +56,7 @@ internal class FakeAccount(var names: List<String>, manga: Iterable<Int>) {
         val row = rows.getOrPut(manga!!) { Row(progress = 0) }
         sent["status"]?.let { row.status = it.jsonPrimitive.content }
         sent["progress"]?.let { row.progress = it.int() }
+        sent["score"]?.let { row.score = it.jsonPrimitive.content.toDouble() }
         sent["customLists"]?.let { lists -> row.held = lists.strings().map(names::indexOf).toSet() }
         json(200, """{"data":{"SaveMediaListEntry":${shown(manga)}}}""")
       }
@@ -72,7 +74,7 @@ internal class FakeAccount(var names: List<String>, manga: Iterable<Int>) {
 
   private fun shown(manga: Int) =
     rows.getValue(manga).let {
-      entry(manga, it.status, "Manga $manga", it.progress, 0.0, lists(manga).distinct(), 40, it.finished)
+      entry(manga, it.status, "Manga $manga", it.progress, it.score, lists(manga).distinct(), 40, it.finished)
     }
 
   private fun JsonElement.int() = jsonPrimitive.content.toInt()

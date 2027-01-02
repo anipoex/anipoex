@@ -148,6 +148,8 @@ internal class AniListLibrary(
   private val scope: CoroutineScope,
   private val refresh: ListRefresh = ListRefresh(Settings(saved), saved),
   private val news: (manga: Int, read: Int) -> News = { _, _ -> News() },
+  /** AniList took a change; null is on no list. */
+  private val landed: (work: Work, before: TrackingForm?, after: TrackingForm?) -> Unit = { _, _, _ -> },
   private val now: () -> Instant = Clock.System::now,
 ) : Library {
   private val mutableState = MutableStateFlow(LibraryState(loading = session.token != null))
@@ -227,6 +229,13 @@ internal class AniListLibrary(
   fun work(manga: Int): Work? = shelves.find(manga)?.work
 
   override fun tracking(manga: Int): TrackingForm? = shelves.find(manga)?.form
+
+  /** Whose lists these are, once they are known. */
+  val owner: Int?
+    get() = pending.viewer.takeIf { collection != null }
+
+  /** AniList has all there is of it. */
+  fun settled(manga: Int) = owner != null && pending[manga] == null
 
   override fun save(manga: Int, before: TrackingForm, after: TrackingForm): Job? {
     val edits = edits(before, after)
@@ -509,6 +518,7 @@ internal class AniListLibrary(
       // Without an entry, it was being added and never got to AniList.
       aniList.delete(token, entry?.key ?: return false)
       collection = lists.with(manga, null)
+      landed(entry.work, entry.form, null)
       return true
     }
     if (entry == null && !change.add) return false
@@ -519,7 +529,9 @@ internal class AniListLibrary(
     // A date missing a part is only in `dated`, which tells when it is erased.
     val edits = if (entry == null) changed(TrackingForm()) else changed(entry.dated) + changed(entry.form)
     if (edits == Edits()) return false
-    collection = lists.with(manga, aniList.save(token, manga, entry?.key, edits, lists.names))
+    val saved = aniList.save(token, manga, entry?.key, edits, lists.names)
+    collection = lists.with(manga, saved)
+    landed(saved.work, entry?.form, saved.form)
     return entry == null
   }
 
