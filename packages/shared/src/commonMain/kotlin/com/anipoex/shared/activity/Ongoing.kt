@@ -67,6 +67,19 @@ internal data class Tally(
       .ifEmpty { null }
 }
 
+/** Follows the downloads from the first in the queue until none is left to go on by itself. */
+internal class Counting(private val ended: (String) -> Unit) {
+  private var tally: Tally? = null
+
+  fun take(queue: QueueState): Tally {
+    val next = (tally ?: Tally()).next(queue)
+    val left = queue.items.any { it.left }
+    if (!left && tally != null) next.ended()?.let(ended)
+    tally = next.takeIf { left }
+    return next
+  }
+}
+
 internal fun Underway.ongoing(tally: Tally, named: (manga: Int) -> Named?): List<Ongoing> =
   listOfNotNull(scanning(named), downloading(tally, named))
 
@@ -149,17 +162,11 @@ internal constructor(
 
   init {
     scope.launch {
-      var tally: Tally? = null
+      val counting = Counting(ended)
       combine(
           scans, scan.run, scan.state.map { it != null }.distinctUntilChanged(), queue.state, queue.progress,
         ) { scans, run, reading, queue, progress -> Underway(scans, run, reading, queue, progress) }
-        .collect { now ->
-          val next = (tally ?: Tally()).next(now.queue)
-          mutableState.value = now.ongoing(next, named)
-          val left = now.queue.items.any { it.left || it.step == DownloadStep.Paused }
-          if (!left && tally != null) next.ended()?.let(ended)
-          tally = next.takeIf { left }
-        }
+        .collect { now -> mutableState.value = now.ongoing(counting.take(now.queue), named) }
     }
   }
 

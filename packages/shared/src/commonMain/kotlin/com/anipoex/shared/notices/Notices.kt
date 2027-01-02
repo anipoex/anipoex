@@ -9,10 +9,12 @@ import com.anipoex.shared.sources.NewRange
 import com.anipoex.shared.sources.ScanNews
 import kotlin.coroutines.resume
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val KEY = "device.newChapterNotifications"
 
@@ -40,8 +42,8 @@ interface Notifier {
 
   fun check(then: (allowed: Boolean) -> Unit)
 
-  /** The last goes on top. */
-  fun show(notices: List<Notice>)
+  /** The last goes on top, and [then] says that all are out. */
+  fun show(notices: List<Notice>, then: () -> Unit)
 
   fun clear(id: String)
 
@@ -154,8 +156,10 @@ internal constructor(
   override suspend fun tell(grown: Map<Int, Int>, scanned: List<Int>, text: String?) {
     // On screen, a manga's own card says it.
     val notices = if (on && (text != null || !inFront.value)) noticesOf(grown, scanned) else emptyList()
-    if (notices.isNotEmpty()) notifier.show(notices)
-    else if (text != null) ended(Work.Scan, text)
+    if (notices.isNotEmpty()) {
+      // The scan goes on until then: the system can stop the app right after.
+      withTimeoutOrNull(MOST_WAIT) { suspendCancellableCoroutine { out -> notifier.show(notices) { out.resume(Unit) } } }
+    } else if (text != null) ended(Work.Scan, text)
   }
 
   internal fun ended(work: Work, text: String) {
@@ -191,6 +195,9 @@ internal constructor(
 
 /** What the system can show without burying the rest. */
 private const val MOST = 20
+
+/** For covers that don't arrive. */
+private val MOST_WAIT = 30.seconds
 
 /** Times run to 13 digits. */
 private const val LATEST = 9_999_999_999_999

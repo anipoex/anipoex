@@ -38,6 +38,8 @@ internal class AniListDetails(
   private val library: AniListLibrary,
   private val keepSeason: suspend (Int, Chain) -> Unit,
   private val scope: CoroutineScope,
+  /** Its page was asked for, also when it is the one already loaded. */
+  private val onOpened: (Int) -> Unit = {},
   /** Told when AniList has the manga in the user's lists. */
   private val onListed: (Int) -> Unit = {},
 ) : Details {
@@ -48,6 +50,7 @@ internal class AniListDetails(
   private var load: Job? = null
 
   override fun open(manga: Int) {
+    onOpened(manga)
     if (manga == this.manga && state.value.run { loading || !failed && this.manga != null }) return
     this.manga = manga
     load(manga)

@@ -68,6 +68,8 @@ class SelectTest {
       override val navigationEventDispatcher = NavigationEventDispatcher().apply { addInput(system) }
     }
 
+  private val notes = MutableSharedFlow<Pair<Said, () -> Unit>>(extraBufferCapacity = 1)
+
   private fun app(count: Int = 12, check: ComposeUiTest.(FakeLibrary) -> Unit) = runComposeUiTest {
     val library = FakeLibrary(count)
     val model = LibraryModel(library, SavedListOptions(NoMemory()), scan, downloads, shortcuts) {}
@@ -75,7 +77,7 @@ class SelectTest {
       Box(Modifier.requiredSize(panes.width.dp, 800.dp)) {
         CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
           LibraryPane(model, SessionState.SignedIn(Viewer(7, "Reader", null)), panes) { panes = it }
-          Problems(library, FakeOpenThread(), selecting = model.selection.active, scan = scan)
+          Problems(library, FakeOpenThread(), selecting = model.selection.active, scan = scan, notes = notes)
         }
       }
     }
@@ -349,5 +351,17 @@ class SelectTest {
     onNodeWithText("No new chapters · 2 sources picked").assertIsDisplayed()
     tap("Undo picks")
     assertEquals(listOf("undo"), scan.asked)
+  }
+
+  @Test
+  fun theConnectionDoesNotTakeTheUndoAway() = app {
+    scan.said.tryEmit(Said("2 sources picked", "Undo picks"))
+    waitForIdle()
+    notes.tryEmit(Said("Back online", "View") to {})
+    waitForIdle()
+    onNodeWithText("Back online").assertDoesNotExist()
+    tap("Undo picks")
+    assertEquals(listOf("undo"), scan.asked)
+    onNodeWithText("Back online").assertIsDisplayed()
   }
 }

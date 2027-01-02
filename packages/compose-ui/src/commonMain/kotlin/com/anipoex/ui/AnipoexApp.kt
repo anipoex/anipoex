@@ -140,13 +140,13 @@ fun AnipoexApp(
         )
       }
     }
-  val notices =
+  val notes =
     remember(anipoex) {
       val view = {
         anipoex.reader.close()
         openActivity(ActivityFilter.Send)
       }
-      merge(search.added, anipoex.connection.said.map { it to view })
+      anipoex.connection.said.map { it to view }
     }
   val session by anipoex.session.state.collectAsState()
   ForgetPages(library)
@@ -229,7 +229,8 @@ fun AnipoexApp(
           anipoex.sources,
           anipoex.libraryScan,
           detail.messages,
-          notices,
+          search.added,
+          notes,
         )
         Asking(anipoex.downloads)
       }
@@ -248,8 +249,15 @@ internal fun Problems(
   scan: LibraryScan? = null,
   messages: Messages = remember { Messages() },
   added: Flow<Pair<Said, () -> Unit>> = emptyFlow(),
+  /** What can wait until an undo is gone. */
+  notes: Flow<Pair<Said, () -> Unit>> = emptyFlow(),
 ) {
   val snackbars = messages.snackbars
+  suspend fun say(said: Said, press: () -> Unit) {
+    val answer = snackbars.showSnackbar(said.text, said.undo, duration = SnackbarDuration.Long)
+    if (answer == SnackbarResult.ActionPerformed) press()
+  }
+  LaunchedEffect(notes) { notes.collectLatest { (said, press) -> say(said, press) } }
   LaunchedEffect(sources, scan, added) {
     val changes =
       listOfNotNull(
@@ -258,10 +266,7 @@ internal fun Problems(
         added,
       )
     // The next change takes the place of the last one, whose undo is gone.
-    changes.merge().collectLatest { (said, undo) ->
-      val answer = snackbars.showSnackbar(said.text, said.undo, duration = SnackbarDuration.Long)
-      if (answer == SnackbarResult.ActionPerformed) undo()
-    }
+    changes.merge().collectLatest { (said, undo) -> say(said, undo) }
   }
   LaunchedEffect(library, openThread, others) {
     launch { merge(library.problems, openThread.problems, others).collect { snackbars.showSnackbar(it) } }

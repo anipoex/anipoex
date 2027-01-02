@@ -21,7 +21,7 @@ class TrayNotices(private val open: (link: String) -> Unit) : Notifier {
 
   override fun check(then: (Boolean) -> Unit) = then(true)
 
-  override fun show(notices: List<Notice>) = Unit
+  override fun show(notices: List<Notice>, then: () -> Unit) = then()
 
   override fun clear(id: String) = Unit
 

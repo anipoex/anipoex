@@ -148,6 +148,22 @@ class OngoingTest {
   }
 
   @Test
+  fun aPausedChapterDoesNotHideHowTheRestEnded() {
+    val ends = mutableListOf<String>()
+    val counting = Counting { ends += it }
+    val paused = chapter(1, DownloadStep.Paused)
+    counting.take(QueueState(listOf(paused, chapter(2), chapter(3)), done = 4))
+    counting.take(QueueState(listOf(paused, chapter(3)), done = 5))
+    assertEquals(emptyList(), ends)
+    counting.take(QueueState(listOf(paused), done = 6))
+    assertEquals(listOf("2 chapters downloaded"), ends)
+    // Resumed later, those don't count again.
+    assertEquals(0, counting.take(QueueState(listOf(chapter(1)), done = 6)).done)
+    counting.take(QueueState(done = 7))
+    assertEquals(listOf("2 chapters downloaded", "1 chapter downloaded"), ends)
+  }
+
+  @Test
   fun pausedNothingGoesOn() {
     assertEquals(emptyList(), downloads(chapter(1), paused = true).said())
     assertEquals(emptyList(), downloads(chapter(1), suspended = true).said())

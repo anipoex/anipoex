@@ -29,7 +29,7 @@ private val SETTLED = 3.seconds
 internal fun backOnline(waiting: Int) =
   if (waiting == 0) "Back online" else "Back online · Sending ${plural(waiting, "change")}"
 
-/** Whether AniList can be reached, looked at only while someone needs it: the app on screen, or work that waits. */
+/** Whether there is a connection, looked at only while someone needs it: the app on screen, or work that waits. */
 class Connection
 internal constructor(
   inFront: StateFlow<Boolean>,

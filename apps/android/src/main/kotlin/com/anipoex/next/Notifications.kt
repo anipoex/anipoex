@@ -20,10 +20,12 @@ import com.anipoex.shared.notices.Notice
 import com.anipoex.shared.notices.Notifier
 import com.anipoex.shared.notices.groupOf
 import com.anipoex.ui.library.coverBitmap
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -37,6 +39,9 @@ private const val LINK = "link"
 
 /** Of a progress bar. */
 private const val PARTS = 1000
+
+/** Android drops what an app posts past some 5 each second, and the scan's own progress counts. */
+private val BETWEEN_POSTS = 250.milliseconds
 
 /** What a pressed notification opens. Opened again from the recent apps, the intent is an old one. */
 val Intent.link: String?
@@ -79,7 +84,7 @@ class Notifications(private val context: Context) : Notifier {
     then(manager.areNotificationsEnabled() && !muted)
   }
 
-  override fun show(notices: List<Notice>) {
+  override fun show(notices: List<Notice>, then: () -> Unit) {
     scope.launch {
       val covers = notices.map { async { cover(it.cover) } }.awaitAll()
       // Before its children: with the shade open, Android broke the group otherwise.
@@ -93,8 +98,10 @@ class Notifications(private val context: Context) : Notifier {
             .setGroup(GROUP)
             .setSortKey(notice.sortKey)
             .setSilent(!notice.loud)
+        delay(BETWEEN_POSTS)
         post(notice.id, built)
       }
+      then()
     }
   }
 

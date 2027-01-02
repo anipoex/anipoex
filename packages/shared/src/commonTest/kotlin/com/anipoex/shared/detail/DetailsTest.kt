@@ -82,6 +82,9 @@ class DetailsTest {
   /** Those said to be in the lists. */
   private val told = mutableListOf<Int>()
 
+  /** Those whose page was opened. */
+  private val opened = mutableListOf<Int>()
+
   private class App(val session: Session, val library: AniListLibrary, val details: Details) {
     suspend fun settled() = details.state.first { !it.loading }
   }
@@ -91,7 +94,10 @@ class DetailsTest {
     val session = Session(MemoryStore("abc"), "5", client, backgroundScope)
     val library = AniListLibrary(client, session, Notes(), backgroundScope)
     library.state.first { it.lists.isNotEmpty() && !it.refreshing }
-    val details = AniListDetails(client, session, library, { id, chain -> seasons += id to chain.season }, backgroundScope) { told += it }
+    val details =
+      AniListDetails(
+        client, session, library, { id, chain -> seasons += id to chain.season }, backgroundScope, { opened += it },
+      ) { told += it }
     return App(session, library, details)
   }
 
@@ -107,6 +113,15 @@ class DetailsTest {
     assertEquals("Manga 1" to true, first.manga?.title to first.loading)
     answer.complete(page())
     assertEquals("Plot", app.settled().manga?.synopsis)
+  }
+
+  @Test
+  fun itsPageOpenedAgainIsSaidToo() = test {
+    val app = open()
+    app.details.open(1)
+    app.settled()
+    app.details.open(1)
+    assertEquals(listOf(1, 1), opened)
   }
 
   @Test

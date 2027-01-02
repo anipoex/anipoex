@@ -9,6 +9,8 @@
 
   private let paused = "Paused · open the app to continue"
 
+  private let subtitle = "In progress"
+
   /// Room for the last update before iOS freezes the app, in seconds.
   private let ahead = 5.0
 
@@ -61,7 +63,7 @@
     private func take(_ next: [Ongoing]) {
       now = next
       hold()
-      if let whole = next.lazy.compactMap(\.whole).first { longer?.tell(whole.doubleValue) }
+      if let whole = next.lazy.compactMap(\.whole).first { longer?.tell(titleOf(now[0]), whole.doubleValue) }
       draw()
     }
 
@@ -69,30 +71,41 @@
       guard !now.isEmpty, !expired else { return }
       if !asked, !off {
         asked = true
-        longer = LongerTime(title: now[0].work == .scan ? "Scanning" : "Downloads") { [weak self] in
+        longer = LongerTime(title: titleOf(now[0])) { [weak self] in
           guard let self else { return }
           longer = nil
+          // Time for the last update.
+          hold()
           if off { expire() }
         }
       }
-      guard off, task == .invalid else { return }
+      guard off, !isLonger, task == .invalid else { return }
       task = UIApplication.shared.beginBackgroundTask(withName: "Work") { [weak self] in
+        guard let self else { return }
         // The clock came late.
-        if self?.expired == false { self?.expire() }
-        self?.endTask()
+        if !isLonger, !expired { expire() }
+        endTask()
       }
+      clock?.cancel()
       clock = Task { [weak self] in
         while !Task.isCancelled, let self {
           // Right after the app leaves, iOS still says there is no limit.
-          if longer == nil, UIApplication.shared.backgroundTimeRemaining < ahead { return expire() }
+          if !isLonger, UIApplication.shared.backgroundTimeRemaining < ahead { return expire() }
           try? await Task.sleep(for: .seconds(1))
         }
       }
     }
 
+    /// iOS gave it, and the usual half minute no longer counts.
+    private var isLonger: Bool { longer?.runs == true }
+
+    private func titleOf(_ one: Ongoing) -> String { one.work == .scan ? "Scanning" : "Downloads" }
+
     private func expire() {
       guard !now.isEmpty else { return }
       expired = true
+      longer?.end()
+      longer = nil
       ongoing.expired()
       draw()
     }
@@ -177,17 +190,21 @@
     /// Registering one twice ends the app.
     private let id = "\(Bundle.main.bundleIdentifier!).work.\(UUID().uuidString)"
     private var task: BGTask?
+    private var title: String
     private var progress = 0.0
     private var ended = false
 
+    var runs: Bool { task != nil }
+
     init?(title: String, expired: @escaping @MainActor () -> Void) {
+      self.title = title
       guard #available(iOS 26, *) else { return nil }
       let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: .main) { [weak self] task in
         nonisolated(unsafe) let task = task
         MainActor.assumeIsolated {
           guard let self, !self.ended else { return task.setTaskCompleted(success: false) }
           self.task = task
-          self.tell(self.progress)
+          self.tell(self.title, self.progress)
           // Also how a cancel from iOS's own card arrives.
           task.expirationHandler = {
             DispatchQueue.main.async {
@@ -200,15 +217,16 @@
           }
         }
       }
-      let request = BGContinuedProcessingTaskRequest(identifier: id, title: title, subtitle: "In progress")
+      let request = BGContinuedProcessingTaskRequest(identifier: id, title: title, subtitle: subtitle)
       // Later it would be of no use.
       request.strategy = .fail
       guard registered, (try? BGTaskScheduler.shared.submit(request)) != nil else { return nil }
     }
 
-    func tell(_ progress: Double) {
-      self.progress = progress
+    func tell(_ title: String, _ progress: Double) {
+      (self.title, self.progress) = (title, progress)
       guard #available(iOS 26, *), let task = task as? BGContinuedProcessingTask else { return }
+      if task.title != title { task.updateTitle(title, subtitle: subtitle) }
       task.progress.totalUnitCount = 100
       task.progress.completedUnitCount = Int64((progress * 100).rounded())
     }

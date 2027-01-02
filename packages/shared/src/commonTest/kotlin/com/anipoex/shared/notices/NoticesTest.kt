@@ -11,7 +11,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 private class FakeNotifier(override val perManga: Boolean = true) : Notifier {
@@ -28,8 +31,13 @@ private class FakeNotifier(override val perManga: Boolean = true) : Notifier {
 
   override fun check(then: (Boolean) -> Unit) = then(allows)
 
-  override fun show(notices: List<Notice>) {
+  /** Says that they are out only when asked to. */
+  var slow = false
+  val waiting = mutableListOf<() -> Unit>()
+
+  override fun show(notices: List<Notice>, then: () -> Unit) {
     shown += notices
+    if (slow) waiting += then else then()
   }
 
   override fun clear(id: String) {
@@ -43,6 +51,7 @@ private class FakeNotifier(override val perManga: Boolean = true) : Notifier {
   override fun openSettings() {}
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class NoticesTest {
   private val notes = Notes()
   private var notifier = FakeNotifier()
@@ -80,6 +89,21 @@ class NoticesTest {
     assertEquals("1.jpg", last.last().cover)
     // On top the newest, also beside those of an earlier scan.
     assertEquals(listOf("Title 1", "Title 2", "Title 3"), last.sortedBy { it.sortKey }.map { it.title })
+  }
+
+  @Test
+  fun aScanEndsOnceItsNoticesAreOut() = runTest {
+    notifier.slow = true
+    ranges[1] = NewRange(5, 5, 300)
+    val notices = open()
+    val scan = launch { notices.reading(1) }
+    runCurrent()
+    assertTrue(scan.isActive)
+    notifier.waiting.single()()
+    runCurrent()
+    assertTrue(scan.isCompleted)
+    // A system that never answers doesn't hold it for good.
+    notices.reading(1)
   }
 
   @Test

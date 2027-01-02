@@ -33,9 +33,19 @@ final class Notifications: NSObject, @preconcurrency Notifier, UNUserNotificatio
     }
   }
 
-  func show(notices: [Notice]) {
-    // One by one, so that the newest ends on top.
-    Task { for notice in notices { await show(notice) } }
+  func show(notices: [Notice], then: @escaping () -> Void) {
+    #if os(iOS)
+      // The scan of one manga is over by now, and its time off screen with it.
+      let time = BriefTime()
+    #endif
+    Task {
+      // One by one, so that the newest ends on top.
+      for notice in notices { await show(notice) }
+      then()
+      #if os(iOS)
+        time.end()
+      #endif
+    }
   }
 
   private func show(_ notice: Notice) async {
@@ -94,6 +104,24 @@ final class Notifications: NSObject, @preconcurrency Notifier, UNUserNotificatio
     done()
   }
 }
+
+#if os(iOS)
+  /// A little time off screen, given back when iOS asks for it: an app that keeps it is ended.
+  @MainActor
+  private final class BriefTime {
+    private var task = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+      task = UIApplication.shared.beginBackgroundTask { [weak self] in self?.end() }
+    }
+
+    func end() {
+      guard task != .invalid else { return }
+      UIApplication.shared.endBackgroundTask(task)
+      task = .invalid
+    }
+  }
+#endif
 
 /// Whether a scan's finds are notified, and the way to allow it.
 struct NoticeRows: View {

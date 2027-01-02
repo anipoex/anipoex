@@ -38,7 +38,7 @@ Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt
 | `extensions` | The repositories you trust, what they list and what is installed, with the changes on their way. Also asks the extension engine for sources, manga, chapters and pages: each app hands over its own engine, as each system runs it its own way. |
 | `sync` | Carries your settings, sources, scans and extensions to your other devices through a private GitHub gist, a synced folder or both. Remembers when each thing changed here, so the newest change wins, and connects to GitHub with a code. |
 
-The few files beside `App.kt` are what several folders need, such as `Connection`, which knows whether AniList can be reached and says when that changes. How long ago something was is always `timeAgo`: "5m" in a row of figures, "5m ago" in a sentence and "5 minutes ago" for a screen reader.
+The few files beside `App.kt` are what several folders need, such as `Connection`, which knows whether there is a connection and says when that changes. How long ago something was is always `timeAgo`: "5m" in a row of figures, "5m ago" in a sentence and "5 minutes ago" for a screen reader.
 
 What a list entry, a status or a tracking rule *means* is in [okf/](../../okf/index.md).
 

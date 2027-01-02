@@ -80,8 +80,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
@@ -150,7 +148,7 @@ class Anipoex(
   }
 
   val details: Details =
-    AniListDetails(aniList, session, lists, sourceStore::keepSeason, scope) { onListed(listOf(it)) }
+    AniListDetails(aniList, session, lists, sourceStore::keepSeason, scope, ::pageOpened) { onListed(listOf(it)) }
   val reviews: Reviews = AniListReviews(aniList, session, details, scope)
 
   private val readNext = ReadNext(aniList, lists, details.state, scope)
@@ -172,6 +170,8 @@ class Anipoex(
   val connection = Connection(inFront, { library.state.value.waiting.count { !it.refused } }, scope)
 
   private val sequelMarks = SequelMarks(saved)
+
+  private fun pageOpened(manga: Int) = notices.clear(manga)
 
   private suspend fun newOf(manga: Int, since: Int) = engineSources.newOf(manga, since)
 
@@ -298,11 +298,6 @@ class Anipoex(
       details.state.mapNotNull { it.manga }.collect { manga ->
         opened.update { it + (manga.id to Named(manga.title, manga.cover)) }
       }
-    }
-    scope.launch {
-      combine(details.state, inFront) { page, seen -> page.manga?.id?.takeIf { seen } }
-        .distinctUntilChanged()
-        .collect { if (it != null) notices.clear(it) }
     }
     scope.launch {
       connection.back.collect {

@@ -85,8 +85,8 @@ class WorkService : Service() {
     Work.entries.find { it.name == intent?.action?.removePrefix("$STOP.") }?.let(ongoing::stop)
     val now = ongoing.state.value
     // Android asks for it at once, even when the work ended meanwhile.
-    show(now.ifEmpty { listOf(Ongoing(Work.Scan, Work.Scan.ended, "", progress = 1.0, cover = null, action = "Stop")) })
-    if (now.isEmpty()) end() else keep()
+    val none = Ongoing(Work.Scan, Work.Scan.ended, "", progress = 1.0, cover = null, action = "Stop")
+    if (show(now.ifEmpty { listOf(none) }) && now.isNotEmpty()) keep() else end()
     // A killed app has no work left to keep alive.
     return START_NOT_STICKY
   }
@@ -102,8 +102,7 @@ class WorkService : Service() {
     showing =
       scope.launch {
         combine(ongoing.state, covers) { now, _ -> now }.conflate().collect { now ->
-          if (now.isEmpty()) return@collect end()
-          show(now)
+          if (now.isEmpty() || !show(now)) return@collect end()
           now.forEach { load(it.cover ?: return@forEach) }
           delay(BETWEEN_UPDATES)
         }
@@ -121,15 +120,19 @@ class WorkService : Service() {
     }
   }
 
-  /** The first is the service's own; another goes beside it. */
-  private fun show(now: List<Ongoing>) {
+  /** The first is the service's own; another goes beside it. False when Android gives no more time today. */
+  private fun show(now: List<Ongoing>): Boolean {
     val manager = NotificationManagerCompat.from(this)
     now.forEachIndexed { at, one ->
       val stop = Intent(this, WorkService::class.java).setAction("$STOP.${one.work}")
       val pressed = PendingIntent.getService(this, 0, stop, PendingIntent.FLAG_IMMUTABLE)
       val notification = app.notifications.ongoing(one, covers.value[one.cover], pressed)
       if (at == 0) {
-        ServiceCompat.startForeground(this, one.work.id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        try {
+          ServiceCompat.startForeground(this, one.work.id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } catch (_: IllegalStateException) {
+          return false
+        }
       } else {
         try {
           manager.notify(one.work.id, notification)
@@ -139,6 +142,7 @@ class WorkService : Service() {
       }
     }
     for (work in Work.entries) if (now.none { it.work == work }) manager.cancel(work.id)
+    return true
   }
 
   private val Work.id
