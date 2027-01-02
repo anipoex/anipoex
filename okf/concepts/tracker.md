@@ -55,3 +55,6 @@ Every route except `/sign-in` is guarded by the presence of a token; with one,
 Clears the [session](../stores/session.md) and the [Apollo cache](../stores/apollo-cache.md),
 memory and disk. A failure in either is toasted, not swallowed. It signs out of
 MangaUpdates too, so the next AniList account can't write to this person's list there.
+
+In the native apps, a session AniList ends by itself leaves the MangaUpdates one for when the
+same person comes back; another AniList account signing in ends it.

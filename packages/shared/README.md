@@ -9,6 +9,7 @@ flowchart LR
   C --> S[shared]
   M[Mac, iPad, iPhone] --> S
   S --> L[(AniList)]
+  S --> U[(MangaUpdates)]
   S --> E[Extension engine]
   S --> G[(GitHub gist)]
 ```
@@ -28,6 +29,7 @@ Each app creates one [`Anipoex`](src/commonMain/kotlin/com/anipoex/shared/App.kt
 | `community` | What readers say of a manga: the figures, the reviews and the discussions, with what you write in them. Kept in memory only. |
 | `layout` | How the library and the open manga share the window, and what dragging the divider does. |
 | `tracking` | The rules of the tracking form, such as the last chapter marking it Completed. Also the changes still waiting to be sent. |
+| `trackers` | Your list on MangaUpdates: the sign-in, which series each manga is linked to, and the saves that go there once AniList has them. Waits its turn between requests, as the site asks. |
 | `anilist` | The only place that talks to AniList. Keeps its answers in a local database. |
 | `sources` | Where a manga is read from: finds it in one source or scans them all, numbers the chapters as AniList does, even on a page that counts on from an earlier season, and keeps them. Also searches a title you type and remembers the page you choose. From that come which source is ahead, which are left out, the one picked for you and the new chapters your library shows. |
 | `reader` | A chapter while it is read: its pages, the page each manga was left at, what reaching the end saves and which chapter comes next. Also what the Continue button opens, and where each page sits in the strip on Apple. |
@@ -72,6 +74,8 @@ sequenceDiagram
   AniList-->>Library: the saved entry
   Library->>Device: forget the change
 ```
+
+What happens next, for a manga linked to MangaUpdates, is in [its page](../../okf/stores/mangaupdates-sends.md).
 
 - **No connection:** the change stays on the device and is tried again in a minute, or when AniList says. Coming back to the app tries it too.
 - **AniList turns it down:** if you just made it, it is undone and the screen says so. If it had been waiting, it stays until you retry or discard it.

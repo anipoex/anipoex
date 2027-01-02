@@ -76,3 +76,9 @@ the new key isn't linked to, which waits under the old one.
 A removal is dropped, not sent, when this device has its manga in a list again by then, still
 linked to that series, or when another manga linked to it is saved: that save then replaces what
 the site holds, as adding the same manga back does.
+
+# In the native apps
+
+The same records under the same rules, with the AniList manga id as the key and `at` always
+later than the record it replaces. Manga kept in the [local catalog](local-catalog.md) aren't
+there yet, so only AniList's answers queue a send.

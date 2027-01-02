@@ -93,8 +93,10 @@ Default empty. Stays on the device; it is not synced.
 
 The same idea with a smaller record, under `pending.<AniList user id>`: the edited fields,
 a removal, whether it creates the entry and whether AniList refused it. The lists on
-screen are AniList's last answer with these changes over it, so there is no `before` to
-put back: dropping a change is enough.
+screen are AniList's last answer with these changes over it, so dropping a change is enough
+to undo it. `before` only keeps the title, status, progress and score AniList had at the first
+change: when an answer is lost and AniList turns out to have it, the
+[MangaUpdates send](mangaupdates-sends.md) is queued from it.
 
 - **Sent** at once, one manga at a time. With no answer it waits a minute, or the time
   AniList asks for, and also goes out when the app opens or comes back to the front. What

@@ -29,3 +29,7 @@ side's. It can't be linked while a change still waits for AniList. Unlinking ask
 first and changes neither list, unless the user also picks to remove the series from
 MangaUpdates: that goes out as a [removal](mangaupdates-sends.md) after the unlink. Linking
 first sends a removal still waiting for that manga or series, or refuses until it can.
+
+In the native apps the key is `<manga>/<site>` in the same synced table, and only AniList
+manga can be linked. A change AniList refuses while the values of MangaUpdates are being kept
+leaves nothing linked.

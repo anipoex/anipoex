@@ -27,4 +27,6 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T00:00:00Z }
   a hit already on your AniList list opens it instead; one that isn't offers Use AniList
   first, then Keep MangaUpdates, which records the AniList id in the entry's `trackers`,
   or "another manga". No match, or AniList out of reach, adds straight away.
+- **In the native apps** it only finds the series to [link](../stores/tracker-links.md) a manga to;
+  the search screen has AniList alone.
 - Shared rules for MangaUpdates are on [MangaUpdates series](mangaupdates-series.md).

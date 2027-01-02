@@ -2,6 +2,7 @@
 
 ## 2027-01-02
 
+* **The native apps send saves to MangaUpdates**: its account in Settings, linking a manga to a series from the tracking sheet, which side's values to keep when they differ, the logos on the tracking card, and what waits or fails in Activity, with the same rules as the earlier apps. Links sync with them. Series AniList doesn't have come later, with the local catalog. Updated [Tracker](concepts/tracker.md), [MangaUpdates account](stores/mangaupdates-account.md), [MangaUpdates sends](stores/mangaupdates-sends.md), [Tracker links](stores/tracker-links.md), [Pending entries](stores/pending-progress.md) and [MangaUpdates series search](operations/mangaupdates-search.md).
 * **The native apps tell of new chapters and go on off screen**: a notification per manga and per new season a scan finds, from what each device had seen; scans and downloads that go on with the app off screen, for as long as each system lets them, with their progress outside it; and the notice of a lost connection. Updated [Seen reach](stores/seen-reach.md), [Next seasons](stores/next-seasons.md), [Source probes](stores/source-probes.md), [Downloads](stores/downloads.md), [Settings](stores/settings.md) and [Offline](concepts/offline.md).
 
 ## 2026-12-31

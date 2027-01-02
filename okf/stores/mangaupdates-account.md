@@ -19,3 +19,10 @@ out with saves waiting asks first, AniList's sign-out too.
 
 Signing out forgets both and the [waiting saves](mangaupdates-sends.md) at once, then ends the session on MangaUpdates if it answers.
 Signing out of [AniList](../concepts/tracker.md) does the same.
+
+# In the native apps
+
+The token is in the same SecureStore or Keychain entry as the Expo app's, and on Windows
+encrypted like [AniList's](session.md). `mangaupdates-user` also holds `viewer`, the AniList
+account it goes with, and the sign-in is dropped when another one signs in.
+The tracking sheet and Activity offer to sign in too, without going through Settings.
