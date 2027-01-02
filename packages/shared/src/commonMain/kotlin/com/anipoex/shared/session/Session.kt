@@ -7,6 +7,7 @@ import com.anipoex.shared.anilist.TokenRefused
 import com.apollographql.apollo.exception.ApolloException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -43,6 +44,9 @@ internal constructor(
 
   internal val viewer
     get() = (state.value as? SessionState.SignedIn)?.viewer
+
+  /** The user signed out, and not AniList. */
+  internal val left = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
   private var load: Job? = null
   private var forgetting: Job? = null
@@ -127,7 +131,10 @@ internal constructor(
     forgetting = scope.launch { aniList.forget() }
   }
 
-  fun signOut() = signOut(null)
+  fun signOut() {
+    signOut(null)
+    left.tryEmit(Unit)
+  }
 
   private fun signOut(problem: String?) {
     token = null

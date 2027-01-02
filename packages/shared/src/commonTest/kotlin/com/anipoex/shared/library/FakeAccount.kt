@@ -28,6 +28,7 @@ internal class FakeAccount(var names: List<String>, manga: Iterable<Int>) {
     var score: Double = 0.0,
   )
 
+  var user = 7
   val rows = manga.associateWith { Row() }.toMutableMap()
 
   /** The manga of each save and delete, in the order they came. */
@@ -45,13 +46,13 @@ internal class FakeAccount(var names: List<String>, manga: Iterable<Int>) {
   }
 
   private suspend fun answer(operation: String): HttpResponse {
-    if (operation == "Viewer") return viewer()
+    if (operation == "Viewer") return viewer(user)
     val sent = aniList.variables.getValue(operation)
     val manga = sent["mediaId"]?.int() ?: sent["id"]?.int()?.minus(1000)
     if (operation == "SaveTracking" || operation == "DeleteTracking") changed += manga!!
     instead(operation, manga)?.let { return it }
     return when (operation) {
-      "Library" -> library(group("All", false, *rows.keys.map(::shown).toTypedArray()), custom = names)
+      "Library" -> library(group("All", false, *rows.keys.map(::shown).toTypedArray()), custom = names, user = user)
       "SaveTracking" -> {
         val row = rows.getOrPut(manga!!) { Row(progress = 0) }
         sent["status"]?.let { row.status = it.jsonPrimitive.content }

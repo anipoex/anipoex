@@ -19,6 +19,7 @@ class App : Application() {
     Anipoex(
       SecureTokenStore(this, "anilist_access_token"),
       SecureTokenStore(this, "github_access_token"),
+      SecureTokenStore(this, "mangaupdates_session_token"),
       SavedPreferences(this),
       Env.ANILIST_CLIENT_ID_NATIVE,
       filesDir.path,

@@ -74,6 +74,13 @@ import com.anipoex.shared.sync.Stamps
 import com.anipoex.shared.sync.Sync
 import com.anipoex.shared.sync.TargetsSync
 import com.anipoex.shared.sync.http
+import com.anipoex.shared.trackers.MangaUpdates
+import com.anipoex.shared.trackers.MangaUpdatesTracker
+import com.anipoex.shared.trackers.PoliteHttp
+import com.anipoex.shared.trackers.Sends
+import com.anipoex.shared.trackers.SiteAccount
+import com.anipoex.shared.trackers.Tracker
+import com.anipoex.shared.trackers.TrackerLinks
 import com.anipoex.shared.tracking.ListStatus
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -96,6 +103,7 @@ const val RELEASE_NOTES = "$SOURCE_CODE/releases"
 class Anipoex(
   store: TokenStore,
   gitHubStore: TokenStore,
+  mangaUpdatesStore: TokenStore,
   saved: Saved,
   clientId: String,
   folder: String,
@@ -138,8 +146,22 @@ class Anipoex(
     return shelf.counts.value[manga]?.let { said.copy(downloaded = it) } ?: said
   }
 
-  private val lists = AniListLibrary(aniList, session, saved, scope, listRefresh, ::newsOf)
+  private val trackerLinks = TrackerLinks(saved)
+  private val siteAccount = SiteAccount(mangaUpdatesStore, saved)
+  private val sends = Sends(saved, trackerLinks, { siteAccount.state.value.user != null })
+
+  private val lists =
+    AniListLibrary(
+      aniList, session, saved, scope, listRefresh, ::newsOf,
+      landed = { work, before, after -> sends.landed(work.id, work.title, before, after) },
+    )
   val library: Library = lists
+
+  private val mangaUpdates =
+    MangaUpdatesTracker(
+      MangaUpdates(PoliteHttp(http(), version)), siteAccount, trackerLinks, sends, lists, session, scope,
+    )
+  val tracker: Tracker = mangaUpdates
 
   /** Added from another device: until the library has it, its page would offer to add it. */
   private val onListed = { found: List<Int> ->
@@ -164,6 +186,8 @@ class Anipoex(
 
   fun front(inFront: Boolean) {
     this.inFront.value = inFront
+    // Back, for what waited; leaving, before the pause after a save is over.
+    mangaUpdates.sender.now()
     if (inFront) downloadQueue.unsuspend()
   }
 
@@ -259,7 +283,7 @@ class Anipoex(
       details::open, scope,
     )
 
-  private val synced = sourceStore.tables + settings.table + installed.wanted + positions + sequelMarks
+  private val synced = sourceStore.tables + settings.table + installed.wanted + positions + sequelMarks + trackerLinks
   private val stamps = Stamps(Files(folder.toPath() / "sync"), synced, scope)
   val sync: Sync =
     TargetsSync(
@@ -302,6 +326,7 @@ class Anipoex(
     scope.launch {
       connection.back.collect {
         library.opened()
+        mangaUpdates.sender.now()
         sync.now()
       }
     }

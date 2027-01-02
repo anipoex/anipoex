@@ -52,6 +52,7 @@ fun main() {
     Anipoex(
       tokenStore("session"),
       tokenStore("github"),
+      tokenStore("mangaupdates"),
       saved,
       Env.ANILIST_CLIENT_ID_WEB,
       appData.path,

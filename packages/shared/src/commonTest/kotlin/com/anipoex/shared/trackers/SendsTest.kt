@@ -14,7 +14,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 
-private const val MANGA = 7
 private const val OTHER = 8
 private val FORM = TrackingForm(ListStatus.Reading, progress = 5, score = 8.0)
 
@@ -34,10 +33,10 @@ class SendsTest {
 
   @Test
   fun aLinkTravelsAndAnUnlinkToo() = runTest {
-    assertEquals(mapOf("7/mangaupdates" to "9"), links.read())
+    assertEquals(mapOf("1/mangaupdates" to "9"), links.read())
     assertEquals(JsonPrimitive("9"), links.encode("9"))
     // Another site's, from a newer app, stays as it is.
-    links.write(links.read(), mapOf("7/mangaupdates" to null, "8/mangaupdates" to "4", "8/another" to "5"))
+    links.write(links.read(), mapOf("1/mangaupdates" to null, "8/mangaupdates" to "4", "8/another" to "5"))
     assertNull(links[MANGA])
     assertEquals("4", TrackerLinks(memory)[OTHER])
     links.unlink(OTHER)

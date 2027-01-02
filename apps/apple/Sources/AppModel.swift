@@ -46,6 +46,7 @@ final class AppModel {
     let notifications = Notifications()
     let anipoex = Anipoex(
       store: KeychainTokenStore("anilist_access_token"), gitHubStore: KeychainTokenStore("github_access_token"),
+      mangaUpdatesStore: KeychainTokenStore("mangaupdates_session_token"),
       saved: SavedDefaults(),
       clientId: Env.shared.ANILIST_CLIENT_ID_NATIVE, folder: folder.path(percentEncoded: false),
       engine: AppEngine(), folders: BookmarkedFolders.shared, deviceName: deviceName, deviceKind: deviceKind,
