@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -50,17 +51,23 @@ internal fun Tracking(library: Library, tracker: Tracker, manga: MangaDetail, on
 
 @Composable
 private fun Card(form: TrackingForm, total: Int?, scale: ScoreScale?, logos: TrackerLogos, onClick: () -> Unit) {
+  val status = form.status?.label.orEmpty()
+  val progress = if (total == null) "${form.progress}" else "${form.progress}/$total"
+  val score = if (scale != null && form.score > 0) "Score ${scale.label(form.score)}" else null
   Surface(
     onClick,
-    Modifier.fillMaxWidth().semantics { role = Role.Button },
+    Modifier.fillMaxWidth().semantics {
+      role = Role.Button
+      contentDescription = listOfNotNull(status, progress, score, logos.label).joinToString()
+    },
     shape = MaterialTheme.shapes.extraLarge,
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
   ) {
     Column(Modifier.padding(GUTTER), Arrangement.spacedBy(12.dp)) {
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(form.status?.label.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(status, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         if (total == null) Logos(logos)
-        Text(if (total == null) "${form.progress}" else "${form.progress}/$total", style = MaterialTheme.typography.titleMedium)
+        Text(progress, style = MaterialTheme.typography.titleMedium)
       }
       total?.let {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -68,12 +75,8 @@ private fun Card(form: TrackingForm, total: Int?, scale: ScoreScale?, logos: Tra
           Logos(logos)
         }
       }
-      if (scale != null && form.score > 0)
-        Text(
-          "Score ${scale.label(form.score)}",
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          style = MaterialTheme.typography.bodyMedium,
-        )
+      if (score != null)
+        Text(score, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
   }
 }

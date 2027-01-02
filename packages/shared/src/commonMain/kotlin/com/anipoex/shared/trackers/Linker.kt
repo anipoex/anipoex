@@ -57,15 +57,18 @@ internal class Linker(
 ) {
   val choice = MutableStateFlow<LinkChoice?>(null)
 
-  /** The title of each series linked. */
-  val linked = MutableSharedFlow<String>(extraBufferCapacity = 1)
+  val linked = MutableSharedFlow<Linked>(extraBufferCapacity = 1)
 
   private var pick: Pick? = null
   private var reading: Job? = null
   private var linking: Job? = null
 
   fun choose(manga: Int, series: String, title: String) {
-    if (linking?.isActive == true) return
+    if (linking?.isActive == true) {
+      if (choice.value == null)
+        choice.value = LinkChoice(manga, "Still making the last link. Try again in a moment", failed = true)
+      return
+    }
     close()
     reading = run(manga, "Reading your $SITE list…", "Couldn't read your $SITE list") {
       val picked = read(manga, series, title)
@@ -80,7 +83,7 @@ internal class Linker(
     linking = run(picked.manga, "Linking…", "Couldn't link it") {
       link(picked, mine)
       choice.value = null
-      linked.tryEmit(picked.title)
+      linked.tryEmit(Linked(picked.manga, picked.title))
     }
   }
 
@@ -157,7 +160,8 @@ internal class Linker(
     val after = before.copy(status = theirs.status, progress = theirs.chapter, score = score)
     library.save(manga, before, after)?.join()
     if (library.settled(manga) && library.tracking(manga)?.side() == after.side()) return
-    library.discard(manga)
+    // What the user did meanwhile isn't this one's to undo.
+    if (library.tracking(manga) == after) library.discard(manga)
     throw LinkProblem("Couldn't link it")
   }
 }

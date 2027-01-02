@@ -31,10 +31,10 @@ struct LinkRow: View {
         }
       }
       .accessibilityLabel("MangaUpdates")
-      .accessibilityValue(model.note ?? row.spoken)
+      .accessibilityValue(note ?? row.spoken)
       // What it is, not each minute that goes by.
       .onChange(of: row.kind) { say(row.spoken) }
-      .onChange(of: model.note) { _, note in if let note { say(note) } }
+      .onChange(of: note) { _, note in if let note { say(note) } }
       .alert(ask.title, isPresented: $unlinking) {
         Button(ask.confirm, role: .destructive) { model.tracker.unlink(manga: manga.id, remove: false) }
         if model.state.name != nil {
@@ -49,6 +49,8 @@ struct LinkRow: View {
     }
   }
 
+  private var note: String? { model.note(of: manga.id) }
+
   private var ask: Confirm { TrackerRowKt.unlinking(signedIn: model.state.name != nil) }
 
   private func content(_ row: TrackerRow, icon: String) -> some View {
@@ -58,7 +60,7 @@ struct LinkRow: View {
         Text("MangaUpdates").font(.app(.body, .medium))
         // "Sent 2m ago" gets old while it is open.
         TimelineView(.periodic(from: .now, by: 30)) { _ in
-          Text(model.note ?? model.state.row(manga: manga.id, listed: listed)?.text ?? row.text)
+          Text(note ?? model.state.row(manga: manga.id, listed: listed)?.text ?? row.text)
             .font(.app(.subheadline)).foregroundStyle(tint(row)).multilineTextAlignment(.leading)
         }
         // The Mac reads each part of a menu's label as its own button.
@@ -73,7 +75,7 @@ struct LinkRow: View {
   }
 
   private func tint(_ row: TrackerRow) -> AnyShapeStyle {
-    let tone = model.note == nil ? row.kind.tone : model.choice?.failed == true ? .bad : .neutral
+    let tone = note == nil ? row.kind.tone : model.choice(of: manga.id)?.failed == true ? .bad : .neutral
     return tone.fill(dark: scheme == .dark).map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary)
   }
 
@@ -117,8 +119,8 @@ extension TrackerAction {
 
 extension View {
   /// Before a link is made: which side's values to keep, when they differ.
-  func asksLink(_ model: TrackerModel) -> some View {
-    let question = model.choice?.question
+  func asksLink(_ model: TrackerModel, of manga: Int32) -> some View {
+    let question = model.choice(of: manga)?.question
     return alert(
       question?.title ?? "", isPresented: Binding(get: { question != nil }, set: { _ in }), presenting: question
     ) { question in

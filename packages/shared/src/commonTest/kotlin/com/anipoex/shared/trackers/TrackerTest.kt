@@ -2,7 +2,9 @@ package com.anipoex.shared.trackers
 
 import com.anipoex.shared.anilist.offline
 import com.anipoex.shared.library.FakeAccount
+import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.ListStatus
+import com.anipoex.shared.tracking.Read
 import com.anipoex.shared.tracking.TrackingForm
 import com.anipoex.shared.trackers.FakeMangaUpdates.Row
 import kotlin.test.Test
@@ -177,7 +179,7 @@ class TrackerTest {
     val said = async { app.tracker.linked.first() }
     runCurrent()
     app.keep(mine = true)
-    assertEquals("Linked to “Example”", said.await())
+    assertEquals("Linked to “Example”", said.await().text)
     assertEquals("9", app.links[MANGA])
     assertNull(app.tracker.search.value)
   }
@@ -263,6 +265,64 @@ class TrackerTest {
     assertNull(app.links[MANGA])
     assertEquals(5, app.library.tracking(MANGA)?.progress)
     assertTrue(app.library.settled(MANGA))
+  }
+
+  @Test
+  fun whatWasReadMeanwhileOutlivesAFailedLink() = test {
+    web.rows["9"] = Row(0, 9)
+    val app = open()
+    app.choose()
+    val answer = CompletableDeferred<Unit>()
+    aniList.instead = { _, _ ->
+      answer.await()
+      offline()
+    }
+    app.tracker.keep(mine = false)
+    app.library.state.first { app.library.tracking(MANGA)?.progress == 9 }
+    app.library.keepRead(MANGA, Read(12, null, Day(2027, 1, 2)))
+    answer.complete(Unit)
+    app.tracker.choice.first { it?.failed == true }
+    assertNull(app.links[MANGA])
+    assertEquals(12, app.library.tracking(MANGA)?.progress)
+  }
+
+  @Test
+  fun aLinkBeingMadeLeavesAnotherSearchAlone() = test {
+    val app = open()
+    app.choose()
+    val answer = CompletableDeferred<Unit>()
+    web.rows["9"] = Row(0, 9)
+    app.choose()
+    aniList.instead = { _, _ ->
+      answer.await()
+      null
+    }
+    app.tracker.keep(mine = false)
+    app.tracker.closeChoice()
+    app.tracker.openSearch(2, "")
+    app.tracker.pick(Series("8", "Another"))
+    assertEquals(2, app.choice?.manga)
+    assertEquals("Still making the last link. Try again in a moment", app.choice?.note)
+    val linked = async { app.tracker.linked.first() }
+    runCurrent()
+    answer.complete(Unit)
+    assertEquals(MANGA, linked.await().manga)
+    runCurrent()
+    assertEquals(2, app.tracker.search.value?.manga)
+    assertNull(app.choice)
+  }
+
+  @Test
+  fun anotherActionEndsWhatWentWrong() = test {
+    val app = open(linked = true)
+    val actions = listOf<Tracker.() -> Unit>({ sendNow(MANGA) }, { unlink(MANGA, remove = false) })
+    for (act in actions) {
+      web.answer = { throw IOException("no route") }
+      app.tracker.choose(MANGA, "Example")
+      app.tracker.choice.first { it?.failed == true }
+      app.tracker.act()
+      assertNull(app.choice)
+    }
   }
 
   @Test
@@ -399,7 +459,10 @@ class TrackerTest {
   fun aRemovalSaysItLeavesTheOtherListToo() = test {
     val app = open(linked = true)
     val note = "It also leaves your MangaUpdates list; your rating there stays."
-    assertEquals(note, app.tracker.removalNote(setOf(1, 2)))
+    assertEquals(note, app.tracker.removalNote(setOf(1)))
+    assertEquals(
+      "Linked ones also leave your MangaUpdates list; your ratings there stay.", app.tracker.removalNote(setOf(1, 2)),
+    )
     assertNull(app.tracker.removalNote(setOf(2)))
     app.tracker.signOut()
     assertNull(app.tracker.removalNote(setOf(1)))

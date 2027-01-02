@@ -16,6 +16,6 @@ fun Tracker.watchChoice(onChange: (LinkChoice?) -> Unit) {
   MainScope().launch { choice.collect(onChange) }
 }
 
-fun Tracker.watchLinked(onLinked: (String) -> Unit) {
+fun Tracker.watchLinked(onLinked: (Linked) -> Unit) {
   MainScope().launch { linked.collect(onLinked) }
 }

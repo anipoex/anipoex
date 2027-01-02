@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.anipoex.shared.sources.Tone
 import com.anipoex.shared.trackers.TrackerKind
@@ -32,14 +31,10 @@ import com.anipoex.ui.resources.mangaupdates
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** Where the manga is tracked, with a mark on the one that needs something. */
+/** Where the manga is tracked, with a mark on the one that needs something. Whoever shows them says their label. */
 @Composable
 internal fun Logos(logos: TrackerLogos) =
-  Row(
-    Modifier.clearAndSetSemantics { contentDescription = logos.label },
-    Arrangement.spacedBy(6.dp),
-    Alignment.CenterVertically,
-  ) {
+  Row(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
     Logo(Res.drawable.anilist, logos.aniList)
     logos.site?.let { Logo(Res.drawable.mangaupdates, it) }
   }

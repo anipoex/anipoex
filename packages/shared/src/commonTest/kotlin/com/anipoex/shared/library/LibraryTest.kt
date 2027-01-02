@@ -60,12 +60,17 @@ internal fun entry(
 internal fun group(name: String, custom: Boolean, vararg entries: String) =
   """{"__typename":"MediaListGroup","name":"$name","isCustomList":$custom,"entries":[${entries.joinToString()}]}"""
 
-internal fun library(vararg groups: String, custom: List<String> = emptyList(), user: Int = 7) =
+internal fun library(
+  vararg groups: String,
+  custom: List<String> = emptyList(),
+  user: Int = 7,
+  scale: String = "POINT_10",
+) =
   json(
     200,
     """{"data":{"MediaListCollection":{"__typename":"MediaListCollection","lists":[${groups.joinToString()}],
-    "user":{"__typename":"User","id":$user,"mediaListOptions":{"__typename":"MediaListOptions","scoreFormat":"POINT_10","mangaList":
-    {"__typename":"MediaListTypeOptions","customLists":[${custom.joinToString { "\"$it\"" }}]}}}}}}""",
+    "user":{"__typename":"User","id":$user,"mediaListOptions":{"__typename":"MediaListOptions","scoreFormat":"$scale",
+    "mangaList":{"__typename":"MediaListTypeOptions","customLists":[${custom.joinToString { "\"$it\"" }}]}}}}}}""",
   )
 
 private val reading = group("Reading", false, entry(1), entry(2))

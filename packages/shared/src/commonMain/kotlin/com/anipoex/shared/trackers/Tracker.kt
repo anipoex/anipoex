@@ -42,6 +42,12 @@ data class LinkChoice(
   val question: LinkQuestion? = null,
 )
 
+/** A manga was linked to the series called [title]. */
+data class Linked(val manga: Int, val title: String) {
+  /** To tell the user. */
+  val text = "Linked to “$title”"
+}
+
 /** The user's list on MangaUpdates, which gets each save of the manga linked to it. Call it from the main thread. */
 interface Tracker {
   val state: StateFlow<TrackerState>
@@ -51,8 +57,7 @@ interface Tracker {
 
   val choice: StateFlow<LinkChoice?>
 
-  /** What to tell the user once a manga is linked. */
-  val linked: Flow<String>
+  val linked: Flow<Linked>
 
   /** The password goes to the site and isn't kept. */
   fun signIn(name: String, password: String)

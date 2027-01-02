@@ -12,9 +12,12 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,6 +33,7 @@ import com.anipoex.shared.trackers.LinkChoice
 import com.anipoex.shared.trackers.LinkOption
 import com.anipoex.shared.trackers.LinkQuestion
 import com.anipoex.shared.trackers.LinkSearch
+import com.anipoex.shared.trackers.Linked
 import com.anipoex.shared.trackers.Series
 import com.anipoex.shared.trackers.TrackerAction
 import com.anipoex.shared.trackers.TrackerKind
@@ -37,6 +41,7 @@ import com.anipoex.shared.trackers.TrackerLogos
 import com.anipoex.shared.trackers.TrackerRow
 import com.anipoex.ui.detail.OneManga
 import com.anipoex.ui.detail.OnePage
+import com.anipoex.ui.detail.Tracking
 import com.anipoex.ui.detail.TrackingSheet
 import com.anipoex.ui.settings.SiteAccount
 import kotlin.test.Test
@@ -100,7 +105,7 @@ class LinkingTest {
     tap("Keep theirs")
     assertEquals(listOf("search 1 Name", "find Other", "pick 9", "keep false"), tracker.asked)
     tracker.search.value = null
-    tracker.linked.tryEmit("Linked to “First”")
+    tracker.linked.tryEmit(Linked(1, "First"))
     waitForIdle()
     onNodeWithContentDescription("Linked to “First”", useUnmergedTree = true).assertExists()
   }
@@ -146,6 +151,25 @@ class LinkingTest {
   }
 
   @Test
+  fun anotherMangasLinkSaysNothingHere() = sheet(linked) { tracker ->
+    tracker.linked.tryEmit(Linked(2, "Another"))
+    waitForIdle()
+    onNodeWithContentDescription("Linked", useUnmergedTree = true).assertExists()
+    val question = LinkQuestion("Link to “Another”?", "Keep which?", listOf(LinkOption("Link", mine = true)))
+    for (choice in listOf(LinkChoice(2, "Couldn't link it", failed = true), LinkChoice(2, question = question))) {
+      tracker.choice.value = choice
+      waitForIdle()
+      onNodeWithContentDescription("Linked", useUnmergedTree = true).assertExists()
+      onNodeWithText("Link to “Another”?").assertDoesNotExist()
+    }
+  }
+
+  @Test
+  fun theRowIsNamedAfterTheSite() = sheet(linked) {
+    onNodeWithContentDescription("MangaUpdates").assert(hasContentDescription("Linked"))
+  }
+
+  @Test
   fun aPassingMinuteIsNotReadOut() = sheet(linked) { tracker ->
     val live = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
     fun line() = onNodeWithContentDescription("Linked", useUnmergedTree = true)
@@ -166,8 +190,13 @@ class LinkingTest {
       onNodeWithText("Sign in").assertIsNotEnabled()
       onNodeWithText("Password").performTextInput("example")
       waitForIdle()
-      tap("Sign in")
+      onNodeWithText("Password").performImeAction()
       assertEquals(listOf("sign in Reader example"), tracker.asked)
+      // The keyboard stays for a mistyped one.
+      tracker.state.value = tracker.state.value.copy(signingIn = true)
+      waitForIdle()
+      onNodeWithText("Password").assertIsFocused()
+      tracker.state.value = tracker.state.value.copy(signingIn = false)
       tracker.state.value = tracker.state.value.copy(problem = "Wrong username or password")
       waitForIdle()
       onNodeWithText("Wrong username or password", useUnmergedTree = true).assertIsDisplayed()
@@ -196,8 +225,10 @@ class LinkingTest {
   }
 
   @Test
-  fun theLogosAreReadAsOne() = runComposeUiTest {
-    setContent { Logos(TrackerLogos(TrackerKind.Linked, TrackerKind.Differs, "Both")) }
-    onNodeWithContentDescription("Both").assertIsDisplayed()
+  fun theCardSaysItAll() = runComposeUiTest {
+    val library = OneManga(TrackingForm(ListStatus.Reading, 12))
+    val manga = OnePage().state.value.manga!!
+    setContent { Tracking(library, FakeTracker(FakeSite()), manga) {} }
+    onNodeWithContentDescription("Reading, 12/40, Tracked on AniList").assertHasClickAction()
   }
 }

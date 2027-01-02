@@ -31,6 +31,28 @@ class PendingTest {
   }
 
   @Test
+  fun whatItWasBeforeStaysFromTheFirstChange() {
+    var known = Before("Example", ListStatus.Reading, 10, 7.0)
+    val pending = PendingChanges(saved) { known }.apply { open(7) }
+    pending.edit(1, Edits(progress = 11), add = false)
+    known = known.copy(progress = 11)
+    pending.remove(1)
+    assertEquals(10, pending()[1]?.before?.progress)
+  }
+
+  @Test
+  fun discardingARepairOnItsOwnDropsIt() {
+    val pending = PendingChanges(saved) { Before("Example", ListStatus.Reading, 10, 7.0) }.apply { open(7) }
+    pending.edit(1, Edits(score = 8.0), add = false)
+    pending.relisting = Relisting("A", null, mapOf(1 to listOf("B")))
+    pending.relisted()
+    pending.discard(1)
+    assertEquals(Edits(lists = listOf("B")), pending[1]?.edits)
+    pending.discard(1)
+    assertNull(pending[1])
+  }
+
+  @Test
   fun editsGoOverWhatAniListHas() {
     val elsewhere = before.copy(progress = 20)
     val edits = edits(before, before.copy(score = 8.0, startedAt = null))

@@ -2,6 +2,7 @@ package com.anipoex.ui.trackers
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -112,7 +113,8 @@ internal fun LinkRow(
         Modifier.size(24.dp).clip(MaterialTheme.shapes.extraSmall),
       )
       Column(Modifier.weight(1f)) {
-        Text(SITE, style = MaterialTheme.typography.titleMedium)
+        // Windows reads only the descriptions once any part has one.
+        Text(SITE, Modifier.semantics { contentDescription = SITE }, style = MaterialTheme.typography.titleMedium)
         val tone = if (note == null) row.kind.tone else if (failed) Tone.Bad else Tone.Neutral
         Text(
           note ?: row.text,
@@ -125,12 +127,13 @@ internal fun LinkRow(
           style = MaterialTheme.typography.bodyMedium,
         )
       }
-      if (row.tap == null) {
-        Icon(painterResource(Res.drawable.more_vert), null, tint = colors.onSurfaceVariant)
-        val (last, rest) = row.actions.partition { it == TrackerAction.Unlink }
-        fun choices(all: List<TrackerAction>) = all.map { Choice(it.label, it.icon) { act(it) } }
-        ActionMenu(open, { open = false }, choices(rest), choices(last))
-      }
+      if (row.tap == null)
+        Box {
+          Icon(painterResource(Res.drawable.more_vert), null, tint = colors.onSurfaceVariant)
+          val (last, rest) = row.actions.partition { it == TrackerAction.Unlink }
+          fun choices(all: List<TrackerAction>) = all.map { Choice(it.label, it.icon) { act(it) } }
+          ActionMenu(open, { open = false }, choices(rest), choices(last))
+        }
     }
   }
   if (leaving)

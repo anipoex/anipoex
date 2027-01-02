@@ -68,6 +68,13 @@ internal data class Read(val progress: Int, val total: Int?, val day: Day) {
     if (progress > form.progress) form.withProgress(progress, total, day, ReadDates()) else form
 }
 
+/** The manga on AniList before the change, to tell what it did when the answer is lost. */
+@Serializable
+internal data class Before(val title: String?, val status: ListStatus?, val progress: Int, val score: Double) {
+  val form
+    get() = TrackingForm(status, progress, score)
+}
+
 /** A change to a list entry that AniList doesn't have yet. */
 @Serializable
 internal data class Pending(
@@ -81,6 +88,8 @@ internal data class Pending(
   val refused: Boolean = false,
   /** A list was deleted, so the lists go out even if AniList seems to have them. */
   val resave: Boolean = false,
+  /** Null for one on no list. */
+  val before: Before? = null,
 )
 
 /** What it does to the entry as AniList has it, [before]; null for one it doesn't have. */
@@ -114,7 +123,7 @@ internal data class Relisting(
 private val FRESH = Edits(progress = 0, score = 0.0, startedAt = FuzzyDay(), completedAt = FuzzyDay(), lists = emptyList())
 
 /** The changes one account is waiting to send, by manga, kept on the device. */
-internal class PendingChanges(private val saved: Saved) {
+internal class PendingChanges(private val saved: Saved, private val known: (manga: Int) -> Before? = { null }) {
   var viewer: Int? = null
     private set
 
@@ -198,9 +207,10 @@ internal class PendingChanges(private val saved: Saved) {
   }
 
   private fun repair(manga: Int) =
-    all[manga]?.takeIf { it.resave }?.let { Pending(Edits(lists = it.edits.lists), resave = true) }
+    all[manga]?.takeIf { it.resave }?.let { Pending(Edits(lists = it.edits.lists), resave = true, before = it.before) }
 
-  private fun set(changes: Map<Int, Pending>) = keep(all + changes)
+  private fun set(changes: Map<Int, Pending>) =
+    keep(all + changes.mapValues { (manga, it) -> it.copy(before = all[manga]?.before ?: known(manga)) })
 
   private fun keep(next: Map<Int, Pending>) {
     val viewer = viewer ?: return

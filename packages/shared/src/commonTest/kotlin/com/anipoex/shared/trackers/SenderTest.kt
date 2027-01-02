@@ -2,6 +2,7 @@ package com.anipoex.shared.trackers
 
 import com.anipoex.shared.anilist.offline
 import com.anipoex.shared.library.FakeAccount
+import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.ListStatus
 import com.anipoex.shared.tracking.ScoreScale
 import com.anipoex.shared.tracking.TrackingForm
@@ -82,6 +83,19 @@ class SenderTest {
     app.save { copy(score = 0.0) }
     app.send()
     assertEquals(emptyMap(), web.ratings)
+  }
+
+  @Test
+  fun aScoreWaitsForItsScale() = test {
+    aniList.scale = "POINT_NEW"
+    val app = open()
+    app.save { copy(score = 9.0) }
+    app.send()
+    assertEquals(true, app.waiting?.score)
+    aniList.scale = "POINT_10"
+    app.library.refresh()
+    app.sends.waiting.first { it.isEmpty() }
+    assertEquals(9.0, web.ratings["9"])
   }
 
   @Test
@@ -261,12 +275,77 @@ class SenderTest {
     assertEquals(Row(0, 8), web.rows["9"])
   }
 
+  /** AniList does [operation], and its answer never comes. */
+  private fun loseTheAnswer(operation: String, did: () -> Unit) {
+    aniList.instead = { asked, _ ->
+      if (asked == operation) did()
+      offline()
+    }
+  }
+
+  @Test
+  fun aSaveWhoseAnswerWasLostGoesToo() = test {
+    val app = open()
+    loseTheAnswer("SaveTracking") { aniList.rows.getValue(MANGA).progress = 3 }
+    app.read(3)
+    assertNull(app.waiting)
+    aniList.instead = { _, _ -> null }
+    app.library.refresh().join()
+    assertEquals(true, app.waiting?.lower)
+    app.send()
+    assertEquals(Row(0, 3), web.rows["9"])
+  }
+
+  @Test
+  fun anAddWhoseAnswerWasLostIsStillCompared() = test {
+    web.rows["9"] = Row(2, 100)
+    val row = aniList.rows.getValue(MANGA)
+    aniList.rows -= MANGA
+    val app = open()
+    loseTheAnswer("SaveTracking") { aniList.rows[MANGA] = row }
+    app.edit { TrackingForm(ListStatus.Reading, progress = 5, score = 8.0) }!!.join()
+    aniList.instead = { _, _ -> null }
+    app.library.refresh().join()
+    app.send()
+    assertEquals(DIFFERS, app.waiting?.error)
+  }
+
+  @Test
+  fun aRemovalWhoseAnswerWasLostGoesToo() = test {
+    val app = open()
+    loseTheAnswer("DeleteTracking") { aniList.rows -= MANGA }
+    app.library.remove(MANGA)!!.join()
+    aniList.instead = { _, _ -> null }
+    app.library.refresh().join()
+    assertEquals("Manga 1", app.waiting?.title)
+    app.send()
+    assertEquals(emptyMap(), web.rows)
+  }
+
+  @Test
+  fun eachGoesOnceAniListHasItWhateverTheOthersDo() = test {
+    val app = open()
+    app.links.link(2, "8")
+    web.answer = { throw IOException("no route") }
+    app.read(6)
+    app.save(2) { copy(progress = 6) }
+    aniList.instead = { _, _ -> offline() }
+    app.save { copy(startedAt = Day(2027, 1, 2)) }
+    app.save(2) { copy(startedAt = Day(2027, 1, 2)) }
+    web.answer = { null }
+    app.send()
+    app.library.discard(2)
+    app.sends.waiting.first { 2 !in it }
+    assertEquals(Row(0, 6), web.rows["8"])
+    assertNotNull(app.waiting)
+  }
+
   @Test
   fun itGoesEvenWhenAniListTookNothingNew() = test {
     val app = open()
     app.read(6)
     aniList.instead = { _, _ -> offline() }
-    app.save { copy(lists = listOf("Best")) }
+    app.save { copy(startedAt = Day(2027, 1, 2)) }
     app.send()
     app.library.discard(MANGA)
     app.sends.waiting.first { it.isEmpty() }

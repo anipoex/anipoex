@@ -70,7 +70,6 @@ internal fun ColumnScope.SignInForm(tracker: Tracker, onDone: () -> Unit) {
     OutlinedTextField(
       name,
       Modifier.fillMaxWidth().semantics { contentType = ContentType.Username },
-      enabled = !state.signingIn,
       label = { Text("Username") },
       keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
       lineLimits = TextFieldLineLimits.SingleLine,
@@ -78,7 +77,6 @@ internal fun ColumnScope.SignInForm(tracker: Tracker, onDone: () -> Unit) {
     OutlinedSecureTextField(
       password,
       Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
-      enabled = !state.signingIn,
       label = { Text("Password") },
       isError = state.problem != null,
       supportingText =

@@ -15,8 +15,9 @@ struct SeriesPage: View {
           .labelStyle(.iconOnly).buttonStyle(.borderless)
       }
       .padding(16)
-      if let note = model.choice?.note {
-        Text(note).font(.app(.subheadline)).foregroundStyle(model.choice?.failed == true ? .red : .secondary)
+      let choice = model.search.flatMap { model.choice(of: $0.manga) }
+      if let note = choice?.note {
+        Text(note).font(.app(.subheadline)).foregroundStyle(choice?.failed == true ? .red : .secondary)
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding([.horizontal, .bottom], 16)
       }

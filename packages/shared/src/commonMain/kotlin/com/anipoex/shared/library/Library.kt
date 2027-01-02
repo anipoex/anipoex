@@ -10,6 +10,7 @@ import com.anipoex.shared.session.Session
 import com.anipoex.shared.session.SessionState
 import com.anipoex.shared.settings.ListRefresh
 import com.anipoex.shared.sources.News
+import com.anipoex.shared.tracking.Before
 import com.anipoex.shared.tracking.Day
 import com.anipoex.shared.tracking.Edits
 import com.anipoex.shared.tracking.ListStatus
@@ -149,7 +150,8 @@ internal class AniListLibrary(
   private val refresh: ListRefresh = ListRefresh(Settings(saved), saved),
   private val news: (manga: Int, read: Int) -> News = { _, _ -> News() },
   /** AniList took a change; null is on no list. */
-  private val landed: (work: Work, before: TrackingForm?, after: TrackingForm?) -> Unit = { _, _, _ -> },
+  private val landed: (manga: Int, title: String?, before: TrackingForm?, after: TrackingForm?) -> Unit =
+    { _, _, _, _ -> },
   private val now: () -> Instant = Clock.System::now,
 ) : Library {
   private val mutableState = MutableStateFlow(LibraryState(loading = session.token != null))
@@ -160,7 +162,10 @@ internal class AniListLibrary(
 
   /** AniList's side; [pending] goes over it, and [shelves] are the two together. */
   private var collection: Collection? = null
-  private val pending = PendingChanges(saved)
+  private val pending =
+    PendingChanges(saved) { manga ->
+      kept(manga)?.run { Before(work.title, form.status, form.progress, form.score) }
+    }
   private var shelves = Shelves(emptyList(), emptyList())
 
   /** Manga added on this device, which the collection doesn't hold yet. */
@@ -201,8 +206,10 @@ internal class AniListLibrary(
     pending.open(viewer)
     show { LibraryState(loading = signedIn, revision = it.revision) }
     if (!signedIn) return
-    collection = viewer?.let { aniList.knownLibrary(it) }
-    pending.all.keys.forEach { learn(it) }
+    val known = viewer?.let { aniList.knownLibrary(it) }
+    pending.all.keys.forEach { if (known?.find(it) == null) learn(it) }
+    // Last, as from then on the lists shown are the user's.
+    collection = known
     if (collection != null) show { it.copy(loading = false) }
     refreshIfDue()
   }
@@ -515,10 +522,14 @@ internal class AniListLibrary(
     val lists = collection ?: return false
     val entry = kept(manga)
     if (change.remove) {
-      // Without an entry, it was being added and never got to AniList.
-      aniList.delete(token, entry?.key ?: return false)
+      if (entry == null) {
+        // It left already and the answer was lost, or it never got to AniList.
+        change.before?.let { landed(manga, it.title, it.form, null) }
+        return false
+      }
+      aniList.delete(token, entry.key ?: return false)
       collection = lists.with(manga, null)
-      landed(entry.work, entry.form, null)
+      landed(manga, entry.work.title, entry.form, null)
       return true
     }
     if (entry == null && !change.add) return false
@@ -528,10 +539,15 @@ internal class AniListLibrary(
     }
     // A date missing a part is only in `dated`, which tells when it is erased.
     val edits = if (entry == null) changed(TrackingForm()) else changed(entry.dated) + changed(entry.form)
-    if (edits == Edits()) return false
+    if (edits == Edits()) {
+      // AniList had it already: an earlier answer was lost.
+      if (entry != null && (change.before != null || change.add))
+        landed(manga, entry.work.title, change.before?.form, entry.form)
+      return false
+    }
     val saved = aniList.save(token, manga, entry?.key, edits, lists.names)
     collection = lists.with(manga, saved)
-    landed(saved.work, entry?.form, saved.form)
+    landed(manga, saved.work.title, entry?.form, saved.form)
     return entry == null
   }
 

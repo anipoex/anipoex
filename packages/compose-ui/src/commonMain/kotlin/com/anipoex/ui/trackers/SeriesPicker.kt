@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,8 +85,10 @@ internal fun ColumnScope.SeriesPicker(tracker: Tracker, search: LinkSearch, choi
   val note = search.note
   val found = search.found
   if (note != null) {
+    val scrolling =
+      Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).fillMaxWidth().padding(vertical = 24.dp)
     val retry = if (note.retry) arrayOf("Retry" to { tracker.more(tapped = true) }) else emptyArray()
-    Message(note.title, note.text.orEmpty(), *retry, modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp))
+    Message(note.title, note.text.orEmpty(), *retry, modifier = scrolling)
   } else
     LazyColumn(
       Modifier.weight(1f, fill = false),

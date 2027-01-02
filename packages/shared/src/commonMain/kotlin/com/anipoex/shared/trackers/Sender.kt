@@ -38,7 +38,8 @@ internal class Sender(
   private var run: Job? = null
   private var again = false
   private var wake: Job? = null
-  private var held: Job? = null
+  /** What waits for the library: a manga, or null for all. */
+  private val held = mutableMapOf<Int?, Job>()
 
   init {
     scope.launch {
@@ -88,7 +89,7 @@ internal class Sender(
       val (user, token) = account.state.value
       if (user == null || token == null) return
       // The lists of someone else, or not known yet.
-      if (library.owner != user.viewer) return hold { library.owner == account.state.value.user?.viewer }
+      if (library.owner != user.viewer) return hold(null) { library.owner == account.state.value.user?.viewer }
       val send = sends.waiting.value[manga]?.takeIf { it.error == null } ?: continue
       mutableSending.update { it + manga }
       try {
@@ -126,7 +127,9 @@ internal class Sender(
     val status = mine?.status ?: return sends.drop(manga, send)
     if (send.added && theirs != null && (theirs.status != status.onSite || theirs.chapter != mine.progress))
       return sends.fail(manga, send, DIFFERS)
-    val rating = if (send.score) library.state.value.scale?.toTen(mine.score) else null
+    val scale = library.state.value.scale
+    if (send.score && scale == null) return hold(manga) { library.state.value.scale != null }
+    val rating = if (send.score) scale?.toTen(mine.score) else null
     if (send.added) sends.settle(manga)
     val chapter = if (send.lower) mine.progress else maxOf(mine.progress, theirs?.chapter ?: 0)
     site.save(token, series, status, chapter, theirs)
@@ -141,12 +144,11 @@ internal class Sender(
     if (!dropped()) sends.done(manga, send)
   }
 
-  private fun holdFor(manga: Int) = hold { library.settled(manga) }
+  private fun holdFor(manga: Int) = hold(manga) { library.settled(manga) }
 
-  /** One is enough: each pass finds what else has to wait. */
-  private fun hold(until: () -> Boolean) {
-    if (held?.isActive == true) return
-    held = scope.launch {
+  private fun hold(manga: Int?, until: () -> Boolean) {
+    if (held[manga]?.isActive == true) return
+    held[manga] = scope.launch {
       library.state.first { until() }
       after(PAUSE)
     }

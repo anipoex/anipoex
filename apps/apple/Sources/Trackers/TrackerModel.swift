@@ -9,9 +9,9 @@ final class TrackerModel {
   /// Kept once closed, for the page that slides away.
   private(set) var search: LinkSearch?
   private(set) var searching = false
-  private(set) var choice: LinkChoice?
+  private var choice: LinkChoice?
   /// What was just linked, for a moment.
-  private(set) var linked: String?
+  private var linked: Linked?
   /// Whether the sign-in's own sheet is open.
   var signingIn = false
   /// The manga whose tracking sheet opens with its page.
@@ -29,19 +29,24 @@ final class TrackerModel {
     WatchKt.watchLinked(tracker) { [weak self] in self?.tell($0) }
   }
 
+  /// A link of another manga can still be under way.
+  func choice(of manga: Int32) -> LinkChoice? { choice?.manga == manga ? choice : nil }
+
   /// What goes on with a link, in place of how the manga is.
-  var note: String? { choice?.note ?? linked }
+  func note(of manga: Int32) -> String? {
+    choice(of: manga)?.note ?? (linked?.manga == manga ? linked?.text : nil)
+  }
 
   func closeLink() {
     tracker.closeSearch()
     tracker.closeChoice()
   }
 
-  private func tell(_ what: String) {
+  private func tell(_ what: Linked) {
     linked = what
     Task {
       try? await Task.sleep(for: .seconds(4))
-      if linked == what { linked = nil }
+      if linked === what { linked = nil }
     }
   }
 }

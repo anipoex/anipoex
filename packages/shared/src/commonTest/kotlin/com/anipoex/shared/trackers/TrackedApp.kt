@@ -32,7 +32,7 @@ internal class TrackedApp(scope: TestScope, aniList: FakeAccount, web: FakeManga
       session,
       Notes(),
       scope.backgroundScope,
-      landed = { work, before, after -> sends.landed(work.id, work.title, before, after) },
+      landed = sends::landed,
     )
   private val site = MangaUpdates(PoliteHttp(web, "1", scope.testTimeSource))
   val tracker = MangaUpdatesTracker(site, account, links, sends, library, session, scope.backgroundScope)

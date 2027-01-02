@@ -153,7 +153,7 @@ class Anipoex(
   private val lists =
     AniListLibrary(
       aniList, session, saved, scope, listRefresh, ::newsOf,
-      landed = { work, before, after -> sends.landed(work.id, work.title, before, after) },
+      landed = { manga, title, before, after -> sends.landed(manga, title, before, after) },
     )
   val library: Library = lists
 

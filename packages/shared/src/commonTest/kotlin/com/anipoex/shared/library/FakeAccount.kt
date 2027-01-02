@@ -29,6 +29,7 @@ internal class FakeAccount(var names: List<String>, manga: Iterable<Int>) {
   )
 
   var user = 7
+  var scale = "POINT_10"
   val rows = manga.associateWith { Row() }.toMutableMap()
 
   /** The manga of each save and delete, in the order they came. */
@@ -52,7 +53,8 @@ internal class FakeAccount(var names: List<String>, manga: Iterable<Int>) {
     if (operation == "SaveTracking" || operation == "DeleteTracking") changed += manga!!
     instead(operation, manga)?.let { return it }
     return when (operation) {
-      "Library" -> library(group("All", false, *rows.keys.map(::shown).toTypedArray()), custom = names, user = user)
+      "Library" ->
+        library(group("All", false, *rows.keys.map(::shown).toTypedArray()), custom = names, user = user, scale = scale)
       "SaveTracking" -> {
         val row = rows.getOrPut(manga!!) { Row(progress = 0) }
         sent["status"]?.let { row.status = it.jsonPrimitive.content }

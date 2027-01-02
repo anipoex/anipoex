@@ -58,7 +58,7 @@ struct TrackingSheet: View {
         }
       }
     }
-    .asksLink(tracker)
+    .asksLink(tracker, of: manga.id)
     .task(id: tracker.searching) {
       if tracker.searching {
         step = .link
@@ -68,7 +68,7 @@ struct TrackingSheet: View {
         if !Task.isCancelled { step = nil }
       }
     }
-    .onChange(of: step) { before, _ in if before == .link { tracker.closeLink() } }
+    .onChange(of: step) { before, _ in if before != nil { tracker.closeLink() } }
     .onDisappear(perform: tracker.closeLink)
     .alert("Remove from list?", isPresented: $removing) {
       Button("Remove", role: .destructive) {

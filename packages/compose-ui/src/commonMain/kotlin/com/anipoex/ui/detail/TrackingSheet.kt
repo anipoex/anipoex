@@ -91,12 +91,13 @@ internal fun TrackingSheet(
 
   val site by tracker.state.collectAsState()
   val search by tracker.search.collectAsState()
-  val choice by tracker.choice.collectAsState()
+  // A link of another manga can still be under way.
+  val choice = tracker.choice.collectAsState().value?.takeIf { it.manga == manga.id }
   var signingIn by remember { mutableStateOf(false) }
   var said by remember { mutableStateOf<String?>(null) }
-  LaunchedEffect(tracker) {
+  LaunchedEffect(tracker, manga.id) {
     tracker.linked.collectLatest {
-      said = it
+      said = it.text.takeIf { _ -> it.manga == manga.id }
       delay(4.seconds)
       said = null
     }

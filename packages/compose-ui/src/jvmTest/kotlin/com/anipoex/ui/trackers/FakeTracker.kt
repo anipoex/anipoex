@@ -4,6 +4,7 @@ import com.anipoex.shared.community.Confirm
 import com.anipoex.shared.library.Waiting
 import com.anipoex.shared.trackers.LinkChoice
 import com.anipoex.shared.trackers.LinkSearch
+import com.anipoex.shared.trackers.Linked
 import com.anipoex.shared.trackers.Series
 import com.anipoex.shared.trackers.Tracker
 import com.anipoex.shared.trackers.TrackerKind
@@ -34,7 +35,7 @@ internal class FakeTracker(start: FakeSite = FakeSite(name = null)) : Tracker {
   override val state = MutableStateFlow(start)
   override val search = MutableStateFlow<LinkSearch?>(null)
   override val choice = MutableStateFlow<LinkChoice?>(null)
-  override val linked = MutableSharedFlow<String>(extraBufferCapacity = 1)
+  override val linked = MutableSharedFlow<Linked>(extraBufferCapacity = 1)
   val asked = mutableListOf<String>()
   var note: String? = null
 

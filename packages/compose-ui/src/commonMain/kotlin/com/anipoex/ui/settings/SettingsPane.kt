@@ -1,7 +1,6 @@
 package com.anipoex.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
@@ -18,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -203,7 +203,8 @@ internal fun SiteAccount(state: TrackerState, onSignIn: () -> Unit, onSignOut: (
     },
     trailingContent = {
       // A lapsed one can be given up too.
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      // One over the other: large text leaves the line beside them no room.
+      Column(horizontalAlignment = Alignment.End) {
         if (name != null) OutlinedButton(onSignOut, spoken("Sign out of $SITE")) { Text("Sign out") }
         if (name == null || state.expired) Button(onSignIn, spoken("Sign in to $SITE")) { Text("Sign in") }
       }

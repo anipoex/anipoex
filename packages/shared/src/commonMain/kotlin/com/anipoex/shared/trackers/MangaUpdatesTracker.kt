@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -58,7 +57,7 @@ internal class MangaUpdatesTracker(
   private val mutableSearch = MutableStateFlow<LinkSearch?>(null)
   override val search: StateFlow<LinkSearch?> = mutableSearch
   override val choice: StateFlow<LinkChoice?> = linker.choice
-  override val linked: Flow<String> = linker.linked.map { "Linked to “$it”" }
+  override val linked: Flow<Linked> = linker.linked
 
   /** The last one asked for: another, or a closed form, leaves it with nothing to do. */
   private var entering: Job? = null
@@ -76,7 +75,7 @@ internal class MangaUpdatesTracker(
         if (account.state.value.user.let { it != null && it.viewer != viewer.id }) signOut()
       }
     }
-    scope.launch { linker.linked.collect { closeSearch() } }
+    scope.launch { linker.linked.collect { if (it.manga == search.value?.manga) closeSearch() } }
   }
 
   override fun signIn(name: String, password: String) {
@@ -185,6 +184,7 @@ internal class MangaUpdatesTracker(
 
   override fun unlink(manga: Int, remove: Boolean) {
     val series = links[manga] ?: return
+    linker.close()
     links.unlink(manga)
     sends.forget(manga)
     // After that, so it also removes one never compared.
@@ -192,9 +192,14 @@ internal class MangaUpdatesTracker(
   }
 
   override fun sendNow(manga: Int) {
+    linker.close()
     sender.now(manga)
   }
 
   override fun removalNote(manga: Set<Int>) =
-    if (sends.leaves(manga)) "It also leaves your $SITE list; your rating there stays." else null
+    when {
+      !sends.leaves(manga) -> null
+      manga.size == 1 -> "It also leaves your $SITE list; your rating there stays."
+      else -> "Linked ones also leave your $SITE list; your ratings there stay."
+    }
 }
